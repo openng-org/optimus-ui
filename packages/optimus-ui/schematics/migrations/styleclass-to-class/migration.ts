@@ -81,7 +81,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-blockui',
     'p-block-ui',
     'p-select',
-    'p-menubar'
+    'p-menubar',
+    'p-editor'
 ];
 
 /**
