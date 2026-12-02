@@ -62,7 +62,10 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  * `transitionOptions` on PanelMenu was deprecated and never read: it was only handed down to its
  * lists, which ignored it. Like on Panel and Drawer, its programmatic usages are not reported as leftovers.
  *
- * `showTransitionOptions`/`hideTransitionOptions` are still inputs on ConfirmPopup and ColorPicker and
+ * `showTransitionOptions`/`hideTransitionOptions` on ConfirmPopup were deprecated and never read: its
+ * show/hide animation is driven by `motionOptions` as well.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` are still inputs on ColorPicker and
  * options of `OverlayOptions`, so, like `transitionOptions`, their programmatic
  * usages are not reported as leftovers: a selector-agnostic search cannot tell a dead usage from a
  * live one, and the advice to delete it would break the live ones.
@@ -108,7 +111,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-tiered-menu', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-panelmenu', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-panelMenu', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-panel-menu', names: ['transitionOptions'], reportLeftovers: false }
+    { selector: 'p-panel-menu', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-confirmpopup', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false }
 ];
 
 /** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()`, a spy or reflection. */
@@ -138,9 +142,10 @@ const LEFTOVER_OPTIONS: LeftoverOptions = {
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; FileUpload's
  * removeStyleClass, declared but never read; OrganizationChartNode's root, first and last,
  * declared but never bound or read; TieredMenu's showTransitionOptions/hideTransitionOptions,
- * deprecated and never read; and PanelMenu's transitionOptions, deprecated and never read.
+ * deprecated and never read; PanelMenu's transitionOptions, deprecated and never read; and
+ * ConfirmPopup's showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload`/`p-tieredmenu`/`p-panelmenu` and on tags carrying `[pOrganizationChartNode]` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload`/`p-tieredmenu`/`p-panelmenu`/`p-confirmpopup` and on tags carrying `[pOrganizationChartNode]` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * For the groups that report leftovers — Toast/ToastItem's showTransformOptions/hideTransformOptions
  * and FileUpload's removeStyleClass — programmatic reads/writes of the same property name elsewhere
