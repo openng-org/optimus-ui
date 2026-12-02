@@ -83,7 +83,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-block-ui',
     'p-select',
     'p-menubar',
-    'p-editor'
+    'p-editor',
+    'p-organizationchart',
+    'p-organizationChart',
+    'p-organization-chart'
 ];
 
 /**
