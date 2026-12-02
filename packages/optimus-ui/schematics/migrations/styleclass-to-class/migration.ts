@@ -62,7 +62,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-paginator',
     'p-carousel',
     'p-password',
-    'p-knob'
+    'p-knob',
+    'p-badge'
 ];
 
 /**

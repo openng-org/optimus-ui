@@ -54,7 +54,7 @@ import { BreadCrumbStyle } from './style/breadcrumbstyle';
                                         }
                                     }
                                     @if (home.badge) {
-                                        <p-badge [styleClass]="home.badgeStyleClass" [value]="home.badge" [pt]="ptm('pcBadge')" [unstyled]="unstyled()" />
+                                        <p-badge [class]="home.badgeStyleClass" [value]="home.badge" [pt]="ptm('pcBadge')" [unstyled]="unstyled()" />
                                     }
                                 </a>
                             }
@@ -94,7 +94,7 @@ import { BreadCrumbStyle } from './style/breadcrumbstyle';
                                         }
                                     }
                                     @if (home.badge) {
-                                        <p-badge [styleClass]="home.badgeStyleClass" [value]="home.badge" [pt]="ptm('pcBadge')" [unstyled]="unstyled()" />
+                                        <p-badge [class]="home.badgeStyleClass" [value]="home.badge" [pt]="ptm('pcBadge')" [unstyled]="unstyled()" />
                                     }
                                 </a>
                             }
@@ -148,7 +148,7 @@ import { BreadCrumbStyle } from './style/breadcrumbstyle';
                                                 }
                                             }
                                             @if (menuitem?.badge) {
-                                                <p-badge [styleClass]="menuitem?.badgeStyleClass" [value]="menuitem?.badge" [pt]="getPTOptions(menuitem, i, 'pcBadge')" [unstyled]="unstyled()" />
+                                                <p-badge [class]="menuitem?.badgeStyleClass" [value]="menuitem?.badge" [pt]="getPTOptions(menuitem, i, 'pcBadge')" [unstyled]="unstyled()" />
                                             }
                                         }
                                     </a>
@@ -186,7 +186,7 @@ import { BreadCrumbStyle } from './style/breadcrumbstyle';
                                             }
                                         }
                                         @if (menuitem?.badge) {
-                                            <p-badge [styleClass]="menuitem?.badgeStyleClass" [value]="menuitem?.badge" [pt]="getPTOptions(menuitem, i, 'pcBadge')" [unstyled]="unstyled()" />
+                                            <p-badge [class]="menuitem?.badgeStyleClass" [value]="menuitem?.badge" [pt]="getPTOptions(menuitem, i, 'pcBadge')" [unstyled]="unstyled()" />
                                         }
                                     </a>
                                 }
