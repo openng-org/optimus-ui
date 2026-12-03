@@ -63,7 +63,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-carousel',
     'p-password',
     'p-knob',
-    'p-badge'
+    'p-badge',
+    'p-panel'
 ];
 
 /**
