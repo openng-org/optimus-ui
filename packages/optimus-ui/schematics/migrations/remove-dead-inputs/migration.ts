@@ -35,6 +35,9 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * menu animation is driven by `motionOptions` as well.
  * `showTransitionOptions`/`hideTransitionOptions` on Password were deprecated and never read: its
  * overlay animation is driven by `motionOptions` as well.
+ *
+ * `transitionOptions` on Panel was deprecated and never read, for the same reason, and is not
+ * reported as a leftover either.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -60,7 +63,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-splitbutton', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-splitButton', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-split-button', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'] }
+    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-panel', names: ['transitionOptions'], reportLeftovers: false }
 ];
 
 /**
@@ -81,7 +85,7 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Password's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.
