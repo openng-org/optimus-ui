@@ -1863,6 +1863,33 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(`<p-organization-chart class="mb-8 my-chart" [value]="data"></p-organization-chart>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-panelmenu', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panelmenu [model]="items" styleClass="w-full md:w-80"></p-panelmenu>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panelmenu [model]="items" class="w-full md:w-80"></p-panelmenu>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-panelMenu', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panelMenu [model]="items" [styleClass]="myClass"></p-panelMenu>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panelMenu [model]="items" [class]="myClass"></p-panelMenu>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-panel-menu', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panel-menu class="mb-8" styleClass="w-full" [model]="items"></p-panel-menu>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel-menu class="mb-8 w-full" [model]="items"></p-panel-menu>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];
