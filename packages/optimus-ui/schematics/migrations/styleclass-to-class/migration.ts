@@ -95,7 +95,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-cascade-select',
     'p-treeTable',
     'p-treetable',
-    'p-tree-table'
+    'p-tree-table',
+    'p-megamenu',
+    'p-megaMenu',
+    'p-mega-menu'
 ];
 
 /**
