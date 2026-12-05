@@ -1196,6 +1196,33 @@ export function createCard(
         expect(result.readContent('/src/app/app.html')).toBe(`<p-carousel class="mb-8 my-carousel" [value]="products"></p-carousel>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-password', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-password [(ngModel)]="value" styleClass="w-full"></p-password>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-password [(ngModel)]="value" class="w-full"></p-password>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-password, leaving inputStyleClass alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-password [(ngModel)]="value" [styleClass]="myClass" inputStyleClass="my-input"></p-password>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-password [(ngModel)]="value" [class]="myClass" inputStyleClass="my-input"></p-password>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-password', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-password class="mb-8" styleClass="w-full" [(ngModel)]="value"></p-password>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-password class="mb-8 w-full" [(ngModel)]="value"></p-password>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];
