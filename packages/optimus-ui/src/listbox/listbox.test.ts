@@ -2237,16 +2237,20 @@ describe('Listbox ViewChild and Advanced Scenarios', () => {
                 ptFixture.componentRef.setInput('pt', {
                     list: ({ instance }: any) => ({
                         style: {
-                            'background-color': instance?.multiple ? 'yellow' : 'white'
+                            'background-color': instance?.multiple() ? 'yellow' : 'white'
                         }
                     })
                 });
-                ptFixture.componentRef.setInput('multiple', true);
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
 
                 const listEl = ptFixture.debugElement.query(By.css('[role="listbox"]'));
-                expect(listEl?.nativeElement.style.backgroundColor).toBe('yellow');
+                expect(listEl.nativeElement.style.backgroundColor).toBe('white');
+
+                ptFixture.componentRef.setInput('multiple', true);
+                await ptFixture.whenStable();
+
+                expect(listEl.nativeElement.style.backgroundColor).toBe('yellow');
             });
 
             it('should apply PT to option based on selection context', async () => {
@@ -2257,31 +2261,36 @@ describe('Listbox ViewChild and Advanced Scenarios', () => {
                         }
                     })
                 });
-                listbox.value.set('opt1');
+                listbox.writeValue('opt1');
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
 
-                const firstOption = ptFixture.debugElement.query(By.css('.p-listbox-option'));
-                // Check if class is applied (may vary based on implementation)
-                expect(firstOption).toBeTruthy();
+                const optionEls = ptFixture.debugElement.queryAll(By.css('.p-listbox-option'));
+                expect(optionEls[0].nativeElement.classList.contains('SELECTED_OPTION')).toBe(true);
+                expect(optionEls[1].nativeElement.classList.contains('SELECTED_OPTION')).toBe(false);
             });
 
             it('should apply PT based on instance filter state', async () => {
                 ptFixture.componentRef.setInput('pt', {
                     header: ({ instance }: any) => ({
                         style: {
-                            'border-color': instance?.filter ? 'green' : 'gray'
+                            'border-color': instance?.filter() ? 'green' : 'gray'
                         }
                     })
                 });
-                ptFixture.componentRef.setInput('filter', true);
+                // the toggle-all checkbox keeps the header rendered while filtering is off
+                ptFixture.componentRef.setInput('multiple', true);
+                ptFixture.componentRef.setInput('checkbox', true);
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
 
-                const headerEl = ptFixture.debugElement.query(By.css('[class*="p-listbox-header"]'));
-                if (headerEl) {
-                    expect(headerEl.nativeElement.style.borderColor).toBe('green');
-                }
+                const header = () => ptFixture.debugElement.query(By.css('.p-listbox-header')).nativeElement as HTMLElement;
+                expect(header().style.borderColor).toBe('gray');
+
+                ptFixture.componentRef.setInput('filter', true);
+                await ptFixture.whenStable();
+
+                expect(header().style.borderColor).toBe('green');
             });
         });
 
@@ -2530,7 +2539,7 @@ describe('Listbox ViewChild and Advanced Scenarios', () => {
                         }
                     })
                 });
-                listbox.value.set('opt1');
+                listbox.writeValue('opt1');
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
 
@@ -2541,7 +2550,7 @@ describe('Listbox ViewChild and Advanced Scenarios', () => {
 
             it('should export correct context via getPTOptions for selected option', async () => {
                 // Select first option
-                listbox.value.set('opt1');
+                listbox.writeValue('opt1');
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
 
@@ -2622,7 +2631,7 @@ describe('Listbox ViewChild and Advanced Scenarios', () => {
                     { label: 'Option 3', value: 'opt3' }
                 ]);
                 ptFixture.componentRef.setInput('optionDisabled', 'disabled');
-                listbox.value.set('opt1');
+                listbox.writeValue('opt1');
                 listbox.focusedOptionIndex.set(2);
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
@@ -3331,5 +3340,152 @@ describe('Listbox signal inputs', () => {
 
         expect(el.querySelector('[data-testid="signal-item"]')).toBeNull();
         expect(labels()).toEqual(['Apple', 'Banana', 'Cherry']);
+    });
+});
+
+@Component({
+    imports: [Listbox, ReactiveFormsModule],
+    template: `<p-listbox
+        [formControl]="control"
+        [options]="options()"
+        optionLabel="label"
+        [multiple]="multiple()"
+        [filter]="true"
+        [filterBy]="filterBy()"
+        [filterValue]="filterValue()"
+        [filterMatchMode]="matchMode()"
+        [optionDisabled]="isDisabled"
+    />`
+})
+class ListboxFilteredFocusHostComponent {
+    control = new FormControl<any>(null);
+    options = signal<any[]>([{ label: 'Banana' }, { label: 'Apple' }, { label: 'Apricot' }]);
+    multiple = signal(false);
+    filterBy = signal<string | undefined>('label');
+    filterValue = signal<string>('a');
+    matchMode = signal('contains');
+    isDisabled = (item: any) => item.disabled;
+}
+
+describe('Listbox focus and range anchor when the visible options change', () => {
+    let fixture: ComponentFixture<ListboxFilteredFocusHostComponent>;
+    let host: ListboxFilteredFocusHostComponent;
+    let listbox: Listbox;
+    let el: HTMLElement;
+
+    const labels = () => Array.from(el.querySelectorAll('li.p-listbox-option')).map((li) => li.textContent?.trim());
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [ListboxFilteredFocusHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(ListboxFilteredFocusHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        const debugEl = fixture.debugElement.query(By.directive(Listbox));
+        listbox = debugEl.componentInstance;
+        el = debugEl.nativeElement;
+    });
+
+    it('should keep the focus on the same option when it moves to another position', async () => {
+        expect(labels()).toEqual(['Banana', 'Apple', 'Apricot']);
+        listbox.focusedOptionIndex.set(2);
+
+        host.matchMode.set('startsWith');
+        await fixture.whenStable();
+
+        expect(labels()).toEqual(['Apple', 'Apricot']);
+        expect(listbox.focusedOptionIndex()).toBe(1);
+        expect(el.querySelector('li[data-p-focused="true"]')?.textContent?.trim()).toBe('Apricot');
+    });
+
+    it('should follow the focused option through two list changes with no read in between', () => {
+        const visibleLabels = () => listbox.visibleOptions().map((option: any) => option.label);
+        listbox.focusedOptionIndex.set(2);
+
+        listbox._options.set([{ label: 'Cherry' }, { label: 'Avocado' }, ...host.options()]);
+        expect(visibleLabels()).toEqual(['Avocado', 'Banana', 'Apple', 'Apricot']);
+
+        listbox._filterValue.set('ap');
+        expect(visibleLabels()).toEqual(['Apple', 'Apricot']);
+
+        expect(listbox.focusedOptionIndex()).toBe(1);
+    });
+
+    it('should clear the focus when the focused option is filtered out and ignore Enter', async () => {
+        listbox.focusedOptionIndex.set(0);
+
+        host.matchMode.set('startsWith');
+        await fixture.whenStable();
+
+        expect(listbox.focusedOptionIndex()).toBe(-1);
+        expect(() => listbox.onEnterKey(new KeyboardEvent('keydown', { code: 'Enter' }))).not.toThrow();
+        expect(host.control.value).toBeNull();
+    });
+
+    it('should not select anything on Enter when the focused index has no option', () => {
+        listbox.focusedOptionIndex.set(7);
+
+        expect(() => listbox.onEnterKey(new KeyboardEvent('keydown', { code: 'Enter' }))).not.toThrow();
+        expect(host.control.value).toBeNull();
+    });
+
+    it('should extend a range from the option the range started at after the list changed', async () => {
+        host.multiple.set(true);
+        await fixture.whenStable();
+        listbox.focusedOptionIndex.set(1);
+        listbox.onShiftKey();
+        expect(listbox.startRangeIndex()).toBe(1);
+
+        host.matchMode.set('startsWith');
+        await fixture.whenStable();
+
+        expect(listbox.startRangeIndex()).toBe(0);
+        listbox.onHomeKey(new KeyboardEvent('keydown', { code: 'Home', ctrlKey: true, shiftKey: true }));
+
+        expect(host.control.value.map((option: any) => option.label)).toEqual(['Apple']);
+    });
+
+    it('should drop the range anchor when its option is no longer visible', async () => {
+        host.multiple.set(true);
+        await fixture.whenStable();
+        listbox.focusedOptionIndex.set(0);
+        listbox.onShiftKey();
+
+        host.matchMode.set('startsWith');
+        await fixture.whenStable();
+
+        expect(listbox.startRangeIndex()).toBe(-1);
+    });
+
+    it('should keep focus and anchor on options that were replaced by equal copies', async () => {
+        listbox.focusedOptionIndex.set(2);
+        listbox.startRangeIndex.set(1);
+
+        host.options.set([{ label: 'Apple' }, { label: 'Apricot' }]);
+        await fixture.whenStable();
+
+        expect(listbox.focusedOptionIndex()).toBe(1);
+        expect(listbox.startRangeIndex()).toBe(0);
+    });
+
+    it('should accept a plain string in the filter callback of the filter template context', async () => {
+        host.filterBy.set(undefined);
+        host.filterValue.set('');
+        await fixture.whenStable();
+        expect(listbox.filterOptions()).toBeUndefined();
+
+        const filtered: any[] = [];
+        listbox.onFilter.subscribe((event) => filtered.push(event.filter));
+        host.filterBy.set('label');
+        await fixture.whenStable();
+
+        expect(() => listbox.filterOptions()!.filter!(' Ban ')).not.toThrow();
+        await fixture.whenStable();
+
+        expect(filtered).toEqual(['Ban']);
+        expect(labels()).toEqual(['Banana']);
     });
 });

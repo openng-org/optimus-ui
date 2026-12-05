@@ -20,7 +20,8 @@ import {
     output,
     afterEveryRender,
     DestroyRef,
-    linkedSignal
+    linkedSignal,
+    untracked
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -888,9 +889,15 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
 
     _options = linkedSignal<any>(() => this.options());
 
-    startRangeIndex = signal<number>(-1);
+    startRangeIndex = linkedSignal<any[], number>({
+        source: () => this.visibleOptions(),
+        computation: (options, previous) => this.findOptionIndexAfterChange(options, previous)
+    });
 
-    focusedOptionIndex = signal<number>(-1);
+    focusedOptionIndex = linkedSignal<any[], number>({
+        source: () => this.visibleOptions(),
+        computation: (options, previous) => this.findOptionIndexAfterChange(options, previous)
+    });
 
     isDragging = signal<boolean>(false);
 
@@ -909,6 +916,30 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         });
 
         this.autoUpdateModel();
+    }
+
+    /**
+     * Position, in the new visible options, of the option an index pointed at before the visible options changed.
+     * Returns -1 when that option is no longer visible.
+     */
+    private findOptionIndexAfterChange(options: any[], previous?: { source: any[]; value: number }): number {
+        const option = previous && previous.value !== -1 ? previous.source?.[previous.value] : undefined;
+
+        if (option === undefined || option === null) {
+            return -1;
+        }
+
+        const index = options.indexOf(option);
+
+        if (index !== -1 || this.isOptionGroup(option)) {
+            return index;
+        }
+
+        return untracked(() => {
+            const optionValue = this.getOptionValue(option);
+
+            return options.findIndex((item) => !this.isOptionGroup(item) && this.isEquals(this.getOptionValue(item), optionValue));
+        });
     }
 
     private findTemplate(type: string): TemplateRef<any> | undefined {
@@ -1175,12 +1206,13 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         event.preventDefault();
     }
 
-    onFilterChange(event: Event) {
-        let value: string = (event.target as HTMLInputElement).value?.trim();
+    onFilterChange(event: Event | string) {
+        // a custom filter template may pass the text itself instead of the input event
+        let value: string = (typeof event === 'string' ? event : (event.target as HTMLInputElement).value)?.trim();
         this._filterValue.set(value);
         this.focusedOptionIndex.set(-1);
         this.startRangeIndex.set(-1);
-        this.onFilter.emit({ originalEvent: event, filter: this._filterValue() });
+        this.onFilter.emit({ originalEvent: event as Event, filter: this._filterValue() });
 
         !this.virtualScrollerDisabled && this.scroller()?.scrollToIndex(0);
     }
@@ -1363,9 +1395,11 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     }
 
     onEnterKey(event) {
-        if (this.focusedOptionIndex() !== -1) {
+        const focusedOption = this.visibleOptions()[this.focusedOptionIndex()];
+
+        if (focusedOption !== undefined) {
             if (this.multiple() && event.shiftKey) this.onOptionSelectRange(event, this.focusedOptionIndex());
-            else this.onOptionSelect(event, this.visibleOptions()[this.focusedOptionIndex()]);
+            else this.onOptionSelect(event, focusedOption);
         }
 
         event.preventDefault();
