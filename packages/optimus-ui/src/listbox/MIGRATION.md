@@ -14,7 +14,21 @@
     <p-listbox [options]="cities" [(ngModel)]="city" class="w-full"></p-listbox> <p-listbox [options]="cities" [(ngModel)]="city" [class]="myClass"></p-listbox>
     ```
 
-    This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-listbox`, `p-listBox` and `p-list-box`. A tag that already has its own `[class]` binding next to `[styleClass]` is reported for manual review instead of being rewritten.
+    This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-listbox`, `p-listBox` and `p-list-box`. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` next to `class` or `[class]`, or `styleClass` next to `[class]` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
+
+    **Before**
+    ```html
+    <p-listbox [options]="cities" class="base" [styleClass]="extra"></p-listbox>
+    <p-listbox [options]="cities" [class]="extra" styleClass="base"></p-listbox>
+    ```
+
+    **After**
+    ```html
+    <p-listbox [options]="cities" class="base" [class]="extra"></p-listbox>
+    <p-listbox [options]="cities" class="base" [class]="extra"></p-listbox>
+    ```
+
+    When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression, for example `[class]="[a, b]"`.
 
 - **Removed**: `$pcListbox` property (dead — nothing in the library read it; it only exposed a parent `Listbox` injected through the private `LISTBOX_INSTANCE` token, which was removed with it).
 
@@ -71,10 +85,12 @@
 
 - **Changed**: `options` and `filterValue` no longer return what the listbox itself wrote. They are plain inputs now and keep the value the parent bound; the working copies are the existing `_options` and `_filterValue` signals, which are now `linkedSignal()`s that follow the inputs and take the input's value again whenever the parent binds a new one.
 
-    | Old read              | Meaning                                                         | Read instead                     |
-    | --------------------- | --------------------------------------------------------------- | -------------------------------- |
-    | `listbox.options`     | options as displayed, including a reorder made by drag and drop | `listbox._options()`             |
-    | `listbox.filterValue` | text currently typed in the filter (`''` when empty)            | `listbox._filterValue() \|\| ''` |
+    | Old read              | Meaning                                                          | Read instead                     |
+    | --------------------- | ---------------------------------------------------------------- | -------------------------------- |
+    | `listbox.options`     | working options array, including a reorder made by drag and drop | `listbox._options()`             |
+    | `listbox.filterValue` | text currently typed in the filter (`''` when empty)             | `listbox._filterValue() \|\| ''` |
+
+    `_options()` is not filtered: with Apple and Banana bound and a filter that matches only Banana it still returns both. Read `listbox.visibleOptions()` for the options that are actually displayed.
 
     **Before**
 
@@ -106,7 +122,9 @@
     const listId = listbox.$id() + '_list';
     ```
 
-- **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes.
+- **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes. Its `filter` callback accepts the filter text as a plain string as well as the input event (`options.filter($event)` or `options.filter('text')`); a string used to throw.
+
+- **Changed**: `focusedOptionIndex` and `startRangeIndex` are `linkedSignal()`s that follow `visibleOptions()`. When the visible options change without the user typing (a new `options`, `filterValue`, `filterMatchMode`, `filterBy` or `filterLocale` binding), each index moves with the option it pointed at, or becomes `-1` when that option is no longer visible. They used to keep the old position, so Enter or a Shift range could act on a different option, or on none. They are still read with `()` and written with `.set()`.
 
 - **Changed**: the `onAfterContentInit()`, `onAfterViewChecked()` and `onDestroy()` hooks were removed from the class: the `pTemplate` templates are resolved by `computed()`s, so they now follow templates added or removed after content init, and the host and root pass-through attributes are refreshed from `afterEveryRender()`. That callback does not run during server-side rendering, so the `pt` host/root attributes are no longer part of the server-rendered HTML and are applied in the browser.
 
