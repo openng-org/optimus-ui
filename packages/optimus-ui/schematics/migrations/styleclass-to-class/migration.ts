@@ -107,7 +107,13 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-color-picker',
     'p-checkbox',
     'p-checkBox',
-    'p-check-box'
+    'p-check-box',
+    'p-listbox',
+    'p-listBox',
+    'p-list-box',
+    'p-orderlist',
+    'p-orderList',
+    'p-order-list'
 ];
 
 /**
