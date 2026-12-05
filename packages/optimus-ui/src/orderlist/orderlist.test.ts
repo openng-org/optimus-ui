@@ -2138,6 +2138,64 @@ describe('OrderList signal inputs', () => {
         expect(Array.from(el.querySelectorAll('[data-testid="signal-item"]')).map((node) => node.textContent)).toEqual(['Alpha!', 'Beta!', 'Gamma!']);
     });
 
+    it('should show the unfiltered value when filterBy is cleared together with a new value', async () => {
+        host.filterBy.set('name');
+        await fixture.whenStable();
+        orderList.filterValue.set('ta');
+        orderList.filter();
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Beta']);
+
+        host.items.set([{ name: 'Theta' }, { name: 'Kappa' }]);
+        host.filterBy.set(undefined);
+        await fixture.whenStable();
+
+        expect(orderList.filterValue()).toBeFalsy();
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Theta', 'Kappa']);
+        expect(labels()).toEqual(['Theta', 'Kappa']);
+
+        host.items.set([{ name: 'Kappa' }]);
+        await fixture.whenStable();
+
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Kappa']);
+    });
+
+    it('should show the current value when drag and drop is disabled together with a new value', async () => {
+        host.dragdrop.set(true);
+        host.items.set([{ name: 'Alpha' }]);
+        await fixture.whenStable();
+        expect(orderList.visibleOptions()?.map((item) => item.name)).toEqual(['Alpha']);
+
+        host.items.set([{ name: 'Beta' }]);
+        host.dragdrop.set(false);
+        await fixture.whenStable();
+
+        expect(labels()).toEqual(['Beta']);
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Beta']);
+    });
+
+    it('should show a value bound after drag and drop was disabled', async () => {
+        host.dragdrop.set(true);
+        host.items.set([{ name: 'Alpha' }]);
+        await fixture.whenStable();
+        host.dragdrop.set(false);
+        await fixture.whenStable();
+
+        host.items.set([{ name: 'Delta' }, { name: 'Alpha' }]);
+        await fixture.whenStable();
+
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Delta', 'Alpha']);
+    });
+
+    it('should keep the separate snapshot while drag and drop stays enabled', async () => {
+        host.dragdrop.set(true);
+        host.items.set([{ name: 'Alpha' }, { name: 'Beta' }]);
+        await fixture.whenStable();
+        const snapshot = orderList.visibleOptions();
+
+        expect(orderList.getVisibleOptions()).toBe(snapshot);
+        expect(snapshot).not.toBe(host.items());
+    });
+
     it('should leave visibleOptions untouched when value is never bound', async () => {
         const unboundFixture = TestBed.createComponent(OrderListUnboundValueHostComponent);
         await unboundFixture.whenStable();
