@@ -71,7 +71,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-multi-select',
     'p-dataview',
     'p-dataView',
-    'p-data-view'
+    'p-data-view',
+    'p-tree'
 ];
 
 /**
