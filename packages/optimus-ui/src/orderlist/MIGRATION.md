@@ -14,7 +14,21 @@
     <p-orderlist [value]="products" class="w-full"></p-orderlist> <p-orderlist [value]="products" [class]="myClass"></p-orderlist>
     ```
 
-    This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-orderlist`, `p-orderList` and `p-order-list`. A tag that already has its own `[class]` binding next to `[styleClass]` is reported for manual review instead of being rewritten.
+    This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-orderlist`, `p-orderList` and `p-order-list`. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` next to `class` or `[class]`, or `styleClass` next to `[class]` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
+
+    **Before**
+    ```html
+    <p-orderlist [value]="products" class="base" [styleClass]="extra"></p-orderlist>
+    <p-orderlist [value]="products" [class]="extra" styleClass="base"></p-orderlist>
+    ```
+
+    **After**
+    ```html
+    <p-orderlist [value]="products" class="base" [class]="extra"></p-orderlist>
+    <p-orderlist [value]="products" class="base" [class]="extra"></p-orderlist>
+    ```
+
+    When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression, for example `[class]="[a, b]"`.
 
 - **Removed**: `$pcOrderList` property (dead — nothing in the library read it; it only exposed a parent `OrderList` injected through the private `ORDERLIST_INSTANCE` token, which was removed with it).
 
@@ -69,7 +83,7 @@
 
     Reads on an `OrderList` instance (`.dragdrop` → `.dragdrop()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe. `trackBy` holds a function, so calling it takes two pairs of parentheses. The array bound to `value` is still reordered in place by the move buttons and by drag and drop.
 
-- **Changed**: `selection` no longer returns the selection made in the list. It is a plain input now and keeps the value the parent bound; the working copy is `d_selection`, now a `linkedSignal()` that follows the input and takes the input's value again whenever the parent binds a new one. While `selection` is `undefined`, `d_selection()` is `[]` (it used to become `undefined` when `[selection]` was bound to `undefined`).
+- **Changed**: `selection` no longer returns the selection made in the list. It is a plain input now and keeps the value the parent bound; the working copy is `d_selection`, now a `linkedSignal()` that follows the input and takes the input's value again whenever the parent binds a new one. `d_selection()` starts as `[]` and is reset to `[]` whenever the input changes to `undefined` (it used to become `undefined` when `[selection]` was bound to `undefined`). While the input stays `undefined` — an unbound `selection`, for example — `d_selection()` still holds whatever the user selects in the list.
 
     **Before**
 
@@ -87,7 +101,9 @@
 
     Which of the two a read means depends on the call site, so this needs manual judgment and is not suited to an automated codemod.
 
-- **Changed**: the work the `value` setter did (filter the new value again while a filter text is active, otherwise copy it into `visibleOptions` while `dragdrop` is on) now happens in an `effect()`, so it runs during the change detection that follows the binding change instead of synchronously inside the setter. The effect does nothing while `value` has never been set, which matches a component whose `value` was not bound. Code that replaced `value` and read `visibleOptions` on the next line must wait for change detection.
+- **Changed**: the work the `value` setter did (filter the new value again while a filter text is active, otherwise copy it into `visibleOptions` while `dragdrop` is on) now happens in an `effect()`, so it runs during the change detection that follows the binding change instead of synchronously inside the setter. The effect does nothing while `value` has never been set, which matches a component whose `value` was not bound. A first `[value]` binding that is explicitly `undefined` cannot be told apart from an unbound one, so with `dragdrop` on `visibleOptions()` stays `undefined` there instead of becoming `[]`; both mean "nothing to show" and `getVisibleOptions()` returns `null` either way. When a filter text is left over but `filterBy` has been cleared, the effect now clears the filter text instead of filtering by a missing field (which threw). Code that replaced `value` and read `visibleOptions` on the next line must wait for change detection.
+
+- **Changed**: `getVisibleOptions()` only returns the separate `visibleOptions()` list while a filter text is active or `dragdrop` is on, the two cases in which the component keeps that list up to date; otherwise it returns the current `value()`. It used to keep returning the last list after drag and drop was switched off.
 
 - **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes.
 

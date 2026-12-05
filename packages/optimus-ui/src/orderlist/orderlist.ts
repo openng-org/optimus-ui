@@ -185,11 +185,16 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
             }
 
             untracked(() => {
-                if (this.filterValue()) {
+                if (this.filterValue() && this.filterBy()) {
                     this.filter();
-                } else if (this.dragdrop()) {
-                    // Initialize visibleOptions for drag&drop even when no filtering is active
-                    this.visibleOptions.set([...(value || [])]);
+                } else {
+                    // A filter text that is left over after filterBy was cleared has no field to filter by
+                    this.filterValue() && this.resetFilter();
+
+                    if (this.dragdrop()) {
+                        // Initialize visibleOptions for drag&drop even when no filtering is active
+                        this.visibleOptions.set([...(value || [])]);
+                    }
                 }
             });
         });
@@ -862,7 +867,8 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
     }
 
     getVisibleOptions() {
-        const visibleOptions = this.visibleOptions();
+        // visibleOptions is only kept up to date while a filter text or drag&drop needs a separate list
+        const visibleOptions = this.filterValue() || this.dragdrop() ? this.visibleOptions() : null;
         const value = this.value();
 
         return visibleOptions && visibleOptions.length > 0 ? visibleOptions : value && value.length > 0 ? value : null;
