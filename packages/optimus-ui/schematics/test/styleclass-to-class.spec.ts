@@ -128,6 +128,37 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
     });
 
+    it('follows an alias or namespace inside a function, unless a local declaration shadows the name', async () => {
+        const runner = createMigrationRunner();
+        const nested = `import { Component as NgComponent } from '@angular/core';
+export function createCard() {
+    @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    return CardComponent;
+}
+`;
+        const shadowedAlias = `import { Component as NgComponent } from '@angular/core';
+export function createCard(NgComponent: (meta: object) => ClassDecorator) {
+    @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    return CardComponent;
+}
+`;
+        const shadowedNamespace = `import * as ng from '@angular/core';
+export function createCard() {
+    const ng = { Component: (meta: object): ClassDecorator => () => undefined };
+    @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    return CardComponent;
+}
+`;
+        const tree = createAppTree({ '/src/app/nested.ts': nested, '/src/app/shadowed-alias.ts': shadowedAlias, '/src/app/shadowed-namespace.ts': shadowedNamespace });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/nested.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+        expect(result.readContent('/src/app/shadowed-alias.ts')).toBe(shadowedAlias);
+        expect(result.readContent('/src/app/shadowed-namespace.ts')).toBe(shadowedNamespace);
+    });
+
     it('does not rewrite a template property of a decorator aliased from another @angular/core export', async () => {
         const runner = createMigrationRunner();
         const content = `import { Directive as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: '[appCard]',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardDirective {}\n`;
