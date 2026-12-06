@@ -990,6 +990,24 @@ describe('Dock', () => {
 
             expect(dockInstance.unbindMatchMediaListener).toHaveBeenCalled();
         });
+
+        it('should detach the listener without invoking its change handler', () => {
+            const changeHandler = vi.fn();
+            const unlisten = vi.fn();
+            dockInstance.matchMediaListener = changeHandler;
+            dockInstance.unlistenMatchMedia = unlisten;
+            dockInstance.query = {};
+
+            dockInstance.unbindMatchMediaListener();
+
+            expect(unlisten).toHaveBeenCalledOnce();
+            expect(changeHandler).not.toHaveBeenCalled();
+            expect(dockInstance.matchMediaListener).toBeNull();
+            expect(dockInstance.query).toBeNull();
+
+            dockInstance.unbindMatchMediaListener();
+            expect(unlisten).toHaveBeenCalledOnce();
+        });
     });
 
     describe('Public Methods', () => {

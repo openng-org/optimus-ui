@@ -219,6 +219,8 @@ export class Dock extends BaseComponent<DockPassThrough> {
 
     matchMediaListener: any;
 
+    unlistenMatchMedia: (() => void) | undefined;
+
     query: any;
 
     queryMatches = signal<boolean>(false);
@@ -444,13 +446,14 @@ export class Dock extends BaseComponent<DockPassThrough> {
                 this.mobileActive.set(false);
             };
 
-            this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
+            this.unlistenMatchMedia = this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
         }
     }
 
     unbindMatchMediaListener() {
         if (this.matchMediaListener) {
-            this.matchMediaListener();
+            this.unlistenMatchMedia?.();
+            this.unlistenMatchMedia = undefined;
             this.matchMediaListener = null;
             this.query = null;
         }
