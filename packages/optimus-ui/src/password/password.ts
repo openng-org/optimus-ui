@@ -16,6 +16,7 @@ import {
     numberAttribute,
     Pipe,
     PipeTransform,
+    SimpleChanges,
     signal,
     TemplateRef,
     ViewEncapsulation,
@@ -113,6 +114,9 @@ export class PasswordDirective extends BaseEditableHolder {
      * @group Props
      */
     readonly showPassword = input<boolean | undefined>(undefined);
+
+    // a signal input cannot tell "not bound" from "bound to undefined", SimpleChanges can
+    private showPasswordBound = false;
     /**
      * Specifies the input variant of the component.
      * @defaultValue 'outlined'
@@ -168,18 +172,30 @@ export class PasswordDirective extends BaseEditableHolder {
             this.pPasswordUnstyled() && this.directiveUnstyled.set(this.pPasswordUnstyled());
         });
 
-        // An unbound `showPassword` leaves the `type` of the input as it was written in the template.
+        // Like the old setter: every bound value sets the type, `undefined` masks the input, and an unbound
+        // `showPassword` leaves the type as it was written in the template.
+        let showPasswordInitialized = false;
         effect(() => {
             const show = this.showPassword();
+            const initialized = showPasswordInitialized;
+            showPasswordInitialized = true;
 
-            if (show !== undefined) {
-                this.el.nativeElement.type = show ? 'text' : 'password';
+            if (!initialized && !this.showPasswordBound) {
+                return;
             }
+
+            this.el.nativeElement.type = show ? 'text' : 'password';
         });
 
         afterEveryRender(() => {
             this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
         });
+    }
+
+    onChanges(changes: SimpleChanges) {
+        if (changes['showPassword']) {
+            this.showPasswordBound = true;
+        }
     }
 
     onInput(e: Event) {
@@ -220,10 +236,24 @@ export class PasswordDirective extends BaseEditableHolder {
         }
     }
 
+    // the pending removal of the panel after hideOverlay(), cancelled when the input is focused again first
+    private hideTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    private clearHideTimeout() {
+        if (this.hideTimeout) {
+            clearTimeout(this.hideTimeout);
+            this.hideTimeout = null;
+        }
+    }
+
     showOverlay() {
         if (this.feedback()) {
+            this.clearHideTimeout();
+
             if (!this.panel()) {
                 this.createPanel();
+            } else {
+                removeClass(this.panel()!, 'p-connected-overlay-hidden');
             }
 
             this.renderer.setStyle(this.panel(), 'zIndex', String(++DomHandler.zindex));
@@ -248,8 +278,10 @@ export class PasswordDirective extends BaseEditableHolder {
             this.unbindScrollListener();
             this.unbindDocumentResizeListener();
 
+            this.clearHideTimeout();
             this.zone.runOutsideAngular(() => {
-                setTimeout(() => {
+                this.hideTimeout = setTimeout(() => {
+                    this.hideTimeout = null;
                     this.onDestroy();
                 }, 150);
             });
@@ -315,6 +347,9 @@ export class PasswordDirective extends BaseEditableHolder {
             const strengthClass = this.strengthClass(label.toLowerCase());
             const width = this.getWidth(label.toLowerCase());
 
+            for (const previous of ['weak', 'medium', 'strong']) {
+                this.renderer.removeClass(this.meter(), this.strengthClass(previous));
+            }
             this.renderer.addClass(this.meter(), strengthClass);
             this.renderer.setStyle(this.meter(), 'width', width);
             (this.info() as HTMLDivElement).textContent = label;
@@ -400,6 +435,8 @@ export class PasswordDirective extends BaseEditableHolder {
     }
 
     onDestroy() {
+        this.clearHideTimeout();
+
         if (this.panel()) {
             const scrollHandler = this.scrollHandler();
 

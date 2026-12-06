@@ -79,6 +79,4 @@
 
     This depends on the call site, so it is not suited to an automated codemod.
 
-- **Changed**: `showPassword` only changes the `type` of the input once it has a value. A `[showPassword]` binding whose value is `undefined` used to force `type="password"`; it now leaves the type as it is written in the template, the same as when the input is not bound at all. Bind `false` to force a password field.
-
 - **Removed**: the `filled` property (dead — never assigned and never read) and the `$pcPasswordDirective` property (dead — nothing read it; the private `PASSWORD_DIRECTIVE_INSTANCE` token was removed with it). The `input`, `focus`, `blur` and `keyup` listeners moved from `@HostListener` to the host metadata, and the host pass-through attributes are refreshed from `afterEveryRender()`.

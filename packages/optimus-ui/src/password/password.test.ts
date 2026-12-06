@@ -1621,7 +1621,7 @@ describe('PasswordDirective', () => {
                 ptComponent.feedback = true;
                 ptComponent.pt = {
                     host: ({ instance }) => {
-                        if ((instance as any)?.feedback === true) {
+                        if ((instance as any)?.feedback() === true) {
                             return { class: 'DIRECTIVE_FEEDBACK_CLASS' };
                         }
                         return { class: 'DIRECTIVE_NO_FEEDBACK_CLASS' };
@@ -1630,8 +1630,9 @@ describe('PasswordDirective', () => {
                 ptFixture.detectChanges();
                 await ptFixture.whenStable();
 
-                // Verify input element exists (PT callback structure is valid)
-                expect(inputEl).toBeTruthy();
+                // the callback calls the feedback() signal
+                expect(inputEl.classList.contains('DIRECTIVE_FEEDBACK_CLASS')).toBe(true);
+                expect(inputEl.classList.contains('DIRECTIVE_NO_FEEDBACK_CLASS')).toBe(false);
             });
 
             it('should support PT with conditional class logic', async () => {
@@ -2138,7 +2139,7 @@ describe('Password PassThrough Tests', () => {
             let instanceAccessed = false;
             component.pt = {
                 root: ({ instance }) => {
-                    if ((instance as any)?.value === 'testPassword') {
+                    if ((instance as any)?.value() === 'testPassword') {
                         instanceAccessed = true;
                     }
                     return { class: 'INSTANCE_ROOT_CLASS' };
@@ -2146,8 +2147,12 @@ describe('Password PassThrough Tests', () => {
             };
             fixture.detectChanges();
             await fixture.whenStable();
+            // ngModel writes the value after the first pass; the next pass re-applies the root PT
+            fixture.detectChanges();
+            await fixture.whenStable();
 
-            // Verify the callback was executed and class was applied
+            // Verify the callback read the signal and the class was applied
+            expect(instanceAccessed).toBe(true);
             expect(passwordEl.classList.contains('INSTANCE_ROOT_CLASS')).toBe(true);
         });
 
@@ -2156,7 +2161,7 @@ describe('Password PassThrough Tests', () => {
             let feedbackAccessed = false;
             component.pt = {
                 root: ({ instance }) => {
-                    if ((instance as any)?.feedback === true) {
+                    if ((instance as any)?.feedback() === true) {
                         feedbackAccessed = true;
                     }
                     return { class: 'FEEDBACK_CLASS' };
@@ -2165,7 +2170,8 @@ describe('Password PassThrough Tests', () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
-            // Verify the class was applied (which means callback was executed)
+            // Verify the callback read the signal and the class was applied
+            expect(feedbackAccessed).toBe(true);
             expect(passwordEl.classList.contains('FEEDBACK_CLASS')).toBe(true);
         });
 
@@ -2176,7 +2182,7 @@ describe('Password PassThrough Tests', () => {
             component.pt = {
                 overlay: ({ instance }) => {
                     overlayCallbackExecuted = true;
-                    const hasValue = !!(instance as any)?.value;
+                    const hasValue = !!(instance as any)?.value();
                     return {
                         class: {
                             HAS_VALUE: hasValue,
@@ -2499,22 +2505,22 @@ describe('Password signal inputs', () => {
             imports: [PasswordDirective],
             template: `
                 <input class="unbound" type="text" pPassword [feedback]="false" />
-                <input class="bound" type="password" pPassword [feedback]="false" [showPassword]="show" />
+                <input class="bound" type="text" pPassword [feedback]="false" [showPassword]="show" />
             `
         })
         class ShowPasswordHost {
             show: boolean | undefined = undefined;
         }
 
-        it('should leave the type alone while showPassword is not set, and follow it once it is', async () => {
+        it('should leave the type of an unbound input alone and mask a bound input for every falsy value, undefined included', async () => {
             const fixture = TestBed.createComponent(ShowPasswordHost);
             fixture.detectChanges();
             await fixture.whenStable();
 
             const unbound: HTMLInputElement = fixture.debugElement.query(By.css('.unbound')).nativeElement;
             const bound: HTMLInputElement = fixture.debugElement.query(By.css('.bound')).nativeElement;
-            expect(fixture.debugElement.query(By.directive(PasswordDirective)).injector.get(PasswordDirective)).toBeInstanceOf(PasswordDirective);
 
+            // bound to undefined from the first render: masked, although the template says type="text"
             expect(unbound.type).toBe('text');
             expect(bound.type).toBe('password');
 
@@ -2524,10 +2530,22 @@ describe('Password signal inputs', () => {
             expect(bound.type).toBe('text');
             expect(unbound.type).toBe('text');
 
+            // back to undefined (an optional toggle, a form reset): masked again
+            fixture.componentInstance.show = undefined;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(bound.type).toBe('password');
+
+            fixture.componentInstance.show = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(bound.type).toBe('text');
+
             fixture.componentInstance.show = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             expect(bound.type).toBe('password');
+            expect(unbound.type).toBe('text');
         });
     });
 
@@ -2609,5 +2627,74 @@ describe('Password signal inputs', () => {
             await fixture.whenStable();
             expect(password.overlayVisible()).toBe(false);
         });
+    });
+});
+
+describe('PasswordDirective overlay', () => {
+    @Component({
+        imports: [PasswordDirective],
+        template: `<input type="password" pPassword />`
+    })
+    class OverlayHost {}
+
+    let fixture: ComponentFixture<OverlayHost>;
+    let input: HTMLInputElement;
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    let directive: PasswordDirective;
+    const overlay = () => directive.panel() as HTMLElement | null;
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        fixture = TestBed.createComponent(OverlayHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const debugInput = fixture.debugElement.query(By.directive(PasswordDirective));
+        input = debugInput.nativeElement;
+        directive = debugInput.injector.get(PasswordDirective);
+    });
+
+    afterEach(() => fixture.destroy());
+
+    it('should keep the strength panel when the input is focused again before the hide delay ends', async () => {
+        input.dispatchEvent(new Event('focus'));
+        await wait(10);
+        const panel = overlay();
+        expect(panel).toBeTruthy();
+
+        input.dispatchEvent(new Event('blur'));
+        await wait(50);
+        input.dispatchEvent(new Event('focus'));
+        await wait(200);
+
+        expect(overlay()).toBe(panel);
+        expect(panel!.classList.contains('p-connected-overlay-visible')).toBe(true);
+        expect(panel!.classList.contains('p-connected-overlay-hidden')).toBe(false);
+    });
+
+    it('should remove the strength panel once the hide delay ends', async () => {
+        input.dispatchEvent(new Event('focus'));
+        await wait(10);
+        const panel = overlay()!;
+        input.dispatchEvent(new Event('blur'));
+        await wait(200);
+
+        expect(panel.isConnected).toBe(false);
+    });
+
+    it('should keep only the current strength class on the meter', async () => {
+        input.dispatchEvent(new Event('focus'));
+        await wait(10);
+
+        input.value = 'abc';
+        input.dispatchEvent(new Event('keyup'));
+        const meter = overlay()!.querySelector('.p-password-meter') as HTMLElement;
+        expect(meter.classList.contains('p-password-meter-weak')).toBe(true);
+
+        input.value = 'Abcdef1!xyz';
+        input.dispatchEvent(new Event('keyup'));
+
+        expect(meter.classList.contains('p-password-meter-strong')).toBe(true);
+        expect(meter.classList.contains('p-password-meter-weak')).toBe(false);
+        expect(meter.classList.contains('p-password-meter-medium')).toBe(false);
     });
 });
