@@ -28,7 +28,7 @@
   <p-treetable [value]="files" class="base" [class]="extra"></p-treetable>
   ```
 
-  When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression, for example `[class]="[a, b]"`.
+  When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression. For two strings join them with a space, `[class]="a + ' ' + b"`, which keeps a value such as `"mt-4 px-2"` as two classes; an array entry is a single class name, so `[class]="[a, b]"` is only right when each value is one class. Arrays and objects have to be normalized to one form before they are combined.
 
 - **Changed**: every input of `TreeTable` and of its companion directives and components (`TTSortableColumn`, `TTSortIcon`, `TTResizableColumn`, `TTReorderableColumn`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox`, `TTEditableColumn`, `TTRow`, `TreeTableToggler`, and the internal `TTBody` and `TTScrollableView`) is now a signal input. Input bindings in templates do not change. Code that reads a member through a component reference has to call it, and an input can no longer be assigned.
 
@@ -112,18 +112,17 @@
   this.treeTable.editingCell.set(null);
   ```
 
-- **Removed**: `onChanges()` of `TreeTable`; the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor`, `TTRow` and `TreeTableToggler` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are set from `afterEveryRender()`). Nothing has to be called instead.
+- **Removed**: `onChanges()` of `TreeTable`; the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor` and `TreeTableToggler` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are set from `afterEveryRender()`). Nothing has to be called instead.
 
 - **Unchanged**: `TreeTableService` keeps its RxJS subjects and its public API. They are event notifications with several subscribers and no current value, not state.
 
 ### Behaviour notes
 
-The side effects of the old input setters and of `ngOnChanges` now run in effects, after `ngOnInit` and once per change detection pass. A signal input cannot tell "not bound" from "bound to the default value", so four cases differ at creation:
+The side effects of the old input setters and of `ngOnChanges` now run in effects, after `ngOnInit` and once per change detection pass. A signal input cannot tell "not bound" from "bound to the default value", so three cases differ at creation:
 
 - `[sortOrder]` bound to its default `1` no longer triggers a sort of its own at creation. The data is still sorted through `value` and `sortField`; `onSort` is emitted once less.
 - `[selectionKeys]` bound to `undefined` no longer emits `selectionKeysChange(undefined)` at creation. It emits as before from the first defined value on.
 - `[virtualRowHeight]` bound to its default `28` no longer logs the deprecation notice.
-- A `TreeTable` without a `value` binding now runs the same first pass as one bound to an empty array (an empty `serializedValue` instead of `undefined`).
 
 `TreeTableService.totalRecordsSource$` now emits when change detection reaches the `TreeTable`, not inside the assignment, and it emits once per changed value. The initial `0` is emitted too.
 
