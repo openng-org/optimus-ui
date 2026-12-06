@@ -1173,7 +1173,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             untracked(() => {
                 if (this.currentHour() === undefined) {
-                    this.initTime(this.value() || new Date());
+                    this.initTime(this.getValueDate() || new Date());
                 }
                 this.updateInputfield();
             });
@@ -1220,7 +1220,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             untracked(() => {
-                if (this.initialized()) {
+                // defaultDate only positions the calendar while the value is blank, as in updateUI()
+                if (this.initialized() && !this.value()) {
                     const date = defaultDate || new Date();
                     this.currentMonth.set(date.getMonth());
                     this.currentYear.set(date.getFullYear());
@@ -1254,8 +1255,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         this.currentMonth.set(date.getMonth());
         this.currentYear.set(date.getFullYear());
         this.yearOptions.set([]);
+        // built for every view: a month or year picker can switch to the date view later
+        this.createWeekDays();
         if (this.view() === 'date') {
-            this.createWeekDays();
             this.initTime(date);
             this.createMonths(this.currentMonth(), this.currentYear());
         }
@@ -3047,6 +3049,19 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     isValidDate(date: any) {
         return isDate(date) && isNotEmpty(date);
+    }
+
+    /**
+     * The date the current value stands for: the end of a range (or its start while the end is not picked yet)
+     * and the first date of a multiple selection. Undefined when the value is blank or not a date.
+     */
+    private getValueDate(): Date | undefined {
+        let value = this.value();
+        if (Array.isArray(value)) {
+            value = value.length === 2 ? (value[1] ?? value[0]) : value[0];
+        }
+
+        return this.isValidDate(value) ? value : undefined;
     }
 
     updateUI() {

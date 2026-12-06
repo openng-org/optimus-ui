@@ -2173,6 +2173,24 @@ class DatePickerReplacedControlHostComponent {
     dateFormat = signal('dd/mm/yy');
 }
 
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [formControl]="control" [selectionMode]="selectionMode()" [showTime]="false" />`
+})
+class DatePickerRangeWithoutTimeHostComponent {
+    selectionMode = signal<'range' | 'multiple'>('range');
+    control = new FormControl<Date[] | null>([new Date(2026, 0, 10, 9, 15), new Date(2026, 0, 20, 18, 45)]);
+}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [formControl]="control()" [inline]="true" [defaultDate]="defaultDate()" />`
+})
+class DatePickerDefaultDateControlHostComponent {
+    control = signal(new FormControl<Date | null>(new Date(2026, 0, 15)));
+    defaultDate = signal<Date | null>(null);
+}
+
 describe('DatePicker signal inputs', () => {
     let fixture: ComponentFixture<DatePickerSignalInputsHostComponent>;
     let host: DatePickerSignalInputsHostComponent;
@@ -2188,7 +2206,7 @@ describe('DatePicker signal inputs', () => {
     beforeEach(async () => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [DatePickerSignalInputsHostComponent, DatePickerUnboundInputsHostComponent, DatePickerReplacedControlHostComponent],
+            imports: [DatePickerSignalInputsHostComponent, DatePickerUnboundInputsHostComponent, DatePickerReplacedControlHostComponent, DatePickerRangeWithoutTimeHostComponent, DatePickerDefaultDateControlHostComponent],
             providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
         });
         fixture = TestBed.createComponent(DatePickerSignalInputsHostComponent);
@@ -2268,13 +2286,25 @@ describe('DatePicker signal inputs', () => {
         expect(datePicker.currentView()).toBe('month');
     });
 
-    it('should move the calendar when defaultDate changes', async () => {
+    it('should move the calendar when defaultDate changes while the value is blank', async () => {
+        host.value.set(null);
+        await fixture.whenStable();
+
         host.defaultDate.set(new Date(2031, 6, 4));
         await fixture.whenStable();
 
         expect(datePicker.currentMonth()).toBe(6);
         expect(datePicker.currentYear()).toBe(2031);
         expect(datePicker.months()[0].month).toBe(6);
+    });
+
+    it('should keep the calendar on a non-blank value when defaultDate changes', async () => {
+        host.defaultDate.set(new Date(2031, 6, 4));
+        await fixture.whenStable();
+
+        expect(datePicker.currentMonth()).toBe(0);
+        expect(datePicker.currentYear()).toBe(2026);
+        expect(datePicker.months()[0].month).toBe(0);
     });
 
     it('should recreate the responsive style when numberOfMonths or responsiveOptions change', async () => {
@@ -2305,7 +2335,8 @@ describe('DatePicker signal inputs', () => {
         expect(unbound).toBeInstanceOf(DatePicker);
         expect(unbound.currentView()).toBe('month');
         expect(unbound.months()).toBeUndefined();
-        expect(unbound.weekDays()).toBeUndefined();
+        // the week days are built in onInit() for every view
+        expect(unbound.weekDays()?.length).toBe(7);
         expect(unbound.inputFieldValue()).toBeNull();
         expect(unbound.modelValue()).toBeUndefined();
 
@@ -2350,6 +2381,76 @@ describe('DatePicker signal inputs', () => {
         expect(picker.inputFieldValue()).toBe('2027-03-09');
         expect(next.value).toEqual(new Date(2027, 2, 9));
         expect(next.dirty).toBe(false);
+
+        controlFixture.destroy();
+    });
+
+    it('should render a range value of a reactive control with showTime bound to false', async () => {
+        const rangeFixture = TestBed.createComponent(DatePickerRangeWithoutTimeHostComponent);
+        await rangeFixture.whenStable();
+        const picker: DatePicker = rangeFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.inputFieldValue()).toBe('01/10/2026 - 01/20/2026');
+        expect(picker.pm()).toBe(true);
+
+        rangeFixture.destroy();
+    });
+
+    it('should render a multiple value of a reactive control with showTime bound to false', async () => {
+        const multipleFixture = TestBed.createComponent(DatePickerRangeWithoutTimeHostComponent);
+        multipleFixture.componentInstance.selectionMode.set('multiple');
+        await multipleFixture.whenStable();
+        const picker: DatePicker = multipleFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.inputFieldValue()).toBe('01/10/2026, 01/20/2026');
+
+        multipleFixture.destroy();
+    });
+
+    it('should build the week days of a month picker that switches to the date view', async () => {
+        const unboundFixture = TestBed.createComponent(DatePickerUnboundInputsHostComponent);
+        await unboundFixture.whenStable();
+        const picker: DatePicker = unboundFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.weekDays()?.length).toBe(7);
+
+        picker.currentView.set('date');
+        picker.updateUI();
+        await unboundFixture.whenStable();
+
+        const headings = unboundFixture.nativeElement.querySelectorAll('th[scope="col"]');
+        expect(headings.length).toBe(7);
+        expect(headings[0].textContent.trim()).not.toBe('');
+
+        unboundFixture.destroy();
+    });
+
+    it('should keep the calendar on the value when the control and defaultDate change together', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        controlFixture.componentInstance.control.set(new FormControl<Date | null>(new Date(2027, 5, 9)));
+        controlFixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await controlFixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(5);
+        expect(picker.currentYear()).toBe(2027);
+
+        controlFixture.destroy();
+    });
+
+    it('should move the calendar to a new defaultDate while the value is blank', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
+        controlFixture.componentInstance.control.set(new FormControl<Date | null>(null));
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        controlFixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await controlFixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(10);
+        expect(picker.currentYear()).toBe(2030);
 
         controlFixture.destroy();
     });
