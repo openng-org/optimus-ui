@@ -30,3 +30,7 @@ Also:
 Pass-through functions must read signals to stay reactive, and the `pt` object must be replaced instead of mutated.
 
 The components that register a source list this change in their own `MIGRATION.md` with a link to this section.
+
+## Removed attributes
+
+A key that disappears from the attributes is now removed from the element, the same as a key set to `null`. Before, it stayed on the element. A key set to `undefined` counts as missing: it no longer removes an attribute `Bind` did not set.

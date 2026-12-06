@@ -1209,6 +1209,21 @@ describe('Tag', () => {
         });
 
         describe('Case 4: Use variables from instance', () => {
+            it('should remove a root pt attribute that a function-form pt no longer returns', () => {
+                fixture.componentRef.setInput('value', 'Test Value');
+                fixture.componentRef.setInput('pt', {
+                    root: ({ instance }: any) => (instance?.value() ? { 'data-x': instance.value() } : {})
+                });
+                fixture.detectChanges();
+
+                expect(tagElement.nativeElement.getAttribute('data-x')).toBe('Test Value');
+
+                fixture.componentRef.setInput('value', undefined);
+                fixture.detectChanges();
+
+                expect(tagElement.nativeElement.hasAttribute('data-x')).toBe(false);
+            });
+
             it('should access value property from instance in pt', () => {
                 fixture.componentRef.setInput('value', 'Test Value');
                 fixture.detectChanges();
