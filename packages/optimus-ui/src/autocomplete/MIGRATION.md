@@ -1,5 +1,6 @@
 ## Breaking change: `AutoComplete`
 
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 - **Removed**: `styleClass` input (deprecated since v20.0.0; the native `class` attribute replaces it, and Angular merges it with the component's host classes). `inputStyleClass` and `panelStyleClass` are unaffected.
 
     **Before**
@@ -91,4 +92,4 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Removed**: the `highlightOption`, `highlightOptionChanged`, `listId` and `timeout` properties (dead — never assigned and never read), the `$pcAutoComplete` property (dead — nothing in the library read it; the private `AUTOCOMPLETE_INSTANCE` token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s; the host pass-through attributes and the overlay re-alignment after new suggestions run from `afterEveryRender()`.
+- **Removed**: the `highlightOption`, `highlightOptionChanged`, `listId` and `timeout` properties (dead — never assigned and never read), the `$pcAutoComplete` property (dead — nothing in the library read it; the private `AUTOCOMPLETE_INSTANCE` token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s, the root/host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source, and the overlay re-alignment after new suggestions runs from `afterEveryRender()`.

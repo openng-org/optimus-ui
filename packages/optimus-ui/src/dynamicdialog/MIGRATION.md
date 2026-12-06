@@ -24,4 +24,6 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Removed**: the `_style`, `contentViewChild`, `footerViewChild`, `headerViewChild` and `maskViewChild` properties (dead — never assigned by the component and never read), the `$pcDynamicDialog` property (dead — nothing in the library read it; the private `DYNAMIC_DIALOG_INSTANCE` token was removed with it), and the `onAfterViewChecked()` hook; the host pass-through attributes are refreshed from `afterEveryRender()`.
+- **Removed**: the `_style`, `contentViewChild`, `footerViewChild`, `headerViewChild` and `maskViewChild` properties (dead — never assigned by the component and never read), the `$pcDynamicDialog` property (dead — nothing in the library read it; the private `DYNAMIC_DIALOG_INSTANCE` token was removed with it), and the `onAfterViewChecked()` hook; the root/host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

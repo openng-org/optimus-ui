@@ -59,7 +59,9 @@
 
 - **Changed**: `totalPercent` and `percentages` are now `computed()`s. They were already called as functions (`meterGroup.totalPercent()`), so call sites are unchanged; both are now memoized on the `value` reference, so `percentages()` returns the same array until `value` changes, and mutating the bound array or its items in place is no longer picked up — bind a new array instead.
 
-- **Changed**: the `onAfterContentInit()`, `onAfterViewInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates are resolved by `computed()`s, so they now follow templates added or removed after content init; the height of a vertical meter group is fixed from `afterNextRender()`, once the whole application has rendered instead of during the component's first change detection pass; and the host and root pass-through attributes are refreshed from `afterEveryRender()`. Neither callback runs during server-side rendering, so the fixed height and the `pt` host/root attributes are no longer part of the server-rendered HTML and are applied in the browser.
+- **Changed**: the `onAfterContentInit()`, `onAfterViewInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates are resolved by `computed()`s, so they now follow templates added or removed after content init; the height of a vertical meter group is fixed from `afterNextRender()`, once the whole application has rendered instead of during the component's first change detection pass; and the host and root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`. The `afterNextRender()` callback does not run during server-side rendering, so the fixed height is applied in the browser; the `pt` host/root attributes are part of the server-rendered HTML.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `MeterGroupLabel`
 

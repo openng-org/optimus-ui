@@ -1,4 +1,4 @@
-import { afterEveryRender, booleanAttribute, computed, Directive, effect, HostListener, inject, input, NgModule, output } from '@angular/core';
+import { booleanAttribute, computed, Directive, effect, HostListener, inject, input, NgModule, output } from '@angular/core';
 import { NgControl } from '@angular/forms';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseModelHolder } from '@openng/optimus-ui/basemodelholder';
@@ -96,9 +96,7 @@ export class Textarea extends BaseModelHolder<TextareaPassThrough> {
             this.pTextareaUnstyled() && this.directiveUnstyled.set(this.pTextareaUnstyled());
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     onInit() {

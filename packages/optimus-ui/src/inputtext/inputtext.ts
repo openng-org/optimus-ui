@@ -1,4 +1,4 @@
-import { afterEveryRender, afterNextRender, booleanAttribute, computed, Directive, effect, HostListener, inject, input, NgModule } from '@angular/core';
+import { afterNextRender, booleanAttribute, computed, Directive, effect, HostListener, inject, input, NgModule } from '@angular/core';
 import { NgControl } from '@angular/forms';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseModelHolder } from '@openng/optimus-ui/basemodelholder';
@@ -95,9 +95,7 @@ export class InputText extends BaseModelHolder<InputTextPassThrough> {
             this.cd.detectChanges();
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('root'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('root'));
     }
 
     onDoCheck() {
