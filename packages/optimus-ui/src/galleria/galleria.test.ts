@@ -1752,3 +1752,58 @@ describe('GalleriaThumbnails', () => {
         expect(instance.stopSlideShow.emit).toHaveBeenCalledWith(undefined);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [GalleriaModule],
+    template: `
+        <p-galleria [value]="images" [pt]="pt">
+            <ng-template #item let-item>
+                <img [src]="item.itemImageSrc" [alt]="item.alt" />
+            </ng-template>
+            <ng-template #thumbnail let-item>
+                <img [src]="item.thumbnailImageSrc" [alt]="item.alt" />
+            </ng-template>
+        </p-galleria>
+    `
+})
+class TestSsrGalleriaComponent {
+    images = [{ itemImageSrc: 'item1.jpg', thumbnailImageSrc: 'thumb1.jpg', alt: 'Image 1' }];
+
+    pt = {
+        host: { 'aria-label': 'SSR host' },
+        root: { class: 'SSR_ROOT_CLASS', 'data-ssr': 'root' },
+        itemsContainer: { class: 'SSR_ITEMS_CLASS', 'data-ssr': 'items' },
+        thumbnails: { class: 'SSR_THUMBNAILS_CLASS', 'data-ssr': 'thumbnails' }
+    };
+}
+
+describe('Galleria server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host PassThrough attributes of Galleria and its children on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TestSsrGalleriaComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestSsrGalleriaComponent);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-galleria');
+        const content: HTMLElement = fixture.nativeElement.querySelector('div[pGalleriaContent]');
+        const items: HTMLElement = fixture.nativeElement.querySelector('div[pGalleriaItem]');
+        const thumbnails: HTMLElement = fixture.nativeElement.querySelector('div[pGalleriaThumbnails]');
+
+        expect(host.getAttribute('aria-label')).toBe('SSR host');
+        expect(host.getAttribute('data-pc-section')).toBe('host');
+        expect(content.getAttribute('data-ssr')).toBe('root');
+        expect(content.classList.contains('SSR_ROOT_CLASS')).toBe(true);
+        expect(items.getAttribute('data-ssr')).toBe('items');
+        expect(items.classList.contains('SSR_ITEMS_CLASS')).toBe(true);
+        expect(thumbnails.getAttribute('data-ssr')).toBe('thumbnails');
+        expect(thumbnails.classList.contains('SSR_THUMBNAILS_CLASS')).toBe(true);
+    });
+});

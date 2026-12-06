@@ -53,4 +53,6 @@
 
   Reads on an `Accordion` instance (`.expandIcon` → `.expandIcon()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
 
-- **Changed**: the root pass-through attributes of `Accordion`, `AccordionPanel`, `AccordionHeader` and `AccordionContent` are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, which was removed from the four classes.
+- **Changed**: the root pass-through attributes of `Accordion`, `AccordionPanel`, `AccordionHeader` and `AccordionContent` are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()` instead of `onAfterViewChecked()`, which was removed from the four classes.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

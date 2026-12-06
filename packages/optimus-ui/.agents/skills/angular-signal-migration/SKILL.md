@@ -916,6 +916,8 @@ Favor `afterNextRender()` and `afterRender()` over `ngAfterViewInit`, `ngAfterCo
 - **One-time, DOM-dependent setup** that used to live in `ngAfterViewInit`/`ngAfterContentInit` (measuring an element, focusing it, initializing a third-party library against a rendered DOM node) → `afterNextRender()`, which runs once, after the next render.
 - **Logic that must re-run after every render** that used to live in `ngAfterViewChecked`/`ngAfterContentChecked` (DOM synchronization, re-measuring on every check) → `afterRender()`, which runs after every render.
 
+`afterRender()`/`afterEveryRender()` and `afterNextRender()` never run during server-side rendering. Anything that must be part of the server-rendered HTML must not move into them. In particular, the root/host PassThrough refresh (`bindDirectiveInstance.setAttrs(this.ptms([...]))` in `onAfterViewChecked()`) does not move to a render hook: see "Root/host PassThrough: `setAttrsSource()`" below.
+
 ```ts
 // Before
 export class MyComponent implements AfterViewInit {
@@ -969,6 +971,49 @@ export class MyComponent {
 ```
 
 These run on Angular's render schedule, not in reaction to a signal read — they are not a substitute for `effect()`/`computed()`. Keep using `effect()` when the goal is reacting to signal-based state changes; reach for `afterRender()`/`afterNextRender()` only when what matters is timing relative to the DOM render itself. Both also accept an options object with a `phase` (`earlyRead`, `write`, `mixedReadWrite`, `read`) for more precise scheduling when several such callbacks need to run in a specific order — use it if the original code relied on running before/after other DOM work.
+
+### Root/host PassThrough: `setAttrsSource()`
+
+Components that use `Bind` as a host directive used to push their root/host PassThrough from `onAfterViewChecked()`:
+
+```ts
+// Before
+onAfterViewChecked(): void {
+  this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+}
+```
+
+Register the attributes once, from the constructor, as a source of the `Bind` directive instead. Keep the exact key expression of the original call (`ptms(['host', 'root'])`, `ptm('host')`, `ptm('root')`, a child key, `getPTOptions(...)`):
+
+```ts
+// After
+constructor() {
+  super();
+  this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+}
+```
+
+`Bind` evaluates the source in an effect, so the attributes follow the signals the source reads and are applied during server-side change detection as well. Never refresh the PassThrough from `afterEveryRender()`/`afterNextRender()`: those never run on the server, so `data-pc-*` and the `pt.root`/`pt.host` attributes would be missing from the server-rendered HTML (#2083).
+
+Rules:
+
+- A later `setAttrsSource()` call replaces the source (the previous one stops running), e.g. a subclass registering its own source after `super()`. Sources are never merged, so call it once per component.
+- Precedence: a registered source > `setAttrs()` > the `pBind` input. Once a source is registered, `setAttrs()` on that `Bind` is a no-op (attributes and event handlers alike). Nothing is merged.
+- If the original `onAfterViewChecked()`/`afterEveryRender()` block did other work, only the `setAttrs` line moves; the rest stays where it is.
+- Server-mode tests set `globalThis.ngServerMode = true` before `TestBed.createComponent()` and delete it in `afterEach()`. `{ provide: PLATFORM_ID, useValue: 'server' }` does not disable `afterEveryRender()`, so a test built on it passes against the bug.
+
+The root/host PassThrough is no longer re-evaluated after every render; it updates only when a signal it reads changes. The consumer-facing description lives in `bind/MIGRATION.md` ("PassThrough reactivity (breaking)"); the component's `MIGRATION.md` only gets a one-line **Changed (breaking)** entry linking to it. It still updates for a new `pt` object, a global `pt`/`ptOptions` change, pass-through functions that read signals (of the component or of the application), signal-derived getters and the constant `data-pc-*` attributes. It goes stale silently, or behaves differently, for:
+
+1. pass-through functions that read plain (non-signal) fields of the application;
+2. in-place mutation of the `pt` object (same reference, so the input does not fire);
+3. pass-through functions that read plain component or parent state (`params.parent`, a plain `hostName`);
+4. time- or random-dependent pass-through functions;
+5. a signal write inside a section-level pass-through function: allowed, because the source runs in an effect and not in a `computed()` (NG0600 there); a function that writes a signal it also reads re-runs the source until it settles;
+6. code relying on a pass-through call per change detection (counting, logging);
+7. the first source run can happen before content/view queries or a directive PT settle, in which case the source runs once more;
+8. components not migrated yet still re-evaluate the PassThrough after every change detection, so behaviour differs between migrated and unmigrated components until the migration is complete.
+
+Consumer rules: pass-through functions must read signals to stay reactive, and replace the `pt` object instead of mutating it.
 
 ### `effect()` is for side effects only
 
@@ -1268,6 +1313,7 @@ Before considering a component's migration complete, re-scan the whole file (cla
 - [ ] No `effect()` exists purely to compute and assign a value to another signal/field — that logic is a `computed()` instead.
 - [ ] No `ngAfterViewInit`/`ngAfterContentInit` remains where its only purpose was one-time DOM-dependent setup — that's `afterNextRender()`.
 - [ ] No `ngAfterViewChecked`/`ngAfterContentChecked` remains where its only purpose was DOM work repeated on every check — that's `afterRender()`.
+- [ ] The root/host PassThrough is registered once with `this.bindDirectiveInstance.setAttrsSource(() => …)` in the constructor — never refreshed from `afterEveryRender()`/`afterNextRender()` — and the component's `MIGRATION.md` has the one-line **Changed (breaking)** entry linking to `bind/MIGRATION.md#passthrough-reactivity-breaking`.
 - [ ] The component uses `ChangeDetectionStrategy.OnPush` once its inputs and template reads are fully signal-based, and no `ChangeDetectorRef.markForCheck()`/`detectChanges()` call remains that existed only to notify Angular of a now-signal property change.
 - [ ] No `standalone: true` remains in `@Component()`/`@Directive()`/`@Pipe()` metadata (redundant default since Angular v19) — `standalone: false`, where present, was left alone.
 - [ ] No signal (property, input, model, computed, linked signal, or query) is referenced without calling it (`this.x` instead of `this.x()`) anywhere in the class, template, or host bindings.
