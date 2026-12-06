@@ -29,7 +29,7 @@
 
   Reads on a `SelectButton` instance (`.value` → `.value()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
 
-- **Changed**: binding `unselectable` no longer writes to `allowEmpty`. The value the component actually applies is exposed as `$allowEmpty()`: it follows whichever of `unselectable` and `allowEmpty` changed last, as the `unselectable` setter did, and is `allowEmpty` when `unselectable` is not bound.
+- **Changed**: binding `unselectable` no longer writes to `allowEmpty`. The value the component actually applies is exposed as `$allowEmpty()`: it follows whichever of `unselectable` and `allowEmpty` changed last, as the `unselectable` setter did, and is `allowEmpty` when `unselectable` is not bound. A signal input does not know the order in which bindings are written, so when both change in the same change detection pass `allowEmpty` decides (the result the setter gave when `[allowEmpty]` was bound after `[unselectable]`), and on creation `$allowEmpty()` is `false` when `unselectable` is `true` and `allowEmpty` otherwise.
 
   **Before**
   ```ts

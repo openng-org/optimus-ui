@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, NgModel, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -1320,5 +1320,79 @@ describe('SelectButton Signal Query API', () => {
         expect(templates.length).toBe(2);
         expect(templates.map((t: any) => t.getType())).toEqual(['header', 'footer']);
         expect(templates[0].template).toBeDefined();
+    });
+});
+
+@Component({
+    imports: [SelectButton, ReactiveFormsModule],
+    template: `<p-selectbutton [formControl]="control" [options]="options" [multiple]="multiple()" [unselectable]="unselectable()" [allowEmpty]="allowEmpty()" />`
+})
+class SelectButtonClearingPolicyHostComponent {
+    options = ['One', 'Two', 'Three'];
+    control = new FormControl<any>('One');
+    multiple = signal(false);
+    unselectable = signal(true);
+    allowEmpty = signal(true);
+}
+
+describe('SelectButton clearing policy and control writes', () => {
+    let fixture: ComponentFixture<SelectButtonClearingPolicyHostComponent>;
+    let host: SelectButtonClearingPolicyHostComponent;
+    let selectButton: SelectButton;
+
+    const buttons = () => Array.from(fixture.nativeElement.querySelectorAll('p-togglebutton')) as HTMLElement[];
+    const pressed = () => buttons().map((button) => button.getAttribute('aria-pressed'));
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [SelectButtonClearingPolicyHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+        fixture = TestBed.createComponent(SelectButtonClearingPolicyHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        selectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+    });
+
+    it('should let allowEmpty decide when it changes together with unselectable', async () => {
+        expect(selectButton.$allowEmpty()).toBe(false);
+
+        host.unselectable.set(false);
+        host.allowEmpty.set(false);
+        await fixture.whenStable();
+
+        expect(selectButton.$allowEmpty()).toBe(false);
+        buttons()[0].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toBe('One');
+    });
+
+    it('should follow unselectable when only unselectable changes', async () => {
+        host.unselectable.set(false);
+        await fixture.whenStable();
+
+        expect(selectButton.$allowEmpty()).toBe(true);
+        buttons()[0].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toBeNull();
+    });
+
+    it('should show the values of an array that was changed in place and written again', async () => {
+        host.unselectable.set(false);
+        host.multiple.set(true);
+        const value = ['One'];
+        host.control.setValue(value);
+        await fixture.whenStable();
+        expect(pressed()).toEqual(['true', 'false', 'false']);
+
+        value.push('Two');
+        host.control.setValue(value);
+        await fixture.whenStable();
+
+        expect(pressed()).toEqual(['true', 'true', 'false']);
+        expect(selectButton.getAllowEmpty()).toBe(true);
     });
 });

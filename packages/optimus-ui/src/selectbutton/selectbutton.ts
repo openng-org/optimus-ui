@@ -16,6 +16,7 @@ import {
     ViewEncapsulation,
     contentChild,
     contentChildren,
+    effect,
     output
 } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -122,11 +123,20 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
     $allowEmpty = linkedSignal<{ unselectable: boolean; allowEmpty: boolean }, boolean>({
         source: () => ({ unselectable: this.unselectable(), allowEmpty: this.allowEmpty() }),
         computation: (source, previous) => {
-            if (previous ? source.unselectable !== previous.source.unselectable : source.unselectable) {
+            if (!previous) {
+                return source.unselectable ? false : source.allowEmpty;
+            }
+
+            // when both change in one pass, allowEmpty decides, as when it was bound after [unselectable]
+            if (source.allowEmpty !== previous.source.allowEmpty) {
+                return source.allowEmpty;
+            }
+
+            if (source.unselectable !== previous.source.unselectable) {
                 return !source.unselectable;
             }
 
-            return source.allowEmpty;
+            return previous.value;
         }
     });
     /**
@@ -190,7 +200,8 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
 
     equalityKey = computed(() => (this.optionValue() ? null : this.dataKey()));
 
-    value = signal<any>(undefined);
+    // every write notifies: a control may write the same array again after changing it in place
+    value = signal<any>(undefined, { equal: () => false });
 
     focusedIndex = signal<number>(0);
 
@@ -204,6 +215,9 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
         afterEveryRender(() => {
             this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
         });
+
+        // read on every change, so a change is not lost while no option reads it
+        effect(() => this.$allowEmpty());
     }
 
     getAllowEmpty = computed(() => {
