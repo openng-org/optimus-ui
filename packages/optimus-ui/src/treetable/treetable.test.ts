@@ -5057,10 +5057,11 @@ describe('TreeTable signal inputs', () => {
     });
 
     describe('state behind the signal inputs', () => {
-        it('should emit onSort for the value and for the sortField at creation, not for a sortOrder left at its default', async () => {
+        it('should emit onSort for the value, the sortField and the bound sortOrder at creation', async () => {
             await create((h) => h.sortField.set('name'));
 
             expect(host.sorts).toEqual([
+                { field: 'name', order: 1 },
                 { field: 'name', order: 1 },
                 { field: 'name', order: 1 }
             ]);
@@ -5149,16 +5150,16 @@ describe('TreeTable signal inputs', () => {
             expect(totals).toEqual([0, 3]);
         });
 
-        it('should not emit selectionKeysChange while selectionKeys is undefined', async () => {
+        it('should emit selectionKeysChange for selectionKeys bound at creation, also while it is undefined', async () => {
             await create();
 
-            expect(host.keysChanges).toEqual([]);
+            expect(host.keysChanges).toEqual([undefined]);
 
             const keys = { Beta: { checked: true, partialChecked: false } };
             host.selectionKeys.set(keys);
             await fixture.whenStable();
 
-            expect(host.keysChanges).toEqual([keys]);
+            expect(host.keysChanges).toEqual([undefined, keys]);
         });
 
         it('should render a pTemplate that is added after the first render', async () => {
@@ -5302,11 +5303,37 @@ class TreeTableLateFrozenBodyHostComponent {
     cols = [{ field: 'size', header: 'Size' }];
 }
 
+@Component({
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [value]="nodes" selectionMode="checkbox">
+            <ng-template #header>
+                <tr>
+                    <th><p-treeTableHeaderCheckbox /></th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-rowNode let-rowData="rowData">
+                <tr [ttRow]="rowNode">
+                    <td><p-treetable-checkbox [value]="rowNode" />{{ rowData.name }}</td>
+                </tr>
+            </ng-template>
+            @if (withIcons()) {
+                <ng-template pTemplate="checkboxicon"><i data-testid="late-row-checkbox-icon"></i></ng-template>
+                <ng-template pTemplate="headercheckboxicon"><i data-testid="late-header-checkbox-icon"></i></ng-template>
+            }
+        </p-treetable>
+    `
+})
+class TreeTableLateCheckboxIconHostComponent {
+    withIcons = signal(false);
+    nodes: TreeNode[] = [{ data: { name: 'Alpha' } }, { data: { name: 'Beta' } }];
+}
+
 describe('TreeTable review fixes', () => {
     beforeEach(() => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent],
+            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent, TreeTableLateCheckboxIconHostComponent],
             providers: [provideZonelessChangeDetection()]
         });
     });
@@ -5348,5 +5375,149 @@ describe('TreeTable review fixes', () => {
 
         expect(unfrozenBody.scrollTop).toBeGreaterThan(0);
         expect(frozenBody.scrollTop).toBe(unfrozenBody.scrollTop);
+    });
+
+    it('should start a frozen body that appears after a scroll at the scroll position of the unfrozen body, and mark the unfrozen view', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFrozenBodyHostComponent);
+        await fixture.whenStable();
+        const unfrozenView: HTMLElement = fixture.nativeElement.querySelector('[data-pc-section="scrollableview"]');
+        expect(unfrozenView.classList.contains('p-treetable-unfrozen-view')).toBe(false);
+
+        const unfrozenBody: HTMLElement = fixture.nativeElement.querySelector('[data-pc-section="scrollablebody"]');
+        unfrozenBody.scrollTop = 120;
+        unfrozenBody.dispatchEvent(new Event('scroll'));
+        await fixture.whenStable();
+        expect(unfrozenBody.scrollTop).toBeGreaterThan(0);
+
+        fixture.componentInstance.withFrozen.set(true);
+        await fixture.whenStable();
+
+        const bodies = fixture.nativeElement.querySelectorAll('[data-pc-section="scrollablebody"]') as NodeListOf<HTMLElement>;
+        expect(bodies.length).toBe(2);
+        expect(bodies[1]).toBe(unfrozenBody);
+        expect(bodies[0].scrollTop).toBe(unfrozenBody.scrollTop);
+        expect(unfrozenView.classList.contains('p-treetable-unfrozen-view')).toBe(true);
+
+        fixture.componentInstance.withFrozen.set(false);
+        await fixture.whenStable();
+        expect(unfrozenView.classList.contains('p-treetable-unfrozen-view')).toBe(false);
+    });
+
+    it('should show row and header checkbox icon templates that appear after the first render', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateCheckboxIconHostComponent);
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('[data-testid="late-row-checkbox-icon"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="late-header-checkbox-icon"]')).toBeNull();
+
+        fixture.componentInstance.withIcons.set(true);
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelectorAll('[data-testid="late-row-checkbox-icon"]').length).toBe(2);
+        expect(fixture.nativeElement.querySelectorAll('[data-testid="late-header-checkbox-icon"]').length).toBe(1);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TreeTableModule],
+    template: `
+        <p-treeTable [value]="nodes" [rowTrackBy]="rowTrackBy">
+            <ng-template #body let-rowNode let-rowData="rowData">
+                <tr [ttRow]="rowNode">
+                    <td class="receiver-cell">{{ rowData.name }}</td>
+                </tr>
+            </ng-template>
+        </p-treeTable>
+    `
+})
+class TreeTableRowTrackByReceiverHostComponent {
+    nodes: TreeNode[] = [{ data: { name: 'Alpha' } }, { data: { name: 'Beta' } }];
+    receivers: unknown[] = [];
+    rowTrackBy = ((receivers) =>
+        function (this: unknown, _index: number, item: any) {
+            receivers.push(this);
+            return item;
+        })(this.receivers);
+}
+
+describe('TreeTable rowTrackBy receiver', () => {
+    it('calls a bound rowTrackBy function with the tree table as this', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TreeTableRowTrackByReceiverHostComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TreeTableRowTrackByReceiverHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const treeTable = fixture.debugElement.query(By.css('p-treeTable')).componentInstance;
+        expect(treeTable).toBeInstanceOf(TreeTable);
+        expect(fixture.nativeElement.querySelectorAll('.receiver-cell').length).toBe(2);
+        const { receivers } = fixture.componentInstance;
+        expect(receivers.length).toBeGreaterThan(0);
+        expect(receivers.every((receiver) => receiver === treeTable)).toBe(true);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TreeTableModule],
+    template: `
+        @if (bound) {
+            <p-treeTable [value]="nodes" sortField="name" [sortOrder]="1" [selectionKeys]="undefined" [virtualRowHeight]="28" (onSort)="sorts.push($event)" (selectionKeysChange)="keysChanges.push($event)">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode">
+                        <td class="creation-cell">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treeTable>
+        } @else {
+            <p-treeTable [value]="nodes" sortField="name" (onSort)="sorts.push($event)" (selectionKeysChange)="keysChanges.push($event)">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode">
+                        <td class="creation-cell">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treeTable>
+        }
+    `
+})
+class TreeTableCreationBindingsHostComponent {
+    bound = false;
+    nodes: TreeNode[] = [{ data: { name: 'Beta' } }, { data: { name: 'Alpha' } }];
+    sorts: { field: string; order: number }[] = [];
+    keysChanges: unknown[] = [];
+}
+
+describe('TreeTable inputs bound to their default value at creation', () => {
+    const create = async (bound: boolean) => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TreeTableCreationBindingsHostComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TreeTableCreationBindingsHostComponent);
+        fixture.componentInstance.bound = bound;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.css('p-treeTable')).componentInstance).toBeInstanceOf(TreeTable);
+        expect(Array.from(fixture.nativeElement.querySelectorAll('.creation-cell')).map((cell: any) => cell.textContent.trim())).toEqual(['Alpha', 'Beta']);
+        return fixture.componentInstance;
+    };
+    const notice = 'The virtualRowHeight property is deprecated, use virtualScrollItemSize property instead.';
+
+    it('sorts for a bound sortOrder, emits a bound undefined selectionKeys and logs a bound virtualRowHeight', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+        const host = await create(true);
+        expect(log).toHaveBeenCalledWith(notice);
+        log.mockRestore();
+
+        expect(host.sorts.length).toBe(3);
+        expect(host.keysChanges).toEqual([undefined]);
+    });
+
+    it('does none of it when the inputs are not bound', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+        const host = await create(false);
+        expect(log).not.toHaveBeenCalledWith(notice);
+        log.mockRestore();
+
+        expect(host.sorts.length).toBe(2);
+        expect(host.keysChanges).toEqual([]);
     });
 });

@@ -112,17 +112,13 @@
   this.treeTable.editingCell.set(null);
   ```
 
-- **Removed**: `onChanges()` of `TreeTable`; the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor` and `TreeTableToggler` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are set from `afterEveryRender()`). Nothing has to be called instead.
+- **Removed**: the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor` and `TreeTableToggler` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are set from `afterEveryRender()`). Nothing has to be called instead.
 
 - **Unchanged**: `TreeTableService` keeps its RxJS subjects and its public API. They are event notifications with several subscribers and no current value, not state.
 
 ### Behaviour notes
 
-The side effects of the old input setters and of `ngOnChanges` now run in effects, after `ngOnInit` and once per change detection pass. A signal input cannot tell "not bound" from "bound to the default value", so three cases differ at creation:
-
-- `[sortOrder]` bound to its default `1` no longer triggers a sort of its own at creation. The data is still sorted through `value` and `sortField`; `onSort` is emitted once less.
-- `[selectionKeys]` bound to `undefined` no longer emits `selectionKeysChange(undefined)` at creation. It emits as before from the first defined value on.
-- `[virtualRowHeight]` bound to its default `28` no longer logs the deprecation notice.
+The side effects of the old input setters and of `ngOnChanges` now run in effects, after `ngOnInit` and once per change detection pass. `onChanges()` stays and records which inputs are bound at creation, because a signal input alone cannot tell "not bound" from "bound to the default value": a `[sortOrder]` bound to `1` still sorts at creation, a `[selectionKeys]` bound to `undefined` still emits `selectionKeysChange(undefined)`, and a `[virtualRowHeight]` bound to `28` still logs the deprecation notice, while unbound inputs do none of it, as before.
 
 `TreeTableService.totalRecordsSource$` now emits when change detection reaches the `TreeTable`, not inside the assignment, and it emits once per changed value. The initial `0` is emitted too.
 
