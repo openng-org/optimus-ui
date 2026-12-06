@@ -2569,13 +2569,7 @@ export class TTScrollableView extends BaseComponent {
                 }
 
                 // a frozen view added after the unfrozen body was scrolled starts at the same position
-                const bodySelector = this.tt.virtualScroll() ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="scrollablebody"]';
-                const unfrozenView = this.el.nativeElement.nextElementSibling;
-                const unfrozenBody = unfrozenView ? findSingle(unfrozenView, bodySelector) : null;
-                const body = findSingle(this.el.nativeElement, bodySelector);
-                if (unfrozenBody && body && unfrozenBody.scrollTop) {
-                    body.scrollTop = unfrozenBody.scrollTop;
-                }
+                this.alignToUnfrozenBody();
             }
 
             this.bindEvents();
@@ -2679,11 +2673,32 @@ export class TTScrollableView extends BaseComponent {
     }
 
     findFrozenSiblingBody(): Nullable<Element> {
-        const frozenView = this.frozen() ? null : this.el.nativeElement.previousElementSibling;
-        const body = frozenView ? findSingle(frozenView, this.tt.virtualScroll() ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="scrollablebody"]') : null;
+        const body = this.frozen() ? null : (this.tt.scrollableFrozenViewChild()?.getScrollBody() ?? null);
         this.frozenSiblingBody.set(body);
 
         return body;
+    }
+
+    /** The scrolling body of this view, from its own view queries (never a body of a TreeTable nested in a cell). */
+    getScrollBody(): Nullable<HTMLElement> {
+        return this.tt.virtualScroll() ? this.scroller()?.getElementRef()?.nativeElement : this.scrollBodyViewChild()?.nativeElement;
+    }
+
+    /**
+     * Copies the scroll position of the unfrozen body to this frozen body. A virtual scroller sizes its content
+     * after a timeout, and until then a scrollTop write is clamped to 0, so the copy is retried on the next frames.
+     */
+    private alignToUnfrozenBody(remainingFrames = 10) {
+        const unfrozenBody = this.tt.scrollableViewChild()?.getScrollBody();
+        const body = this.getScrollBody();
+        if (!unfrozenBody || !body || !unfrozenBody.scrollTop || body.scrollTop === unfrozenBody.scrollTop) {
+            return;
+        }
+
+        body.scrollTop = unfrozenBody.scrollTop;
+        if (body.scrollTop !== unfrozenBody.scrollTop && remainingFrames > 0) {
+            this.zone.runOutsideAngular(() => requestAnimationFrame(() => this.alignToUnfrozenBody(remainingFrames - 1)));
+        }
     }
 
     scrollToVirtualIndex(index: number): void {
