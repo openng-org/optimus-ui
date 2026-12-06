@@ -117,6 +117,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion value="0"></p-accordion>\n<p-accordion [multiple]="true"><p-accordion-panel value="0"></p-accordion-panel></p-accordion>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-popover', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-popover #op showTransitionOptions=".3s" [hideTransitionOptions]="hide" [dismissable]="true"></p-popover>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-popover #op [dismissable]="true"></p-popover>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
+    });
+
     it('removes showTransitionOptions/hideTransitionOptions from p-autocomplete and its aliases, but not from p-dialog', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
@@ -135,6 +144,15 @@ export class XComponent {
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-galleria [value]="images" [numVisible]="5"></p-galleria>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
+    });
+
+    it('removes showTransitionOptions/hideTransitionOptions from p-image', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-image [src]="src" showTransitionOptions=".3s" [hideTransitionOptions]="hide" [preview]="true"></p-image>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-image [src]="src" [preview]="true"></p-image>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
@@ -196,6 +214,50 @@ export class XComponent {
         const tree = createAppTree({ '/src/app/app.html': content });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(content);
+    });
+
+    it('removes the canonical bind- form of a dead input binding', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast bind-showTransformOptions="transform" bind-hideTransitionOptions="'250ms'" position="top-right"></p-toast>\n<p-galleria [value]="images" bind-showTransitionOptions="duration"></p-galleria>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast position="top-right"></p-toast>\n<p-galleria [value]="images"></p-galleria>\n`);
+    });
+
+    it('removes the canonical bind- form inside an inline component template', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component } from '@angular/core';\n@Component({ template: \`<p-message bind-showTransitionOptions="duration" severity="info"></p-message>\` })\nexport class App {\n    duration = '300ms';\n}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('removes a dead input inside the inline template of a component whose decorator is imported under an alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component as NgComponent } from '@angular/core';\n@NgComponent({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` })\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('removes a dead input inside the inline template of a component decorated through a namespace import', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import * as ng from '@angular/core';\n@ng.Component({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` })\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('does not remove an attribute that only ends with the bind- form (data-bind-showTransformOptions)', async () => {
+        const runner = createMigrationRunner();
+        const original = `<p-toast data-bind-showTransformOptions="x" bind-showTransformOptionsExtra="y"></p-toast>\n`;
+        const tree = createAppTree({ '/src/app/app.html': original });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(original);
     });
 
     it('removes an unquoted bare-value attribute (showTransformOptions=translateY)', async () => {

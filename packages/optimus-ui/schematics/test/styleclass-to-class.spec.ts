@@ -110,6 +110,32 @@ describe('styleclass-to-class', () => {
         expect(ts).not.toContain('styleClass');
     });
 
+    it('rewrites styleClass inside the inline template of a component whose decorator is imported under an alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts': `import { Component as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
+    it('rewrites styleClass inside the inline template of a component decorated through a namespace import', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts': `import * as ng from '@angular/core';\n@ng.Component({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
+    it('does not rewrite a template property of a decorator aliased from another @angular/core export', async () => {
+        const runner = createMigrationRunner();
+        const content = `import { Directive as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: '[appCard]',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardDirective {}\n`;
+        const tree = createAppTree({ '/src/app/card.directive.ts': content });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.directive.ts')).toBe(content);
+    });
+
     it('does not rewrite non-template string literals in TypeScript', async () => {
         const runner = createMigrationRunner();
         const content = `export const label = '<p-toast styleClass="x"></p-toast>';\n`;
@@ -866,6 +892,60 @@ describe('styleclass-to-class', () => {
         });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
+    });
+
+    it('rewrites a static styleClass to class on p-slider', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-slider [(ngModel)]="value" styleClass="w-56"></p-slider>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-slider [(ngModel)]="value" class="w-56"></p-slider>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-slider', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-slider [(ngModel)]="value" [styleClass]="myClass" [range]="true"></p-slider>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-slider [(ngModel)]="value" [class]="myClass" [range]="true"></p-slider>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-slider', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-slider class="mb-8" styleClass="w-56" [(ngModel)]="value"></p-slider>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-slider class="mb-8 w-56" [(ngModel)]="value"></p-slider>\n`);
+    });
+
+    it('rewrites a static styleClass to class on p-image', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-image [src]="src" styleClass="shadow-md"></p-image>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-image [src]="src" class="shadow-md"></p-image>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-image', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-image [src]="src" [styleClass]="myClass" [preview]="true"></p-image>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-image [src]="src" [class]="myClass" [preview]="true"></p-image>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-image', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-image class="mb-8" styleClass="shadow-md" [src]="src"></p-image>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-image class="mb-8 shadow-md" [src]="src"></p-image>\n`);
     });
 
     it('rewrites a static styleClass to class on p-autocomplete', async () => {
