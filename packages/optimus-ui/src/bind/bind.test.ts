@@ -164,6 +164,22 @@ class TestSetAttrsAfterRenderComponent {
     }
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'test-bind-source-host',
+    template: '',
+    hostDirectives: [Bind],
+    host: { '[attr.role]': 'role' }
+})
+class TestBindSourceHostComponent {
+    role = 'region';
+    pt = signal<any>(undefined);
+
+    constructor() {
+        inject(Bind).setAttrsSource(() => this.pt());
+    }
+}
+
 describe('Bind', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -394,6 +410,43 @@ describe('Bind', () => {
             expect(element.getAttribute('data-updated')).toBe('true');
         });
 
+        it('should remove attributes that are no longer present', async () => {
+            const fixture = TestBed.createComponent(TestBindDynamicComponent);
+            const component = fixture.componentInstance;
+
+            component.attrs = { id: 'test-id', 'data-x': 'x' };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const element = fixture.debugElement.query(By.directive(Bind)).nativeElement;
+
+            expect(element.getAttribute('data-x')).toBe('x');
+
+            component.attrs = { id: 'test-id' };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(element.hasAttribute('data-x')).toBe(false);
+            expect(element.getAttribute('id')).toBe('test-id');
+        });
+
+        it('should keep an attribute whose key only changes case', async () => {
+            const fixture = TestBed.createComponent(TestBindDynamicComponent);
+            const component = fixture.componentInstance;
+
+            component.attrs = { 'aria-Label': 'a' };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const element = fixture.debugElement.query(By.directive(Bind)).nativeElement;
+
+            component.attrs = { 'aria-label': 'b' };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(element.getAttribute('aria-label')).toBe('b');
+        });
+
         it('should remove attributes when set to null or undefined', async () => {
             const fixture = TestBed.createComponent(TestBindDynamicComponent);
             const component = fixture.componentInstance;
@@ -419,6 +472,48 @@ describe('Bind', () => {
 
             expect(element.hasAttribute('data-test')).toBe(false);
             expect(element.getAttribute('id')).toBe('test-id');
+        });
+    });
+
+    describe('setAttrsSource Method', () => {
+        it('should remove an attribute the source no longer produces', async () => {
+            const fixture = TestBed.createComponent(TestBindSourceHostComponent);
+            const element: HTMLElement = fixture.nativeElement;
+
+            fixture.componentInstance.pt.set({ 'data-x': 'x' });
+            await fixture.whenStable();
+
+            expect(element.getAttribute('data-x')).toBe('x');
+
+            fixture.componentInstance.pt.set({});
+            await fixture.whenStable();
+
+            expect(element.hasAttribute('data-x')).toBe(false);
+        });
+
+        it('should remove a host binding attribute for a null source value', async () => {
+            const fixture = TestBed.createComponent(TestBindSourceHostComponent);
+            const element: HTMLElement = fixture.nativeElement;
+            await fixture.whenStable();
+
+            fixture.componentInstance.pt.set({ role: null });
+            fixture.componentInstance.role = 'navigation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(element.hasAttribute('role')).toBe(false);
+        });
+
+        it('should not remove a host binding attribute for an undefined source value', async () => {
+            const fixture = TestBed.createComponent(TestBindSourceHostComponent);
+            const element: HTMLElement = fixture.nativeElement;
+            await fixture.whenStable();
+
+            fixture.componentInstance.pt.set({ role: undefined, 'data-x': 'x' });
+            await fixture.whenStable();
+
+            expect(element.getAttribute('data-x')).toBe('x');
+            expect(element.getAttribute('role')).toBe('region');
         });
     });
 

@@ -91,6 +91,12 @@ export class Bind {
      */
     private pendingSourceAttrs: Attrs | undefined;
 
+    /**
+     * Keys of the attributes applied to the element by the last run of the effect. A key missing from the next
+     * attributes, or set to `undefined` there, is removed from the element, the same as a key set to `null`.
+     */
+    private appliedKeys = new Set<string>();
+
     constructor() {
         effect(() => {
             // the handlers of a `setAttrs` or source object are refreshed by their writer and may be newer than the
@@ -98,6 +104,18 @@ export class Bind {
             const fromInput = !this._hasSource() && !this._attrs();
             const { style, class: className, ...rest } = this.attrs() || {};
             const eventNames = new Set<string>();
+            // `undefined` means "not set", like a missing key: an attribute this directive did not apply is left alone
+            const appliedKeys = new Set(Object.keys(rest).filter((key) => rest[key] !== undefined && !isEventHandler(key, rest[key])));
+
+            // remove the attributes that are no longer produced before applying the others: attribute names are
+            // case-insensitive, so removing afterwards could drop an attribute whose key only changed case
+            for (const key of this.appliedKeys) {
+                if (!appliedKeys.has(key)) {
+                    this.renderer.removeAttribute(this.el.nativeElement, key);
+                }
+            }
+
+            this.appliedKeys = appliedKeys;
 
             for (const [key, value] of Object.entries(rest)) {
                 if (isEventHandler(key, value)) {
@@ -106,7 +124,7 @@ export class Bind {
                     eventNames.add(eventName);
                     if (fromInput) this.handlers.set(eventName, value);
                     this.listen(eventName);
-                } else {
+                } else if (value !== undefined) {
                     this.applyAttribute(key, value);
                 }
             }
@@ -131,7 +149,9 @@ export class Bind {
             this.pendingSourceAttrs = undefined;
 
             for (const [key, value] of Object.entries(pending)) {
-                if (!isEventHandler(key, value)) {
+                // `undefined` is not set (see the effect); `null` removes the attribute once more, after the host
+                // bindings, so that an explicit removal wins over them
+                if (value !== undefined && !isEventHandler(key, value)) {
                     this.applyAttribute(key, value);
                 }
             }
