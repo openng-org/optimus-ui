@@ -61,19 +61,46 @@ function statementDeclaresName(statement: ts.Statement, text: string): boolean {
     return false;
 }
 
+/** True when a `var` anywhere in `node` (hoisted to the enclosing function) declares `text`; nested functions are skipped. */
+function declaresHoistedVar(node: ts.Node, text: string): boolean {
+    let found = false;
+    const visit = (child: ts.Node): void => {
+        if (found || ts.isFunctionLike(child) || ts.isClassLike(child)) {
+            return;
+        }
+        if (ts.isVariableDeclarationList(child) && !(child.flags & ts.NodeFlags.BlockScoped) && child.declarations.some((declaration) => bindingDeclaresName(declaration.name, text))) {
+            found = true;
+            return;
+        }
+        ts.forEachChild(child, visit);
+    };
+    ts.forEachChild(node, visit);
+    return found;
+}
+
 /**
  * True when `text` is declared again between `node` and the top level of its file (a parameter, a
- * local variable, function or class, a loop or catch binding), so it no longer refers to the import.
+ * `var` of the enclosing function, a local variable, function or class, a named function or class
+ * expression, a declaration in any clause of an enclosing `switch`, a loop or catch binding), so it
+ * no longer refers to the import.
  */
 function isShadowed(node: ts.Node, text: string): boolean {
-    for (let scope: ts.Node | undefined = node.parent; scope && !ts.isSourceFile(scope); scope = scope.parent) {
+    let child: ts.Node = node;
+    for (let scope: ts.Node | undefined = node.parent; scope && !ts.isSourceFile(scope); child = scope, scope = scope.parent) {
         if (ts.isFunctionLike(scope) && scope.parameters.some((parameter) => bindingDeclaresName(parameter.name, text))) {
             return true;
         }
-        if (ts.isFunctionExpression(scope) && scope.name?.text === text) {
+        if (ts.isFunctionLike(scope) && 'body' in scope && scope.body && declaresHoistedVar(scope.body, text)) {
             return true;
         }
-        if ((ts.isBlock(scope) || ts.isModuleBlock(scope) || ts.isCaseClause(scope) || ts.isDefaultClause(scope)) && scope.statements.some((statement) => statementDeclaresName(statement, text))) {
+        // the name of a class expression is not in scope for the decorators of that class
+        if ((ts.isFunctionExpression(scope) || (ts.isClassExpression(scope) && !ts.isDecorator(child))) && scope.name?.text === text) {
+            return true;
+        }
+        if ((ts.isBlock(scope) || ts.isModuleBlock(scope)) && scope.statements.some((statement) => statementDeclaresName(statement, text))) {
+            return true;
+        }
+        if (ts.isCaseBlock(scope) && scope.clauses.some((clause) => clause.statements.some((statement) => statementDeclaresName(statement, text)))) {
             return true;
         }
         if ((ts.isForStatement(scope) || ts.isForOfStatement(scope) || ts.isForInStatement(scope)) && variableListDeclaresName(scope.initializer, text)) {

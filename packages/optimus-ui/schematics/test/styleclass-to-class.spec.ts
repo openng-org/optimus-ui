@@ -152,11 +152,56 @@ export function createCard() {
     return CardComponent;
 }
 `;
-        const tree = createAppTree({ '/src/app/nested.ts': nested, '/src/app/shadowed-alias.ts': shadowedAlias, '/src/app/shadowed-namespace.ts': shadowedNamespace });
+        // a named class expression, a var hoisted from a nested block, and a declaration in another case clause
+        const classExpression = `import * as ng from '@angular/core';
+export const Holder = class ng {
+    static create() {
+        @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+        class CardComponent {}
+        return CardComponent;
+    }
+};
+`;
+        const hoistedVar = `import { Component as NgComponent } from '@angular/core';
+export function createCard(useLocal: boolean) {
+    @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    if (useLocal) {
+        var NgComponent = (meta: object): ClassDecorator => () => undefined;
+    }
+    return CardComponent;
+}
+`;
+        const switchClause = `import * as ng from '@angular/core';
+export function createCard(kind: string) {
+    switch (kind) {
+        case 'local':
+            const ng = { Component: (meta: object): ClassDecorator => () => undefined };
+            break;
+        default: {
+            @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+            class CardComponent {}
+            return CardComponent;
+        }
+    }
+    return undefined;
+}
+`;
+        const tree = createAppTree({
+            '/src/app/nested.ts': nested,
+            '/src/app/shadowed-alias.ts': shadowedAlias,
+            '/src/app/shadowed-namespace.ts': shadowedNamespace,
+            '/src/app/class-expression.ts': classExpression,
+            '/src/app/hoisted-var.ts': hoistedVar,
+            '/src/app/switch-clause.ts': switchClause
+        });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/nested.ts')).toContain('<p-toast class="my-toast"></p-toast>');
         expect(result.readContent('/src/app/shadowed-alias.ts')).toBe(shadowedAlias);
         expect(result.readContent('/src/app/shadowed-namespace.ts')).toBe(shadowedNamespace);
+        expect(result.readContent('/src/app/class-expression.ts')).toBe(classExpression);
+        expect(result.readContent('/src/app/hoisted-var.ts')).toBe(hoistedVar);
+        expect(result.readContent('/src/app/switch-clause.ts')).toBe(switchClause);
     });
 
     it('does not rewrite a template property of a decorator aliased from another @angular/core export', async () => {
