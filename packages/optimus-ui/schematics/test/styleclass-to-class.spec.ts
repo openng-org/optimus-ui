@@ -110,6 +110,32 @@ describe('styleclass-to-class', () => {
         expect(ts).not.toContain('styleClass');
     });
 
+    it('rewrites styleClass inside the inline template of a component whose decorator is imported under an alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts': `import { Component as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
+    it('rewrites styleClass inside the inline template of a component decorated through a namespace import', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts': `import * as ng from '@angular/core';\n@ng.Component({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
+    it('does not rewrite a template property of a decorator aliased from another @angular/core export', async () => {
+        const runner = createMigrationRunner();
+        const content = `import { Directive as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: '[appCard]',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardDirective {}\n`;
+        const tree = createAppTree({ '/src/app/card.directive.ts': content });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.directive.ts')).toBe(content);
+    });
+
     it('does not rewrite non-template string literals in TypeScript', async () => {
         const runner = createMigrationRunner();
         const content = `export const label = '<p-toast styleClass="x"></p-toast>';\n`;
