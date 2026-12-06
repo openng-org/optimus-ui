@@ -12,6 +12,7 @@ import {
     NgModule,
     NgZone,
     numberAttribute,
+    SimpleChanges,
     TemplateRef,
     ViewEncapsulation,
     viewChild,
@@ -233,6 +234,7 @@ const UNBOUND_VALUE: TreeNode<any>[] = [];
                 }
                 <div
                     [class]="cx('scrollableView')"
+                    [class.p-treetable-unfrozen-view]="frozenColumns() || frozenBodyTemplate() || _frozenBodyTemplate()"
                     [pBind]="ptm('scrollableView')"
                     #scrollableView
                     [ttScrollableView]="columns()"
@@ -331,6 +333,9 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    // inputs bound in the template at creation: a signal input cannot tell "not bound" from "bound to its default value", SimpleChanges can
+    private boundAtCreation = new Set<string>();
+
     constructor() {
         super();
 
@@ -387,11 +392,12 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
         let sortOrderInitialized = false;
         effect(() => {
-            const sortOrder = this.sortOrder();
+            this.sortOrder();
             const initialized = sortOrderInitialized;
             sortOrderInitialized = true;
 
-            if (!initialized && sortOrder === 1) {
+            // the old ngOnChanges() sorted for a bound sortOrder at creation, also for the default 1
+            if (!initialized && !this.boundAtCreation.has('sortOrder')) {
                 return;
             }
 
@@ -433,7 +439,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             const initialized = selectionKeysInitialized;
             selectionKeysInitialized = true;
 
-            if (!initialized && selectionKeys === undefined) {
+            // the old setter only ran for a bound value, also for undefined
+            if (!initialized && !this.boundAtCreation.has('selectionKeys')) {
                 return;
             }
 
@@ -442,17 +449,27 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
         let virtualRowHeightInitialized = false;
         effect(() => {
-            const virtualRowHeight = this.virtualRowHeight();
+            this.virtualRowHeight();
             const initialized = virtualRowHeightInitialized;
             virtualRowHeightInitialized = true;
 
-            if (!initialized && virtualRowHeight === 28) {
+            // the old setter only ran for a bound value, also for the default 28
+            if (!initialized && !this.boundAtCreation.has('virtualRowHeight')) {
                 return;
             }
 
             console.log('The virtualRowHeight property is deprecated, use virtualScrollItemSize property instead.');
         });
     }
+
+    onChanges(changes: SimpleChanges) {
+        for (const name in changes) {
+            if (changes[name].firstChange) {
+                this.boundAtCreation.add(name);
+            }
+        }
+    }
+
     /**
      * An array of objects to represent dynamic columns.
      * @group Props
@@ -2310,7 +2327,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     selector: '[pTreeTableBody]',
     standalone: false,
     template: `
-        @for (serializedNode of serializedNodes() || tt.serializedValue(); track tt.rowTrackBy()(rowIndex, serializedNode); let rowIndex = $index) {
+        @for (serializedNode of serializedNodes() || tt.serializedValue(); track tt.rowTrackBy().call(tt, rowIndex, serializedNode); let rowIndex = $index) {
             @if (serializedNode.visible) {
                 <ng-container
                     *ngTemplateOutlet="
@@ -2534,10 +2551,6 @@ export class TTScrollableView extends BaseComponent {
     onAfterViewInit() {
         if (isPlatformBrowser(this.platformId)) {
             if (!this.frozen()) {
-                if (this.tt.frozenColumns() || this.tt.frozenBodyTemplate() || this.tt._frozenBodyTemplate()) {
-                    addClass(this.el.nativeElement, 'p-treetable-unfrozen-view');
-                }
-
                 this.findFrozenSiblingBody();
 
                 if (this.scrollHeight()) {
@@ -2553,6 +2566,15 @@ export class TTScrollableView extends BaseComponent {
                 const scrollableAlignerViewChild = this.scrollableAlignerViewChild();
                 if (scrollableAlignerViewChild && scrollableAlignerViewChild.nativeElement) {
                     scrollableAlignerViewChild.nativeElement.style.height = calculateScrollbarHeight() + 'px';
+                }
+
+                // a frozen view added after the unfrozen body was scrolled starts at the same position
+                const bodySelector = this.tt.virtualScroll() ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="scrollablebody"]';
+                const unfrozenView = this.el.nativeElement.nextElementSibling;
+                const unfrozenBody = unfrozenView ? findSingle(unfrozenView, bodySelector) : null;
+                const body = findSingle(this.el.nativeElement, bodySelector);
+                if (unfrozenBody && body && unfrozenBody.scrollTop) {
+                    body.scrollTop = unfrozenBody.scrollTop;
                 }
             }
 
@@ -3258,7 +3280,7 @@ export class TTContextMenuRow extends BaseComponent {
             [unstyled]="unstyled()"
         >
             @if (tt.checkboxIconTemplate() || tt._checkboxIconTemplate()) {
-                <ng-template pTemplate="icon">
+                <ng-template #icon>
                     <ng-template *ngTemplateOutlet="tt.checkboxIconTemplate() || tt._checkboxIconTemplate(); context: { $implicit: checked(), partialSelected: partialChecked() }"></ng-template>
                 </ng-template>
             }
@@ -3344,7 +3366,7 @@ export class TTCheckbox extends BaseComponent {
     template: `
         <p-checkbox [ngModel]="checked()" [ngModelOptions]="{ standalone: true }" [pt]="ptm('pcHeaderCheckbox')" (onChange)="onClick($event)" [binary]="true" [disabled]="!tt.value() || tt.value()!.length === 0" [unstyled]="unstyled()">
             @if (tt.headerCheckboxIconTemplate() || tt._headerCheckboxIconTemplate()) {
-                <ng-template pTemplate="icon">
+                <ng-template #icon>
                     <ng-template *ngTemplateOutlet="tt.headerCheckboxIconTemplate() || tt._headerCheckboxIconTemplate(); context: { $implicit: checked() }"></ng-template>
                 </ng-template>
             }
