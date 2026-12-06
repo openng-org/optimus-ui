@@ -29,6 +29,8 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * show/hide animation is driven by `motionOptions` as well.
  * `showTransitionOptions`/`hideTransitionOptions` on Image were deprecated and never read: its
  * preview animation is driven by `motionOptions` and `maskMotionOptions`.
+ * `showTransitionOptions`/`hideTransitionOptions` on AutoComplete were deprecated and never read: its
+ * overlay animation is driven by `motionOptions` as well.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -47,7 +49,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'] }
+    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-autocomplete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-autoComplete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-auto-complete', names: ['showTransitionOptions', 'hideTransitionOptions'] }
 ];
 
 /**
@@ -62,10 +67,11 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * labelPosition, min and max, bound but never read; Galleria's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; Accordion's
  * transitionOptions, deprecated and never read; Popover's
- * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Image's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Image's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; and AutoComplete's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.
