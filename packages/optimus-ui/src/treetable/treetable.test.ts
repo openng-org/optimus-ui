@@ -2318,17 +2318,20 @@ describe('TreeTable', () => {
             it('should handle dynamic string property updates with observables', async () => {
                 if (dynamicTreetable) {
                     // Test the class attribute
-                    const styleClasses = ['class1', 'class2 class3', 'dynamic-class', ''];
-                    for (const styleClass of styleClasses) {
-                        if (dynamicTreetable) {
-                            dynamicComponent.styleClass = styleClass;
-                            dynamicFixture.changeDetectorRef.markForCheck();
-                            await dynamicFixture.whenStable();
-                            dynamicFixture.detectChanges();
-                            await dynamicFixture.whenStable();
-                            expect(dynamicFixture.debugElement.query(By.directive(TreeTable)).nativeElement.className).toContain(styleClass);
+                    const hostClassList = () => (dynamicFixture.debugElement.query(By.directive(TreeTable)).nativeElement as HTMLElement).classList;
+                    const styleClasses = [['class1'], ['class2', 'class3'], ['dynamic-class'], []];
+                    for (const classes of styleClasses) {
+                        dynamicComponent.styleClass = classes.join(' ');
+                        dynamicFixture.changeDetectorRef.markForCheck();
+                        await dynamicFixture.whenStable();
+
+                        for (const className of classes) {
+                            expect(hostClassList().contains(className)).toBe(true);
                         }
                     }
+                    // clearing the binding removes the previous class and keeps the root class
+                    expect(hostClassList().contains('dynamic-class')).toBe(false);
+                    expect(hostClassList().contains('p-treetable')).toBe(true);
 
                     // Test tableStyleClass
                     ['table-class', 'responsive-table', ''].forEach((tableClass) => {
@@ -5255,5 +5258,95 @@ describe('TreeTable loading icon classes, toggler label and column drag listener
         header.dispatchEvent(new Event('dragstart'));
 
         expect(dragStart).toHaveBeenCalledTimes(1);
+    });
+});
+
+@Component({
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [paginator]="true" [rows]="10" [totalRecords]="40" paginatorPosition="both">
+            @if (withIcon()) {
+                <ng-template pTemplate="paginatorfirstpagelinkicon"><i data-testid="late-first-icon"></i></ng-template>
+            }
+        </p-treetable>
+    `
+})
+class TreeTableUnboundValueHostComponent {
+    withIcon = signal(false);
+}
+
+@Component({
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="100px" frozenWidth="150px">
+            <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                <tr [ttRow]="rowNode" style="height: 40px">
+                    @for (col of columns; track col.field) {
+                        <td>{{ rowData[col.field] }}</td>
+                    }
+                </tr>
+            </ng-template>
+            @if (withFrozen()) {
+                <ng-template #frozenbody let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode" style="height: 40px">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            }
+        </p-treetable>
+    `
+})
+class TreeTableLateFrozenBodyHostComponent {
+    withFrozen = signal(false);
+    nodes: TreeNode[] = Array.from({ length: 20 }, (_, i) => ({ data: { name: 'Node ' + i, size: i + 'KB' } }));
+    cols = [{ field: 'size', header: 'Size' }];
+}
+
+describe('TreeTable review fixes', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+    });
+
+    it('should keep an explicit totalRecords when value is not bound', async () => {
+        const fixture = TestBed.createComponent(TreeTableUnboundValueHostComponent);
+        await fixture.whenStable();
+        const treeTable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+
+        expect(treeTable._totalRecords()).toBe(40);
+        expect(fixture.nativeElement.querySelectorAll('.p-paginator-page').length).toBe(8);
+    });
+
+    it('should forward a paginator icon template that appears after the first render to both paginators', async () => {
+        const fixture = TestBed.createComponent(TreeTableUnboundValueHostComponent);
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('[data-testid="late-first-icon"]')).toBeNull();
+
+        fixture.componentInstance.withIcon.set(true);
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelectorAll('[data-testid="late-first-icon"]').length).toBe(2);
+    });
+
+    it('should sync the vertical scroll of a frozen body that appears after the first render', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFrozenBodyHostComponent);
+        await fixture.whenStable();
+
+        fixture.componentInstance.withFrozen.set(true);
+        await fixture.whenStable();
+
+        const bodies = fixture.nativeElement.querySelectorAll('[data-pc-section="scrollablebody"]') as NodeListOf<HTMLElement>;
+        expect(bodies.length).toBe(2);
+        const [frozenBody, unfrozenBody] = Array.from(bodies);
+
+        unfrozenBody.scrollTop = 120;
+        unfrozenBody.dispatchEvent(new Event('scroll'));
+        await fixture.whenStable();
+
+        expect(unfrozenBody.scrollTop).toBeGreaterThan(0);
+        expect(frozenBody.scrollTop).toBe(unfrozenBody.scrollTop);
     });
 });

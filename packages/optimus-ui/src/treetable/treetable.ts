@@ -122,6 +122,9 @@ export class TreeTableService {
     }
 }
 
+/** Default of the TreeTable `value` input; compared by identity to tell an unbound `value` from a bound empty array. */
+const UNBOUND_VALUE: TreeNode<any>[] = [];
+
 /**
  * TreeTable is used to display hierarchical data in tabular format.
  * @group Components
@@ -177,22 +180,22 @@ export class TreeTableService {
                 [unstyled]="unstyled()"
             >
                 @if (paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()) {
-                    <ng-template pTemplate="firstpagelinkicon">
+                    <ng-template #firstpagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
                 @if (paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()) {
-                    <ng-template pTemplate="previouspagelinkicon">
+                    <ng-template #previouspagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
                 @if (paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()) {
-                    <ng-template pTemplate="lastpagelinkicon">
+                    <ng-template #lastpagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
                 @if (paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()) {
-                    <ng-template pTemplate="nextpagelinkicon">
+                    <ng-template #nextpagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
@@ -265,22 +268,22 @@ export class TreeTableService {
                 [unstyled]="unstyled()"
             >
                 @if (paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()) {
-                    <ng-template pTemplate="firstpagelinkicon">
+                    <ng-template #firstpagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
                 @if (paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()) {
-                    <ng-template pTemplate="previouspagelinkicon">
+                    <ng-template #previouspagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
                 @if (paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()) {
-                    <ng-template pTemplate="lastpagelinkicon">
+                    <ng-template #lastpagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
                 @if (paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()) {
-                    <ng-template pTemplate="nextpagelinkicon">
+                    <ng-template #nextpagelinkicon>
                         <ng-container *ngTemplateOutlet="paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
@@ -343,6 +346,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
         effect(() => {
             const value = this.value();
+
+            // like the former ngOnChanges(), do nothing while value is not bound (keeps an explicit totalRecords)
+            if (value === UNBOUND_VALUE) {
+                return;
+            }
 
             untracked(() => {
                 if (!this.lazy()) {
@@ -743,7 +751,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
      * @defaultValue null
      * @group Props
      */
-    value = input<TreeNode<any>[] | undefined>([]);
+    value = input<TreeNode<any>[] | undefined>(UNBOUND_VALUE);
     /**
      * Indicates the height of rows to be scrolled.
      * @defaultValue 28
@@ -2530,11 +2538,7 @@ export class TTScrollableView extends BaseComponent {
                     addClass(this.el.nativeElement, 'p-treetable-unfrozen-view');
                 }
 
-                let frozenView = this.el.nativeElement.previousElementSibling;
-                if (frozenView) {
-                    if (this.tt.virtualScroll()) this.frozenSiblingBody.set(findSingle(frozenView, '[data-pc-name="virtualscroller"]'));
-                    else this.frozenSiblingBody.set(findSingle(frozenView, '[data-pc-section="scrollablebody"]'));
-                }
+                this.findFrozenSiblingBody();
 
                 if (this.scrollHeight()) {
                     let scrollBarWidth = calculateScrollbarWidth();
@@ -2645,9 +2649,19 @@ export class TTScrollableView extends BaseComponent {
             (this.scrollFooterBoxViewChild() as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
         }
 
-        if (this.frozenSiblingBody()) {
-            this.frozenSiblingBody()!.scrollTop = event.target.scrollTop;
+        // looked up on each scroll: a frozen view can be added after this view was initialized
+        const frozenSiblingBody = this.frozenSiblingBody()?.isConnected ? this.frozenSiblingBody() : this.findFrozenSiblingBody();
+        if (frozenSiblingBody) {
+            frozenSiblingBody.scrollTop = event.target.scrollTop;
         }
+    }
+
+    findFrozenSiblingBody(): Nullable<Element> {
+        const frozenView = this.frozen() ? null : this.el.nativeElement.previousElementSibling;
+        const body = frozenView ? findSingle(frozenView, this.tt.virtualScroll() ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="scrollablebody"]') : null;
+        this.frozenSiblingBody.set(body);
+
+        return body;
     }
 
     scrollToVirtualIndex(index: number): void {
@@ -3662,12 +3676,12 @@ export class TTRow extends BaseComponent {
 
     treeTable = inject(TreeTable);
 
-    constructor() {
-        super();
-
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
-        });
+    /**
+     * Kept on the view-checked hook rather than afterEveryRender(): it runs only for rows whose view is checked,
+     * so a large table inside a skipped OnPush subtree does not rebuild every row's pass-through on unrelated renders.
+     */
+    onAfterViewChecked(): void {
+        this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
     }
 
     get level() {
