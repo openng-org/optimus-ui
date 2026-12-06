@@ -3489,3 +3489,35 @@ describe('Listbox focus and range anchor when the visible options change', () =>
         expect(labels()).toEqual(['Banana']);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Listbox],
+    template: `<p-listbox [options]="options" optionLabel="name" [optionDisabled]="optionDisabled" />`
+})
+class ListboxFunctionInputReceiverHostComponent {
+    options = [{ name: 'Alpha' }, { name: 'Beta' }];
+    receivers: unknown[] = [];
+    optionDisabled = ((receivers) =>
+        function (this: unknown, option: { name: string }) {
+            receivers.push(this);
+            return option.name === 'Beta';
+        })(this.receivers);
+}
+
+describe('Listbox function inputs', () => {
+    it('calls a bound optionDisabled function with the listbox as this', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [ListboxFunctionInputReceiverHostComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(ListboxFunctionInputReceiverHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const listbox = fixture.debugElement.query(By.css('p-listbox')).componentInstance;
+        expect(listbox).toBeInstanceOf(Listbox);
+        const { receivers } = fixture.componentInstance;
+        expect(receivers.length).toBeGreaterThan(0);
+        expect(receivers.every((receiver) => receiver === listbox)).toBe(true);
+        expect(fixture.nativeElement.querySelectorAll('li[role="option"][aria-disabled="true"]').length).toBe(1);
+    });
+});
