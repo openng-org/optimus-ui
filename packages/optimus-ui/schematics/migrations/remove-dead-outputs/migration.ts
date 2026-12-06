@@ -117,7 +117,7 @@ export default function (): Rule {
 
         if (bindingsRemoved > 0) {
             context.logger.info(`Removed ${bindingsRemoved} dead output template binding(s) across ${filesChanged} file(s) — they had already stopped firing.`);
-        } else {
+        } else if (unscannedTemplates.length === 0) {
             context.logger.info('No bindings for the removed outputs were found to remove.');
         }
 

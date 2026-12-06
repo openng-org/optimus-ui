@@ -132,20 +132,40 @@ export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpres
 }
 
 /**
- * Finds the inline `template` members of `@Component(...)` decorators that the template-rewriting
- * migrations cannot scan: a shorthand `template` member, or a `template` property whose initializer
- * is not a plain string literal (a constant reference, a concatenation, a template literal with
- * substitutions, ...). Only a `template` that is a direct member of the object literal passed to
- * `@Component(...)` (also under an alias or a namespace import) counts — the same scope the
- * rewriters use. Detection is purely syntactic: identifiers are never resolved and expressions are
- * never evaluated. Returns the 1-based line on which each such `template` member starts.
+ * Finds the places in `@Component(...)` decorators (also under an alias or a namespace import)
+ * where an inline template may be supplied in a form the template-rewriting migrations cannot
+ * scan. The rewriters only handle a `template` property, written as a plain name or a string key
+ * directly in the object literal passed to `@Component(...)`, whose initializer is a string literal.
+ * Reported are:
+ * - a `template` property whose initializer is not a string literal (a constant reference, a
+ *   concatenation, a template literal with substitutions, ...), and a shorthand `template` member
+ * - a computed key that is `'template'` or cannot be known statically
+ * - a spread member, which may carry a `template`
+ * - a decorator argument that is not an object literal (`@Component(CONFIG)`)
+ *
+ * remove-dead-outputs rewrites `template` properties in a wider scope (any decorator, at any
+ * depth); outside `@Component` this detector stays silent. Detection is purely syntactic:
+ * identifiers are never resolved and expressions are never evaluated. Returns the 1-based line on
+ * which each reported member or argument starts.
  */
 export function findNonLiteralComponentTemplates(fileName: string, text: string): number[] {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const lines: number[] = [];
+    const report = (node: ts.Node): void => {
+        lines.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+    };
     const visit = (node: ts.Node): void => {
-        if ((ts.isShorthandPropertyAssignment(node) || (ts.isPropertyAssignment(node) && !ts.isStringLiteralLike(node.initializer))) && isDirectComponentTemplateMember(node)) {
-            lines.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+        if (ts.isDecorator(node) && ts.isCallExpression(node.expression) && isComponentDecoratorExpression(node.expression.expression)) {
+            const metadata = node.expression.arguments[0];
+            if (metadata && !ts.isObjectLiteralExpression(metadata)) {
+                report(metadata);
+            } else if (metadata) {
+                for (const member of metadata.properties) {
+                    if (isUnscannableTemplateMember(member)) {
+                        report(member);
+                    }
+                }
+            }
         }
         ts.forEachChild(node, visit);
     };
@@ -153,22 +173,19 @@ export function findNonLiteralComponentTemplates(fileName: string, text: string)
     return lines;
 }
 
-function isDirectComponentTemplateMember(node: ts.PropertyAssignment | ts.ShorthandPropertyAssignment): boolean {
-    const name = node.name;
+function isUnscannableTemplateMember(member: ts.ObjectLiteralElementLike): boolean {
+    if (ts.isSpreadAssignment(member)) {
+        return true;
+    }
+    if (!ts.isPropertyAssignment(member) && !ts.isShorthandPropertyAssignment(member)) {
+        return false;
+    }
+    const name = member.name;
+    if (ts.isComputedPropertyName(name)) {
+        return !ts.isStringLiteralLike(name.expression) || name.expression.text === 'template';
+    }
     if (!(ts.isIdentifier(name) || ts.isStringLiteral(name)) || name.text !== 'template') {
         return false;
     }
-    const objectLiteral = node.parent;
-    if (!ts.isObjectLiteralExpression(objectLiteral)) {
-        return false;
-    }
-    const callExpression = objectLiteral.parent;
-    if (!callExpression || !ts.isCallExpression(callExpression) || callExpression.arguments[0] !== objectLiteral) {
-        return false;
-    }
-    const decorator = callExpression.parent;
-    if (!decorator || !ts.isDecorator(decorator) || decorator.expression !== callExpression) {
-        return false;
-    }
-    return isComponentDecoratorExpression(callExpression.expression);
+    return ts.isShorthandPropertyAssignment(member) || !ts.isStringLiteralLike(member.initializer);
 }

@@ -171,9 +171,12 @@ describe('remove-dead-outputs', () => {
             `})\n` +
             `export class XComponent {}\n`;
         const tree = createAppTree({ '/src/app/x.component.ts': content });
+        const infos: string[] = [];
         const warnings: string[] = [];
         runner.logger.subscribe((entry) => {
-            if (entry.level === 'warn') {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
                 warnings.push(entry.message);
             }
         });
@@ -183,6 +186,7 @@ describe('remove-dead-outputs', () => {
         expect(combined).toContain('could not be scanned');
         expect(combined).toContain('bindings of the removed outputs');
         expect(combined.split('/src/app/x.component.ts:7').length - 1).toBe(1);
+        expect(infos.join('\n')).not.toContain('No bindings for the removed outputs were found to remove.');
     });
 
     it('reports nothing on a workspace with no usage of the removed outputs', async () => {

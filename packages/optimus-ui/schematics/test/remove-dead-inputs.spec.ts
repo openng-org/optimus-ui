@@ -364,9 +364,12 @@ export class XComponent {
         const constant = `export const label = '<p-toast showTransformOptions="x"></p-toast>';\n`;
         const tree = createAppTree({ '/src/app/x.component.ts': content, '/src/app/config.ts': constant });
 
+        const infos: string[] = [];
         const warnings: string[] = [];
         runner.logger.subscribe((entry) => {
-            if (entry.level === 'warn') {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
                 warnings.push(entry.message);
             }
         });
@@ -378,6 +381,7 @@ export class XComponent {
         expect(combined).toContain('bindings of the removed inputs');
         expect(combined).toContain('/src/app/x.component.ts:7');
         expect(combined).not.toContain('/src/app/config.ts');
+        expect(infos.join('\n')).not.toContain('No bindings for the removed inputs were found to remove.');
     });
 
     it('does not rewrite non-template string literals in TypeScript', async () => {

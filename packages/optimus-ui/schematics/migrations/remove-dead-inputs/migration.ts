@@ -146,7 +146,7 @@ export default function (): Rule {
 
         if (attrsRemoved > 0) {
             context.logger.info(`Removed ${attrsRemoved} dead input template binding(s) across ${filesChanged} file(s) — they had already stopped doing anything.`);
-        } else {
+        } else if (unscannedTemplates.length === 0) {
             context.logger.info('No bindings for the removed inputs were found to remove.');
         }
 
