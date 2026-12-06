@@ -55,7 +55,7 @@ export default function (): Rule {
                 reads += result.reads;
                 context.logger.info(`${path}: rewrote ${result.writes} write(s) and ${result.reads} read(s) of Optimus.overlayOptions`);
             }
-            for (const line of [...result.leftovers, ...findConfigPropertyLeftoversInTypeScript(path, original, TARGET.property)]) {
+            for (const line of [...result.leftovers, ...findConfigPropertyLeftoversInTypeScript(path, result.text, TARGET.property)]) {
                 leftovers.push(`${path}:${line}`);
             }
             for (const line of findNonLiteralComponentTemplates(path, result.text)) {

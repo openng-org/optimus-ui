@@ -24,7 +24,7 @@ export interface ConfigSignalResult {
     writes: number;
     /** Number of bare `x.prop` reads rewritten to `x.prop()`. */
     reads: number;
-    /** 1-based lines of `.prop` accesses that need manual review (see rewriteConfigPropertyToSignal). */
+    /** 1-based lines, in the returned `text`, of `.prop` accesses that need manual review (see rewriteConfigPropertyToSignal). */
     leftovers: number[];
 }
 
@@ -50,7 +50,7 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const bindings = collectServiceBindings(sourceFile, target.className);
     const edits: Edit[] = [];
-    const leftovers: number[] = [];
+    const leftoverStarts: number[] = [];
     let writes = 0;
     let reads = 0;
 
@@ -86,26 +86,34 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
                 edits.push({ start: assignment.getEnd(), end: assignment.getEnd(), replacement: ')', closing: true });
                 writes++;
             } else if (assignment || isDeleted(node)) {
-                leftovers.push(lineOf(sourceFile, node));
+                leftoverStarts.push(node.getStart(sourceFile));
             } else if (!isAlreadyMigrated(node)) {
                 edits.push({ start: node.getEnd(), end: node.getEnd(), replacement: '()' });
                 reads++;
             }
         } else if (isTargetAccess(node) && looksLikeConfigReceiver(node.expression, sourceFile)) {
-            leftovers.push(lineOf(sourceFile, node));
+            leftoverStarts.push(node.getStart(sourceFile));
         }
         ts.forEachChild(node, visit);
     };
     visit(sourceFile);
 
     if (edits.length === 0) {
-        return { text, changed: false, writes, reads, leftovers };
+        return { text, changed: false, writes, reads, leftovers: leftoverStarts.map((start) => lineAt(text, start)) };
     }
     edits.sort((a, b) => b.start - a.start || Number(b.closing ?? false) - Number(a.closing ?? false));
     let result = text;
     for (const edit of edits) {
         result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
+    // Leftover positions refer to the original text. Shift each one by the edits before it, so the
+    // reported line matches the rewritten file: a `.set(` edit drops a line break after `=`.
+    const leftovers = leftoverStarts.map((start) =>
+        lineAt(
+            result,
+            edits.reduce((shifted, edit) => (edit.end <= start ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), start)
+        )
+    );
     return { text: result, changed: true, writes, reads, leftovers };
 }
 
@@ -278,6 +286,7 @@ function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function lineOf(sourceFile: ts.SourceFile, node: ts.Node): number {
-    return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+/** The 1-based line of `position` in `text`. */
+function lineAt(text: string, position: number): number {
+    return text.slice(0, position).split('\n').length;
 }

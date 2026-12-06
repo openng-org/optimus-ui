@@ -333,6 +333,36 @@ export class InlineComponent {
         expect(warnings).not.toContain('/src/app/inline.component.ts:14');
     });
 
+    it('reports leftovers at their lines in the rewritten file when a multi-line assignment above them loses a line break', async () => {
+        const source = `import { Component, inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+export function setup() {
+    const optimus: Optimus = inject(Optimus);
+    optimus.overlayOptions =
+        { autoZIndex: false };
+    optimus.overlayOptions ??= { autoZIndex: true };
+}
+
+@Component({
+    selector: 'app-inline',
+    template: '<p-select [overlayOptions]="primeng.overlayOptions"></p-select>'
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/inline.component.ts': source });
+        const lines = read('/src/app/inline.component.ts').split('\n');
+        const compoundLine = lines.findIndex((line) => line.includes('??=')) + 1;
+        const templateLine = lines.findIndex((line) => line.includes('template:')) + 1;
+        expect([compoundLine, templateLine]).toEqual([7, 12]);
+        expect(warnings).toContain('/src/app/inline.component.ts:7');
+        expect(warnings).toContain('/src/app/inline.component.ts:12');
+        expect(warnings).not.toContain('/src/app/inline.component.ts:8');
+        expect(warnings).not.toContain('/src/app/inline.component.ts:13');
+    });
+
     it('skips node_modules and dist', async () => {
         const source = `import { inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';
