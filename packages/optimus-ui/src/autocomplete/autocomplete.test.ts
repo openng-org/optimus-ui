@@ -2975,3 +2975,53 @@ describe('AutoComplete signal inputs', () => {
         expect(input.getAttribute('placeholder')).toBe('Find a country');
     });
 });
+
+describe('AutoComplete search started before the first change detection', () => {
+    let fixture: ComponentFixture<AutoComplete<string>>;
+    let autoComplete: AutoComplete<string>;
+
+    const respondWith = (mode: 'sync' | 'async') =>
+        autoComplete.completeMethod.subscribe((event) => {
+            const results = ['Apple', 'Apricot'].filter((item) => item.toLowerCase().startsWith(event.query.toLowerCase()));
+            if (mode === 'sync') {
+                fixture.componentRef.setInput('suggestions', results);
+            } else {
+                setTimeout(() => fixture.componentRef.setInput('suggestions', results));
+            }
+        });
+
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [AutoComplete],
+            providers: [provideZonelessChangeDetection()]
+        });
+        fixture = TestBed.createComponent(AutoComplete<string>);
+        autoComplete = fixture.componentInstance;
+        fixture.componentRef.setInput('suggestions', []);
+    });
+
+    it('should keep the search pending through the first change detection and open the overlay for its results', async () => {
+        respondWith('async');
+
+        autoComplete.search(new Event('input'), 'ap', 'input');
+        await fixture.whenStable();
+        expect(autoComplete.loading()).toBe(true);
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await fixture.whenStable();
+
+        expect(autoComplete.loading()).toBe(false);
+        expect(autoComplete.overlayVisible()).toBe(true);
+    });
+
+    it('should open the overlay for results that arrive before the first change detection', async () => {
+        respondWith('sync');
+
+        autoComplete.search(new Event('input'), 'ap', 'input');
+        await fixture.whenStable();
+
+        expect(autoComplete.loading()).toBe(false);
+        expect(autoComplete.overlayVisible()).toBe(true);
+    });
+});

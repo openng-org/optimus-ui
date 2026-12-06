@@ -944,9 +944,17 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
         // what the `suggestions` setter did after storing a new value; nothing but the input is tracked
         effect(() => {
-            this.suggestions();
+            const suggestions = this.suggestions();
 
-            untracked(() => this.handleSuggestionsChange());
+            untracked(() => {
+                // the suggestions a search started with are not its response: the first run of this effect can come
+                // after a search() made before the first change detection, and must not end that search
+                if (this.loading() && suggestions === this.suggestionsAtSearch) {
+                    return;
+                }
+
+                this.handleSuggestionsChange();
+            });
         });
 
         afterEveryRender(() => {
@@ -974,6 +982,9 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
             .filter((item) => matches(item.getType()))
             .at(-1)?.template;
     }
+
+    /** The suggestions when the current search started; only a different value is taken as its response. */
+    private suggestionsAtSearch: unknown;
 
     handleSuggestionsChange() {
         if (this.loading()) {
@@ -1593,6 +1604,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
         if (source === 'input' && query.trim().length === 0) {
             return;
         }
+        this.suggestionsAtSearch = untracked(() => this.suggestions());
         this.loading.set(true);
         this.completeMethod.emit({ originalEvent: event, query });
     }
