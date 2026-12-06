@@ -5279,7 +5279,7 @@ class TreeTableUnboundValueHostComponent {
 @Component({
     imports: [TreeTableModule],
     template: `
-        <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="100px" frozenWidth="150px">
+        <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="100px" frozenWidth="150px" [virtualScroll]="virtual()" [virtualScrollItemSize]="40">
             <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
                 <tr [ttRow]="rowNode" style="height: 40px">
                     @for (col of columns; track col.field) {
@@ -5299,6 +5299,7 @@ class TreeTableUnboundValueHostComponent {
 })
 class TreeTableLateFrozenBodyHostComponent {
     withFrozen = signal(false);
+    virtual = signal(false);
     nodes: TreeNode[] = Array.from({ length: 20 }, (_, i) => ({ data: { name: 'Node ' + i, size: i + 'KB' } }));
     cols = [{ field: 'size', header: 'Size' }];
 }
@@ -5387,7 +5388,8 @@ describe('TreeTable review fixes', () => {
         unfrozenBody.scrollTop = 120;
         unfrozenBody.dispatchEvent(new Event('scroll'));
         await fixture.whenStable();
-        expect(unfrozenBody.scrollTop).toBeGreaterThan(0);
+        const offset = unfrozenBody.scrollTop;
+        expect(offset).toBeGreaterThan(0);
 
         fixture.componentInstance.withFrozen.set(true);
         await fixture.whenStable();
@@ -5395,12 +5397,37 @@ describe('TreeTable review fixes', () => {
         const bodies = fixture.nativeElement.querySelectorAll('[data-pc-section="scrollablebody"]') as NodeListOf<HTMLElement>;
         expect(bodies.length).toBe(2);
         expect(bodies[1]).toBe(unfrozenBody);
-        expect(bodies[0].scrollTop).toBe(unfrozenBody.scrollTop);
+        expect(unfrozenBody.scrollTop).toBe(offset);
+        expect(bodies[0].scrollTop).toBe(offset);
         expect(unfrozenView.classList.contains('p-treetable-unfrozen-view')).toBe(true);
 
         fixture.componentInstance.withFrozen.set(false);
         await fixture.whenStable();
         expect(unfrozenView.classList.contains('p-treetable-unfrozen-view')).toBe(false);
+    });
+
+    it('should start a virtual frozen body that appears after a scroll at the scroll position of the unfrozen body', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFrozenBodyHostComponent);
+        fixture.componentInstance.virtual.set(true);
+        await fixture.whenStable();
+        // the virtual scroller sizes its content after a timeout
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const unfrozenBody: HTMLElement = fixture.nativeElement.querySelector('[data-pc-name="virtualscroller"]');
+        unfrozenBody.scrollTop = 120;
+        unfrozenBody.dispatchEvent(new Event('scroll'));
+        await fixture.whenStable();
+        const offset = unfrozenBody.scrollTop;
+        expect(offset).toBeGreaterThan(0);
+
+        fixture.componentInstance.withFrozen.set(true);
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        const bodies = fixture.nativeElement.querySelectorAll('[data-pc-name="virtualscroller"]') as NodeListOf<HTMLElement>;
+        expect(bodies.length).toBe(2);
+        expect(bodies[1]).toBe(unfrozenBody);
+        expect(bodies[0].scrollTop).toBe(offset);
     });
 
     it('should show row and header checkbox icon templates that appear after the first render', async () => {
