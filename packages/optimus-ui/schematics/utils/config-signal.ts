@@ -99,7 +99,7 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
     visit(sourceFile);
 
     if (edits.length === 0) {
-        return { text, changed: false, writes, reads, leftovers: leftoverStarts.map((start) => lineAt(text, start)) };
+        return { text, changed: false, writes, reads, leftovers: leftoverStarts.map((start) => lineOf(sourceFile, start)) };
     }
     edits.sort((a, b) => b.start - a.start || Number(b.closing ?? false) - Number(a.closing ?? false));
     let result = text;
@@ -107,13 +107,17 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
         result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
     // Leftover positions refer to the original text. Shift each one by the edits before it, so the
-    // reported line matches the rewritten file: a `.set(` edit drops a line break after `=`.
-    const leftovers = leftoverStarts.map((start) =>
-        lineAt(
-            result,
+    // reported line matches the rewritten file: a `.set(` edit drops a line break after `=`. The
+    // rewritten text is parsed only for its line map, which counts the same line breaks as
+    // TypeScript (`\r`, `\n`, `\r\n`, U+2028, U+2029).
+    let rewrittenFile: ts.SourceFile | undefined;
+    const leftovers = leftoverStarts.map((start) => {
+        rewrittenFile ??= ts.createSourceFile(fileName, result, ts.ScriptTarget.Latest);
+        return lineOf(
+            rewrittenFile,
             edits.reduce((shifted, edit) => (edit.end <= start ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), start)
-        )
-    );
+        );
+    });
     return { text: result, changed: true, writes, reads, leftovers };
 }
 
@@ -286,7 +290,7 @@ function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The 1-based line of `position` in `text`. */
-function lineAt(text: string, position: number): number {
-    return text.slice(0, position).split('\n').length;
+/** The 1-based line of `position` in `sourceFile`, using TypeScript's line map. */
+function lineOf(sourceFile: ts.SourceFile, position: number): number {
+    return sourceFile.getLineAndCharacterOfPosition(position).line + 1;
 }

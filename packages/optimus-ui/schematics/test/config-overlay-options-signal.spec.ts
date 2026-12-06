@@ -363,6 +363,24 @@ export class InlineComponent {
         expect(warnings).not.toContain('/src/app/inline.component.ts:13');
     });
 
+    it('counts lines like TypeScript when the rewritten file uses CR-only line endings', async () => {
+        const source = [
+            `import { inject } from '@angular/core';`,
+            `import { Optimus } from '@openng/optimus-ui/config';`,
+            ``,
+            `export function setup() {`,
+            `    const optimus: Optimus = inject(Optimus);`,
+            `    optimus.overlayOptions =`,
+            `        { autoZIndex: false };`,
+            `    optimus.overlayOptions ??= { autoZIndex: true };`,
+            `}`,
+            ``
+        ].join('\r');
+        const { read, warnings } = await runWithWarnings({ '/src/app/setup.ts': source });
+        expect(read('/src/app/setup.ts')).toContain('optimus.overlayOptions.set({ autoZIndex: false });');
+        expect([...warnings.matchAll(/\/src\/app\/setup\.ts:(\d+)/g)].map((match) => Number(match[1]))).toEqual([7]);
+    });
+
     it('skips node_modules and dist', async () => {
         const source = `import { inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';
