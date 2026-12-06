@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -456,9 +455,7 @@ export class ConfirmDialog extends BaseComponent<ConfirmDialogPassThrough> {
             });
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
     }
 
     onInit() {

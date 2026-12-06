@@ -1059,3 +1059,41 @@ describe('DynamicDialog', () => {
         });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'test-ssr-dialog-content',
+    template: `<p>SSR content</p>`
+})
+class SsrDialogContentComponent {}
+
+describe('DynamicDialog server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({
+            imports: [DynamicDialog],
+            providers: [
+                { provide: DynamicDialogRef, useValue: { close: vi.fn(), destroy: vi.fn(), onClose: new Subject(), onDestroy: new Subject(), onChildComponentLoaded: new Subject() } },
+                { provide: DynamicDialogConfig, useValue: new DynamicDialogConfig() },
+                provideZonelessChangeDetection()
+            ]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(DynamicDialog);
+
+        fixture.componentInstance.childComponentType = SsrDialogContentComponent;
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('dialog');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
