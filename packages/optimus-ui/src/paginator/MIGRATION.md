@@ -1,5 +1,7 @@
 ## Breaking change: `Paginator`
 
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
 - **Removed**: `styleClass` input (deprecated since v20.0.0; the native `class` attribute replaces it, and Angular merges it with the component's host classes). DataView, Table and TreeTable now bind `[class]` on their internal paginator.
 
     **Before**
