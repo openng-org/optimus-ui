@@ -223,6 +223,24 @@ export class XComponent {
         expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
     });
 
+    it('removes a dead input inside the inline template of a component whose decorator is imported under an alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component as NgComponent } from '@angular/core';\n@NgComponent({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` })\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('removes a dead input inside the inline template of a component decorated through a namespace import', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import * as ng from '@angular/core';\n@ng.Component({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` })\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
     it('does not remove an attribute that only ends with the bind- form (data-bind-showTransformOptions)', async () => {
         const runner = createMigrationRunner();
         const original = `<p-toast data-bind-showTransformOptions="x" bind-showTransformOptionsExtra="y"></p-toast>\n`;

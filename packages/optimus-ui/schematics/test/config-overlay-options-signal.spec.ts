@@ -249,6 +249,28 @@ export class InlineComponent {
         expect(warnings).toContain('/src/app/inline.component.ts:7');
     });
 
+    it('reports template bindings in the inline template of a component whose decorator is imported under an alias or a namespace', async () => {
+        const inline = (imports: string, decorator: string) => `${imports}
+import { Optimus } from '@openng/optimus-ui/config';
+
+@${decorator}({
+    selector: 'app-inline',
+    template: \`
+        <p-select [overlayOptions]="primeng.overlayOptions"></p-select>
+    \`
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { warnings } = await runWithWarnings({
+            '/src/app/aliased.component.ts': inline(`import { Component as NgComponent, inject } from '@angular/core';`, 'NgComponent'),
+            '/src/app/namespaced.component.ts': inline(`import * as ng from '@angular/core';\nimport { inject } from '@angular/core';`, 'ng.Component')
+        });
+        expect(warnings).toContain('/src/app/aliased.component.ts:7');
+        expect(warnings).toContain('/src/app/namespaced.component.ts:8');
+    });
+
     it('skips node_modules and dist', async () => {
         const source = `import { inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';
