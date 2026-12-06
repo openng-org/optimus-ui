@@ -130,3 +130,45 @@ export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpres
     }
     return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression) && expression.name.text === 'Component' && bindings.namespaces.has(expression.expression.text) && !isShadowed(expression, expression.expression.text);
 }
+
+/**
+ * Finds the inline `template` members of `@Component(...)` decorators that the template-rewriting
+ * migrations cannot scan: a shorthand `template` member, or a `template` property whose initializer
+ * is not a plain string literal (a constant reference, a concatenation, a template literal with
+ * substitutions, ...). Only a `template` that is a direct member of the object literal passed to
+ * `@Component(...)` (also under an alias or a namespace import) counts — the same scope the
+ * rewriters use. Detection is purely syntactic: identifiers are never resolved and expressions are
+ * never evaluated. Returns the 1-based line on which each such `template` member starts.
+ */
+export function findNonLiteralComponentTemplates(fileName: string, text: string): number[] {
+    const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
+    const lines: number[] = [];
+    const visit = (node: ts.Node): void => {
+        if ((ts.isShorthandPropertyAssignment(node) || (ts.isPropertyAssignment(node) && !ts.isStringLiteralLike(node.initializer))) && isDirectComponentTemplateMember(node)) {
+            lines.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+    return lines;
+}
+
+function isDirectComponentTemplateMember(node: ts.PropertyAssignment | ts.ShorthandPropertyAssignment): boolean {
+    const name = node.name;
+    if (!(ts.isIdentifier(name) || ts.isStringLiteral(name)) || name.text !== 'template') {
+        return false;
+    }
+    const objectLiteral = node.parent;
+    if (!ts.isObjectLiteralExpression(objectLiteral)) {
+        return false;
+    }
+    const callExpression = objectLiteral.parent;
+    if (!callExpression || !ts.isCallExpression(callExpression) || callExpression.arguments[0] !== objectLiteral) {
+        return false;
+    }
+    const decorator = callExpression.parent;
+    if (!decorator || !ts.isDecorator(decorator) || decorator.expression !== callExpression) {
+        return false;
+    }
+    return isComponentDecoratorExpression(callExpression.expression);
+}

@@ -1,4 +1,5 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
+import { findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
 import { findLeftoversInTypeScript } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
@@ -100,6 +101,7 @@ export default function (): Rule {
         let filesChanged = 0;
         let attrsRemoved = 0;
         const leftovers: string[] = [];
+        const unscannedTemplates: string[] = [];
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -136,6 +138,9 @@ export default function (): Rule {
                 for (const line of lines) {
                     leftovers.push(`${path}:${line}`);
                 }
+                for (const line of findNonLiteralComponentTemplates(path, text)) {
+                    unscannedTemplates.push(`${path}:${line}`);
+                }
             }
         });
 
@@ -151,6 +156,13 @@ export default function (): Rule {
             );
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
+            }
+        }
+
+        if (unscannedTemplates.length > 0) {
+            context.logger.warn(`Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings of the removed inputs and delete them:`);
+            for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
             }
         }
 

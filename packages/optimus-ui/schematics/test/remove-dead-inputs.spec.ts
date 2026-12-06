@@ -351,6 +351,35 @@ export class XComponent {
         expect(combined).toContain('/src/app/x.component.ts:9');
     });
 
+    it('reports a non-literal inline component template for manual review, without modifying the file', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component } from '@angular/core';\n\n` +
+            `const TEMPLATE = '<p-splitbutton label="Save" [showTransitionOptions]="opts"></p-splitbutton>';\n\n` +
+            `@Component({\n` +
+            `    selector: 'app-x',\n` +
+            `    template: TEMPLATE\n` +
+            `})\n` +
+            `export class XComponent {}\n`;
+        const constant = `export const label = '<p-toast showTransformOptions="x"></p-toast>';\n`;
+        const tree = createAppTree({ '/src/app/x.component.ts': content, '/src/app/config.ts': constant });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('could not be scanned');
+        expect(combined).toContain('bindings of the removed inputs');
+        expect(combined).toContain('/src/app/x.component.ts:7');
+        expect(combined).not.toContain('/src/app/config.ts');
+    });
+
     it('does not rewrite non-template string literals in TypeScript', async () => {
         const runner = createMigrationRunner();
         const content = `export const label = '<p-toast showTransformOptions="x"></p-toast>';\n`;

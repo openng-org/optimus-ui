@@ -271,6 +271,27 @@ export class InlineComponent {
         expect(warnings).toContain('/src/app/namespaced.component.ts:8');
     });
 
+    it('reports a non-literal inline component template under its own header, not as an overlayOptions access', async () => {
+        const source = `import { Component, inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+const TEMPLATE = '<p-select [overlayOptions]="primeng.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-inline',
+    template: TEMPLATE
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/inline.component.ts': source });
+        expect(read('/src/app/inline.component.ts')).toBe(source);
+        expect(warnings).toContain('could not be scanned');
+        expect(warnings).toContain('/src/app/inline.component.ts:8');
+        expect(warnings).not.toContain('overlayOptions access(es)');
+    });
+
     it('skips node_modules and dist', async () => {
         const source = `import { inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';
