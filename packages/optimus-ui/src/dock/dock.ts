@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, contentChild, contentChildren, output } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterModule } from '@angular/router';
 import { find, findSingle, uuid } from '@openng/optimus-ui-utils';
@@ -361,7 +361,7 @@ export class Dock extends BaseComponent<DockPassThrough> {
     }
 
     bindMatchMediaListener() {
-        if (!this.matchMediaListener()) {
+        if (isPlatformBrowser(this.platformId) && !this.matchMediaListener()) {
             const query = window.matchMedia(`(max-width: ${this.breakpoint()})`);
             this.query.set(query);
             this.queryMatches.set(query.matches);
