@@ -80,4 +80,6 @@
 
   Reads on an `Inplace` instance (`.disabled` → `.disabled()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
 
-- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, and the `pTemplate` content is resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from the class.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
+- **Changed**: the `pTemplate` content is resolved by `computed()`s instead of `onAfterContentInit()`. The `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class.
