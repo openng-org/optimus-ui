@@ -52,7 +52,19 @@
 
   Bind `[active]` from the parent or call `activate()`/`deactivate()` to change the state. Whether a read means the bound input or the displayed state needs manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `closable`, `disabled`, `preventClick`, `closeIcon` and `closeAriaLabel` are now signal inputs, and `_displayTemplate`, `_closeIconTemplate` and `_contentTemplate` are now `computed()`s. Template bindings (`[disabled]="true"`) are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned.
+  The same applies to `pt` callbacks that receive `instance`: one that read `instance.active` for the displayed state must now read `instance._active()`. `instance.active()` stays `false` after a click, Enter or `activate()` unless `[active]` is bound to `true`.
+
+  **Before**
+  ```ts
+  pt = { root: ({ instance }) => ({ class: instance.active ? 'open' : 'closed' }) };
+  ```
+
+  **After**
+  ```ts
+  pt = { root: ({ instance }) => ({ class: instance._active() ? 'open' : 'closed' }) };
+  ```
+
+- **Changed**: `closable`, `disabled`, `preventClick`, `closeIcon` and `closeAriaLabel` are now signal inputs, and `_displayTemplate`, `_closeIconTemplate` and `_contentTemplate` are now `computed()`s. Template bindings (`[disabled]="true"`) are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. For the displayed state, read `_active()`, not `active()` (see `active` above).
 
   **Before**
   ```ts

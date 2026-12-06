@@ -1473,6 +1473,43 @@ describe('Inplace', () => {
                 expect(inplaceElement.nativeElement.classList.contains('ACTIVE_CLASS')).toBe(true);
             });
 
+            it('should follow a click activation through _active() in pt', () => {
+                fixture.componentRef.setInput('pt', {
+                    root: ({ instance }: any) => ({
+                        class: instance?._active() ? 'SHOWN_CLASS' : 'HIDDEN_CLASS'
+                    })
+                });
+                fixture.detectChanges();
+
+                expect(inplaceElement.nativeElement.classList.contains('HIDDEN_CLASS')).toBe(true);
+
+                inplaceElement.nativeElement.querySelector('[data-pc-section="display"]').click();
+                fixture.detectChanges();
+
+                expect(inplaceElement.nativeElement.classList.contains('SHOWN_CLASS')).toBe(true);
+                expect(inplaceElement.nativeElement.classList.contains('HIDDEN_CLASS')).toBe(false);
+                // active() is the bound input only: a click activation does not change it
+                expect((inplaceElement.componentInstance as Inplace).active()).toBe(false);
+            });
+
+            it('should follow activate() and deactivate() through _active() in pt', () => {
+                fixture.componentRef.setInput('pt', {
+                    root: ({ instance }: any) => ({
+                        class: instance?._active() ? 'SHOWN_CLASS' : 'HIDDEN_CLASS'
+                    })
+                });
+                fixture.detectChanges();
+
+                const inplace = inplaceElement.componentInstance as Inplace;
+                inplace.activate();
+                fixture.detectChanges();
+                expect(inplaceElement.nativeElement.classList.contains('SHOWN_CLASS')).toBe(true);
+
+                inplace.deactivate();
+                fixture.detectChanges();
+                expect(inplaceElement.nativeElement.classList.contains('HIDDEN_CLASS')).toBe(true);
+            });
+
             it('should access disabled property from instance in pt', () => {
                 fixture.componentRef.setInput('disabled', true);
                 fixture.detectChanges();
