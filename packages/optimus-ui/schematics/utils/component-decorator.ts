@@ -133,22 +133,20 @@ export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpres
 }
 
 /**
- * Finds the places in `@Component(...)` decorators (also under an alias or a namespace import)
- * where an inline template may be supplied in a form the template-rewriting migrations cannot
- * scan. The rewriters only handle a `template` property, written as a plain name or a string key
- * directly in the object literal passed to `@Component(...)`, whose initializer is a string literal.
- * A decorator is reported when it has:
- * - a `template` property whose initializer is not a string literal (a constant reference, a
- *   concatenation, a template literal with substitutions, ...), or a shorthand `template` member
- * - a computed key that is `'template'` or cannot be known statically
- * - a spread member, which may carry a `template`, unless a string-literal `template` property
- *   follows it and overrides whatever it carries
- * - an argument that is not an object literal (`@Component(CONFIG)`)
+ * Finds the inline `template` members of `@Component(...)` decorators (also under an alias or a
+ * namespace import) that the template-rewriting migrations cannot scan: a shorthand `template`
+ * member, or a `template` property whose initializer is not a plain string literal (a constant
+ * reference, a concatenation, a template literal with substitutions, ...). Angular's compiler
+ * resolves these forms at build time, but the migrations only read string literals.
  *
+ * Spread members, computed keys and a decorator argument that is not an object literal are not
+ * reported: the Angular compiler ignores spread and computed members when it reads the metadata
+ * and rejects a non-literal argument, so a template supplied that way does not build. Only a
+ * `template` that is a direct member of the object literal passed to `@Component(...)` counts.
  * remove-dead-outputs rewrites `template` properties in a wider scope (any decorator, at any
  * depth); outside `@Component` this detector stays silent. Detection is purely syntactic:
- * identifiers are never resolved and expressions are never evaluated. Returns one 1-based line per
- * reported decorator: the line of its first unscannable member, or of its argument.
+ * identifiers are never resolved and expressions are never evaluated. Returns the 1-based line on
+ * which each reported `template` member starts.
  */
 export function findNonLiteralComponentTemplates(fileName: string, text: string): number[] {
     // Every form of the decorator (plain, aliased import, namespace access) spells `Component`.
@@ -160,7 +158,7 @@ export function findNonLiteralComponentTemplates(fileName: string, text: string)
     const visit = (node: ts.Node): void => {
         if (ts.isDecorator(node) && ts.isCallExpression(node.expression) && isComponentDecoratorExpression(node.expression.expression)) {
             const metadata = node.expression.arguments[0];
-            const unscannable = metadata === undefined ? undefined : ts.isObjectLiteralExpression(metadata) ? findUnscannableTemplateMember(metadata.properties) : metadata;
+            const unscannable = metadata !== undefined && ts.isObjectLiteralExpression(metadata) ? metadata.properties.find(isUnscannableTemplateMember) : undefined;
             if (unscannable) {
                 lines.push(sourceFile.getLineAndCharacterOfPosition(unscannable.getStart(sourceFile)).line + 1);
             }
@@ -171,23 +169,11 @@ export function findNonLiteralComponentTemplates(fileName: string, text: string)
     return lines;
 }
 
-function findUnscannableTemplateMember(members: ts.NodeArray<ts.ObjectLiteralElementLike>): ts.ObjectLiteralElementLike | undefined {
-    return members.find((member, index) => (ts.isSpreadAssignment(member) ? !members.slice(index + 1).some(isLiteralTemplateProperty) : isUnscannableTemplateMember(member)));
-}
-
-function isLiteralTemplateProperty(member: ts.ObjectLiteralElementLike): boolean {
-    return ts.isPropertyAssignment(member) && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) && member.name.text === 'template' && ts.isStringLiteralLike(member.initializer);
-}
-
 function isUnscannableTemplateMember(member: ts.ObjectLiteralElementLike): boolean {
     if (!ts.isPropertyAssignment(member) && !ts.isShorthandPropertyAssignment(member)) {
         return false;
     }
     const name = member.name;
-    if (ts.isComputedPropertyName(name)) {
-        const key = name.expression;
-        return ts.isStringLiteralLike(key) ? key.text === 'template' : !ts.isNumericLiteral(key);
-    }
     if (!(ts.isIdentifier(name) || ts.isStringLiteral(name)) || name.text !== 'template') {
         return false;
     }

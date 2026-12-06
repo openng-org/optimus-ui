@@ -46,6 +46,10 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
  * handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
  * and (for Overlay) `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
+ *
+ * An inline component `template` that is not a plain string literal (a constant reference, a
+ * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
+ * scanned, so it is reported for manual review instead.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
@@ -133,9 +137,7 @@ export default function (): Rule {
         }
 
         if (unscannedTemplates.length > 0) {
-            context.logger.warn(
-                `Found ${unscannedTemplates.length} component decorator(s) whose inline template could not be scanned because it is not given as a plain string literal — check them manually for bindings of the removed outputs and delete them:`
-            );
+            context.logger.warn(`Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings of the removed outputs and delete them:`);
             for (const template of unscannedTemplates) {
                 context.logger.warn(`  ${template}`);
             }

@@ -389,31 +389,6 @@ const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';
 })
 export class AliasedComponent {}
 `,
-                '/src/app/spread.component.ts': `import { Component } from '@angular/core';
-
-const BASE = { template: '<p-toast [styleClass]="cls"></p-toast>' };
-
-@Component({
-    ...BASE,
-    selector: 'app-spread'
-})
-export class SpreadComponent {}
-`,
-                '/src/app/metadata.component.ts': `import { Component } from '@angular/core';
-
-const METADATA = { selector: 'app-metadata', template: '<p-toast [styleClass]="cls"></p-toast>' };
-
-@Component(METADATA)
-export class MetadataComponent {}
-`,
-                '/src/app/computed.component.ts': `import { Component } from '@angular/core';
-
-@Component({
-    selector: 'app-computed',
-    ['template']: '<p-toast [styleClass]="cls"></p-toast>'
-})
-export class ComputedComponent {}
-`,
                 '/src/app/several.component.ts': `import { Component } from '@angular/core';
 
 const BASE = { selector: 'app-several' };
@@ -431,7 +406,7 @@ export class SeveralComponent {}
             for (const [path, content] of Object.entries(files)) {
                 expect(read(path)).toBe(content);
             }
-            expect(warnings).toContain('component decorator(s) whose inline template could not be scanned');
+            expect(warnings).toContain('inline component template(s) that could not be scanned');
             for (const entry of [
                 '/src/app/const.component.ts:7',
                 '/src/app/imported.component.ts:6',
@@ -439,23 +414,18 @@ export class SeveralComponent {}
                 '/src/app/substitution.component.ts:7',
                 '/src/app/shorthand.component.ts:5',
                 '/src/app/aliased.component.ts:7',
-                '/src/app/spread.component.ts:6',
-                '/src/app/metadata.component.ts:5',
-                '/src/app/computed.component.ts:5',
-                '/src/app/several.component.ts:7'
+                '/src/app/several.component.ts:8'
             ]) {
                 expect(occurrences(warnings, entry)).toBe(1);
             }
-            expect(warnings).toContain('Found 10 component decorator(s)');
-            expect(warnings).not.toContain('/src/app/several.component.ts:8');
-            expect(warnings).not.toContain('/src/app/spread.component.ts:3');
-            expect(warnings).not.toContain('/src/app/metadata.component.ts:3');
+            expect(warnings).toContain('Found 7 inline component template(s)');
+            expect(warnings).not.toContain('/src/app/several.component.ts:7');
             expect(warnings).not.toContain('/src/app/imported.template.ts');
             expect(warnings).not.toContain('already binds class/[class]');
             expect(infos).not.toContain('No usages of styleClass on the migrated selectors were found to rewrite.');
         });
 
-        it('does not report string-literal templates, non-Component decorators, nested template properties or plain constants', async () => {
+        it('does not report string-literal templates, non-Component decorators, nested template properties, plain constants or metadata Angular cannot compile', async () => {
             const { warnings } = await runWithLogs({
                 '/src/app/literal.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-literal', template: '<p-toast></p-toast>' })\nexport class LiteralComponent {}\n`,
                 '/src/app/backtick.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-backtick', template: \`<p-toast></p-toast>\` })\nexport class BacktickComponent {}\n`,
@@ -465,7 +435,11 @@ export class SeveralComponent {}
                 '/src/app/config.ts': `export const label = '<p-toast styleClass="x"></p-toast>';\n`,
                 '/src/app/computed-selector.component.ts': `import { Component } from '@angular/core';\n@Component({ ['selector']: 'app-computed-selector', template: '<p-toast></p-toast>', [0]: true })\nexport class ComputedSelectorComponent {}\n`,
                 '/src/app/overridden.component.ts': `import { Component } from '@angular/core';\nconst BASE = { selector: 'app-overridden', template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component({ ...BASE, template: '<p-toast></p-toast>' })\nexport class OverriddenComponent {}\n`,
-                '/src/app/no-metadata.component.ts': `import { Component } from '@angular/core';\n@Component()\nexport class NoMetadataComponent {}\n`
+                '/src/app/no-metadata.component.ts': `import { Component } from '@angular/core';\n@Component()\nexport class NoMetadataComponent {}\n`,
+                '/src/app/spread.component.ts': `import { Component } from '@angular/core';\nconst BASE = { template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component({ ...BASE, selector: 'app-spread' })\nexport class SpreadComponent {}\n`,
+                '/src/app/spread-url.component.ts': `import { Component } from '@angular/core';\nconst SHARED_META = { standalone: true };\n@Component({ ...SHARED_META, selector: 'app-spread-url', templateUrl: './spread-url.component.html' })\nexport class SpreadUrlComponent {}\n`,
+                '/src/app/metadata.component.ts': `import { Component } from '@angular/core';\nconst METADATA = { selector: 'app-metadata', template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component(METADATA)\nexport class MetadataComponent {}\n`,
+                '/src/app/computed.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-computed', ['template']: '<p-toast [styleClass]="cls"></p-toast>' })\nexport class ComputedComponent {}\n`
             });
             expect(warnings).toBe('');
         });
