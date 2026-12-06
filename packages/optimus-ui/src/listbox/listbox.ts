@@ -1639,8 +1639,9 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     }
 
     isOptionDisabled(option: any) {
-        if (isFunction(this.optionDisabled())) {
-            return (this.optionDisabled() as (item: any) => boolean)(option);
+        const optionDisabled = this.optionDisabled();
+        if (isFunction(optionDisabled)) {
+            return (optionDisabled as (item: any) => boolean).call(this, option);
         }
         return this.optionDisabled() ? resolveFieldData(option, this.optionDisabled()) : false;
     }
