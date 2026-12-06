@@ -836,7 +836,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                                 [attr.aria-labelledby]="ariaLabelledBy()"
                                 [pBind]="ptm('rootChildren')"
                             >
-                                @for (rowNode of items; track trackBy()(index, rowNode); let firstChild = $first; let lastChild = $last; let index = $index) {
+                                @for (rowNode of items; track trackBy().call(this, index, rowNode); let firstChild = $first; let lastChild = $last; let index = $index) {
                                     <p-treeNode
                                         #treeNode
                                         [level]="rowNode.level"

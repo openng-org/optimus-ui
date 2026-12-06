@@ -3366,3 +3366,39 @@ describe('Tree checkbox highlightOnSelect', () => {
         expect(contents()[0].classList.contains('p-tree-node-selected')).toBe(false);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Tree],
+    template: `<p-tree [value]="nodes" [virtualScroll]="true" [virtualScrollItemSize]="30" scrollHeight="200px" [trackBy]="trackBy" />`
+})
+class TreeVirtualTrackByReceiverHostComponent {
+    nodes: TreeNode[] = Array.from({ length: 10 }, (_, i) => ({ key: `${i}`, label: `Node ${i}` }));
+    receivers: unknown[] = [];
+    trackBy = ((receivers) =>
+        function (this: unknown, _index: number, item: any) {
+            receivers.push(this);
+            return item;
+        })(this.receivers);
+}
+
+describe('Tree trackBy receiver with virtual scroll', () => {
+    it('calls a bound trackBy function with the tree as this', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TreeVirtualTrackByReceiverHostComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TreeVirtualTrackByReceiverHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        // the virtual scroller measures its viewport after the first render
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const tree = fixture.debugElement.query(By.css('p-tree')).componentInstance;
+        expect(tree).toBeInstanceOf(Tree);
+        expect(fixture.nativeElement.querySelectorAll('p-treeNode').length).toBeGreaterThan(0);
+        const { receivers } = fixture.componentInstance;
+        expect(receivers.length).toBeGreaterThan(0);
+        expect(receivers.every((receiver) => receiver === tree)).toBe(true);
+    });
+});
