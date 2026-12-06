@@ -58,7 +58,7 @@ export default function (): Rule {
             for (const line of [...result.leftovers, ...findConfigPropertyLeftoversInTypeScript(path, original, TARGET.property)]) {
                 leftovers.push(`${path}:${line}`);
             }
-            for (const line of findNonLiteralComponentTemplates(path, original)) {
+            for (const line of findNonLiteralComponentTemplates(path, result.text)) {
                 unscannedTemplates.push(`${path}:${line}`);
             }
         });

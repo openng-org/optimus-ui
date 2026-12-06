@@ -281,6 +281,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
     });
 
+    it('removes a dead input inside the inline template of component metadata wrapped in parentheses and an as cast', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component } from '@angular/core';\n@Component(({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` }) as any)\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
     it('removes a dead input inside the inline template of a component decorated through a namespace import', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

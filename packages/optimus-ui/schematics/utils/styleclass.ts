@@ -1,6 +1,6 @@
 import * as ts from 'typescript';
 
-import { isComponentDecoratorExpression } from './component-decorator';
+import { isComponentMetadataLiteral } from './component-decorator';
 
 interface Edit {
     start: number;
@@ -415,17 +415,5 @@ function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean
     if (!isTemplateProperty(node)) {
         return false;
     }
-    const objectLiteral = node.parent;
-    if (!ts.isObjectLiteralExpression(objectLiteral)) {
-        return false;
-    }
-    const callExpression = objectLiteral.parent;
-    if (!callExpression || !ts.isCallExpression(callExpression) || callExpression.arguments[0] !== objectLiteral) {
-        return false;
-    }
-    const decorator = callExpression.parent;
-    if (!decorator || !ts.isDecorator(decorator) || decorator.expression !== callExpression) {
-        return false;
-    }
-    return isComponentDecoratorExpression(callExpression.expression);
+    return ts.isObjectLiteralExpression(node.parent) && isComponentMetadataLiteral(node.parent);
 }

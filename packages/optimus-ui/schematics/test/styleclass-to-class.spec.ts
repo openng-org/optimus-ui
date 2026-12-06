@@ -119,6 +119,19 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
     });
 
+    it('rewrites styleClass inside the inline template of component metadata wrapped in parentheses or as casts', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/paren.component.ts': `import { Component } from '@angular/core';\n@Component(({ selector: 'app-paren', template: '<p-toast styleClass="my-toast"></p-toast>' }))\nexport class ParenComponent {}\n`,
+            '/src/app/cast.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-cast', template: '<p-toast styleClass="my-toast"></p-toast>' } as any)\nexport class CastComponent {}\n`,
+            '/src/app/nested.component.ts': `import { Component } from '@angular/core';\n@Component((({ selector: 'app-nested', template: '<p-toast styleClass="my-toast"></p-toast>' }) as any))\nexport class NestedComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        for (const path of ['/src/app/paren.component.ts', '/src/app/cast.component.ts', '/src/app/nested.component.ts']) {
+            expect(result.readContent(path)).toContain('<p-toast class="my-toast"></p-toast>');
+        }
+    });
+
     it('rewrites styleClass inside the inline template of a component whose decorator is re-exported through an app barrel', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
@@ -442,6 +455,26 @@ export class SeveralComponent {}
                 '/src/app/computed.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-computed', ['template']: '<p-toast [styleClass]="cls"></p-toast>' })\nexport class ComputedComponent {}\n`
             });
             expect(warnings).toBe('');
+        });
+
+        it('looks through the parentheses and as casts Angular strips from component metadata, but not through satisfies', async () => {
+            const template = `const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';`;
+            const files = {
+                '/src/app/paren.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component(({ selector: 'app-paren', template: TEMPLATE }))\nexport class ParenComponent {}\n`,
+                '/src/app/cast.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component({ selector: 'app-cast', template: TEMPLATE } as any)\nexport class CastComponent {}\n`,
+                '/src/app/nested.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component(({ selector: 'app-nested', template: TEMPLATE }) as any)\nexport class NestedComponent {}\n`,
+                '/src/app/satisfies.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component({ selector: 'app-satisfies', template: TEMPLATE } satisfies object)\nexport class SatisfiesComponent {}\n`
+            };
+            const { read, warnings } = await runWithLogs(files);
+
+            for (const [path, content] of Object.entries(files)) {
+                expect(read(path)).toBe(content);
+            }
+            for (const entry of ['/src/app/paren.component.ts:3', '/src/app/cast.component.ts:3', '/src/app/nested.component.ts:3']) {
+                expect(occurrences(warnings, entry)).toBe(1);
+            }
+            expect(warnings).toContain('Found 3 inline component template(s)');
+            expect(warnings).not.toContain('/src/app/satisfies.component.ts');
         });
     });
 

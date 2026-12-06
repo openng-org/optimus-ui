@@ -304,6 +304,35 @@ export class InlineComponent {
         expect(infos.join('\n')).toContain('No programmatic usages of Optimus.overlayOptions were found to rewrite.');
     });
 
+    it('reports a non-literal inline component template at its line in the rewritten file', async () => {
+        const source = `import { Component, inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+export function setup() {
+    const optimus: Optimus = inject(Optimus);
+    optimus.overlayOptions =
+        { autoZIndex: false };
+}
+
+const TEMPLATE = '<p-select [overlayOptions]="primeng.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-inline',
+    template: TEMPLATE
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/inline.component.ts': source });
+        const output = read('/src/app/inline.component.ts');
+        expect(output).toContain('optimus.overlayOptions.set({ autoZIndex: false });');
+        const templateLine = output.split('\n').findIndex((line) => line.includes('template: TEMPLATE')) + 1;
+        expect(templateLine).toBe(13);
+        expect(warnings).toContain(`/src/app/inline.component.ts:${templateLine}`);
+        expect(warnings).not.toContain('/src/app/inline.component.ts:14');
+    });
+
     it('skips node_modules and dist', async () => {
         const source = `import { inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';
