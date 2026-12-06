@@ -1897,6 +1897,25 @@ describe('Dialog signal inputs', () => {
         expect(bound).toEqual({ width: '300px' });
     });
 
+    it('should keep rendering the working style when the binding is cleared on an open dialog', async () => {
+        await update(() => (host.visible = true));
+        expect(container()!.style.width).toBe('300px');
+
+        await update(() => (host.style = undefined));
+
+        expect(container()!.style.width).toBe('300px');
+    });
+
+    it('should restore the last bound style on close when the binding was cleared before any read', async () => {
+        await update(() => (host.style = { width: '420px' }));
+        await update(() => (host.style = undefined));
+
+        await update(() => (host.visible = true));
+        dialog.onContainerDestroy();
+
+        expect(dialog._style()).toEqual({ width: '420px' });
+    });
+
     it('should label the dialog by its header only while the header is shown', async () => {
         await update(() => (host.visible = true));
         expect(container()!.getAttribute('aria-labelledby')).toBe(dialog.headerId());

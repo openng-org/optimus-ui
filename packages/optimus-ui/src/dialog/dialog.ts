@@ -67,7 +67,7 @@ import { DialogStyle } from './style/dialogstyle';
                         #container
                         [class]="cn(cx('root'), styleClass())"
                         [style]="sx('root')"
-                        [ngStyle]="style()"
+                        [ngStyle]="_style()"
                         [pBind]="ptm('root')"
                         pFocusTrap
                         [pFocusTrapDisabled]="focusTrap() === false"
@@ -172,6 +172,12 @@ export class Dialog extends BaseComponent<DialogPassThrough> {
 
     constructor() {
         super();
+
+        // read both style signals whenever the binding changes, so a style is recorded even if it is cleared before anything reads it
+        effect(() => {
+            this.originalStyle();
+            this._style();
+        });
 
         // what the `visible` setter did: a dialog that becomes visible renders its mask and its container
         effect(() => {
