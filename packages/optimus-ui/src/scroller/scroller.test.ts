@@ -4653,3 +4653,45 @@ describe('Scroller signal inputs', () => {
         expect(scroller.d_loading()).toBe(false);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Scroller],
+    template: `
+        <p-scroller [items]="items" [itemSize]="20" scrollHeight="100px" [trackBy]="trackBy">
+            <ng-template #item let-item>
+                <div class="receiver-row">{{ item }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class ScrollerTrackByReceiverHostComponent {
+    items = Array.from({ length: 20 }, (_, i) => `Item ${i}`);
+    receivers: unknown[] = [];
+    trackBy = ((receivers) =>
+        function (this: unknown, _index: number, item: string) {
+            receivers.push(this);
+            return item;
+        })(this.receivers);
+}
+
+describe('Scroller trackBy receiver', () => {
+    it('calls a bound trackBy function with the scroller as this', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [ScrollerTrackByReceiverHostComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(ScrollerTrackByReceiverHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        // the scroller measures its viewport after the first render
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const scroller = fixture.debugElement.query(By.css('p-scroller')).componentInstance;
+        expect(scroller).toBeInstanceOf(Scroller);
+        expect(fixture.nativeElement.querySelectorAll('.receiver-row').length).toBeGreaterThan(0);
+        const { receivers } = fixture.componentInstance;
+        expect(receivers.length).toBeGreaterThan(0);
+        expect(receivers.every((receiver) => receiver === scroller)).toBe(true);
+    });
+});

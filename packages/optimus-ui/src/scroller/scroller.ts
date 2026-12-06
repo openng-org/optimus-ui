@@ -53,7 +53,7 @@ import { ScrollerStyle } from './style/scrollerstyle';
                     <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate(); context: { $implicit: loadedItems, options: getContentOptions() }"></ng-container>
                 } @else {
                     <div #content [class]="cn(cx('content'), _contentStyleClass())" [style]="contentStyle()" [pBind]="ptm('content')">
-                        @for (item of loadedItems; track _trackBy() ? _trackBy()($index, item) : item; let index = $index) {
+                        @for (item of loadedItems; track _trackBy() ? _trackBy().call(this, $index, item) : item; let index = $index) {
                             <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item, options: getOptions(index) }"></ng-container>
                         }
                     </div>
