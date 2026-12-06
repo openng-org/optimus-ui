@@ -2404,8 +2404,8 @@ describe('DatePicker signal inputs', () => {
         const picker: DatePicker = multipleFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
 
         expect(picker.inputFieldValue()).toBe('01/10/2026, 01/20/2026');
-        // two dates in multiple mode are not a range: the time comes from the first date (09:15), not the second (18:45)
-        expect(picker.pm()).toBe(false);
+        // two dates in multiple mode are not a range: the time comes from the last date (18:45), the one the time editor edits
+        expect(picker.pm()).toBe(true);
 
         multipleFixture.destroy();
     });
@@ -2472,5 +2472,119 @@ describe('DatePicker signal inputs', () => {
         expect(picker.currentYear()).toBe(2030);
 
         controlFixture.destroy();
+    });
+});
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [inline]="true" selectionMode="multiple" hourFormat="24" [formControl]="control" [showTime]="showTime()" />`
+})
+class DatePickerMultipleTimeHostComponent {
+    control = new FormControl<Date[] | null>([new Date(2026, 0, 10, 9, 15), new Date(2026, 0, 20, 18, 45)]);
+    showTime = signal(false);
+}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker selectionMode="multiple" hourFormat="24" [showTime]="true" [formControl]="control" [defaultDate]="defaultDate()" />`
+})
+class DatePickerMultiplePopupHostComponent {
+    control = new FormControl<Date[] | null>([new Date(2026, 0, 5, 8, 0), new Date(2026, 0, 12, 10, 0), new Date(2026, 0, 19, 21, 30)]);
+    defaultDate = signal<Date | null>(null);
+}
+
+@Component({
+    imports: [DatePicker],
+    template: `<p-datepicker [inline]="true" [defaultDate]="defaultDate" [minDate]="minDate()" [view]="view()" />`
+})
+class DatePickerMinDateViewHostComponent {
+    defaultDate = new Date(2026, 0, 1);
+    minDate = signal<Date | null>(null);
+    view = signal<'date' | 'month' | 'year'>('date');
+}
+
+describe('DatePicker time editor and day bounds', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerMultipleTimeHostComponent, DatePickerMultiplePopupHostComponent, DatePickerMinDateViewHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const pickerOf = (fixture: ComponentFixture<unknown>): DatePicker => fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+    it('should edit the time of the last date of a multiple selection, starting from that date', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultipleTimeHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        fixture.componentInstance.showTime.set(true);
+        await fixture.whenStable();
+        expect(picker.currentHour()).toBe(18);
+        expect(picker.currentMinute()).toBe(45);
+
+        picker.incrementMinute(new Event('click'));
+        picker.updateTime();
+        await fixture.whenStable();
+
+        const [first, last] = fixture.componentInstance.control.value!;
+        expect([first.getHours(), first.getMinutes()]).toEqual([9, 15]);
+        expect([last.getHours(), last.getMinutes()]).toEqual([18, 46]);
+
+        fixture.destroy();
+    });
+
+    it('should show the time of the last date of a multiple selection when the popup opens', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        expect(picker.currentHour()).toBe(21);
+        expect(picker.currentMinute()).toBe(30);
+
+        fixture.destroy();
+    });
+
+    it('should open the popup on defaultDate for an empty multiple selection', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue([]);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(10);
+        expect(picker.currentYear()).toBe(2030);
+
+        fixture.destroy();
+    });
+
+    it('should disable the days before a minDate set together with the year view, once the date view is back', async () => {
+        const fixture = TestBed.createComponent(DatePickerMinDateViewHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        fixture.componentInstance.minDate.set(new Date(2026, 0, 12));
+        fixture.componentInstance.view.set('year');
+        await fixture.whenStable();
+        fixture.componentInstance.view.set('date');
+        await fixture.whenStable();
+
+        const dayCell = (dayOfMonth: number) =>
+            picker
+                .months()[0]
+                .dates!.flat()
+                .find((date) => date.day === dayOfMonth && !date.otherMonth)!;
+        expect(picker.currentMonth()).toBe(0);
+        expect(dayCell(10).selectable).toBe(false);
+        expect(dayCell(12).selectable).toBe(true);
+
+        fixture.destroy();
     });
 });

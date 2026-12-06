@@ -1390,7 +1390,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                         year: prev.year,
                         otherMonth: true,
                         today: this.isToday(today, j, prev.month, prev.year),
-                        selectable: this.isSelectable(j, prev.month, prev.year, true)
+                        selectable: this.isSelectable(j, prev.month, prev.year, true, true)
                     });
                 }
 
@@ -1401,7 +1401,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                         month: month,
                         year: year,
                         today: this.isToday(today, dayNo, month, year),
-                        selectable: this.isSelectable(dayNo, month, year, false)
+                        selectable: this.isSelectable(dayNo, month, year, false, true)
                     });
                     dayNo++;
                 }
@@ -1415,7 +1415,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                             year: next.year,
                             otherMonth: true,
                             today: this.isToday(today, dayNo - daysLength, next.month, next.year),
-                            selectable: this.isSelectable(dayNo - daysLength, next.month, next.year, true)
+                            selectable: this.isSelectable(dayNo - daysLength, next.month, next.year, true, true)
                         });
                     } else {
                         week.push({
@@ -1423,7 +1423,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                             month: month,
                             year: year,
                             today: this.isToday(today, dayNo, month, year),
-                            selectable: this.isSelectable(dayNo, month, year, false)
+                            selectable: this.isSelectable(dayNo, month, year, false, true)
                         });
                     }
 
@@ -1940,7 +1940,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
     }
 
-    isSelectable(day: any, month: any, year: any, otherMonth: any): boolean {
+    /**
+     * Whether a day can be picked. In the year view a `minDate` in the same year only bounds the year, unless
+     * `dayCell` is set: the day grid can be rebuilt while the year view shows (a `minDate` and `view` change in
+     * the same pass) and is reused when the date view comes back, so its cells always use the day-level bounds.
+     */
+    isSelectable(day: any, month: any, year: any, otherMonth: any, dayCell = false): boolean {
         const minDate = this.minDate();
         const maxDate = this.maxDate();
 
@@ -1956,7 +1961,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (minDate) {
             if (minDate.getFullYear() > year) {
                 validMin = false;
-            } else if (minDate.getFullYear() === year && this.currentView() != 'year') {
+            } else if (minDate.getFullYear() === year && (dayCell || this.currentView() != 'year')) {
                 if (minDate.getMonth() > month) {
                     validMin = false;
                 } else if (minDate.getMonth() === month) {
@@ -3052,13 +3057,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     /**
-     * The date the current value stands for: the end of a range (or its start while the end is not picked yet)
-     * and the first date of a multiple selection. Undefined when the value is blank (also an empty selection) or not a date.
+     * The date the current value stands for, which is also the date `updateTime()` edits: the end of a range
+     * (or its start while the end is not picked yet) and the last date of a multiple selection. Undefined when
+     * the value is blank (also an empty selection) or not a date.
      */
     private getValueDate(): Date | undefined {
         let value = this.value();
         if (Array.isArray(value)) {
-            value = this.isRangeSelection() ? (value[1] ?? value[0]) : value[0];
+            value = this.isRangeSelection() ? (value[1] ?? value[0]) : value[value.length - 1];
         }
 
         return this.isValidDate(value) ? value : undefined;
@@ -3070,16 +3076,20 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             propValue = propValue.length === 2 ? propValue[1] : propValue[0];
         }
 
-        let val = this.defaultDate() && this.isValidDate(this.defaultDate()) && !this.value() ? this.defaultDate() : propValue && this.isValidDate(propValue) ? propValue : new Date();
+        // a value without a date (also an empty selection) shows defaultDate, as the defaultDate effect does
+        const valueDate = this.getValueDate();
+        let val = this.defaultDate() && this.isValidDate(this.defaultDate()) && !valueDate ? this.defaultDate() : propValue && this.isValidDate(propValue) ? propValue : new Date();
 
         this.currentMonth.set(val.getMonth());
         this.currentYear.set(val.getFullYear());
         this.createMonths(this.currentMonth(), this.currentYear());
 
         if (this.showTime() || this.timeOnly()) {
-            this.setCurrentHourPM(val.getHours());
-            this.currentMinute.set(val.getMinutes());
-            this.currentSecond.set(this.showSeconds() ? val.getSeconds() : 0);
+            // the time editor shows the date updateTime() edits
+            const timeDate = valueDate ?? val;
+            this.setCurrentHourPM(timeDate.getHours());
+            this.currentMinute.set(timeDate.getMinutes());
+            this.currentSecond.set(this.showSeconds() ? timeDate.getSeconds() : 0);
         }
     }
 
