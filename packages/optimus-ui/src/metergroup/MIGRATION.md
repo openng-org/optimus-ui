@@ -61,6 +61,8 @@
 
 - **Changed**: the `onAfterContentInit()`, `onAfterViewInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates are resolved by `computed()`s, so they now follow templates added or removed after content init; the height of a vertical meter group is fixed from `afterNextRender()`, once the whole application has rendered instead of during the component's first change detection pass; and the host and root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`. The `afterNextRender()` callback does not run during server-side rendering, so the fixed height is applied in the browser; the `pt` host/root attributes are part of the server-rendered HTML.
 
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
 ## Breaking change: `MeterGroupLabel`
 
 - **Removed**: `labelPosition`, `min` and `max` inputs (dead — `MeterGroup` bound them but nothing in the label, its template or its styles read them; the label takes its percentages from the parent `MeterGroup`).
@@ -90,5 +92,3 @@
   ```
 
 - **Changed**: the component now uses `ChangeDetectionStrategy.OnPush` instead of `Eager`. Its view is refreshed by its signal inputs and by the parent `MeterGroup` signals it reads, so mutating a bound `value` array or its items in place is no longer picked up — bind a new array instead.
-
-- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
