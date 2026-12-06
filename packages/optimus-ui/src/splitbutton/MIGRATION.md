@@ -1,5 +1,7 @@
 ## Breaking change: `SplitButton`
 
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
 - **Removed**: `styleClass` input (deprecated since v20.0.0; the native `class` attribute replaces it, and Angular merges it with the component's host classes). `menuStyleClass` is unchanged.
 
     **Before**
@@ -84,4 +86,4 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Changed**: `ariaId` is assigned when the component is created instead of in `onInit()`, the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. The three hooks were removed from the class.
+- **Changed**: `ariaId` is assigned when the component is created instead of in `onInit()`, the root/host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. The three hooks were removed from the class.
