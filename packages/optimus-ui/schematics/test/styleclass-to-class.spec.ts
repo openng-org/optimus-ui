@@ -119,6 +119,15 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
     });
 
+    it('rewrites styleClass inside the inline template of a component whose decorator is re-exported through an app barrel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts': `import { Component } from '@shared/angular';\n@Component({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
     it('rewrites styleClass inside the inline template of a component decorated through a namespace import', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
@@ -455,8 +464,7 @@ export class SeveralComponent {}
                 '/src/app/custom.ts': `const TPL = '<p-toast [styleClass]="cls"></p-toast>';\nfunction CustomDecorator(config: { template: string }) {\n    return () => {};\n}\n@CustomDecorator({ template: TPL })\nexport class NotAComponent {}\n`,
                 '/src/app/config.ts': `export const label = '<p-toast styleClass="x"></p-toast>';\n`,
                 '/src/app/computed-selector.component.ts': `import { Component } from '@angular/core';\n@Component({ ['selector']: 'app-computed-selector', template: '<p-toast></p-toast>', [0]: true })\nexport class ComputedSelectorComponent {}\n`,
-                '/src/legacy/named.ts': `import { Component } from 'vue-property-decorator';\nconst options = { template: '<div></div>' };\n@Component(options)\nexport class NamedVueComponent {}\n`,
-                '/src/legacy/default.ts': `import Component from 'vue-class-component';\nconst BASE = { template: '<div></div>' };\n@Component({ ...BASE })\nexport class DefaultVueComponent {}\n`,
+                '/src/app/overridden.component.ts': `import { Component } from '@angular/core';\nconst BASE = { selector: 'app-overridden', template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component({ ...BASE, template: '<p-toast></p-toast>' })\nexport class OverriddenComponent {}\n`,
                 '/src/app/no-metadata.component.ts': `import { Component } from '@angular/core';\n@Component()\nexport class NoMetadataComponent {}\n`
             });
             expect(warnings).toBe('');

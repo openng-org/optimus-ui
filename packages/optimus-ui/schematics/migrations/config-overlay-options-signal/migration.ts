@@ -65,7 +65,7 @@ export default function (): Rule {
 
         if (writes + reads > 0) {
             context.logger.info(`Rewrote ${writes} write(s) and ${reads} read(s) of Optimus.overlayOptions across ${filesChanged} file(s) — it is a signal now.`);
-        } else if (unscannedTemplates.length === 0) {
+        } else {
             context.logger.info('No programmatic usages of Optimus.overlayOptions were found to rewrite.');
         }
 

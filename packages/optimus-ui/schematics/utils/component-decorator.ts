@@ -3,8 +3,6 @@ import * as ts from 'typescript';
 interface ComponentImportBindings {
     names: Set<string>;
     namespaces: Set<string>;
-    /** True when the local name `Component` is imported from a module other than `@angular/core`. */
-    foreignComponent: boolean;
 }
 
 const bindingsCache = new WeakMap<ts.SourceFile, ComponentImportBindings>();
@@ -12,30 +10,19 @@ const bindingsCache = new WeakMap<ts.SourceFile, ComponentImportBindings>();
 /**
  * The local names under which a source file imports Angular's `Component` decorator: named
  * imports, including aliases (`import { Component as NgComponent } from '@angular/core'`), and
- * namespace imports (`import * as ng from '@angular/core'`, used as `@ng.Component`). Also notes
- * whether the bare name `Component` is bound to another library's export (e.g. a Vue or Stencil
- * `Component` decorator), in which case it does not refer to Angular's.
+ * namespace imports (`import * as ng from '@angular/core'`, used as `@ng.Component`).
  */
 function getComponentImportBindings(sourceFile: ts.SourceFile): ComponentImportBindings {
     const cached = bindingsCache.get(sourceFile);
     if (cached) {
         return cached;
     }
-    const bindings: ComponentImportBindings = { names: new Set(), namespaces: new Set(), foreignComponent: false };
+    const bindings: ComponentImportBindings = { names: new Set(), namespaces: new Set() };
     for (const statement of sourceFile.statements) {
-        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== '@angular/core') {
             continue;
         }
-        const importClause = statement.importClause;
-        const namedBindings = importClause?.namedBindings;
-        if (statement.moduleSpecifier.text !== '@angular/core') {
-            const importsComponent =
-                importClause?.name?.text === 'Component' ||
-                (namedBindings !== undefined && ts.isNamespaceImport(namedBindings) && namedBindings.name.text === 'Component') ||
-                (namedBindings !== undefined && ts.isNamedImports(namedBindings) && namedBindings.elements.some((element) => element.name.text === 'Component'));
-            bindings.foreignComponent ||= importsComponent;
-            continue;
-        }
+        const namedBindings = statement.importClause?.namedBindings;
         if (!namedBindings) {
             continue;
         }
@@ -131,15 +118,16 @@ function isShadowed(node: ts.Node, text: string): boolean {
 }
 
 /**
- * True when `expression` (the callee of a decorator call) refers to Angular's `Component`: a local
- * name or alias of it imported from `@angular/core`, `Component` accessed on a namespace import of
- * `@angular/core`, or the plain `Component` identifier unless the file imports that name from
- * another module, in each case unless a local declaration shadows the name.
+ * True when `expression` (the callee of a decorator call) refers to Angular's `Component`: the
+ * plain `Component` identifier, a local alias of it imported from `@angular/core`, or `Component`
+ * accessed on a namespace import of `@angular/core`, in each case unless a local declaration
+ * shadows the name. The plain identifier is accepted whatever module it comes from, so a
+ * `Component` re-exported through an app's own barrel still counts.
  */
 export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpression): boolean {
     const bindings = getComponentImportBindings(expression.getSourceFile());
     if (ts.isIdentifier(expression)) {
-        return (bindings.names.has(expression.text) || (expression.text === 'Component' && !bindings.foreignComponent)) && !isShadowed(expression, expression.text);
+        return (expression.text === 'Component' || bindings.names.has(expression.text)) && !isShadowed(expression, expression.text);
     }
     return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression) && expression.name.text === 'Component' && bindings.namespaces.has(expression.expression.text) && !isShadowed(expression, expression.expression.text);
 }
@@ -153,7 +141,8 @@ export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpres
  * - a `template` property whose initializer is not a string literal (a constant reference, a
  *   concatenation, a template literal with substitutions, ...), or a shorthand `template` member
  * - a computed key that is `'template'` or cannot be known statically
- * - a spread member, which may carry a `template`
+ * - a spread member, which may carry a `template`, unless a string-literal `template` property
+ *   follows it and overrides whatever it carries
  * - an argument that is not an object literal (`@Component(CONFIG)`)
  *
  * remove-dead-outputs rewrites `template` properties in a wider scope (any decorator, at any
@@ -171,7 +160,7 @@ export function findNonLiteralComponentTemplates(fileName: string, text: string)
     const visit = (node: ts.Node): void => {
         if (ts.isDecorator(node) && ts.isCallExpression(node.expression) && isComponentDecoratorExpression(node.expression.expression)) {
             const metadata = node.expression.arguments[0];
-            const unscannable = metadata === undefined ? undefined : ts.isObjectLiteralExpression(metadata) ? metadata.properties.find(isUnscannableTemplateMember) : metadata;
+            const unscannable = metadata === undefined ? undefined : ts.isObjectLiteralExpression(metadata) ? findUnscannableTemplateMember(metadata.properties) : metadata;
             if (unscannable) {
                 lines.push(sourceFile.getLineAndCharacterOfPosition(unscannable.getStart(sourceFile)).line + 1);
             }
@@ -182,10 +171,15 @@ export function findNonLiteralComponentTemplates(fileName: string, text: string)
     return lines;
 }
 
+function findUnscannableTemplateMember(members: ts.NodeArray<ts.ObjectLiteralElementLike>): ts.ObjectLiteralElementLike | undefined {
+    return members.find((member, index) => (ts.isSpreadAssignment(member) ? !members.slice(index + 1).some(isLiteralTemplateProperty) : isUnscannableTemplateMember(member)));
+}
+
+function isLiteralTemplateProperty(member: ts.ObjectLiteralElementLike): boolean {
+    return ts.isPropertyAssignment(member) && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) && member.name.text === 'template' && ts.isStringLiteralLike(member.initializer);
+}
+
 function isUnscannableTemplateMember(member: ts.ObjectLiteralElementLike): boolean {
-    if (ts.isSpreadAssignment(member)) {
-        return true;
-    }
     if (!ts.isPropertyAssignment(member) && !ts.isShorthandPropertyAssignment(member)) {
         return false;
     }

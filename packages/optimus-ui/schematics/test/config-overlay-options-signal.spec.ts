@@ -285,11 +285,23 @@ export class InlineComponent {
     primeng = inject(Optimus);
 }
 `;
-        const { read, warnings } = await runWithWarnings({ '/src/app/inline.component.ts': source });
-        expect(read('/src/app/inline.component.ts')).toBe(source);
-        expect(warnings).toContain('could not be scanned');
-        expect(warnings).toContain('/src/app/inline.component.ts:8');
-        expect(warnings).not.toContain('overlayOptions access(es)');
+        const runner = createMigrationRunner();
+        const infos: string[] = [];
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const result = await runner.runSchematic('config-overlay-options-signal', {}, createAppTree({ '/src/app/inline.component.ts': source }));
+        expect(result.readContent('/src/app/inline.component.ts')).toBe(source);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('could not be scanned');
+        expect(combined).toContain('/src/app/inline.component.ts:8');
+        expect(combined).not.toContain('overlayOptions access(es)');
+        expect(infos.join('\n')).toContain('No programmatic usages of Optimus.overlayOptions were found to rewrite.');
     });
 
     it('skips node_modules and dist', async () => {
