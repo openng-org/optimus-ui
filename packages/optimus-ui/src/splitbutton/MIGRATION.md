@@ -48,7 +48,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `buttonDisabled` and `menuButtonDisabled` are now read-only signal inputs and no longer hold the effective disabled state. Setting `disabled` used to overwrite both properties; the effective state of each button now lives in `$buttonDisabled` and `$menuButtonDisabled`, which follow whichever of `disabled` and the button's own input changed last, as before.
+- **Changed**: `buttonDisabled` and `menuButtonDisabled` are now read-only signal inputs and no longer hold the effective disabled state. Setting `disabled` used to overwrite both properties; the effective state of each button now lives in `$buttonDisabled` and `$menuButtonDisabled`, which follow whichever of `disabled` and the button's own input changed last, as before. A signal input does not know the order in which bindings are written, so when `disabled` and a button's own input change in the same change detection pass, the button's own input decides that button. This is the result the setters gave with the usual binding order (`[disabled]` before `[buttonDisabled]`/`[menuButtonDisabled]`); with the opposite binding order `disabled` used to win. On creation a button is disabled when either input is `true`.
 
     **Before**
 

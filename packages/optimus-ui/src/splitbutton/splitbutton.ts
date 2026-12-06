@@ -17,6 +17,7 @@ import {
     viewChild,
     contentChild,
     contentChildren,
+    effect,
     output
 } from '@angular/core';
 import { MotionOptions } from '@openng/optimus-ui-motion';
@@ -156,6 +157,12 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
 
         afterEveryRender(() => {
             this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
+
+        // read both linked signals on every change, so a change is not lost while a button is not rendered
+        effect(() => {
+            this.$buttonDisabled();
+            this.$menuButtonDisabled();
         });
     }
     /**
@@ -302,12 +309,13 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
                 return (source.disabled ?? false) || source.menuButtonDisabled;
             }
 
-            if (source.disabled !== previous.source.disabled) {
-                return source.disabled ?? false;
-            }
-
+            // when both change in one pass, the button input wins, as it did when bound after [disabled]
             if (source.menuButtonDisabled !== previous.source.menuButtonDisabled) {
                 return source.menuButtonDisabled;
+            }
+
+            if (source.disabled !== previous.source.disabled) {
+                return source.disabled ?? false;
             }
 
             return previous.value;
@@ -326,12 +334,13 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
                 return (source.disabled ?? false) || source.buttonDisabled;
             }
 
-            if (source.disabled !== previous.source.disabled) {
-                return source.disabled ?? false;
-            }
-
+            // when both change in one pass, the button input wins, as it did when bound after [disabled]
             if (source.buttonDisabled !== previous.source.buttonDisabled) {
                 return source.buttonDisabled;
+            }
+
+            if (source.disabled !== previous.source.disabled) {
+                return source.disabled ?? false;
             }
 
             return previous.value;

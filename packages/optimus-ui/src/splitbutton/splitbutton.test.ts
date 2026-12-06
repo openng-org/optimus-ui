@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -1344,5 +1344,93 @@ describe('SplitButton', () => {
             const autofocusSplitButton = autofocusFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
             expect(autofocusSplitButton.autofocus()).toBe(true);
         });
+    });
+});
+
+@Component({
+    imports: [SplitButton],
+    template: `
+        <p-splitbutton label="Save" [model]="model" [disabled]="disabled()" [buttonDisabled]="buttonDisabled()" [menuButtonDisabled]="menuButtonDisabled()">
+            @if (custom()) {
+                <ng-template #content><span class="custom-content">Custom</span></ng-template>
+            }
+        </p-splitbutton>
+    `
+})
+class SplitButtonDisabledOrderHostComponent {
+    model: MenuItem[] = [{ label: 'Update' }];
+    disabled = signal(false);
+    buttonDisabled = signal(false);
+    menuButtonDisabled = signal(false);
+    custom = signal(false);
+}
+
+describe('SplitButton disabled inputs changed in the same pass', () => {
+    let fixture: ComponentFixture<SplitButtonDisabledOrderHostComponent>;
+    let host: SplitButtonDisabledOrderHostComponent;
+    let el: HTMLElement;
+
+    const mainButton = () => el.querySelector('button:not([aria-haspopup])') as HTMLButtonElement;
+    const menuButton = () => el.querySelector('button[aria-haspopup]') as HTMLButtonElement;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [SplitButtonDisabledOrderHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+        fixture = TestBed.createComponent(SplitButtonDisabledOrderHostComponent);
+        host = fixture.componentInstance;
+        el = fixture.nativeElement;
+        await fixture.whenStable();
+    });
+
+    it('should keep both buttons disabled when disabled is cleared and the button inputs are set together', async () => {
+        host.disabled.set(true);
+        await fixture.whenStable();
+        expect(mainButton().disabled).toBe(true);
+        expect(menuButton().disabled).toBe(true);
+
+        host.disabled.set(false);
+        host.buttonDisabled.set(true);
+        host.menuButtonDisabled.set(true);
+        await fixture.whenStable();
+
+        expect(mainButton().disabled).toBe(true);
+        expect(menuButton().disabled).toBe(true);
+    });
+
+    it('should let a button input that changes together with disabled decide that button', async () => {
+        host.buttonDisabled.set(true);
+        await fixture.whenStable();
+        expect(mainButton().disabled).toBe(true);
+
+        host.disabled.set(true);
+        host.buttonDisabled.set(false);
+        await fixture.whenStable();
+
+        expect(mainButton().disabled).toBe(false);
+        expect(menuButton().disabled).toBe(true);
+    });
+
+    it('should apply the latest disabled change after custom content is removed', async () => {
+        host.buttonDisabled.set(true);
+        await fixture.whenStable();
+        expect(mainButton().disabled).toBe(true);
+
+        host.custom.set(true);
+        await fixture.whenStable();
+        expect(el.querySelector('.custom-content')).toBeTruthy();
+
+        host.disabled.set(true);
+        await fixture.whenStable();
+        host.disabled.set(false);
+        await fixture.whenStable();
+
+        host.custom.set(false);
+        await fixture.whenStable();
+
+        expect(el.querySelector('.custom-content')).toBeNull();
+        expect(mainButton().disabled).toBe(false);
     });
 });
