@@ -1925,7 +1925,8 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     }
 
     isRowSelectable(data: any, index: number) {
-        if (this.rowSelectable() && !this.rowSelectable()!({ data, index })) {
+        const rowSelectable = this.rowSelectable();
+        if (rowSelectable && !rowSelectable.call(this, { data, index })) {
             return false;
         }
 
@@ -2024,7 +2025,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
 
             if (check) {
                 selection = this.frozenValue() ? [...selection, ...this.frozenValue()!, ...data] : [...selection, ...data];
-                selection = this.rowSelectable() ? selection.filter((data: any, index: number) => this.rowSelectable()!({ data, index })) : selection;
+                selection = this.rowSelectable() ? selection.filter((data: any, index: number) => this.isRowSelectable(data, index)) : selection;
             }
 
             this._selection.set(selection);
@@ -2301,8 +2302,9 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                         let cellData = ObjectUtils.resolveFieldData(record, column.field);
 
                         if (cellData != null) {
-                            if (this.exportFunction()) {
-                                cellData = this.exportFunction()!({
+                            const exportFunction = this.exportFunction();
+                            if (exportFunction) {
+                                cellData = exportFunction.call(this, {
                                     data: cellData,
                                     field: column.field
                                 });
@@ -3089,7 +3091,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     standalone: false,
     template: `
         @if (!dataTable.expandedRowTemplate() && !dataTable._expandedRowTemplate()) {
-            @for (rowData of value(); track dataTable.rowTrackBy()(rowIndex, rowData); let rowIndex = $index) {
+            @for (rowData of value(); track dataTable.rowTrackBy().call(dataTable, rowIndex, rowData); let rowIndex = $index) {
                 @if ((dataTable.groupHeaderTemplate() || dataTable._groupHeaderTemplate()) && !dataTable.virtualScroll() && dataTable.rowGroupMode() === 'subheader' && shouldRenderRowGroupHeader(value(), rowData, getRowIndex(rowIndex))) {
                     <ng-container role="row">
                         <ng-container
@@ -3155,7 +3157,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
         }
         @if ((dataTable.expandedRowTemplate() || dataTable._expandedRowTemplate()) && !(frozen() && (dataTable.frozenExpandedRowTemplate() || dataTable._frozenExpandedRowTemplate()))) {
-            @for (rowData of value(); track dataTable.rowTrackBy()(rowIndex, rowData); let rowIndex = $index) {
+            @for (rowData of value(); track dataTable.rowTrackBy().call(dataTable, rowIndex, rowData); let rowIndex = $index) {
                 @if (!(dataTable.groupHeaderTemplate() && dataTable._groupHeaderTemplate())) {
                     <ng-container
                         *ngTemplateOutlet="
@@ -3221,7 +3223,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
         }
         @if ((dataTable.frozenExpandedRowTemplate() || dataTable._frozenExpandedRowTemplate()) && frozen()) {
-            @for (rowData of value(); track dataTable.rowTrackBy()(rowIndex, rowData); let rowIndex = $index) {
+            @for (rowData of value(); track dataTable.rowTrackBy().call(dataTable, rowIndex, rowData); let rowIndex = $index) {
                 <ng-container
                     *ngTemplateOutlet="
                         template();
@@ -5029,7 +5031,7 @@ export class TableHeaderCheckbox extends BaseComponent {
         } else {
             const data = this.dataTable.selectionPageOnly() ? this.dataTable.dataToRender(this.dataTable.processedData) : this.dataTable.processedData;
             const val = this.dataTable.frozenValue() ? [...this.dataTable.frozenValue()!, ...data] : data;
-            const selectableVal = this.dataTable.rowSelectable() ? val.filter((data: any, index: number) => this.dataTable.rowSelectable()!({ data, index })) : val;
+            const selectableVal = this.dataTable.rowSelectable() ? val.filter((data: any, index: number) => this.dataTable.isRowSelectable(data, index)) : val;
 
             return ObjectUtils.isNotEmpty(selectableVal) && ObjectUtils.isNotEmpty(this.dataTable._selection()) && selectableVal.every((v: any) => this.dataTable._selection().some((s: any) => this.dataTable.equals(v, s)));
         }

@@ -2856,7 +2856,7 @@ class TableBindingsHostComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TableModule],
     template: `
-        <p-table [value]="rows" [lazy]="true" stateKey="table-signal-migration-lazy-state" (onLazyLoad)="loads.push($event)">
+        <p-table [value]="rows" [lazy]="true" stateKey="table-signal-migration-lazy-state" (onLazyLoad)="onLazyLoad($event)">
             <ng-template #header>
                 <tr>
                     <th>Name <p-columnFilter field="name" display="menu" operator="or"></p-columnFilter></th>
@@ -2872,14 +2872,57 @@ class TableBindingsHostComponent {
 })
 class TableLazyStateHostComponent {
     rows = signalMigrationRows();
-    loads: any[] = [];
+    loads: { sortField: unknown; sortOrder: unknown; filters: any }[] = [];
+
+    // copies the sort at emit time; filters is the table's own object, which the column filter fills afterwards
+    onLazyLoad(event: any) {
+        this.loads.push({ sortField: event.sortField, sortOrder: event.sortOrder, filters: event.filters });
+    }
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="rows" [columns]="columns" dataKey="id" selectionMode="multiple" [rowSelectable]="rowSelectable" [rowTrackBy]="rowTrackBy" [exportFunction]="exportFunction">
+            <ng-template #header>
+                <tr>
+                    <th><p-tableHeaderCheckbox /></th>
+                    <th>Name</th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-row>
+                <tr [pSelectableRow]="row">
+                    <td><p-tableCheckbox [value]="row" /></td>
+                    <td class="cell-name">{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+    `
+})
+class TableFunctionInputsHostComponent {
+    rows = signalMigrationRows();
+    columns = [{ field: 'name', header: 'Name' }];
+    receivers: Record<'rowSelectable' | 'rowTrackBy' | 'exportFunction', unknown[]> = { rowSelectable: [], rowTrackBy: [], exportFunction: [] };
+
+    rowSelectable = this.recordReceiver('rowSelectable', () => true);
+    rowTrackBy = this.recordReceiver('rowTrackBy', (_index: number, row: any) => row);
+    exportFunction = this.recordReceiver('exportFunction', (cell: any) => String(cell.data));
+
+    private recordReceiver(name: 'rowSelectable' | 'rowTrackBy' | 'exportFunction', result: (...args: any[]) => unknown) {
+        const receivers = this.receivers[name];
+        return function (this: unknown, ...args: any[]) {
+            receivers.push(this);
+            return result(...args);
+        };
+    }
 }
 
 describe('Table signal migration: behaviour kept', () => {
     beforeEach(() => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [TableBindingsHostComponent, TableLazyStateHostComponent],
+            imports: [TableBindingsHostComponent, TableLazyStateHostComponent, TableFunctionInputsHostComponent],
             providers: [provideZonelessChangeDetection()]
         });
     });
@@ -2935,7 +2978,7 @@ describe('Table signal migration: behaviour kept', () => {
         expect(host.classList.contains('p-datatable')).toBe(true);
     });
 
-    it('restores the saved sort before the first lazy load, and fills the filter metadata with the bound column filter operator', async () => {
+    it('restores the saved sort before the first lazy load, and the column filter then fills the filter metadata with its operator', async () => {
         sessionStorage.setItem('table-signal-migration-lazy-state', JSON.stringify({ sortField: 'name', sortOrder: -1 }));
         const fixture = TestBed.createComponent(TableLazyStateHostComponent);
         fixture.detectChanges();
@@ -2945,7 +2988,40 @@ describe('Table signal migration: behaviour kept', () => {
         const firstLoad = fixture.componentInstance.loads[0];
         expect(firstLoad.sortField).toBe('name');
         expect(firstLoad.sortOrder).toBe(-1);
+        // the column filter initializes after the first lazy load (before and after the migration) and fills the same object
         expect(firstLoad.filters.name[0].operator).toBe('or');
+    });
+
+    it('calls the bound rowSelectable, rowTrackBy and exportFunction with the table as this', async () => {
+        const fixture = TestBed.createComponent(TableFunctionInputsHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table = fixture.debugElement.query(By.css('p-table')).componentInstance;
+        expect(table).toBeInstanceOf(Table);
+        const { receivers } = fixture.componentInstance;
+
+        expect(receivers.rowTrackBy.length).toBeGreaterThan(0);
+        expect(receivers.rowTrackBy.every((receiver) => receiver === table)).toBe(true);
+
+        // header checkbox state, then a row click, then select all
+        const renderedChecks = receivers.rowSelectable.length;
+        expect(renderedChecks).toBeGreaterThan(0);
+        fixture.nativeElement.querySelector('td.cell-name').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const rowClickChecks = receivers.rowSelectable.length;
+        expect(rowClickChecks).toBeGreaterThan(renderedChecks);
+        fixture.nativeElement.querySelector('p-tableHeaderCheckbox input').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(receivers.rowSelectable.length).toBeGreaterThan(rowClickChecks);
+        expect(receivers.rowSelectable.every((receiver) => receiver === table)).toBe(true);
+
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        table.exportCSV();
+        click.mockRestore();
+        expect(receivers.exportFunction.length).toBe(3);
+        expect(receivers.exportFunction.every((receiver) => receiver === table)).toBe(true);
     });
 });
 
