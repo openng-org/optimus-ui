@@ -404,6 +404,17 @@ export class MetadataComponent {}
     ['template']: '<p-toast [styleClass]="cls"></p-toast>'
 })
 export class ComputedComponent {}
+`,
+                '/src/app/several.component.ts': `import { Component } from '@angular/core';
+
+const BASE = { selector: 'app-several' };
+const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';
+
+@Component({
+    ...BASE,
+    template: TEMPLATE
+})
+export class SeveralComponent {}
 `
             };
             const { read, infos, warnings } = await runWithLogs(files);
@@ -411,7 +422,7 @@ export class ComputedComponent {}
             for (const [path, content] of Object.entries(files)) {
                 expect(read(path)).toBe(content);
             }
-            expect(warnings).toContain('inline component template(s) that could not be scanned');
+            expect(warnings).toContain('component decorator(s) whose inline template could not be scanned');
             for (const entry of [
                 '/src/app/const.component.ts:7',
                 '/src/app/imported.component.ts:6',
@@ -421,10 +432,13 @@ export class ComputedComponent {}
                 '/src/app/aliased.component.ts:7',
                 '/src/app/spread.component.ts:6',
                 '/src/app/metadata.component.ts:5',
-                '/src/app/computed.component.ts:5'
+                '/src/app/computed.component.ts:5',
+                '/src/app/several.component.ts:7'
             ]) {
                 expect(occurrences(warnings, entry)).toBe(1);
             }
+            expect(warnings).toContain('Found 10 component decorator(s)');
+            expect(warnings).not.toContain('/src/app/several.component.ts:8');
             expect(warnings).not.toContain('/src/app/spread.component.ts:3');
             expect(warnings).not.toContain('/src/app/metadata.component.ts:3');
             expect(warnings).not.toContain('/src/app/imported.template.ts');
@@ -440,7 +454,9 @@ export class ComputedComponent {}
                 '/src/app/providers.component.ts': `import { Component } from '@angular/core';\nconst TPL = '<p-toast [styleClass]="cls"></p-toast>';\n@Component({ selector: 'app-providers', template: '<p-toast></p-toast>', providers: [{ provide: 'TPL', useValue: { template: TPL } }] })\nexport class ProvidersComponent {}\n`,
                 '/src/app/custom.ts': `const TPL = '<p-toast [styleClass]="cls"></p-toast>';\nfunction CustomDecorator(config: { template: string }) {\n    return () => {};\n}\n@CustomDecorator({ template: TPL })\nexport class NotAComponent {}\n`,
                 '/src/app/config.ts': `export const label = '<p-toast styleClass="x"></p-toast>';\n`,
-                '/src/app/computed-selector.component.ts': `import { Component } from '@angular/core';\n@Component({ ['selector']: 'app-computed-selector', template: '<p-toast></p-toast>' })\nexport class ComputedSelectorComponent {}\n`,
+                '/src/app/computed-selector.component.ts': `import { Component } from '@angular/core';\n@Component({ ['selector']: 'app-computed-selector', template: '<p-toast></p-toast>', [0]: true })\nexport class ComputedSelectorComponent {}\n`,
+                '/src/legacy/named.ts': `import { Component } from 'vue-property-decorator';\nconst options = { template: '<div></div>' };\n@Component(options)\nexport class NamedVueComponent {}\n`,
+                '/src/legacy/default.ts': `import Component from 'vue-class-component';\nconst BASE = { template: '<div></div>' };\n@Component({ ...BASE })\nexport class DefaultVueComponent {}\n`,
                 '/src/app/no-metadata.component.ts': `import { Component } from '@angular/core';\n@Component()\nexport class NoMetadataComponent {}\n`
             });
             expect(warnings).toBe('');

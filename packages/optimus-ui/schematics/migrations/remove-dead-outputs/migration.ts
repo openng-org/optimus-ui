@@ -133,7 +133,9 @@ export default function (): Rule {
         }
 
         if (unscannedTemplates.length > 0) {
-            context.logger.warn(`Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings of the removed outputs and delete them:`);
+            context.logger.warn(
+                `Found ${unscannedTemplates.length} component decorator(s) whose inline template could not be scanned because it is not given as a plain string literal — check them manually for bindings of the removed outputs and delete them:`
+            );
             for (const template of unscannedTemplates) {
                 context.logger.warn(`  ${template}`);
             }

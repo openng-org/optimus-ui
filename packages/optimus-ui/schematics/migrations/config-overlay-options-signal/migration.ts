@@ -78,7 +78,7 @@ export default function (): Rule {
 
         if (unscannedTemplates.length > 0) {
             context.logger.warn(
-                `Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings that read overlayOptions from the Optimus config service and read it with a () call:`
+                `Found ${unscannedTemplates.length} component decorator(s) whose inline template could not be scanned because it is not given as a plain string literal — check them manually for bindings that read overlayOptions from the Optimus config service and read it with a () call:`
             );
             for (const template of unscannedTemplates) {
                 context.logger.warn(`  ${template}`);
