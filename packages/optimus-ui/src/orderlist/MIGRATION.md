@@ -28,7 +28,7 @@
     <p-orderlist [value]="products" class="base" [class]="extra"></p-orderlist>
     ```
 
-    When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression, for example `[class]="[a, b]"`.
+    When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression. For two strings join them with a space, `[class]="a + ' ' + b"`, which keeps a value such as `"mt-4 px-2"` as two classes; an array entry is a single class name, so `[class]="[a, b]"` is only right when each value is one class. Arrays and objects have to be normalized to one form before they are combined.
 
 - **Removed**: `$pcOrderList` property (dead — nothing in the library read it; it only exposed a parent `OrderList` injected through the private `ORDERLIST_INSTANCE` token, which was removed with it).
 
