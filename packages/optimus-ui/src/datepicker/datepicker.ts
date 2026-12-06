@@ -1220,8 +1220,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             untracked(() => {
-                // defaultDate only positions the calendar while the value is blank, as in updateUI()
-                if (this.initialized() && !this.value()) {
+                // defaultDate only positions the calendar while the value holds no date (null, an empty selection), as in updateUI()
+                if (this.initialized() && !this.getValueDate()) {
                     const date = defaultDate || new Date();
                     this.currentMonth.set(date.getMonth());
                     this.currentYear.set(date.getFullYear());
@@ -3053,12 +3053,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     /**
      * The date the current value stands for: the end of a range (or its start while the end is not picked yet)
-     * and the first date of a multiple selection. Undefined when the value is blank or not a date.
+     * and the first date of a multiple selection. Undefined when the value is blank (also an empty selection) or not a date.
      */
     private getValueDate(): Date | undefined {
         let value = this.value();
         if (Array.isArray(value)) {
-            value = value.length === 2 ? (value[1] ?? value[0]) : value[0];
+            value = this.isRangeSelection() ? (value[1] ?? value[0]) : value[0];
         }
 
         return this.isValidDate(value) ? value : undefined;

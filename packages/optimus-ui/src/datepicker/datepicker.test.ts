@@ -2184,11 +2184,12 @@ class DatePickerRangeWithoutTimeHostComponent {
 
 @Component({
     imports: [DatePicker, ReactiveFormsModule],
-    template: `<p-datepicker [formControl]="control()" [inline]="true" [defaultDate]="defaultDate()" />`
+    template: `<p-datepicker [formControl]="control()" [inline]="true" [defaultDate]="defaultDate()" [selectionMode]="selectionMode()" />`
 })
 class DatePickerDefaultDateControlHostComponent {
-    control = signal(new FormControl<Date | null>(new Date(2026, 0, 15)));
+    control = signal(new FormControl<Date | Date[] | null>(new Date(2026, 0, 15)));
     defaultDate = signal<Date | null>(null);
+    selectionMode = signal<'single' | 'multiple'>('single');
 }
 
 describe('DatePicker signal inputs', () => {
@@ -2403,6 +2404,8 @@ describe('DatePicker signal inputs', () => {
         const picker: DatePicker = multipleFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
 
         expect(picker.inputFieldValue()).toBe('01/10/2026, 01/20/2026');
+        // two dates in multiple mode are not a range: the time comes from the first date (09:15), not the second (18:45)
+        expect(picker.pm()).toBe(false);
 
         multipleFixture.destroy();
     });
@@ -2443,6 +2446,22 @@ describe('DatePicker signal inputs', () => {
     it('should move the calendar to a new defaultDate while the value is blank', async () => {
         const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
         controlFixture.componentInstance.control.set(new FormControl<Date | null>(null));
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        controlFixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await controlFixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(10);
+        expect(picker.currentYear()).toBe(2030);
+
+        controlFixture.destroy();
+    });
+
+    it('should move the calendar to a new defaultDate while a multiple selection is empty', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
+        controlFixture.componentInstance.selectionMode.set('multiple');
+        controlFixture.componentInstance.control.set(new FormControl<Date | Date[] | null>([]));
         await controlFixture.whenStable();
         const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
 
