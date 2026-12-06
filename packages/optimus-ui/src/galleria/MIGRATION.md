@@ -161,11 +161,13 @@
   - `GalleriaItem.onChanges()` — the slideshow is started or stopped from an `effect()` on `autoPlay`. It still runs once on creation (stopping the slideshow when `autoPlay` is `false`), but it runs when the effect is flushed during change detection rather than synchronously while the inputs are being set.
   - `GalleriaThumbnails.onAfterContentChecked()` — the thumbnail strip is shifted from an `effect()` on `d_numVisible`, `activeIndex` and the items container, which runs when one of them changes instead of comparing them on every change detection. `_oldNumVisible` and `_oldactiveIndex` are no longer written when the inputs are set: the effect writes them once the shift is applied, and `onItemClick()` writes `_oldactiveIndex` so that the shift it applied itself is kept.
   - `GalleriaThumbnails.onAfterViewInit()` — the responsive `numVisible` is computed from `afterNextRender()`.
-  - `onAfterViewChecked()` on `Galleria`, `GalleriaContent`, `GalleriaItem` and `GalleriaThumbnails` — the host pass-through attributes are refreshed from `afterEveryRender()`.
+  - `onAfterViewChecked()` on `Galleria`, `GalleriaContent`, `GalleriaItem` and `GalleriaThumbnails` — the host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`.
 
-  `afterNextRender()` and `afterEveryRender()` callbacks do not run during server-side rendering, so the `pt` host attributes are no longer part of the server-rendered HTML and are applied in the browser.
+  `afterNextRender()` callbacks do not run during server-side rendering, so the responsive `numVisible` is computed in the browser. The `pt` host attributes are part of the server-rendered HTML.
 
 ## Fixes shipped with the migration
 
 - `containerClass` was a documented input that nothing read; it is now applied to the galleria content element, next to the component classes, as `containerStyle` is.
 - The slideshow interval started by `autoPlay` was never cleared when the content was destroyed (closing a fullscreen galleria, emptying `value`, destroying the component), so it kept firing on a destroyed view; `GalleriaContent` now clears it in `onDestroy()`.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

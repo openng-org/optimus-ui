@@ -26,3 +26,5 @@
   **After**
 
   Delete the usage; `InputGroup` no longer exposes its parent input group and there is no direct replacement. A component or directive placed inside an `InputGroup` that needs the input group instance can inject `PARENT_INSTANCE` from `@openng/optimus-ui/basecomponent` (without `skipSelf`), but this is not an equivalent of `$pcInputGroup`, which pointed at an input group enclosing another input group. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

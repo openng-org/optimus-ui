@@ -1,6 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-    afterEveryRender,
     afterRenderEffect,
     ChangeDetectionStrategy,
     Component,
@@ -84,7 +83,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     constructor() {
         super();
-        afterEveryRender(() => this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root'])));
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
         afterRenderEffect(() => {
             this.configuredPanelSizes();
             this.gutterSize();

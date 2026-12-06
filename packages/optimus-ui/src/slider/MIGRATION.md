@@ -52,4 +52,6 @@
 
 - **Changed**: in range mode the array written through `ngModel`/a form control is no longer mutated in place when a handle moves; `values` is replaced by a new array and the new `[min, max]` pair is still emitted through the model as before.
 
-- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, which was removed from the class.
+- **Changed**: the root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()` instead of `onAfterViewChecked()`, which was removed from the class.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
