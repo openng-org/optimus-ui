@@ -1525,3 +1525,24 @@ describe('Breadcrumb', () => {
         });
     });
 });
+
+describe('Breadcrumb server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [Breadcrumb], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Breadcrumb);
+
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'data-testid': 'ssr-crumbs' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('data-testid')).toBe('ssr-crumbs');
+    });
+});
