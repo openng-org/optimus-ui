@@ -24,7 +24,8 @@ import {
     effect,
     linkedSignal,
     signal,
-    untracked
+    untracked,
+    WritableSignal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -349,6 +350,9 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             untracked(() => this.tableService.onTotalRecordsChange(totalRecords));
         });
 
+        // like the old setter, before value: a value bound at the same time sets the count from its length afterwards
+        this.onInputWrite('totalRecords', this.totalRecords, (totalRecords) => this._totalRecords.set(totalRecords), true);
+
         effect(() => {
             const value = this.value();
 
@@ -373,92 +377,84 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             });
         });
 
-        let sortFieldInitialized = false;
-        effect(() => {
-            this.sortField();
+        this.onInputWrite('sortField', this.sortField, (sortField, initialized) => {
+            this._sortField.set(sortField);
 
-            const initialized = sortFieldInitialized;
-            sortFieldInitialized = true;
+            //avoid triggering lazy load prior to lazy initialization at onInit
+            if (!this.lazy() || initialized) {
+                if (this.sortMode() === 'single') {
+                    this.sortSingle();
+                }
+            }
+        });
 
-            untracked(() => {
+        // the old ngOnChanges() sorted for a bound sortOrder at creation, also for the default 1
+        this.onInputWrite(
+            'sortOrder',
+            this.sortOrder,
+            (sortOrder, initialized) => {
+                this._sortOrder.set(sortOrder);
+
                 //avoid triggering lazy load prior to lazy initialization at onInit
                 if (!this.lazy() || initialized) {
                     if (this.sortMode() === 'single') {
                         this.sortSingle();
                     }
                 }
-            });
+            },
+            true
+        );
+
+        this.onInputWrite('multiSortMeta', this.multiSortMeta, (multiSortMeta) => {
+            this._multiSortMeta.set(multiSortMeta);
+
+            if (this.sortMode() === 'multiple') {
+                this.sortMultiple();
+            }
         });
 
-        let sortOrderInitialized = false;
-        effect(() => {
-            this.sortOrder();
-            const initialized = sortOrderInitialized;
-            sortOrderInitialized = true;
+        this.onInputWrite('selection', this.selection, (selection) => {
+            this._selection.set(selection);
 
-            // the old ngOnChanges() sorted for a bound sortOrder at creation, also for the default 1
-            if (!initialized && !this.boundAtCreation.has('sortOrder')) {
+            if (!this.preventSelectionSetterPropagation()) {
+                this.updateselectedKeys();
+                this.tableService.onSelectionChange();
+            }
+            this.preventSelectionSetterPropagation.set(false);
+        });
+
+        // the old setter only ran for a bound value, also for undefined
+        this.onInputWrite('selectionKeys', this.selectionKeys, (selectionKeys) => this.selectionKeysChange.emit(selectionKeys), true);
+
+        // the old setter only ran for a bound value, also for the default 28
+        this.onInputWrite('virtualRowHeight', this.virtualRowHeight, () => console.log('The virtualRowHeight property is deprecated, use virtualScrollItemSize property instead.'), true);
+    }
+
+    // per input handled by onInputWrite(): the value its effect handled last and a counter that re-runs the effect
+    private inputWrites = new Map<string, { handled?: { value: unknown }; rewrite: WritableSignal<number> }>();
+
+    /**
+     * Runs `handle` for every write of a signal input, as the old setter or ngOnChanges() did. A signal input
+     * ignores a write of the value it already holds (the first setInput() on a created component, or a
+     * binding that changed and changed back before the effect ran); onChanges() still sees that write and
+     * re-runs the effect through `rewrite`. `handle` also resets the linkedSignal that copies the input,
+     * which does not recompute for such a write.
+     */
+    private onInputWrite<T>(name: string, read: () => T, handle: (value: T, initialized: boolean) => void, onlyWhenBoundAtCreation = false) {
+        const entry: { handled?: { value: unknown }; rewrite: WritableSignal<number> } = { rewrite: signal(0) };
+        this.inputWrites.set(name, entry);
+
+        effect(() => {
+            const value = read();
+            entry.rewrite();
+            const initialized = !!entry.handled;
+            entry.handled = { value };
+
+            if (!initialized && onlyWhenBoundAtCreation && !this.boundAtCreation.has(name)) {
                 return;
             }
 
-            untracked(() => {
-                //avoid triggering lazy load prior to lazy initialization at onInit
-                if (!this.lazy() || initialized) {
-                    if (this.sortMode() === 'single') {
-                        this.sortSingle();
-                    }
-                }
-            });
-        });
-
-        effect(() => {
-            this.multiSortMeta();
-
-            untracked(() => {
-                if (this.sortMode() === 'multiple') {
-                    this.sortMultiple();
-                }
-            });
-        });
-
-        effect(() => {
-            this.selection();
-
-            untracked(() => {
-                if (!this.preventSelectionSetterPropagation()) {
-                    this.updateselectedKeys();
-                    this.tableService.onSelectionChange();
-                }
-                this.preventSelectionSetterPropagation.set(false);
-            });
-        });
-
-        let selectionKeysInitialized = false;
-        effect(() => {
-            const selectionKeys = this.selectionKeys();
-            const initialized = selectionKeysInitialized;
-            selectionKeysInitialized = true;
-
-            // the old setter only ran for a bound value, also for undefined
-            if (!initialized && !this.boundAtCreation.has('selectionKeys')) {
-                return;
-            }
-
-            untracked(() => this.selectionKeysChange.emit(selectionKeys));
-        });
-
-        let virtualRowHeightInitialized = false;
-        effect(() => {
-            this.virtualRowHeight();
-            const initialized = virtualRowHeightInitialized;
-            virtualRowHeightInitialized = true;
-
-            // the old setter only ran for a bound value, also for the default 28
-            if (!initialized && !this.boundAtCreation.has('virtualRowHeight')) {
-                return;
-            }
-
-            console.log('The virtualRowHeight property is deprecated, use virtualScrollItemSize property instead.');
+            untracked(() => handle(value, initialized));
         });
     }
 
@@ -466,6 +462,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         for (const name in changes) {
             if (changes[name].firstChange) {
                 this.boundAtCreation.add(name);
+            }
+
+            const entry = this.inputWrites.get(name);
+            if (entry?.handled && Object.is(changes[name].currentValue, entry.handled.value)) {
+                entry.rewrite.update((count) => count + 1);
             }
         }
     }

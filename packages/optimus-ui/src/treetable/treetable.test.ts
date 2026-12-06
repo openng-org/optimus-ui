@@ -5548,3 +5548,95 @@ describe('TreeTable inputs bound to their default value at creation', () => {
         expect(host.keysChanges).toEqual([]);
     });
 });
+
+describe('TreeTable setInput() of the value an input already holds, after the first render', () => {
+    let fixture: ComponentFixture<TreeTable>;
+    let tt: TreeTable;
+
+    const names = () => tt.value()!.map((node: TreeNode) => node.data.name);
+    const flush = async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TreeTableModule],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TreeTable);
+        tt = fixture.componentInstance;
+        fixture.componentRef.setInput('value', [{ data: { name: 'b' } }, { data: { name: 'a' } }, { data: { name: 'c' } }]);
+        await flush();
+    });
+
+    it('should reset a descending header sort for the first sortOrder 1', async () => {
+        tt.sort({ originalEvent: new MouseEvent('click'), field: 'name' });
+        tt.sort({ originalEvent: new MouseEvent('click'), field: 'name' });
+        await flush();
+        expect(tt._sortOrder()).toBe(-1);
+        expect(names()).toEqual(['c', 'b', 'a']);
+
+        fixture.componentRef.setInput('sortOrder', 1);
+        await flush();
+
+        expect(tt._sortOrder()).toBe(1);
+        expect(names()).toEqual(['a', 'b', 'c']);
+    });
+
+    it('should clear a header sort field for the first sortField undefined', async () => {
+        tt.sort({ originalEvent: new MouseEvent('click'), field: 'name' });
+        await flush();
+        expect(tt._sortField()).toBe('name');
+
+        fixture.componentRef.setInput('sortField', undefined);
+        await flush();
+
+        expect(tt._sortField()).toBeUndefined();
+    });
+
+    it('should clear a selection made in the table for the first selection undefined', async () => {
+        tt._selection.set(tt.value()![0]);
+        await flush();
+
+        fixture.componentRef.setInput('selection', undefined);
+        await flush();
+
+        expect(tt._selection()).toBeUndefined();
+    });
+
+    it('should reset the row count taken from value for the first totalRecords 0', async () => {
+        expect(tt._totalRecords()).toBe(3);
+
+        fixture.componentRef.setInput('totalRecords', 0);
+        await flush();
+
+        expect(tt._totalRecords()).toBe(0);
+    });
+
+    it('should emit selectionKeysChange and log the virtualRowHeight deprecation once per write', async () => {
+        const keys: any[] = [];
+        tt.selectionKeysChange.subscribe((value) => keys.push(value));
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+        fixture.componentRef.setInput('selectionKeys', undefined);
+        fixture.componentRef.setInput('virtualRowHeight', 28);
+        await flush();
+        expect(keys).toEqual([undefined]);
+        expect(log).toHaveBeenCalledTimes(1);
+
+        const first = { a: 1 };
+        fixture.componentRef.setInput('selectionKeys', first);
+        await flush();
+        expect(keys).toEqual([undefined, first]);
+
+        // changed and changed back before the effect ran: one write reaches onChanges(), so one emit
+        fixture.componentRef.setInput('selectionKeys', { b: 1 });
+        fixture.componentRef.setInput('selectionKeys', first);
+        await flush();
+        expect(keys).toEqual([undefined, first, first]);
+
+        log.mockRestore();
+    });
+});
