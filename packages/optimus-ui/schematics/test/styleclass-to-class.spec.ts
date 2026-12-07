@@ -1653,4 +1653,13 @@ export class SeveralComponent {}
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast data-path="C:\\dir\\" class="my-toast"></p-toast>\n<p-toast class="second"></p-toast>\n`);
     });
+
+    it("leaves a listed tag inside another listed tag's attribute value alone instead of editing both", async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast title="<p-message styleClass='inner'>" styleClass="outer"></p-toast>\n<p-message styleClass="after"></p-message>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="<p-message styleClass='inner'>" class="outer"></p-toast>\n<p-message class="after"></p-message>\n`);
+    });
 });

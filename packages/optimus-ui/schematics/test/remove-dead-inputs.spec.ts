@@ -477,4 +477,13 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast data-path="C:\\dir\\"></p-toast>\n<p-toast></p-toast>\n`);
     });
+
+    it("leaves a listed tag inside another listed tag's attribute value alone instead of editing both", async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast title="<p-message showTransitionOptions='.1s'>" showTransitionOptions=".3s"></p-toast>\n<p-message hideTransitionOptions=".2s"></p-message>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="<p-message showTransitionOptions='.1s'>"></p-toast>\n<p-message></p-message>\n`);
+    });
 });

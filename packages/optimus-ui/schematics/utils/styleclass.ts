@@ -66,6 +66,23 @@ function findOpeningTags(html: string, selector: string): Array<{ start: number;
 }
 
 /**
+ * Finds the opening tags of every entry's selector and drops a tag that starts inside an earlier
+ * one, such as tag markup in an attribute value (`title="<p-message ...>"`). The tags come back in
+ * document order and never overlap, so each one can be replaced independently.
+ */
+function findOuterOpeningTags<T>(html: string, entries: readonly T[], selectorOf: (entry: T) => string): Array<{ start: number; end: number; entry: T }> {
+    const tags = entries.flatMap((entry) => findOpeningTags(html, selectorOf(entry)).map((tag) => ({ ...tag, entry })));
+    tags.sort((a, b) => a.start - b.start);
+    const outer: Array<{ start: number; end: number; entry: T }> = [];
+    for (const tag of tags) {
+        if (outer.length === 0 || tag.start >= outer[outer.length - 1].end) {
+            outer.push(tag);
+        }
+    }
+    return outer;
+}
+
+/**
  * Builds a regex matching a single attribute occurrence for `namePattern` (already regex-escaped,
  * e.g. `styleClass` or `\[styleClass\]`): either a quoted value (`name="..."`/`name='...'`,
  * capturing the quote character in group 2 and its content in group 3) or an unquoted bare value
@@ -291,17 +308,15 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
     let rewritten = 0;
     const conflictOffsets: number[] = [];
 
-    for (const selector of selectors) {
-        for (const tag of findOpeningTags(html, selector)) {
-            const original = html.slice(tag.start, tag.end);
-            const result = rewriteTag(original);
-            if (result.rewritten > 0) {
-                edits.push({ start: tag.start, end: tag.end, replacement: result.text });
-                rewritten += result.rewritten;
-            }
-            if (result.conflict) {
-                conflictOffsets.push(tag.start);
-            }
+    for (const tag of findOuterOpeningTags(html, selectors, (selector) => selector)) {
+        const original = html.slice(tag.start, tag.end);
+        const result = rewriteTag(original);
+        if (result.rewritten > 0) {
+            edits.push({ start: tag.start, end: tag.end, replacement: result.text });
+            rewritten += result.rewritten;
+        }
+        if (result.conflict) {
+            conflictOffsets.push(tag.start);
         }
     }
 
