@@ -1686,3 +1686,30 @@ describe('TieredMenu Signal Query API', () => {
         expect(() => instance.rootmenu()?.sublistViewChild()).not.toThrow();
     });
 });
+
+describe('TieredMenu server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TieredMenu], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TieredMenu);
+
+        fixture.componentRef.setInput('model', [{ label: 'File' }, { label: 'Edit' }]);
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        // TieredMenuSub passes the same pt on and applies host/root to its own host as well, as before
+        const sub = element.querySelector('p-tieredmenusub') as HTMLElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('tieredmenu');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+        expect(sub.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(sub.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
