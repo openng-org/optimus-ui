@@ -1447,3 +1447,25 @@ describe('Panel Signal Query API', () => {
         expect(fixture.nativeElement.textContent).toContain('QUERY-FOOTER');
     });
 });
+
+describe('Panel server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [Panel], providers: [provideNoopAnimations(), provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Panel);
+
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('panel');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
