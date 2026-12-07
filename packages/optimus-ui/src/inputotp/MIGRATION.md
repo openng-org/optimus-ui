@@ -29,4 +29,5 @@
 
 - **Changed**: the `readonly` input is typed `boolean | undefined`. It was declared `boolean` without a default, so it already was `undefined` until bound.
 
-- **Changed**: the `pTemplate` input template is resolved by a `computed()` instead of `onAfterContentInit()`, and the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`. Both hooks were removed from the class.
+- **Changed**: the `pTemplate` input template is resolved by a `computed()` instead of `onAfterContentInit()`, and the root pass-through attributes are registered once through `Bind.setAttrsSource()` instead of being set from `onAfterViewChecked()`. Both hooks were removed from the class.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
