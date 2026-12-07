@@ -19,7 +19,6 @@ import {
     contentChild,
     contentChildren,
     output,
-    afterEveryRender,
     computed,
     effect,
     linkedSignal,
@@ -340,9 +339,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         effect(() => {
             const totalRecords = this._totalRecords();
@@ -2769,9 +2766,7 @@ export class TTSortableColumn extends BaseComponent {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('sortableColumn', { context: { sorted: this.sorted() } }));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('sortableColumn', { context: { sorted: this.sorted() } }));
 
         if (this.isEnabled()) {
             this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
@@ -3667,9 +3662,7 @@ export class TreeTableCellEditor extends BaseComponent {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('cellEditor'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('cellEditor'));
     }
 
     readonly templates = contentChildren(PrimeTemplate);
@@ -3961,9 +3954,7 @@ export class TreeTableToggler extends BaseComponent {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('toggler'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('toggler'));
     }
 
     rowNode = input<any>(undefined);

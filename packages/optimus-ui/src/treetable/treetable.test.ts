@@ -5640,3 +5640,47 @@ describe('TreeTable setInput() of the value an input already holds, after the fi
         log.mockRestore();
     });
 });
+
+@Component({
+    standalone: false,
+    template: `
+        <p-treetable [value]="nodes" [pt]="pt">
+            <ng-template #body let-rowNode let-rowData="rowData">
+                <tr [ttRow]="rowNode">
+                    <td><p-treeTableToggler [rowNode]="rowNode" />{{ rowData.name }}</td>
+                </tr>
+            </ng-template>
+        </p-treetable>
+    `,
+    changeDetection: ChangeDetectionStrategy.Default
+})
+class TreeTableSsrPtHost {
+    nodes: TreeNode[] = [{ data: { name: 'Documents' }, children: [{ data: { name: 'Work' } }] }];
+    pt = { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } };
+}
+
+describe('TreeTable server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host and toggler PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        // the toggler reads its pass-through from the global configuration
+        await TestBed.configureTestingModule({
+            imports: [TreeTableModule],
+            declarations: [TreeTableSsrPtHost],
+            providers: [provideZonelessChangeDetection(), provideOptimus({ pt: { treeTable: { toggler: { 'data-ssr': 'toggler' } } } })]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TreeTableSsrPtHost);
+        fixture.detectChanges();
+
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-treetable');
+
+        expect(host.getAttribute('data-pc-name')).toBe('treetable');
+        expect(host.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(host.getAttribute('aria-label')).toBe('SSR label');
+        expect(fixture.nativeElement.querySelector('p-treetabletoggler')?.getAttribute('data-ssr')).toBe('toggler');
+    });
+});
