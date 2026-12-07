@@ -935,12 +935,16 @@ describe('Carousel', () => {
             await autoplayFixture.whenStable();
             const autoplayCarousel = autoplayFixture.debugElement.query(By.css('p-carousel')).componentInstance as Carousel;
 
-            autoplayCarousel.startAutoplay();
-            expect(autoplayCarousel.interval()).toBeDefined();
+            // Autoplay was started by the component itself; do not start a second interval here.
+            const startedInterval = autoplayCarousel.interval();
+            expect(startedInterval).toBeDefined();
+            const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval');
 
-            autoplayCarousel.ngOnDestroy();
+            autoplayFixture.destroy();
 
+            expect(clearIntervalSpy).toHaveBeenCalledWith(startedInterval);
             expect(autoplayCarousel.interval()).toBeUndefined();
+            clearIntervalSpy.mockRestore();
         });
 
         it('should handle destroy when no responsive options', async () => {
