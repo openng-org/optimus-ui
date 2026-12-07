@@ -128,6 +128,119 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
     });
 
+    it('follows an alias or namespace inside a function, unless a local declaration shadows the name', async () => {
+        const runner = createMigrationRunner();
+        const nested = `import { Component as NgComponent } from '@angular/core';
+export function createCard() {
+    @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    return CardComponent;
+}
+`;
+        const shadowedAlias = `import { Component as NgComponent } from '@angular/core';
+export function createCard(NgComponent: (meta: object) => ClassDecorator) {
+    @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    return CardComponent;
+}
+`;
+        const shadowedNamespace = `import * as ng from '@angular/core';
+export function createCard() {
+    const ng = { Component: (meta: object): ClassDecorator => () => undefined };
+    @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    return CardComponent;
+}
+`;
+        // a named class expression, a var hoisted from a nested block, and a declaration in another case clause
+        const classExpression = `import * as ng from '@angular/core';
+export const Holder = class ng {
+    static create() {
+        @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+        class CardComponent {}
+        return CardComponent;
+    }
+};
+`;
+        const hoistedVar = `import { Component as NgComponent } from '@angular/core';
+export function createCard(useLocal: boolean) {
+    @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+    class CardComponent {}
+    if (useLocal) {
+        var NgComponent = (meta: object): ClassDecorator => () => undefined;
+    }
+    return CardComponent;
+}
+`;
+        const switchClause = `import * as ng from '@angular/core';
+export function createCard(kind: string) {
+    switch (kind) {
+        case 'local':
+            const ng = { Component: (meta: object): ClassDecorator => () => undefined };
+            break;
+        default: {
+            @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+            class CardComponent {}
+            return CardComponent;
+        }
+    }
+    return undefined;
+}
+`;
+        const tree = createAppTree({
+            '/src/app/nested.ts': nested,
+            '/src/app/shadowed-alias.ts': shadowedAlias,
+            '/src/app/shadowed-namespace.ts': shadowedNamespace,
+            '/src/app/class-expression.ts': classExpression,
+            '/src/app/hoisted-var.ts': hoistedVar,
+            '/src/app/switch-clause.ts': switchClause
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/nested.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+        expect(result.readContent('/src/app/shadowed-alias.ts')).toBe(shadowedAlias);
+        expect(result.readContent('/src/app/shadowed-namespace.ts')).toBe(shadowedNamespace);
+        expect(result.readContent('/src/app/class-expression.ts')).toBe(classExpression);
+        expect(result.readContent('/src/app/hoisted-var.ts')).toBe(hoistedVar);
+        expect(result.readContent('/src/app/switch-clause.ts')).toBe(switchClause);
+    });
+
+    it('still rewrites a decorator that a var in a separate scope does not shadow', async () => {
+        const runner = createMigrationRunner();
+        // a var in the static block of a class expression that is an arrow function's body
+        const arrowClass = `import * as ng from '@angular/core';
+export const makeCard = () =>
+    class {
+        static {
+            var ng = 0;
+        }
+        static create() {
+            @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+            class CardComponent {}
+            return CardComponent;
+        }
+    };
+`;
+        // a var in the function body, while the decorator is in a default parameter value
+        const defaultParameter = `import { Component as NgComponent } from '@angular/core';
+export function createCard(
+    make = () => {
+        @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+        class CardComponent {}
+        return CardComponent;
+    }
+) {
+    if (false) {
+        var NgComponent = 0;
+    }
+    return make();
+}
+`;
+        const tree = createAppTree({ '/src/app/arrow-class.ts': arrowClass, '/src/app/default-parameter.ts': defaultParameter });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/arrow-class.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+        expect(result.readContent('/src/app/default-parameter.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
     it('does not rewrite a template property of a decorator aliased from another @angular/core export', async () => {
         const runner = createMigrationRunner();
         const content = `import { Directive as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: '[appCard]',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardDirective {}\n`;

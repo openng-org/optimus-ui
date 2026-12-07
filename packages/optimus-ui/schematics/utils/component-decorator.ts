@@ -40,15 +40,93 @@ function getComponentImportBindings(sourceFile: ts.SourceFile): ComponentImportB
     return bindings;
 }
 
+function bindingDeclaresName(name: ts.BindingName, text: string): boolean {
+    if (ts.isIdentifier(name)) {
+        return name.text === text;
+    }
+    return name.elements.some((element) => !ts.isOmittedExpression(element) && bindingDeclaresName(element.name, text));
+}
+
+function variableListDeclaresName(list: ts.Node | undefined, text: string): boolean {
+    return !!list && ts.isVariableDeclarationList(list) && list.declarations.some((declaration) => bindingDeclaresName(declaration.name, text));
+}
+
+function statementDeclaresName(statement: ts.Statement, text: string): boolean {
+    if (ts.isVariableStatement(statement)) {
+        return variableListDeclaresName(statement.declarationList, text);
+    }
+    if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) {
+        return statement.name?.text === text;
+    }
+    return false;
+}
+
+/**
+ * True when a `var` anywhere in `node` (hoisted to the enclosing function) declares `text`. Nested functions and
+ * classes are skipped, also when `node` itself is one (an arrow function whose body is a class expression).
+ */
+function declaresHoistedVar(node: ts.Node, text: string): boolean {
+    let found = false;
+    const visit = (child: ts.Node): void => {
+        if (found || ts.isFunctionLike(child) || ts.isClassLike(child)) {
+            return;
+        }
+        if (ts.isVariableDeclarationList(child) && !(child.flags & ts.NodeFlags.BlockScoped) && child.declarations.some((declaration) => bindingDeclaresName(declaration.name, text))) {
+            found = true;
+            return;
+        }
+        ts.forEachChild(child, visit);
+    };
+    visit(node);
+    return found;
+}
+
+/**
+ * True when `text` is declared again between `node` and the top level of its file (a parameter, a
+ * `var` of the enclosing function, a local variable, function or class, a named function or class
+ * expression, a declaration in any clause of an enclosing `switch`, a loop or catch binding), so it
+ * no longer refers to the import.
+ */
+function isShadowed(node: ts.Node, text: string): boolean {
+    let child: ts.Node = node;
+    for (let scope: ts.Node | undefined = node.parent; scope && !ts.isSourceFile(scope); child = scope, scope = scope.parent) {
+        if (ts.isFunctionLike(scope) && scope.parameters.some((parameter) => bindingDeclaresName(parameter.name, text))) {
+            return true;
+        }
+        // the body's `var`s are not in scope for the parameter list (a default value, for example)
+        if (ts.isFunctionLike(scope) && 'body' in scope && scope.body === child && declaresHoistedVar(scope.body, text)) {
+            return true;
+        }
+        // the name of a class expression is not in scope for the decorators of that class
+        if ((ts.isFunctionExpression(scope) || (ts.isClassExpression(scope) && !ts.isDecorator(child))) && scope.name?.text === text) {
+            return true;
+        }
+        if ((ts.isBlock(scope) || ts.isModuleBlock(scope)) && scope.statements.some((statement) => statementDeclaresName(statement, text))) {
+            return true;
+        }
+        if (ts.isCaseBlock(scope) && scope.clauses.some((clause) => clause.statements.some((statement) => statementDeclaresName(statement, text)))) {
+            return true;
+        }
+        if ((ts.isForStatement(scope) || ts.isForOfStatement(scope) || ts.isForInStatement(scope)) && variableListDeclaresName(scope.initializer, text)) {
+            return true;
+        }
+        if (ts.isCatchClause(scope) && scope.variableDeclaration && bindingDeclaresName(scope.variableDeclaration.name, text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * True when `expression` (the callee of a decorator call) refers to Angular's `Component`: the
  * plain `Component` identifier, a local alias of it imported from `@angular/core`, or `Component`
- * accessed on a namespace import of `@angular/core`.
+ * accessed on a namespace import of `@angular/core`, in each case unless a local declaration
+ * shadows the name.
  */
 export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpression): boolean {
     const bindings = getComponentImportBindings(expression.getSourceFile());
     if (ts.isIdentifier(expression)) {
-        return expression.text === 'Component' || bindings.names.has(expression.text);
+        return (expression.text === 'Component' || bindings.names.has(expression.text)) && !isShadowed(expression, expression.text);
     }
-    return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression) && expression.name.text === 'Component' && bindings.namespaces.has(expression.expression.text);
+    return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression) && expression.name.text === 'Component' && bindings.namespaces.has(expression.expression.text) && !isShadowed(expression, expression.expression.text);
 }
