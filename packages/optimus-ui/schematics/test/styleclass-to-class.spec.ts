@@ -1644,4 +1644,13 @@ export class SeveralComponent {}
         expect(infos.join('\n')).toContain('No usages of styleClass on the migrated selectors were found to rewrite.');
         expect(warnings.join('\n')).toBe('');
     });
+
+    it('treats a backslash before the closing quote of an attribute value as an ordinary character', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast data-path="C:\\dir\\" styleClass="my-toast"></p-toast>\n<p-toast styleClass="second"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast data-path="C:\\dir\\" class="my-toast"></p-toast>\n<p-toast class="second"></p-toast>\n`);
+    });
 });

@@ -468,4 +468,13 @@ export class XComponent {
         expect(infos.join('\n')).toContain('No bindings for the removed inputs were found to remove.');
         expect(warnings.join('\n')).toBe('');
     });
+
+    it('treats a backslash before the closing quote of an attribute value as an ordinary character', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast data-path="C:\\dir\\" showTransitionOptions=".3s"></p-toast>\n<p-toast hideTransitionOptions=".2s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast data-path="C:\\dir\\"></p-toast>\n<p-toast></p-toast>\n`);
+    });
 });

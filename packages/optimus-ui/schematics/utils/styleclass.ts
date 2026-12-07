@@ -44,10 +44,7 @@ function findOpeningTags(html: string, selector: string): Array<{ start: number;
         while (i < html.length) {
             const ch = html[i];
             if (quote) {
-                if (ch === '\\') {
-                    i += 2;
-                    continue;
-                }
+                // HTML attribute values have no escapes: a backslash is an ordinary character
                 if (ch === quote) {
                     quote = null;
                 }
@@ -75,7 +72,7 @@ function findOpeningTags(html: string, selector: string): Array<{ start: number;
  * (`name=x`, captured in group 4) — so `class=existing` is recognized just like `class="existing"`.
  */
 function makeAttrRegex(namePattern: string): RegExp {
-    return new RegExp(`(\\s${namePattern}\\s*=\\s*)(?:(["'])((?:\\\\.|(?!\\2)[^\\\\])*)\\2|([^\\s/>"']+))`);
+    return new RegExp(`(\\s${namePattern}\\s*=\\s*)(?:(["'])((?:(?!\\2)[\\s\\S])*)\\2|([^\\s/>"']+))`);
 }
 
 const STATIC_STYLE_CLASS = makeAttrRegex('styleClass');
@@ -130,12 +127,6 @@ function maskQuotedValues(tag: string): string {
     while (i < out.length) {
         const ch = out[i];
         if (quote) {
-            if (ch === '\\' && i + 1 < out.length) {
-                out[i] = MASK;
-                out[i + 1] = MASK;
-                i += 2;
-                continue;
-            }
             if (ch === quote) {
                 quote = null;
                 i++;
