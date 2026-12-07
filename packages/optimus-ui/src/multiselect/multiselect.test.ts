@@ -4270,3 +4270,47 @@ describe('MultiSelect signal inputs', () => {
         expect(label()).toBe('Pick');
     });
 });
+
+describe('MultiSelect camel-case selectedItems pTemplate', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect, FormsModule, SharedModule],
+        template: `
+            <p-multiselect [(ngModel)]="value" [options]="options" optionLabel="name">
+                <ng-template pTemplate="selectedItems" let-value>
+                    <span class="camel-selected">{{ value?.length }} picked</span>
+                </ng-template>
+            </p-multiselect>
+        `
+    })
+    class CamelSelectedItemsHost {
+        options = [
+            { name: 'New York', code: 'NY' },
+            { name: 'Rome', code: 'RM' }
+        ];
+        value: any[] = [this.options[0]];
+    }
+
+    it('should use pTemplate="selectedItems" for the label and not as the item template', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(CamelSelectedItemsHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const multiSelect: MultiSelect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance;
+        expect(multiSelect).toBeInstanceOf(MultiSelect);
+
+        const label: HTMLElement = fixture.debugElement.query(By.css('.p-multiselect-label')).nativeElement;
+        expect(label.querySelector('.camel-selected')?.textContent?.trim()).toBe('1 picked');
+        expect(multiSelect._itemTemplate()).toBeUndefined();
+
+        multiSelect.show();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const options = Array.from(document.querySelectorAll('li[role="option"]')) as HTMLElement[];
+        expect(options.length).toBe(2);
+        expect(options.some((option) => option.querySelector('.camel-selected'))).toBe(false);
+        expect(options[1].textContent).toContain('Rome');
+    });
+});

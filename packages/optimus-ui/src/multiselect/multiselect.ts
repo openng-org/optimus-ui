@@ -1033,9 +1033,25 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
     _itemTemplate = computed<TemplateRef<MultiSelectItemTemplateContext> | undefined>(() =>
         this.findTemplate(
             (type) =>
-                !['chipicon', 'clearicon', 'dropdownicon', 'empty', 'emptyfilter', 'filter', 'filtericon', 'footer', 'group', 'header', 'headercheckboxicon', 'itemcheckboxicon', 'loader', 'loadingicon', 'removetokenicon', 'selecteditems'].includes(
-                    type
-                )
+                ![
+                    'chipicon',
+                    'clearicon',
+                    'dropdownicon',
+                    'empty',
+                    'emptyfilter',
+                    'filter',
+                    'filtericon',
+                    'footer',
+                    'group',
+                    'header',
+                    'headercheckboxicon',
+                    'itemcheckboxicon',
+                    'loader',
+                    'loadingicon',
+                    'removetokenicon',
+                    'selecteditems',
+                    'selectedItems'
+                ].includes(type)
         )
     );
 
@@ -1053,7 +1069,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     _emptyTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate((type) => type === 'empty'));
 
-    _selectedItemsTemplate = computed<TemplateRef<MultiSelectSelectedItemsTemplateContext> | undefined>(() => this.findTemplate((type) => type === 'selecteditems'));
+    _selectedItemsTemplate = computed<TemplateRef<MultiSelectSelectedItemsTemplateContext> | undefined>(() => this.findTemplate((type) => type === 'selecteditems' || type === 'selectedItems'));
 
     _loadingIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate((type) => type === 'loadingicon'));
 
