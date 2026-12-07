@@ -1243,8 +1243,9 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             this._options();
         });
 
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+
         afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
             if (this.filtered()) {
                 this.zone.runOutsideAngular(() => {
                     setTimeout(() => {

@@ -80,7 +80,8 @@
 
 - **Changed**: the label and the chips now follow `displaySelectedLabel`, `maxSelectedLabels`, `selectedItemsLabel`, `optionLabel` and the other inputs they are built from. They are `computed()`s that used to read plain fields, so a change of one of these inputs after the first render was only picked up when the model changed too.
 
-- **Removed**: the `_displaySelectedLabel`, `_maxSelectedLabels`, `_selectAll` and `_placeholder` backing fields (read the inputs: `displaySelectedLabel()`, `maxSelectedLabels()`, `selectAll()`, `placeholder()`), the `$pcMultiSelect` property of `MultiSelect` and the `$pcMultiSelectItem` property of `MultiSelectItem` (dead — nothing in the library read them; the private tokens were removed with them), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s; the host pass-through attributes and the overlay re-alignment after filtering run from `afterEveryRender()`.
+- **Removed**: the `_displaySelectedLabel`, `_maxSelectedLabels`, `_selectAll` and `_placeholder` backing fields (read the inputs: `displaySelectedLabel()`, `maxSelectedLabels()`, `selectAll()`, `placeholder()`), the `$pcMultiSelect` property of `MultiSelect` and the `$pcMultiSelectItem` property of `MultiSelectItem` (dead — nothing in the library read them; the private tokens were removed with them), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s; the host pass-through attributes are registered once through `Bind.setAttrsSource()`; the overlay re-alignment after filtering runs from `afterEveryRender()`.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `MultiSelectItem`
 
