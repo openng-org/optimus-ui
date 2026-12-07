@@ -55,6 +55,11 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-autocomplete',
     'p-autoComplete',
     'p-auto-complete',
+    'p-inplace',
+    'p-splitbutton',
+    'p-splitButton',
+    'p-split-button',
+    'p-paginator',
     'p-carousel'
 ];
 

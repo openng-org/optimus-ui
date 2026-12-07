@@ -975,6 +975,87 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-auto-complete class="mb-8 w-full" [suggestions]="items"></p-auto-complete>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-inplace', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inplace styleClass="my-inplace"></p-inplace>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inplace class="my-inplace"></p-inplace>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-inplace', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inplace [styleClass]="myClass" [closable]="true"></p-inplace>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inplace [class]="myClass" [closable]="true"></p-inplace>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-inplace', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inplace class="mb-4" styleClass="my-inplace"></p-inplace>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inplace class="mb-4 my-inplace"></p-inplace>\n`);
+    });
+
+    it('rewrites a static styleClass to class on p-splitbutton', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-splitbutton label="Save" styleClass="w-full"></p-splitbutton>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-splitbutton label="Save" class="w-full"></p-splitbutton>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-splitButton', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-splitButton label="Save" [styleClass]="myClass" [model]="items"></p-splitButton>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-splitButton label="Save" [class]="myClass" [model]="items"></p-splitButton>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-split-button, leaving menuStyleClass alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-split-button class="mb-8" styleClass="w-full" menuStyleClass="my-menu" label="Save"></p-split-button>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-split-button class="mb-8 w-full" menuStyleClass="my-menu" label="Save"></p-split-button>\n`);
+    });
+
+    it('rewrites a static styleClass to class on p-paginator', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-paginator [rows]="10" [totalRecords]="120" styleClass="my-paginator"></p-paginator>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-paginator [rows]="10" [totalRecords]="120" class="my-paginator"></p-paginator>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-paginator', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-paginator [rows]="10" [styleClass]="myClass" (onPageChange)="onPage($event)"></p-paginator>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-paginator [rows]="10" [class]="myClass" (onPageChange)="onPage($event)"></p-paginator>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-paginator', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-paginator class="mb-8" styleClass="my-paginator" [rows]="10"></p-paginator>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-paginator class="mb-8 my-paginator" [rows]="10"></p-paginator>\n`);
+    });
+
     it('rewrites a static styleClass to class on p-carousel, leaving indicatorStyleClass alone', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
