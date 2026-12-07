@@ -1053,9 +1053,9 @@ export class Select extends BaseInput<SelectPassThrough> {
             this._options();
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
+        afterEveryRender(() => {
             if (this.optionsChanged() && this.overlayVisible()) {
                 this.optionsChanged.set(false);
 

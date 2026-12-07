@@ -74,7 +74,8 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Removed**: the `hover`, `panel`, `dimensionsUpdated`, `hoveredItem`, `searchIndex`, `previousSearchChar`, `currentSearchChar`, `labelId` and `listId` properties (dead — never assigned and never read), the `$pcSelectItem` property of `SelectItem` (dead — nothing read it; its private token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s; the host pass-through attributes, the overlay re-alignment and the scroll to the selected option run from `afterEveryRender()`.
+- **Removed**: the `hover`, `panel`, `dimensionsUpdated`, `hoveredItem`, `searchIndex`, `previousSearchChar`, `currentSearchChar`, `labelId` and `listId` properties (dead — never assigned and never read), the `$pcSelectItem` property of `SelectItem` (dead — nothing read it; its private token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s; the host pass-through attributes are registered once through `Bind.setAttrsSource()`; the overlay re-alignment and the scroll to the selected option run from `afterEveryRender()`.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `SelectItem`
 
