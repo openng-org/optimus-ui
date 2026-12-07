@@ -1,6 +1,5 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -299,9 +298,7 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
             }
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
     }
 
     readonly templates = contentChildren(PrimeTemplate);
