@@ -495,4 +495,22 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="<p-message showTransitionOptions='.1s'>"></p-toast>\n<p-message></p-message>\n`);
     });
+
+    it("removes bindings from a real tag that follows tag-like text inside another element's attribute value", async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div title="<p-toast "></div>\n<p-message showTransitionOptions=".3s"></p-message>\n">\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div title="<p-toast "></div>\n<p-message></p-message>\n">\n`);
+    });
+
+    it('does not take a comparison in an interpolation or a control-flow block for a tag', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message showTransitionOptions=".3s"></p-message>\n}\n<p-toast hideTransitionOptions=".2s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message></p-message>\n}\n<p-toast></p-toast>\n`);
+    });
 });
