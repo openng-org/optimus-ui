@@ -68,7 +68,8 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from `MegaMenu`, and `onAfterViewChecked()` from `MegaMenuSub`.
+- **Changed**: the host pass-through attributes (`host`/`root` of `MegaMenu`, `rootList`/`submenu` of `MegaMenuSub`) are registered with `Bind.setAttrsSource()` instead of being set from `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from `MegaMenu`, and `onAfterViewChecked()` from `MegaMenuSub`.
+- **Changed (breaking)**: the root/host and rootList/submenu pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `MegaMenuSub`
 
