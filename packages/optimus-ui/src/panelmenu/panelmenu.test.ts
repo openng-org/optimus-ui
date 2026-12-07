@@ -1539,3 +1539,81 @@ describe('PanelMenu Signal Query API', () => {
         expect(list.componentInstance.subMenuViewChild()).toBeDefined();
     });
 });
+
+describe('PanelMenu server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host and list PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [PanelMenu], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(PanelMenu);
+
+        fixture.componentRef.setInput('model', [{ label: 'Files', expanded: true, items: [{ label: 'Group', expanded: true, items: [{ label: 'Leaf' }] }] }]);
+        fixture.componentRef.setInput('pt', {
+            root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' },
+            rootList: { class: 'SSR_ROOT_LIST_CLASS', 'aria-label': 'SSR root list' },
+            submenu: { class: 'SSR_SUBMENU_CLASS', 'aria-label': 'SSR submenu' }
+        });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        const rootList = element.querySelector('ul[pPanelMenuSub][role="tree"]') as HTMLElement;
+        const submenu = element.querySelector('li[aria-label="Group"] ul[pPanelMenuSub]') as HTMLElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('panelmenu');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+        expect(rootList.classList.contains('SSR_ROOT_LIST_CLASS')).toBe(true);
+        expect(rootList.getAttribute('aria-label')).toBe('SSR root list');
+        expect(submenu.classList.contains('SSR_SUBMENU_CLASS')).toBe(true);
+        expect(submenu.getAttribute('aria-label')).toBe('SSR submenu');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [PanelMenuList],
+    providers: [{ provide: PanelMenu, useValue: { submenuIconTemplate: () => undefined, _submenuIconTemplate: () => undefined } }],
+    template: `<ul pPanelMenuList [panelId]="'list'" [items]="items" [root]="true" [parentExpanded]="true" [dt]="dt"></ul>`
+})
+class TestPanelMenuListDtComponent {
+    items: MenuItem[] = [{ label: 'Group', items: [{ label: 'Leaf' }] }];
+    dt: object | undefined = { colorScheme: { light: {} } };
+}
+
+describe('PanelMenuList dt input', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('should process the items again when only dt changes, as onChanges() did', async () => {
+        // the list has no component style of its own, so loading the scoped theme of a bound dt throws (also on next);
+        // PanelMenu never binds dt to the list. Only the processing of the items is under test here.
+        vi.spyOn(PanelMenuList.prototype as any, '_loadScopedThemeStyles').mockImplementation(() => {});
+
+        await TestBed.configureTestingModule({ imports: [TestPanelMenuListDtComponent], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPanelMenuListDtComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const list = fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+        expect(list).toBeInstanceOf(PanelMenuList);
+        const group = () => fixture.debugElement.query(By.css('li[role="treeitem"][aria-label="Group"]')).nativeElement as HTMLElement;
+        expect(list.processedItems()[0].expanded).toBeFalsy();
+        expect(group().getAttribute('aria-expanded')).toBe('false');
+
+        // written in place, as a header click or collapseAll() does; only the dt input of the list changes afterwards
+        fixture.componentInstance.items[0].expanded = true;
+        fixture.componentInstance.dt = { colorScheme: { light: {} } };
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(list.processedItems()[0].expanded).toBe(true);
+        expect(group().getAttribute('aria-expanded')).toBe('true');
+    });
+});

@@ -68,7 +68,9 @@
 
 - **Removed**: the `$pcPanelMenu` property of `PanelMenu` and `PanelMenuSub` (dead — nothing in the library read it; `PanelMenuSub` reaches its menu through `panelMenu`), and `onAfterContentInit()` (the `pTemplate` templates are now resolved by `computed()`s). The private `PANELMENU_INSTANCE` and `PANELMENUSUB_INSTANCE` tokens were removed with them.
 
-- **Changed**: the host pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`. The hook was removed from `PanelMenu` and `PanelMenuSub`.
+- **Changed**: the host pass-through attributes (`host`/`root` of `PanelMenu`, `rootList`/`submenu` of `PanelMenuSub`) are registered with `Bind.setAttrsSource()` instead of being set from `onAfterViewChecked()`. The hook was removed from `PanelMenu` and `PanelMenuSub`.
+
+- **Changed (breaking)**: the root/host and rootList/submenu pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `PanelMenuList`
 
