@@ -19,7 +19,8 @@ const TARGET = { className: 'Optimus', property: 'overlayOptions' } as const;
  * receiver that only looks like a config object, writes that have no `.set()` equivalent
  * (compound assignments, nested member writes, `delete`), and template bindings that read the
  * property are reported for manual review instead. Inline component templates that are not a
- * plain string literal cannot be scanned for such reads and are reported separately.
+ * plain string literal cannot be scanned for such reads and are reported separately, but only in
+ * files that mention `Optimus`, since only there can a template reach the service.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
@@ -58,8 +59,12 @@ export default function (): Rule {
             for (const line of [...result.leftovers, ...findConfigPropertyLeftoversInTypeScript(path, result.text, TARGET.property)]) {
                 leftovers.push(`${path}:${line}`);
             }
-            for (const line of findNonLiteralComponentTemplates(path, result.text)) {
-                unscannedTemplates.push(`${path}:${line}`);
+            // A template can only reach the property through a member bound to the Optimus service in
+            // this file, so a file that never names `Optimus` has no template worth reporting here.
+            if (result.text.includes(TARGET.className)) {
+                for (const line of findNonLiteralComponentTemplates(path, result.text)) {
+                    unscannedTemplates.push(`${path}:${line}`);
+                }
             }
         });
 

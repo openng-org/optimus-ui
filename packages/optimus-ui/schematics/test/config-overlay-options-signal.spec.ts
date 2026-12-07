@@ -304,6 +304,25 @@ export class InlineComponent {
         expect(infos.join('\n')).toContain('No programmatic usages of Optimus.overlayOptions were found to rewrite.');
     });
 
+    it('does not report a non-literal inline component template in a file that never mentions Optimus', async () => {
+        const { warnings } = await runWithWarnings({
+            '/src/app/plain.component.ts': `import { Component } from '@angular/core';
+
+const TEMPLATE = '<p>{{ title }}</p>';
+
+@Component({
+    selector: 'app-plain',
+    template: TEMPLATE
+})
+export class PlainComponent {
+    title = 'plain';
+}
+`
+        });
+        expect(warnings).not.toContain('could not be scanned');
+        expect(warnings).not.toContain('/src/app/plain.component.ts');
+    });
+
     it('reports a non-literal inline component template at its line in the rewritten file', async () => {
         const source = `import { Component, inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';
