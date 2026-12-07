@@ -185,6 +185,9 @@ export class Dock extends BaseComponent<DockPassThrough> {
 
     matchMediaListener = signal<any>(undefined);
 
+    // removes the `change` listener that bindMatchMediaListener() added to the media query
+    private unlistenMatchMedia: (() => void) | undefined;
+
     query = signal<any>(undefined);
 
     queryMatches = signal<boolean>(false);
@@ -370,13 +373,14 @@ export class Dock extends BaseComponent<DockPassThrough> {
                 this.queryMatches.set(query.matches);
             });
 
-            this.renderer.listen(this.query(), 'change', this.matchMediaListener().bind(this));
+            this.unlistenMatchMedia = this.renderer.listen(this.query(), 'change', this.matchMediaListener().bind(this));
         }
     }
 
     unbindMatchMediaListener() {
         if (this.matchMediaListener()) {
-            this.matchMediaListener()();
+            this.unlistenMatchMedia?.();
+            this.unlistenMatchMedia = undefined;
             this.matchMediaListener.set(null);
             this.query.set(null);
         }
