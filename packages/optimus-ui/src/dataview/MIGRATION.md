@@ -72,9 +72,11 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Changed**: the logic of `onChanges()` now runs in `effect()`s — `onChangeLayout` on a `layout` change, the total and filter refresh on a `value` change, and `sort()` on a `sortField`/`sortOrder` change — so it runs during the component's change detection instead of synchronously while the parent sets the inputs. The root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`. Both hooks were removed from the class.
+- **Changed**: the logic of `onChanges()` now runs in `effect()`s — `onChangeLayout` on a `layout` change, the total and filter refresh on a `value` change, and `sort()` on a `sortField`/`sortOrder` change — so it runs during the component's change detection instead of synchronously while the parent sets the inputs. The root pass-through attributes are no longer applied from `onAfterViewChecked()`. Both hooks were removed from the class.
 
     Two first-run details differ, because a signal input cannot tell an unbound input from one bound to `undefined`:
 
     - The total is derived from `value` on the first run even when `value` is not bound, so a non-lazy `<p-dataview [totalRecords]="50">` without a `[value]` binding starts with a total of `0` instead of `50`.
     - The initial `sort()` runs when `sortField` or `sortOrder` has a value. Binding `sortField` to a variable that is still `undefined` no longer triggers it (and no longer emits `onSort` or resets `first`) until the variable gets a value.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

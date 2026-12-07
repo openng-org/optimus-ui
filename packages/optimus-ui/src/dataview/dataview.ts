@@ -1,23 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-    afterEveryRender,
-    booleanAttribute,
-    ChangeDetectionStrategy,
-    Component,
-    effect,
-    ElementRef,
-    inject,
-    input,
-    linkedSignal,
-    NgModule,
-    numberAttribute,
-    signal,
-    TemplateRef,
-    untracked,
-    ViewEncapsulation,
-    contentChild,
-    output
-} from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, linkedSignal, NgModule, numberAttribute, signal, TemplateRef, untracked, ViewEncapsulation, contentChild, output } from '@angular/core';
 import { resolveFieldData } from '@openng/optimus-ui-utils';
 import { BlockableUI, FilterService, Footer, Header, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -172,9 +154,7 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         let layoutInitialized = false;
 
