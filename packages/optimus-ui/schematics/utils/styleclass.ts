@@ -2,6 +2,7 @@ import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
 import { sourcePositionOfLiteralOffset } from './string-literal';
+import { findOpeningTags } from './template-tags';
 
 interface Edit {
     start: number;
@@ -26,60 +27,6 @@ interface HtmlScanResult extends Omit<StyleClassResult, 'conflictLines'> {
     conflictOffsets: number[];
     /** The same tags' offsets in the returned `text`, after earlier tags were rewritten. */
     rewrittenConflictOffsets: number[];
-}
-
-/**
- * Finds the character ranges of every opening tag (`<selector ...>` or `<selector .../>`) for the
- * given tag name in an HTML fragment. Tracks quote state so a `>` inside a quoted attribute value
- * doesn't prematurely end a tag.
- */
-function findOpeningTags(html: string, selector: string): Array<{ start: number; end: number }> {
-    const tags: Array<{ start: number; end: number }> = [];
-    const openRegex = new RegExp(`<${escapeRegExp(selector)}(?=[\\s/>])`, 'g');
-    let match: RegExpExecArray | null;
-    while ((match = openRegex.exec(html))) {
-        const start = match.index;
-        let i = start;
-        let quote: string | null = null;
-        while (i < html.length) {
-            const ch = html[i];
-            if (quote) {
-                // HTML attribute values have no escapes: a backslash is an ordinary character
-                if (ch === quote) {
-                    quote = null;
-                }
-            } else if (ch === '"' || ch === "'") {
-                quote = ch;
-            } else if (ch === '>') {
-                break;
-            }
-            i++;
-        }
-        if (i >= html.length) {
-            // Unterminated tag — skip rather than risk consuming the rest of the document.
-            continue;
-        }
-        tags.push({ start, end: i + 1 });
-        openRegex.lastIndex = i + 1;
-    }
-    return tags;
-}
-
-/**
- * Finds the opening tags of every entry's selector and drops a tag that starts inside an earlier
- * one, such as tag markup in an attribute value (`title="<p-message ...>"`). The tags come back in
- * document order and never overlap, so each one can be replaced independently.
- */
-function findOuterOpeningTags<T>(html: string, entries: readonly T[], selectorOf: (entry: T) => string): Array<{ start: number; end: number; entry: T }> {
-    const tags = entries.flatMap((entry) => findOpeningTags(html, selectorOf(entry)).map((tag) => ({ ...tag, entry })));
-    tags.sort((a, b) => a.start - b.start);
-    const outer: Array<{ start: number; end: number; entry: T }> = [];
-    for (const tag of tags) {
-        if (outer.length === 0 || tag.start >= outer[outer.length - 1].end) {
-            outer.push(tag);
-        }
-    }
-    return outer;
 }
 
 /**
@@ -308,7 +255,11 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
     let rewritten = 0;
     const conflictOffsets: number[] = [];
 
-    for (const tag of findOuterOpeningTags(html, selectors, (selector) => selector)) {
+    const wanted = new Set(selectors);
+    for (const tag of findOpeningTags(html)) {
+        if (!wanted.has(tag.name)) {
+            continue;
+        }
         const original = html.slice(tag.start, tag.end);
         const result = rewriteTag(original);
         if (result.rewritten > 0) {
@@ -415,10 +366,6 @@ function findDirectComponentTemplateLiterals(sourceFile: ts.SourceFile): ts.Stri
 
 function conflictLinesOf(sourceFile: ts.SourceFile, scans: readonly TemplateScan[]): number[] {
     return scans.flatMap(({ initializer, conflictOffsets }) => conflictOffsets.map((offset) => sourceFile.getLineAndCharacterOfPosition(sourcePositionOfLiteralOffset(initializer, sourceFile, offset)).line + 1));
-}
-
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function isTemplateProperty(node: ts.PropertyAssignment): boolean {
