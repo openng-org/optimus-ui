@@ -45,4 +45,6 @@
 
 - **Changed**: `rangePath`, `valuePath`, `zeroRadians`, `valueRadians`, `minX`, `minY`, `maxX`, `maxY`, `zeroX`, `zeroY`, `valueX`, `valueY`, `largeArc`, `sweep` and `valueToDisplay` are now `computed()`s instead of methods. They are still called the same way (`knob.valuePath()`), but they can no longer be overridden or spied on as methods.
 
-- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, which was removed from the class.
+- **Changed**: `windowMouseMoveListener`, `windowMouseUpListener`, `windowTouchMoveListener` and `windowTouchEndListener` are now `signal()`s that hold the unlisten function returned by `Renderer2.listen()`. Read them with a call (`knob.windowMouseUpListener()`), write them with `.set()`, and remove a listener with `knob.windowMouseUpListener()?.()`.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
