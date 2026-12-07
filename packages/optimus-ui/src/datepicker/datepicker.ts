@@ -17,7 +17,7 @@ import {
     contentChild,
     contentChildren,
     output,
-    afterEveryRender,
+    afterNextRender,
     DestroyRef,
     effect,
     linkedSignal,
@@ -1119,9 +1119,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         super();
         this.window = this.document.defaultView as Window;
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         let formatChanged = false;
         effect(() => {
@@ -1484,6 +1482,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             this.onMonthChange.emit({ month: this.currentMonth() + 1, year: this.currentYear() });
             this.createMonths(this.currentMonth(), this.currentYear());
         }
+
+        this.focusAfterMonthNavigate();
     }
 
     navForward(event: any) {
@@ -1515,6 +1515,28 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             this.onMonthChange.emit({ month: this.currentMonth() + 1, year: this.currentYear() });
             this.createMonths(this.currentMonth(), this.currentYear());
         }
+
+        this.focusAfterMonthNavigate();
+    }
+
+    /**
+     * Moves the focus into the new month, year or decade once it has rendered, and clears the navigation flag.
+     * The `@ViewChild('contentWrapper')` setter used to do this after every render; the `contentViewChild()`
+     * query keeps returning the same element after a navigation, so its effect does not run again.
+     */
+    private focusAfterMonthNavigate() {
+        afterNextRender(
+            () => {
+                if (this.isMonthNavigate()) {
+                    this.isMonthNavigate.set(false);
+
+                    if (this.contentViewChild()) {
+                        this.updateFocus();
+                    }
+                }
+            },
+            { injector: this.injector }
+        );
     }
 
     decrementYear() {

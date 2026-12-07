@@ -93,4 +93,5 @@
 
 - **Removed**: members that nothing assigned or read: `dates`, `calendarElement`, `selectElement`, `todayElement`, `focusElement`, `preventDocumentListener`, `_yearRange`, `_locale` and its `locale` getter, a stray `p` field, `translationSubscription` (the subscription now ends with the component through `takeUntilDestroyed()`), and `$pcDatePicker`.
 
-- **Removed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The first only filled the `pTemplate` fields; the second set the host pass-through attributes, which now happens in `afterEveryRender()`.
+- **Removed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The first only filled the `pTemplate` fields; the second set the host pass-through attributes, which are now registered once through `Bind.setAttrsSource()`.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

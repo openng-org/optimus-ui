@@ -2588,3 +2588,109 @@ describe('DatePicker time editor and day bounds', () => {
         fixture.destroy();
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, FormsModule],
+    template: `<p-datepicker [(ngModel)]="value" />`
+})
+class DatePickerMonthNavigateHostComponent {
+    value: Date | null = new Date(2026, 0, 31);
+}
+
+describe('DatePicker focus after a month change', () => {
+    const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerMonthNavigateHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const open = async () => {
+        const fixture = TestBed.createComponent(DatePickerMonthNavigateHostComponent);
+        await fixture.whenStable();
+        fixture.debugElement.query(By.css('input')).nativeElement.click();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await tick(50);
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        return { fixture, picker };
+    };
+
+    const settle = async (fixture: ComponentFixture<unknown>) => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await tick(50);
+    };
+
+    const tabbableDays = (picker: DatePicker) => picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length;
+
+    afterEach(() => {
+        document.querySelectorAll('.p-datepicker-panel').forEach((panel) => panel.remove());
+    });
+
+    it('should move the focus to the next month when ArrowDown leaves the last row', async () => {
+        const { fixture, picker } = await open();
+        const content: HTMLElement = picker.contentViewChild()!.nativeElement;
+        const selected = content.querySelector<HTMLElement>('.p-datepicker-day-selected')!;
+
+        selected.focus();
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown' });
+        Object.defineProperty(event, 'keyCode', { get: () => 40 });
+        Object.defineProperty(event, 'which', { get: () => 40 });
+        selected.dispatchEvent(event);
+        await settle(fixture);
+
+        expect(picker.currentMonth()).toBe(1);
+        expect((document.activeElement as HTMLElement).closest('.p-datepicker-calendar')).not.toBeNull();
+        expect(picker.isMonthNavigate()).toBe(false);
+    });
+
+    it('should leave one tabbable day and clear the navigation flag after the next-month button', async () => {
+        const { fixture, picker } = await open();
+
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.currentMonth()).toBe(1);
+        expect(tabbableDays(picker)).toBe(1);
+        expect(picker.isMonthNavigate()).toBe(false);
+    });
+
+    it('should clear the navigation flag after moving to the next year in the month view', async () => {
+        const { fixture, picker } = await open();
+
+        picker.currentView.set('month');
+        await settle(fixture);
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.currentYear()).toBe(2027);
+        expect(picker.isMonthNavigate()).toBe(false);
+    });
+});
+
+describe('DatePicker server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [DatePicker], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(DatePicker);
+
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('datepicker');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
