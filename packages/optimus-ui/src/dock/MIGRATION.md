@@ -64,7 +64,7 @@
 
   **After**
 
-  Delete the usage; `Dock` no longer exposes a parent dock and there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest enclosing Optimus UI component of any kind rather than specifically a dock. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+  Delete the usage; `Dock` no longer exposes a parent dock and there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest ancestor that provides `PARENT_INSTANCE` rather than specifically a dock (an ancestor that does not provide it is skipped, so this can be an outer component or `undefined`). Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
 - **Changed**: `model`, `position`, `ariaLabel`, `ariaLabelledBy` and `breakpoint` are now signal inputs, `id` is now a `model()`, `focused`, `focusedOptionIndex`, `matchMediaListener` and `query` are now `signal()`s, and `focusedOptionId` and `_itemTemplate` are now `computed()`s. Template bindings (`[model]="items"`, `position="left"`) are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the signal inputs can no longer be assigned (`id` is written with `.set()`).
 

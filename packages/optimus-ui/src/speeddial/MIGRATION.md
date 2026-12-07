@@ -23,7 +23,7 @@
 
   **After**
 
-  Delete the usage; `SpeedDial` no longer exposes a parent speed dial and there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest enclosing Optimus UI component of any kind rather than specifically a speed dial. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+  Delete the usage; `SpeedDial` no longer exposes a parent speed dial and there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest ancestor that provides `PARENT_INSTANCE` rather than specifically a speed dial (an ancestor that does not provide it is skipped, so this can be an outer component or `undefined`). Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
 - **Changed**: `visible` and the `visibleChange` output are now a single `model()`. Template bindings (`[visible]`, `(visibleChange)`, `[(visible)]`) are unchanged, but the `_visible` backing field is gone, `visible` is read with a call and written with `.set()`, and `visibleChange` is no longer a class member: it cannot be emitted by hand, and a programmatic `speedDial.visibleChange.subscribe(...)` becomes `speedDial.visible.subscribe(...)`.
 
