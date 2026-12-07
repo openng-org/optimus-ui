@@ -2406,3 +2406,25 @@ describe('PickList pTemplate move icons and kept selection', () => {
         expect(el.querySelectorAll('p-listbox')[0].querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Psi');
     });
 });
+
+describe('PickList server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [PickList], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(PickList);
+
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-section')).toBe('host');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
