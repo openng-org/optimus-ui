@@ -1,5 +1,7 @@
 ## Breaking change: `Badge`
 
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
 - **Removed**: `styleClass` input (deprecated since v20; the native `class` attribute replaces it, and Angular merges it with the component's host classes).
 
   **Before**
@@ -27,7 +29,7 @@
 
   Delete the usage; `Badge` no longer exposes a parent badge and there is no direct replacement. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `dataP` is now a `computed()` (`badge.dataP` → `badge.dataP()`). The `onAfterViewChecked` method was removed; the PassThrough attributes of the host are applied after every render.
+- **Changed**: `dataP` is now a `computed()` (`badge.dataP` → `badge.dataP()`). The `onAfterViewChecked` method was removed; the host PassThrough follows [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `BadgeDirective`
 
