@@ -1,5 +1,7 @@
 import * as ts from 'typescript';
 
+import { isComponentDecoratorExpression } from './component-decorator';
+
 interface Edit {
     start: number;
     end: number;
@@ -405,7 +407,7 @@ function isTemplateProperty(node: ts.PropertyAssignment): boolean {
 
 /**
  * True only for a `template` property that is a *direct* member of the object literal passed to
- * `@Component(...)` — not a `template` property nested deeper in that same argument (e.g. inside a
+ * `@Component(...)` (also under an alias or a namespace import of `@angular/core`) — not a `template` property nested deeper in that same argument (e.g. inside a
  * `providers: [{ useValue: { template: ... } }]` entry), and not a `template` property belonging to
  * some other decorator whose argument shape happens to also have one.
  */
@@ -425,6 +427,5 @@ function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean
     if (!decorator || !ts.isDecorator(decorator) || decorator.expression !== callExpression) {
         return false;
     }
-    const decoratorExpression = callExpression.expression;
-    return ts.isIdentifier(decoratorExpression) && decoratorExpression.text === 'Component';
+    return isComponentDecoratorExpression(callExpression.expression);
 }

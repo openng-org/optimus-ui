@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DebugElement, provideZonelessChange
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { Bind } from '@openng/optimus-ui/bind';
 import { InputText } from './inputtext';
 
 @Component({
@@ -580,5 +581,52 @@ describe('InputText', () => {
                 expect(inputEl.classList.contains('custom-input')).toBe(true);
             });
         });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [InputText],
+    template: `<input pInputText [pInputTextPT]="pt" />`
+})
+class TestSsrInputTextComponent {
+    pt = { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } };
+}
+
+describe('InputText server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+        vi.restoreAllMocks();
+    });
+
+    it('should render the root PassThrough attributes on the server and settle', async () => {
+        (globalThis as any).ngServerMode = true;
+        let runs = 0;
+        const original = Bind.prototype.setAttrsSource;
+
+        vi.spyOn(Bind.prototype, 'setAttrsSource').mockImplementation(function (this: Bind, source) {
+            return original.call(this, () => {
+                runs++;
+
+                return source();
+            });
+        });
+
+        await TestBed.configureTestingModule({ imports: [TestSsrInputTextComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestSsrInputTextComponent);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const element: HTMLElement = fixture.nativeElement.querySelector('input');
+
+        expect(element.getAttribute('data-pc-name')).toBe('inputtext');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+        expect(() => fixture.checkNoChanges()).not.toThrow();
+        // the effect that sets the directive PT is created before the source effect and runs first
+        expect(runs).toBe(1);
     });
 });

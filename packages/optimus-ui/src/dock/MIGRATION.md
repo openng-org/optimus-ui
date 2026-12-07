@@ -86,8 +86,10 @@
 
 - **Changed**: `id` is a `model()` because the component still writes the generated `pn_id_…` fallback into it when none is bound. As a side effect `Dock` now has an `idChange` output and accepts `[(id)]`; this is a consequence of the conversion, not a supported feature.
 
-- **Changed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` item template is resolved by a `computed()`, so it now follows templates added or removed after content init, and the host and root pass-through attributes are refreshed from `afterEveryRender()`. That callback does not run during server-side rendering, so the `pt` host/root attributes are no longer part of the server-rendered HTML and are applied in the browser.
+- **Changed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` item template is resolved by a `computed()`, so it now follows templates added or removed after content init, and the host and root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`, so they are part of the server-rendered HTML.
 
 - **Fixed**: an item template declared with `pTemplate` is now rendered for items that have a `routerLink` as well. The router-link branch of the template only looked at the `#item` template, so `pTemplate="item"` was ignored for those items.
 
 - **Changed**: the component no longer redeclares `cd`; `dock.cd` still resolves to the `ChangeDetectorRef` inherited from `BaseComponent`.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
