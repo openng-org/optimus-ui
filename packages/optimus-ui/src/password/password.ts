@@ -1,6 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -187,9 +186,7 @@ export class PasswordDirective extends BaseEditableHolder {
             this.el.nativeElement.type = show ? 'text' : 'password';
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     onChanges(changes: SimpleChanges) {
@@ -797,9 +794,7 @@ export class Password extends BaseInput<PasswordPassThrough> {
             this.updateUI(this.value() || '');
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     onInit() {

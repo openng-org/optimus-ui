@@ -2698,3 +2698,46 @@ describe('PasswordDirective overlay', () => {
         expect(meter.classList.contains('p-password-meter-medium')).toBe(false);
     });
 });
+
+describe('Password server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes of Password on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [Password], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Password);
+
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('password');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+
+    it('should render the root/host PassThrough attributes of PasswordDirective on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [PasswordSsrDirectiveHostComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(PasswordSsrDirectiveHostComponent);
+        fixture.detectChanges();
+
+        const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+        expect(input.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(input.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
+
+@Component({
+    imports: [PasswordDirective],
+    template: `<input type="password" pPassword [pt]="pt" />`
+})
+class PasswordSsrDirectiveHostComponent {
+    pt = { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } };
+}

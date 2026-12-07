@@ -54,7 +54,8 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Removed**: the `resizeListener` and `scrollHandler` properties (dead — never assigned and never read), the `translationSubscription` property (the subscription now ends with the component through `takeUntilDestroyed()`), the `$pcPassword` property (dead — nothing in the library read it; the private `PASSWORD_INSTANCE` token was removed with it), and the `onAfterContentInit()`, `onAfterViewChecked()` and `onDestroy()` hooks. The `pTemplate` templates are resolved by `computed()`s and the host pass-through attributes are refreshed from `afterEveryRender()`.
+- **Removed**: the `resizeListener` and `scrollHandler` properties (dead — never assigned and never read), the `translationSubscription` property (the subscription now ends with the component through `takeUntilDestroyed()`), the `$pcPassword` property (dead — nothing in the library read it; the private `PASSWORD_INSTANCE` token was removed with it), and the `onAfterContentInit()`, `onAfterViewChecked()` and `onDestroy()` hooks. The `pTemplate` templates are resolved by `computed()`s and the host pass-through attributes are registered once through `Bind.setAttrsSource()`.
+- **Changed (breaking)**: the root/host pass-through attributes of `Password` are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `PasswordDirective`
 
@@ -79,4 +80,5 @@
 
     This depends on the call site, so it is not suited to an automated codemod.
 
-- **Removed**: the `filled` property (dead — never assigned and never read) and the `$pcPasswordDirective` property (dead — nothing read it; the private `PASSWORD_DIRECTIVE_INSTANCE` token was removed with it). The `input`, `focus`, `blur` and `keyup` listeners moved from `@HostListener` to the host metadata, and the host pass-through attributes are refreshed from `afterEveryRender()`.
+- **Removed**: the `filled` property (dead — never assigned and never read) and the `$pcPasswordDirective` property (dead — nothing read it; the private `PASSWORD_DIRECTIVE_INSTANCE` token was removed with it). The `input`, `focus`, `blur` and `keyup` listeners moved from `@HostListener` to the host metadata, and the host pass-through attributes are registered once through `Bind.setAttrsSource()`.
+- **Changed (breaking)**: the root/host pass-through attributes of `PasswordDirective` are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
