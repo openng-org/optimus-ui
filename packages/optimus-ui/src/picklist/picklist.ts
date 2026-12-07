@@ -17,7 +17,6 @@ import {
     contentChild,
     contentChildren,
     output,
-    afterEveryRender,
     computed,
     effect,
     signal,
@@ -435,9 +434,7 @@ export class PickList extends BaseComponent {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
 
         let previousBreakpoint = '960px';
         effect(() => {

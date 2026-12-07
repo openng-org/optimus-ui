@@ -18,7 +18,6 @@ import {
     contentChild,
     contentChildren,
     output,
-    afterEveryRender,
     DestroyRef,
     linkedSignal,
     untracked
@@ -368,9 +367,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     /**
