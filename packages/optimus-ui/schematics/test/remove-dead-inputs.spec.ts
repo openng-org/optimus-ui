@@ -126,6 +126,17 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-popover #op [dismissable]="true"></p-popover>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-autocomplete and its aliases, but not from p-dialog', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-autocomplete [suggestions]="items" showTransitionOptions=".3s" [hideTransitionOptions]="hide"></p-autocomplete>\n<p-autoComplete [suggestions]="items" showTransitionOptions=".3s"></p-autoComplete>\n<p-auto-complete [suggestions]="items" [hideTransitionOptions]="hide"></p-auto-complete>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<p-autocomplete [suggestions]="items"></p-autocomplete>\n<p-autoComplete [suggestions]="items"></p-autoComplete>\n<p-auto-complete [suggestions]="items"></p-auto-complete>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        );
+    });
+
     it('removes showTransitionOptions/hideTransitionOptions from p-galleria', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
@@ -218,6 +229,24 @@ export class XComponent {
         const runner = createMigrationRunner();
         const tree = createAppTree({
             '/src/app/app.ts': `import { Component } from '@angular/core';\n@Component({ template: \`<p-message bind-showTransitionOptions="duration" severity="info"></p-message>\` })\nexport class App {\n    duration = '300ms';\n}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('removes a dead input inside the inline template of a component whose decorator is imported under an alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component as NgComponent } from '@angular/core';\n@NgComponent({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` })\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('removes a dead input inside the inline template of a component decorated through a namespace import', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import * as ng from '@angular/core';\n@ng.Component({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` })\nexport class App {}\n`
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');

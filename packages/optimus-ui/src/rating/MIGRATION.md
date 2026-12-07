@@ -43,4 +43,6 @@
 
   Reads on a `Rating` instance (`.value` → `.value()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
 
-- **Changed**: `starsArray` is derived from `stars` by a `computed()`, so it now follows later changes of `stars`; it used to be built once in `onInit()`. `nameattr` is assigned at declaration. The `onInit()`, `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` icons are resolved by `computed()`s and the root pass-through attributes are refreshed from `afterEveryRender()`.
+- **Changed**: `starsArray` is derived from `stars` by a `computed()`, so it now follows later changes of `stars`; it used to be built once in `onInit()`. `nameattr` is assigned at declaration. The `onInit()`, `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` icons are resolved by `computed()`s and the root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

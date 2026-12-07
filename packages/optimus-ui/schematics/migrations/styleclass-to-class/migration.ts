@@ -52,6 +52,9 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-input-number',
     'p-slider',
     'p-image',
+    'p-autocomplete',
+    'p-autoComplete',
+    'p-auto-complete',
     'p-carousel'
 ];
 

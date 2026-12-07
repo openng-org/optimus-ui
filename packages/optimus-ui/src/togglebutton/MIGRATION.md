@@ -69,3 +69,5 @@
 - **Changed**: `checked` is now a signal; `hasOnLabel`, `hasOffLabel`, `active` and `dataP` are now `computed()` (`toggleButton.checked` → `toggleButton.checked()`). The `onInit`, `onAfterContentInit` and `onAfterViewChecked` methods were removed; templates projected with `pTemplate` are read from the content query.
 
   Reads on a `ToggleButton` instance (`.checked` → `.checked()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
