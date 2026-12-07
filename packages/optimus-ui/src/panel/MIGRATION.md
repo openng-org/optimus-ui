@@ -48,7 +48,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `collapsed` is now a read-only signal input and no longer holds the current state. The current state lives in `_collapsed`, which follows the input until the panel is toggled, as on Fieldset. `collapsedChange` and two-way binding (`[(collapsed)]`) are unchanged.
+- **Changed**: `collapsed` is now a read-only signal input and no longer holds the current state. The current state lives in `_collapsed`, which follows the input: each change of `collapsed` overwrites `_collapsed`, also after the panel was toggled internally, as on Fieldset. `collapsedChange` and two-way binding (`[(collapsed)]`) are unchanged.
 
     **Before**
 
