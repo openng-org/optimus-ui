@@ -96,14 +96,14 @@
 
     ```ts
     const typed = listbox.filterValue;
-    const shown = listbox.options;
+    const workingOptions = listbox.options;
     ```
 
     **After**
 
     ```ts
     const typed = listbox._filterValue() || '';
-    const shown = listbox._options();
+    const workingOptions = listbox._options();
     ```
 
     `_filterValue()` is `undefined` instead of `null` until a filter value is bound or typed; after `resetFilter()` it is `null` as before. Which of the two a read means depends on the call site, so this needs manual judgment and is not suited to an automated codemod.
