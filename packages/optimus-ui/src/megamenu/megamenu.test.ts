@@ -1842,3 +1842,31 @@ describe('MegaMenu Signal Query API', () => {
         expect(instance.menubuttonViewChild()).toBeDefined();
     });
 });
+
+describe('MegaMenu server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host and root list PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [MegaMenu], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(MegaMenu);
+
+        fixture.componentRef.setInput('model', [{ label: 'Furniture', items: [[{ label: 'Living Room', items: [{ label: 'Sofa' }] }]] }, { label: 'Electronics' }]);
+        fixture.componentRef.setInput('pt', {
+            host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' },
+            rootList: { class: 'SSR_ROOT_LIST_CLASS', 'aria-label': 'SSR root list' }
+        });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.getAttribute('data-pc-name')).toBe('megamenu');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+        const rootList = element.querySelector('ul[pMegaMenuSub]') as HTMLElement;
+        expect(rootList.classList.contains('SSR_ROOT_LIST_CLASS')).toBe(true);
+        expect(rootList.getAttribute('aria-label')).toBe('SSR root list');
+    });
+});
