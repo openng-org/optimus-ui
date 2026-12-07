@@ -3130,3 +3130,26 @@ describe('Table signal migration: behaviour changes', () => {
         expect(fixture.nativeElement.querySelector('.cell-name').textContent.trim()).toBe('Alice');
     });
 });
+
+describe('Table server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TableModule], providers: [TableService, provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Table);
+
+        fixture.componentRef.setInput('value', [{ id: 1 }]);
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('datatable');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});

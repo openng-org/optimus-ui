@@ -20,7 +20,6 @@ import {
     contentChildren,
     contentChild,
     output,
-    afterEveryRender,
     effect,
     linkedSignal,
     untracked
@@ -1192,9 +1191,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     onInit() {
@@ -4994,9 +4991,7 @@ export class TableHeaderCheckbox extends BaseComponent {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('headerCheckbox'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('headerCheckbox'));
 
         this.dataTable.tableService.valueSource$.pipe(takeUntilDestroyed()).subscribe(() => {
             this.checked.set(this.updateCheckedState());
@@ -5425,9 +5420,7 @@ export class ColumnFilter extends BaseComponent {
             this.generateOperatorOptions();
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('columnFilter'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('columnFilter'));
     }
 
     ptmFilterConstraintOptions(matchMode) {
@@ -6275,9 +6268,7 @@ export class ColumnFilterFormElement extends BaseComponent<ColumnFilterPassThrou
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('columnFilterFormElement'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('columnFilterFormElement'));
     }
 
     field = input<string | undefined>(undefined);
