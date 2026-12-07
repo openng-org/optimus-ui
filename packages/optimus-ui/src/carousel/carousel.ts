@@ -1,6 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -386,9 +385,7 @@ export class Carousel extends BaseComponent {
         super();
         this.totalShiftedItems.set(this._page() * this._numScroll() * -1);
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('root'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('root'));
 
         effect(() => {
             const val = this.page();
