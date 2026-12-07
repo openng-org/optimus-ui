@@ -14,7 +14,7 @@
   <p-treetable [value]="files" [class]="myClass"></p-treetable>
   ```
 
-  This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-treeTable`, `p-treetable` and `p-tree-table`. `tableStyleClass` and `paginatorStyleClass` are different inputs and are not touched. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` next to `class` or `[class]`, or `styleClass` next to `[class]` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
+  This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-treeTable`, `p-treetable` and `p-tree-table`. `tableStyleClass` and `paginatorStyleClass` are different inputs and are not touched. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` (or `bind-styleClass`) next to `class`, `[class]` or `bind-class`, or `styleClass` next to `[class]` or `bind-class` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
 
   **Before**
   ```html
@@ -112,7 +112,8 @@
   this.treeTable.editingCell.set(null);
   ```
 
-- **Removed**: the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor` and `TreeTableToggler` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are set from `afterEveryRender()`). Nothing has to be called instead.
+- **Removed**: the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor` and `TreeTableToggler` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are registered once through `Bind.setAttrsSource()`). Nothing has to be called instead.
+- **Changed (breaking)**: the root/host pass-through attributes of `TreeTable` and the `sortableColumn`, `cellEditor` and `toggler` pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 - **Unchanged**: `TreeTableService` keeps its RxJS subjects and its public API. They are event notifications with several subscribers and no current value, not state.
 
