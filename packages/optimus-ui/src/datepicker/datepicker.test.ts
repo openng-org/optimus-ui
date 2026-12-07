@@ -2503,11 +2503,19 @@ class DatePickerMinDateViewHostComponent {
     view = signal<'date' | 'month' | 'year'>('date');
 }
 
+@Component({
+    imports: [DatePicker],
+    template: `<p-datepicker [inline]="true" [view]="view()" />`
+})
+class DatePickerViewSwitchHostComponent {
+    view = signal<'date' | 'month' | 'year'>('month');
+}
+
 describe('DatePicker time editor and day bounds', () => {
     beforeEach(() => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [DatePickerMultipleTimeHostComponent, DatePickerMultiplePopupHostComponent, DatePickerMinDateViewHostComponent],
+            imports: [DatePickerMultipleTimeHostComponent, DatePickerMultiplePopupHostComponent, DatePickerMinDateViewHostComponent, DatePickerViewSwitchHostComponent],
             providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
         });
     });
@@ -2561,6 +2569,58 @@ describe('DatePicker time editor and day bounds', () => {
 
         expect(picker.currentMonth()).toBe(10);
         expect(picker.currentYear()).toBe(2030);
+
+        fixture.destroy();
+    });
+
+    it('should commit the first time edit of an empty multiple selection to defaultDate, the date the popup shows', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue([]);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1, 9, 15));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+        expect([picker.currentMonth(), picker.currentHour(), picker.currentMinute()]).toEqual([10, 9, 15]);
+
+        picker.incrementMinute(new Event('click'));
+        picker.updateTime();
+        await fixture.whenStable();
+
+        const committed = fixture.componentInstance.control.value!;
+        expect(committed.length).toBe(1);
+        expect([committed[0].getFullYear(), committed[0].getMonth(), committed[0].getDate(), committed[0].getHours(), committed[0].getMinutes()]).toEqual([2030, 10, 1, 9, 16]);
+
+        fixture.destroy();
+    });
+
+    it('should not build the calendar from an invalid last date of a multiple selection', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue([new Date(2026, 0, 5), new Date(2026, 0, 12), new Date(NaN)]);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        expect([picker.currentMonth(), picker.currentYear()]).toEqual([10, 2030]);
+        expect(picker.months()[0].dates!.length).toBeGreaterThan(0);
+
+        fixture.destroy();
+    });
+
+    it('should build the month grid when the bound view of an inline picker switches to the date view', async () => {
+        const fixture = TestBed.createComponent(DatePickerViewSwitchHostComponent);
+        await fixture.whenStable();
+
+        fixture.componentInstance.view.set('date');
+        await fixture.whenStable();
+
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.querySelectorAll('th[scope="col"]').length).toBe(7);
+        expect(element.querySelectorAll('.p-datepicker-calendar td').length).toBeGreaterThan(0);
 
         fixture.destroy();
     });
@@ -2640,19 +2700,28 @@ describe('DatePicker month shown when the popup opens', () => {
     });
 });
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, FormsModule],
+    template: `<p-datepicker #picker [(ngModel)]="value" (onMonthChange)="picker.hideOverlay()" />`
+})
+class DatePickerHideOnMonthChangeHostComponent {
+    value: Date | null = new Date(2026, 0, 31);
+}
+
 describe('DatePicker focus after a month change', () => {
     const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
     beforeEach(() => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [DatePickerMonthNavigateHostComponent],
+            imports: [DatePickerMonthNavigateHostComponent, DatePickerHideOnMonthChangeHostComponent],
             providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
         });
     });
 
-    const open = async () => {
-        const fixture = TestBed.createComponent(DatePickerMonthNavigateHostComponent);
+    const open = async (host: typeof DatePickerMonthNavigateHostComponent | typeof DatePickerHideOnMonthChangeHostComponent = DatePickerMonthNavigateHostComponent) => {
+        const fixture = TestBed.createComponent<unknown>(host);
         await fixture.whenStable();
         fixture.debugElement.query(By.css('input')).nativeElement.click();
         fixture.changeDetectorRef.markForCheck();
@@ -2712,6 +2781,35 @@ describe('DatePicker focus after a month change', () => {
 
         expect(picker.currentYear()).toBe(2027);
         expect(picker.isMonthNavigate()).toBe(false);
+    });
+
+    it('should keep the focus on December after ArrowLeft on January in the month view', async () => {
+        const { fixture, picker } = await open();
+
+        picker.currentView.set('month');
+        await settle(fixture);
+        const january = picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-month')[0] as HTMLElement;
+        january.focus();
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft' });
+        Object.defineProperty(event, 'keyCode', { get: () => 37 });
+        Object.defineProperty(event, 'which', { get: () => 37 });
+        january.dispatchEvent(event);
+        await settle(fixture);
+
+        const months = Array.from(picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-month')) as HTMLElement[];
+        expect(picker.currentYear()).toBe(2025);
+        expect(document.activeElement).toBe(months[11]);
+        expect(months.filter((month) => month.tabIndex === 0)).toEqual([months[11]]);
+    });
+
+    it('should not move the focus into the popup when an onMonthChange listener closes it', async () => {
+        const { fixture, picker } = await open(DatePickerHideOnMonthChangeHostComponent);
+
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.overlayVisible()).toBe(false);
+        expect((document.activeElement as HTMLElement).closest('.p-datepicker-panel')).toBeNull();
     });
 });
 

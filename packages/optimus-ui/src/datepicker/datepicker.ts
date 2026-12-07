@@ -1171,7 +1171,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             untracked(() => {
                 if (this.currentHour() === undefined) {
-                    this.initTime(this.getValueDate() || new Date());
+                    this.initTime(this.getEditDate());
                 }
                 this.updateInputfield();
             });
@@ -1208,6 +1208,23 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             untracked(() => this.createWeekDays());
         });
 
+        let viewChanged = false;
+        effect(() => {
+            const view = this.view();
+
+            if (!viewChanged) {
+                viewChanged = true;
+                return;
+            }
+
+            untracked(() => {
+                // onInit() builds the month grid only for view="date"; a picker whose bound view switches to it needs one too
+                if (this.initialized() && view === 'date') {
+                    this.createMonths(this.currentMonth(), this.currentYear());
+                }
+            });
+        });
+
         let defaultDateChanged = false;
         effect(() => {
             const defaultDate = this.defaultDate();
@@ -1220,7 +1237,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             untracked(() => {
                 // defaultDate only positions the calendar while the value holds no date (null, an empty selection), as in updateUI()
                 if (this.initialized() && !this.getValueDate()) {
-                    const date = defaultDate || new Date();
+                    const date = this.getBlankDate();
                     this.currentMonth.set(date.getMonth());
                     this.currentYear.set(date.getFullYear());
                     this.initTime(date);
@@ -1248,7 +1265,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onInit() {
-        const date = this.defaultDate() || new Date();
+        const date = this.getBlankDate();
         this.createResponsiveStyle();
         this.currentMonth.set(date.getMonth());
         this.currentYear.set(date.getFullYear());
@@ -1463,14 +1480,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         if (this.currentView() === 'month') {
             this.decrementYear();
-            setTimeout(() => {
-                this.updateFocus();
-            }, 1);
         } else if (this.currentView() === 'year') {
             this.decrementDecade();
-            setTimeout(() => {
-                this.updateFocus();
-            }, 1);
         } else {
             if (this.currentMonth() === 0) {
                 this.currentMonth.set(11);
@@ -1496,14 +1507,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         if (this.currentView() === 'month') {
             this.incrementYear();
-            setTimeout(() => {
-                this.updateFocus();
-            }, 1);
         } else if (this.currentView() === 'year') {
             this.incrementDecade();
-            setTimeout(() => {
-                this.updateFocus();
-            }, 1);
         } else {
             if (this.currentMonth() === 11) {
                 this.currentMonth.set(0);
@@ -1522,7 +1527,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     /**
      * Moves the focus into the new month, year or decade once it has rendered, and clears the navigation flag.
      * The `@ViewChild('contentWrapper')` setter used to do this after every render; the `contentViewChild()`
-     * query keeps returning the same element after a navigation, so its effect does not run again.
+     * query keeps returning the same element after a navigation, so its effect does not run again. This is the
+     * only focus update after a navigation (the month and year views no longer schedule their own timer), and it
+     * is skipped once the popup is closing, for example when an `onMonthChange` listener hides it.
      */
     private focusAfterMonthNavigate() {
         afterNextRender(
@@ -1530,7 +1537,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (this.isMonthNavigate()) {
                     this.isMonthNavigate.set(false);
 
-                    if (this.contentViewChild()) {
+                    if (this.contentViewChild() && (this.inline() || this.overlayVisible())) {
                         this.updateFocus();
                     }
                 }
@@ -2710,24 +2717,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         let returnTimeTriple: number[] = [hour, minute, second];
         let minHoursExceeds12: boolean = false;
-        let value = this.value();
         const convertedHour = this.convertTo24Hour(hour, pm);
-        const isRange = this.isRangeSelection(),
-            isMultiple = this.isMultipleSelection(),
-            isMultiValue = isRange || isMultiple;
+        const isMultiValue = this.isRangeSelection() || this.isMultipleSelection();
 
-        if (isMultiValue) {
-            if (!this.value()) {
-                this.value.set([new Date(), new Date()]);
-            }
-            if (isRange) {
-                value = this.value()[1] || this.value()[0];
-            }
-            if (isMultiple) {
-                value = this.value()[this.value().length - 1];
-            }
+        if (isMultiValue && !this.value()) {
+            this.value.set([new Date(), new Date()]);
         }
-        const valueDateString = value && isDate(value) ? value.toDateString() : null;
+        // the date updateTime() commits to
+        const valueDateString = this.getEditDate().toDateString();
         let isMinDate = minDate && valueDateString && minDate.toDateString() === valueDateString;
         let isMaxDate = maxDate && valueDateString && maxDate.toDateString() === valueDateString;
 
@@ -2805,8 +2802,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     toggleAMPMIfNotMinDate(newPM: boolean) {
         const minDate = this.minDate();
 
-        let value = this.value();
-        const valueDateString = value && isDate(value) ? value.toDateString() : null;
+        // the date updateTime() commits to
+        const valueDateString = this.getEditDate().toDateString();
         let isMinDate = minDate && valueDateString && minDate.toDateString() === valueDateString;
         if (isMinDate && minDate!.getHours() >= 12) {
             this.pm.set(true);
@@ -2934,14 +2931,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     updateTime() {
-        let value = this.value();
-        if (this.isRangeSelection()) {
-            value = this.value()[1] || this.value()[0];
-        }
-        if (this.isMultipleSelection()) {
-            value = this.value()[this.value().length - 1];
-        }
-        value = value && isDate(value) ? new Date(value.getTime()) : new Date();
+        // the same date the popup shows: the date the value stands for, else defaultDate, else now
+        let value: any = new Date(this.getEditDate().getTime());
 
         if (this.hourFormat() == '12') {
             if (this.currentHour() === 12) value.setHours(this.pm() ? 12 : 0);
@@ -3089,15 +3080,29 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             value = this.isRangeSelection() ? (value[1] ?? value[0]) : value[value.length - 1];
         }
 
-        return this.isValidDate(value) ? value : undefined;
+        return this.isUsableDate(value) ? value : undefined;
+    }
+
+    /** A `Date` with a real timestamp: `isValidDate()` only checks the type, so it accepts `new Date(NaN)`. */
+    private isUsableDate(date: any): date is Date {
+        return this.isValidDate(date) && !isNaN(date.getTime());
+    }
+
+    /** The date shown while the value holds no date: `defaultDate` when it is a usable date, otherwise now. */
+    private getBlankDate(): Date {
+        const defaultDate = this.defaultDate();
+        return this.isUsableDate(defaultDate) ? defaultDate : new Date();
+    }
+
+    /** The date the popup opens on and the time editor initializes, constrains and commits. */
+    private getEditDate(): Date {
+        return this.getValueDate() ?? this.getBlankDate();
     }
 
     updateUI() {
         // the calendar opens on the date the value stands for (the one the time editor edits); a value without a
         // date (also an empty selection) shows defaultDate, as the defaultDate effect does
-        const valueDate = this.getValueDate();
-        const defaultDate = this.defaultDate();
-        const val: Date = valueDate ?? (defaultDate && this.isValidDate(defaultDate) ? defaultDate : new Date());
+        const val = this.getEditDate();
 
         this.currentMonth.set(val.getMonth());
         this.currentYear.set(val.getFullYear());
@@ -3105,10 +3110,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         if (this.showTime() || this.timeOnly()) {
             // the time editor shows the date updateTime() edits
-            const timeDate = valueDate ?? val;
-            this.setCurrentHourPM(timeDate.getHours());
-            this.currentMinute.set(timeDate.getMinutes());
-            this.currentSecond.set(this.showSeconds() ? timeDate.getSeconds() : 0);
+            this.setCurrentHourPM(val.getHours());
+            this.currentMinute.set(val.getMinutes());
+            this.currentSecond.set(this.showSeconds() ? val.getSeconds() : 0);
         }
     }
 
