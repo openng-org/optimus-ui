@@ -3093,14 +3093,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     updateUI() {
-        let propValue = this.value();
-        if (Array.isArray(propValue)) {
-            propValue = propValue.length === 2 ? propValue[1] : propValue[0];
-        }
-
-        // a value without a date (also an empty selection) shows defaultDate, as the defaultDate effect does
+        // the calendar opens on the date the value stands for (the one the time editor edits); a value without a
+        // date (also an empty selection) shows defaultDate, as the defaultDate effect does
         const valueDate = this.getValueDate();
-        let val = this.defaultDate() && this.isValidDate(this.defaultDate()) && !valueDate ? this.defaultDate() : propValue && this.isValidDate(propValue) ? propValue : new Date();
+        const defaultDate = this.defaultDate();
+        const val: Date = valueDate ?? (defaultDate && this.isValidDate(defaultDate) ? defaultDate : new Date());
 
         this.currentMonth.set(val.getMonth());
         this.currentYear.set(val.getFullYear());

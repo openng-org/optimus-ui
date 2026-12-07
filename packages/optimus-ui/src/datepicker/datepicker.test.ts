@@ -2598,6 +2598,48 @@ class DatePickerMonthNavigateHostComponent {
     value: Date | null = new Date(2026, 0, 31);
 }
 
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [selectionMode]="mode" [formControl]="control" />`
+})
+class DatePickerOpenMonthHostComponent {
+    mode: 'range' | 'multiple' = 'range';
+    control = new FormControl<(Date | null)[] | null>(null);
+}
+
+describe('DatePicker month shown when the popup opens', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerOpenMonthHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const openOn = async (mode: 'range' | 'multiple', value: (Date | null)[]) => {
+        const fixture = TestBed.createComponent(DatePickerOpenMonthHostComponent);
+        fixture.componentInstance.mode = mode;
+        fixture.componentInstance.control.setValue(value);
+        await fixture.whenStable();
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        const shown = [picker.currentMonth(), picker.currentYear()];
+        fixture.destroy();
+        return shown;
+    };
+
+    it('should open on the start of a range whose end is not picked yet', async () => {
+        expect(await openOn('range', [new Date(2031, 4, 10), null])).toEqual([4, 2031]);
+    });
+
+    it('should open on the last date of a multiple selection', async () => {
+        expect(await openOn('multiple', [new Date(2031, 0, 5), new Date(2031, 2, 12), new Date(2031, 4, 19)])).toEqual([4, 2031]);
+    });
+});
+
 describe('DatePicker focus after a month change', () => {
     const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
