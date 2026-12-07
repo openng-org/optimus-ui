@@ -1624,3 +1624,27 @@ describe('Menubar Signal Query API', () => {
         expect(instance.menubutton()).toBeDefined();
     });
 });
+
+describe('Menubar server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [Menubar], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Menubar);
+
+        fixture.componentRef.setInput('model', [{ label: 'File', items: [{ label: 'New' }] }, { label: 'Edit' }]);
+        fixture.componentRef.setInput('pt', {
+            host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' }
+        });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.getAttribute('data-pc-name')).toBe('menubar');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
