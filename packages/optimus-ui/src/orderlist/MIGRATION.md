@@ -40,7 +40,7 @@
 
     **After**
 
-    Delete the usage; there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest enclosing Optimus UI component of any kind. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+    Delete the usage; there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest ancestor that provides `PARENT_INSTANCE` (an ancestor that does not provide it is skipped, so this can be an outer component or `undefined`). Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
 - **Removed**: `itemTouched` property (dead — declared but never assigned or read) and `_value` (superseded — it was the backing field of the `value` input).
 
@@ -103,9 +103,9 @@
 
 - **Changed**: the work the `value` setter did (filter the new value again while a filter text is active, otherwise copy it into `visibleOptions` while `dragdrop` is on) now happens in an `effect()`, so it runs during the change detection that follows the binding change instead of synchronously inside the setter. The effect does nothing while `value` has never been set, which matches a component whose `value` was not bound. A first `[value]` binding that is explicitly `undefined` cannot be told apart from an unbound one, so with `dragdrop` on `visibleOptions()` stays `undefined` there instead of becoming `[]`; both mean "nothing to show" and `getVisibleOptions()` returns `null` either way. When a filter text is left over but `filterBy` has been cleared, the effect now clears the filter text instead of filtering by a missing field (which threw). Code that replaced `value` and read `visibleOptions` on the next line must wait for change detection.
 
-- **Changed**: `getVisibleOptions()` only returns the separate `visibleOptions()` list while a filter text is active or `dragdrop` is on, the two cases in which the component keeps that list up to date; otherwise it returns the current `value()`. It used to keep returning the last list after drag and drop was switched off.
+- **Changed**: `getVisibleOptions()` only returns the separate `visibleOptions()` list while a filter text is active or `dragdrop` is on, the two cases in which the component keeps that list up to date; otherwise it returns the current `value()`. It used to keep returning the last list after drag and drop was switched off. Switching `dragdrop` on again copies the current `value()` into that list, also when `value` did not change in between.
 
-- **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes.
+- **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes. Its `filter` callback (and `onFilterKeyup()`) accepts the filter text as a plain string as well as the keyboard event, and clears the filter when called with no argument; a string or no argument used to throw. The `onFilterEvent` output then has `originalEvent: undefined` (the `OrderListFilterEvent.originalEvent` type is optional now).
 
 - **Changed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates are resolved by `computed()`s, so they now follow templates added or removed after content init. The pass-through attributes are registered once through `Bind.setAttrsSource()`.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

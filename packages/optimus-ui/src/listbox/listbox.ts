@@ -816,7 +816,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     filterOptions = computed<ListboxFilterOptions | undefined>(() =>
         this.filterBy()
             ? {
-                  filter: (value) => this.onFilterChange(<any>value),
+                  filter: (value?: any) => this.onFilterChange(value),
                   reset: () => this.resetFilter()
               }
             : undefined
@@ -933,6 +933,14 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         }
 
         return untracked(() => {
+            // an option that is still in the working options is only hidden by the filter: do not move to another
+            // option with the same value; the value lookup is for options that were replaced by new objects
+            const workingOptions = this.group() ? this.flatOptions(this._options()) : this._options() || [];
+
+            if (workingOptions.includes(option)) {
+                return -1;
+            }
+
             const optionValue = this.getOptionValue(option);
 
             return options.findIndex((item) => !this.isOptionGroup(item) && this.isEquals(this.getOptionValue(item), optionValue));
@@ -1203,13 +1211,13 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         event.preventDefault();
     }
 
-    onFilterChange(event: Event | string) {
-        // a custom filter template may pass the text itself instead of the input event
-        let value: string = (typeof event === 'string' ? event : (event.target as HTMLInputElement).value)?.trim();
-        this._filterValue.set(value);
+    onFilterChange(event?: Event | string | null) {
+        // a custom filter template may pass the text itself instead of the input event, or nothing to clear the filter
+        const text = typeof event === 'string' ? event : ((event?.target as HTMLInputElement | null)?.value ?? '');
+        this._filterValue.set(text.trim());
         this.focusedOptionIndex.set(-1);
         this.startRangeIndex.set(-1);
-        this.onFilter.emit({ originalEvent: event as Event, filter: this._filterValue() });
+        this.onFilter.emit({ originalEvent: event instanceof Event ? event : undefined, filter: this._filterValue() });
 
         !this.virtualScrollerDisabled && this.scroller()?.scrollToIndex(0);
     }

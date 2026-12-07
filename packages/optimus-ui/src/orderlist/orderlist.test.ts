@@ -2227,3 +2227,52 @@ describe('OrderList server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('OrderList filter callback and drag&drop snapshot', () => {
+    let fixture: ComponentFixture<OrderListSignalInputsHostComponent>;
+    let host: OrderListSignalInputsHostComponent;
+    let orderList: OrderList;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [OrderListSignalInputsHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(OrderListSignalInputsHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        orderList = fixture.debugElement.query(By.directive(OrderList)).componentInstance;
+    });
+
+    it('should filter by a text passed to the filter callback, and clear the filter when called without an argument', async () => {
+        host.filterBy.set('name');
+        await fixture.whenStable();
+        const events: any[] = [];
+        orderList.onFilterEvent.subscribe((event) => events.push(event));
+
+        orderList.filterOptions()!.filter!('ta');
+
+        expect(orderList.visibleOptions()?.map((item) => item.name)).toEqual(['Beta']);
+        expect(events.at(-1)?.originalEvent).toBeUndefined();
+
+        expect(() => orderList.filterOptions()!.filter!()).not.toThrow();
+
+        expect(orderList.filterValue()).toBe('');
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
+    });
+
+    it('should refresh the drag&drop list when drag&drop is enabled again with an unchanged value', async () => {
+        host.dragdrop.set(true);
+        await fixture.whenStable();
+
+        host.items.set([{ name: 'Delta' }]);
+        host.dragdrop.set(false);
+        await fixture.whenStable();
+
+        host.dragdrop.set(true);
+        await fixture.whenStable();
+
+        expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Delta']);
+    });
+});

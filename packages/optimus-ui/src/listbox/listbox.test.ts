@@ -3543,3 +3543,59 @@ describe('ListBox server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    imports: [Listbox, ReactiveFormsModule],
+    template: `<p-listbox [formControl]="control" [options]="options" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [filterValue]="filterValue()" />`
+})
+class ListboxSameValueFilterHostComponent {
+    control = new FormControl<any>(null);
+    options = [
+        { label: 'Apricot', value: 1 },
+        { label: 'Banana', value: 1 }
+    ];
+    filterValue = signal('a');
+}
+
+describe('Listbox filter callback and hidden focus', () => {
+    let fixture: ComponentFixture<ListboxSameValueFilterHostComponent>;
+    let listbox: Listbox;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [ListboxSameValueFilterHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(ListboxSameValueFilterHostComponent);
+        await fixture.whenStable();
+        listbox = fixture.debugElement.query(By.directive(Listbox)).componentInstance;
+    });
+
+    it('should not move the focus to another option with the same value when the filter hides the focused one', async () => {
+        listbox.focusedOptionIndex.set(1);
+
+        fixture.componentInstance.filterValue.set('ap');
+        await fixture.whenStable();
+
+        expect(listbox.visibleOptions().map((option: any) => option.label)).toEqual(['Apricot']);
+        expect(listbox.focusedOptionIndex()).toBe(-1);
+    });
+
+    it('should filter by a text without passing it as originalEvent, and clear the filter when called without an argument', async () => {
+        const events: any[] = [];
+        listbox.onFilter.subscribe((event) => events.push(event));
+
+        listbox.filterOptions()!.filter!(' Ban ');
+        await fixture.whenStable();
+
+        expect(listbox.visibleOptions().map((option: any) => option.label)).toEqual(['Banana']);
+        expect(events.at(-1)).toEqual({ originalEvent: undefined, filter: 'Ban' });
+
+        expect(() => listbox.filterOptions()!.filter!()).not.toThrow();
+        await fixture.whenStable();
+
+        expect(listbox.visibleOptions().map((option: any) => option.label)).toEqual(['Apricot', 'Banana']);
+        expect(events.at(-1)).toEqual({ originalEvent: undefined, filter: '' });
+    });
+});
