@@ -64,6 +64,23 @@ function findOpeningTags(html: string, selector: string): Array<{ start: number;
 }
 
 /**
+ * Finds the opening tags of every entry's selector and drops a tag that starts inside an earlier
+ * one, such as tag markup in an attribute value (`title="<p-message ...>"`). The tags come back in
+ * document order and never overlap, so each one can be replaced independently.
+ */
+function findOuterOpeningTags<T>(html: string, entries: readonly T[], selectorOf: (entry: T) => string): Array<{ start: number; end: number; entry: T }> {
+    const tags = entries.flatMap((entry) => findOpeningTags(html, selectorOf(entry)).map((tag) => ({ ...tag, entry })));
+    tags.sort((a, b) => a.start - b.start);
+    const outer: Array<{ start: number; end: number; entry: T }> = [];
+    for (const tag of tags) {
+        if (outer.length === 0 || tag.start >= outer[outer.length - 1].end) {
+            outer.push(tag);
+        }
+    }
+    return outer;
+}
+
+/**
  * Matches an attribute for `name` on an opening tag: a plain attribute (`name="..."`, `name='...'`,
  * `name=unquoted`, or bare `name`) or a property binding, in either its bracket form
  * (`[name]="..."`) or its canonical form (`bind-name="..."`). Requires a
@@ -154,14 +171,12 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
     const edits: Edit[] = [];
     const removed: string[] = [];
 
-    for (const group of groups) {
-        for (const tag of findOpeningTags(html, group.selector)) {
-            const original = html.slice(tag.start, tag.end);
-            const result = removeAttributesFromTag(original, group.names);
-            if (result.removed.length > 0) {
-                edits.push({ start: tag.start, end: tag.end, replacement: result.text });
-                removed.push(...result.removed);
-            }
+    for (const tag of findOuterOpeningTags(html, groups, (group) => group.selector)) {
+        const original = html.slice(tag.start, tag.end);
+        const result = removeAttributesFromTag(original, tag.entry.names);
+        if (result.removed.length > 0) {
+            edits.push({ start: tag.start, end: tag.end, replacement: result.text });
+            removed.push(...result.removed);
         }
     }
 
