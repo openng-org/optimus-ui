@@ -70,7 +70,9 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Removed**: the `selectionPath` property (dead — never read), the `$pcCascadeSelect` property (dead — nothing in the library read it; the private `CASCADESELECT_INSTANCE` token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. `onChanges()` is kept, but only notes that the `options` array was replaced. The model is then reset to `null` by an effect, unless a form control connected in the same update has written its own value in between; the reset of the first `options` value still happens in `onInit()`. `processedOptions` is no longer built there; it is a `linkedSignal()` over `options`. The `pTemplate` templates are resolved by `computed()`s and the host pass-through attributes are refreshed from `afterEveryRender()`.
+- **Removed**: the `selectionPath` property (dead — never read), the `$pcCascadeSelect` property (dead — nothing in the library read it; the private `CASCADESELECT_INSTANCE` token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. `onChanges()` is kept, but only notes that the `options` array was replaced. The model is then reset to `null` by an effect, unless a form control connected in the same update has written its own value in between; the reset of the first `options` value still happens in `onInit()`. `processedOptions` is no longer built there; it is a `linkedSignal()` over `options`. The `pTemplate` templates are resolved by `computed()`s.
+- **Changed**: the root/host pass-through attributes are registered with `Bind.setAttrsSource()` instead of being set from `onAfterViewChecked()`.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 ## Breaking change: `CascadeSelectSub`
 

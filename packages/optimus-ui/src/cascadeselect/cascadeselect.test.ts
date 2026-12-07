@@ -2375,3 +2375,29 @@ describe('CascadeSelect signal inputs', () => {
         expect(document.querySelectorAll('.signal-group-icon').length).toBe(mockCountries.length + mockCountries[0].states.length);
     });
 });
+
+describe('CascadeSelect server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [CascadeSelect], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(CascadeSelect);
+
+        fixture.componentRef.setInput('options', [{ name: 'Australia', code: 'AU', states: [{ name: 'Sydney', code: 'SYD' }] }]);
+        fixture.componentRef.setInput('optionLabel', 'name');
+        fixture.componentRef.setInput('optionGroupChildren', ['states']);
+        fixture.componentRef.setInput('pt', {
+            host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' }
+        });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.getAttribute('data-pc-name')).toBe('cascadeselect');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
