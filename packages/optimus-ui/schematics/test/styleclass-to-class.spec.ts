@@ -1662,4 +1662,22 @@ export class SeveralComponent {}
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="<p-message styleClass='inner'>" class="outer"></p-toast>\n<p-message class="after"></p-message>\n`);
     });
+
+    it("rewrites a real tag that follows tag-like text inside another element's attribute value", async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div title="<p-toast "></div>\n<p-message styleClass="after"></p-message>\n">\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div title="<p-toast "></div>\n<p-message class="after"></p-message>\n">\n`);
+    });
+
+    it('does not take a comparison in an interpolation or a control-flow block for a tag', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message styleClass="first"></p-message>\n}\n<p-toast styleClass="second"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message class="first"></p-message>\n}\n<p-toast class="second"></p-toast>\n`);
+    });
 });
