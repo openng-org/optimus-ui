@@ -29,7 +29,7 @@ import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { ButtonModule, ButtonProps } from '@openng/optimus-ui/button';
 import { AngleDoubleDownIcon, AngleDoubleLeftIcon, AngleDoubleRightIcon, AngleDoubleUpIcon, AngleDownIcon, AngleLeftIcon, AngleRightIcon, AngleUpIcon } from '@openng/optimus-ui/icons';
-import { Listbox, ListboxChangeEvent } from '@openng/optimus-ui/listbox';
+import { Listbox, ListboxChangeEvent, ListboxFilterEvent } from '@openng/optimus-ui/listbox';
 import { Ripple } from '@openng/optimus-ui/ripple';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import {
@@ -170,7 +170,7 @@ import { PickListStyle } from './style/pickliststyle';
                     [dragdrop]="dragdrop()"
                     [dropListData]="source()"
                     (onDrop)="onDrop($event, SOURCE_LIST)"
-                    (onFilter)="onFilter($event.originalEvent, SOURCE_LIST)"
+                    (onFilter)="onFilter($event, SOURCE_LIST)"
                     [pt]="ptm('pcListbox')"
                     hostName="picklist"
                     [attr.data-pc-group-section]="'list'"
@@ -314,7 +314,7 @@ import { PickListStyle } from './style/pickliststyle';
                     [dragdrop]="dragdrop()"
                     [dropListData]="target()"
                     (onDrop)="onDrop($event, TARGET_LIST)"
-                    (onFilter)="onFilter($event.originalEvent, TARGET_LIST)"
+                    (onFilter)="onFilter($event, TARGET_LIST)"
                     [pt]="ptm('pcListbox')"
                     [attr.data-pc-group-section]="'list'"
                     hostName="picklist"
@@ -1169,20 +1169,32 @@ export class PickList extends BaseComponent {
         this.triggerChangeDetection();
     }
 
-    onFilter(event: KeyboardEvent, listType: number) {
-        let query = (<HTMLInputElement>event.target).value;
+    onFilter(event: ListboxFilterEvent, listType: number) {
+        // the Listbox has already trimmed the text; its originalEvent is undefined for a text-only filter
+        const query = event.filter ?? '';
         if (listType === this.SOURCE_LIST) this.filterSource(query);
         else if (listType === this.TARGET_LIST) this.filterTarget(query);
     }
 
-    filterSource(value: any = '') {
-        this.filterValueSource.set(value.trim().toLocaleLowerCase(this.filterLocale()));
+    /** The text of a filter call: a string, an input event (custom filter templates may pass either), or nothing. */
+    private filterText(value: any): string {
+        return (typeof value === 'string' ? value : (value?.target?.value ?? '')).trim();
+    }
+
+    filterSource(value?: any) {
+        const text = this.filterText(value);
+        this.filterValueSource.set(text.toLocaleLowerCase(this.filterLocale()));
+        // the source Listbox shows the rows Move All transfers, also when a custom filter template set the text
+        this.listViewSourceChild()._filterValue.set(text);
         this.filter(<any[]>this.source(), this.SOURCE_LIST);
         this.onSourceFilter.emit({ query: this.filterValueSource(), value: this.visibleOptionsSource() });
     }
 
-    filterTarget(value: any = '') {
-        this.filterValueTarget.set(value.trim().toLocaleLowerCase(this.filterLocale()));
+    filterTarget(value?: any) {
+        const text = this.filterText(value);
+        this.filterValueTarget.set(text.toLocaleLowerCase(this.filterLocale()));
+        // the target Listbox shows the rows Move All transfers, also when a custom filter template set the text
+        this.listViewTargetChild()._filterValue.set(text);
         this.filter(<any[]>this.target(), this.TARGET_LIST);
         this.onTargetFilter.emit({ query: this.filterValueTarget(), value: this.visibleOptionsTarget() });
     }

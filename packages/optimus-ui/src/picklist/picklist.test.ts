@@ -2428,3 +2428,87 @@ describe('PickList server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    imports: [PickList, SharedModule],
+    template: ` <p-picklist [source]="src" [target]="tgt" [filterBy]="filterBy()"></p-picklist> `
+})
+class PickListFilterCallbackHostComponent {
+    src = [{ name: 'apple' }, { name: 'banana' }, { name: 'apricot' }];
+    tgt = [{ name: 'cherry' }, { name: 'avocado' }];
+    filterBy = signal<string | undefined>('name');
+}
+
+describe('PickList filter callbacks and Move All', () => {
+    async function setup(filterBy: string | undefined) {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PickListFilterCallbackHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        const fixture = TestBed.createComponent(PickListFilterCallbackHostComponent);
+        fixture.componentInstance.filterBy.set(filterBy);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const pickList: PickList = fixture.debugElement.query(By.directive(PickList)).componentInstance;
+        const [sourceEl, targetEl] = fixture.debugElement.queryAll(By.directive(Listbox)).map((de) => de.nativeElement as HTMLElement);
+        const rows = (el: HTMLElement) => Array.from(el.querySelectorAll('li.p-listbox-option')).map((li) => li.textContent?.trim());
+        return { fixture, pickList, sourceEl, targetEl, rows };
+    }
+
+    for (const lateEnable of [false, true]) {
+        it(`should show and move the same source rows after a text filter callback (filterBy set ${lateEnable ? 'after' : 'at'} creation)`, async () => {
+            const { fixture, pickList, sourceEl, rows } = await setup(lateEnable ? undefined : 'name');
+
+            if (lateEnable) {
+                fixture.componentInstance.filterBy.set('name');
+                fixture.detectChanges();
+                await fixture.whenStable();
+            }
+
+            pickList.sourceFilterOptions()!.filter!('ap');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(rows(sourceEl)).toEqual(['apple', 'apricot']);
+
+            pickList.moveAllRight();
+
+            expect(fixture.componentInstance.src.map((item) => item.name)).toEqual(['banana']);
+            expect(fixture.componentInstance.tgt.map((item) => item.name)).toEqual(['cherry', 'avocado', 'apple', 'apricot']);
+        });
+    }
+
+    it('should show and move the same target rows after a text filter callback, and clear it without an argument', async () => {
+        const { fixture, pickList, targetEl, rows } = await setup('name');
+
+        pickList.targetFilterOptions()!.filter!('av');
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(rows(targetEl)).toEqual(['avocado']);
+
+        pickList.moveAllLeft();
+
+        expect(fixture.componentInstance.tgt.map((item) => item.name)).toEqual(['cherry']);
+
+        expect(() => pickList.targetFilterOptions()!.filter!()).not.toThrow();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(rows(targetEl)).toEqual(['cherry']);
+    });
+
+    it('should keep filtering through the inner Listbox input', async () => {
+        const { fixture, pickList, sourceEl, rows } = await setup('name');
+        const input = sourceEl.querySelector('input[role="searchbox"]') as HTMLInputElement;
+
+        input.value = 'ban';
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(rows(sourceEl)).toEqual(['banana']);
+        expect(pickList.filterValueSource()).toBe('ban');
+    });
+});

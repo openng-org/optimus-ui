@@ -40,7 +40,7 @@
 
     **After**
 
-    Delete the usage; there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest enclosing Optimus UI component of any kind. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+    Delete the usage; there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest ancestor that provides `PARENT_INSTANCE` (an ancestor that does not provide it is skipped, so this can be an outer component or `undefined`). Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
 - **Removed**: `_filteredOptions`, `filtered`, `focus` and `headerCheckboxFocus` properties (dead — declared but never assigned or read), `_selectAll` (superseded — it was the backing field of the `selectAll` input) and `translationSubscription` (superseded — the subscription is tied to the component's lifetime with `takeUntilDestroyed()`).
 
@@ -122,7 +122,7 @@
     const listId = listbox.$id() + '_list';
     ```
 
-- **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes. Its `filter` callback accepts the filter text as a plain string as well as the input event (`options.filter($event)` or `options.filter('text')`); a string used to throw.
+- **Changed**: `filterOptions` is defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; it is `undefined` again when `filterBy` is cleared, and the same object is returned until `filterBy` changes. Its `filter` callback accepts the filter text as a plain string as well as the input event (`options.filter($event)` or `options.filter('text')`), and clears the filter when called with no argument; a string or no argument used to throw. The `onFilter` event then has `originalEvent: undefined` (the `ListboxFilterEvent.originalEvent` type is optional now); read the query from `filter`.
 
 - **Changed**: `focusedOptionIndex` and `startRangeIndex` are `linkedSignal()`s that follow `visibleOptions()`. When the visible options change without the user typing (a new `options`, `filterValue`, `filterMatchMode`, `filterBy` or `filterLocale` binding), each index moves with the option it pointed at, or becomes `-1` when that option is no longer visible. They used to keep the old position, so Enter or a Shift range could act on a different option, or on none. They are still read with `()` and written with `.set()`.
 

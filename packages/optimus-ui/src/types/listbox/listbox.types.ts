@@ -147,9 +147,9 @@ export interface ListboxSelectAllChangeEvent {
  */
 export interface ListboxFilterEvent {
     /**
-     * Browser event.
+     * Browser event; `undefined` when the filter was applied through `filterOptions.filter()` with a text or with no argument.
      */
-    originalEvent: Event;
+    originalEvent?: Event;
     /**
      * Filter value.
      */

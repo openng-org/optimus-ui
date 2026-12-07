@@ -172,6 +172,8 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
         let valueChanged = false;
         effect(() => {
             const value = this.value();
+            // re-enabling drag&drop must refresh the snapshot even when value did not change
+            const dragdrop = this.dragdrop();
 
             if (!valueChanged) {
                 valueChanged = true;
@@ -188,7 +190,7 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
                     // A filter text that is left over after filterBy was cleared has no field to filter by
                     this.filterValue() && this.resetFilter();
 
-                    if (this.dragdrop()) {
+                    if (dragdrop) {
                         // Initialize visibleOptions for drag&drop even when no filtering is active
                         this.visibleOptions.set([...(value || [])]);
                     }
@@ -494,7 +496,7 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
     filterOptions = computed<Nullable<OrderListFilterOptions>>(() =>
         this.filterBy()
             ? {
-                  filter: (value) => this.onFilterKeyup(<any>value),
+                  filter: (value?: any) => this.onFilterKeyup(value),
                   reset: () => this.resetFilter()
               }
             : undefined
@@ -586,12 +588,14 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
         this.onSelectionChange.emit({ originalEvent: e.originalEvent, value: e.value });
     }
 
-    onFilterKeyup(event: KeyboardEvent) {
-        this.filterValue.set(((<HTMLInputElement>event.target).value.trim() as any).toLocaleLowerCase(this.filterLocale()));
+    onFilterKeyup(event?: KeyboardEvent | string | null) {
+        // a custom filter template may pass the text itself instead of the keyboard event, or nothing to clear the filter
+        const text = typeof event === 'string' ? event : ((event?.target as HTMLInputElement | null)?.value ?? '');
+        this.filterValue.set(text.trim().toLocaleLowerCase(this.filterLocale()));
         this.filter();
 
         this.onFilterEvent.emit({
-            originalEvent: event,
+            originalEvent: event instanceof Event ? event : undefined,
             value: this.visibleOptions() as any[]
         });
     }

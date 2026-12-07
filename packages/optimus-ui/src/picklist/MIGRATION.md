@@ -10,7 +10,7 @@
 
     **After**
 
-    Delete the usage; there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest enclosing Optimus UI component of any kind. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+    Delete the usage; there is no direct replacement. The closest member is `$parentInstance`, inherited from `BaseComponent`, which is the nearest ancestor that provides `PARENT_INSTANCE` (an ancestor that does not provide it is skipped, so this can be an outer component or `undefined`). Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
 - **Removed**: `window` property (dead — declared but never assigned or read) and `_breakpoint` (superseded — it was the backing field of the `breakpoint` input).
 
@@ -53,7 +53,7 @@
 
 - **Changed**: the work the `breakpoint` setter did (drop the viewport listener and create a new one for the new width) now happens in an `effect()`, so it runs during the change detection that follows the binding change instead of synchronously inside the setter. As before, it runs only when the value differs from the previous one (starting from the default `'960px'`), and it does not depend on `responsive`.
 
-- **Changed**: `sourceFilterOptions` and `targetFilterOptions` are defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; they are `undefined` again when `filterBy` is cleared, and the same objects are returned until `filterBy` changes.
+- **Changed**: `sourceFilterOptions` and `targetFilterOptions` are defined whenever `filterBy` is set, instead of only when `filterBy` was already set during `onInit()`; they are `undefined` again when `filterBy` is cleared, and the same objects are returned until `filterBy` changes. Their `filter` callbacks (and `filterSource()` / `filterTarget()`) accept a string, an input event or no argument (clears the filter), and they also set the text of the inner `Listbox`, so the rows it shows are the rows Move All transfers; before, a custom filter template filtered only the rows Move All transferred while the list kept showing all of them. `onFilter()` now takes the `Listbox`'s `ListboxFilterEvent` instead of a keyboard event.
 
 - **Changed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates are resolved by `computed()`s, so they now follow templates added or removed after content init. The pass-through attributes are registered once through `Bind.setAttrsSource()`.
 - **Changed (breaking)**: the host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
