@@ -204,6 +204,43 @@ export function createCard(kind: string) {
         expect(result.readContent('/src/app/switch-clause.ts')).toBe(switchClause);
     });
 
+    it('still rewrites a decorator that a var in a separate scope does not shadow', async () => {
+        const runner = createMigrationRunner();
+        // a var in the static block of a class expression that is an arrow function's body
+        const arrowClass = `import * as ng from '@angular/core';
+export const makeCard = () =>
+    class {
+        static {
+            var ng = 0;
+        }
+        static create() {
+            @ng.Component({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+            class CardComponent {}
+            return CardComponent;
+        }
+    };
+`;
+        // a var in the function body, while the decorator is in a default parameter value
+        const defaultParameter = `import { Component as NgComponent } from '@angular/core';
+export function createCard(
+    make = () => {
+        @NgComponent({ selector: 'app-card', template: \`<p-toast styleClass="my-toast"></p-toast>\` })
+        class CardComponent {}
+        return CardComponent;
+    }
+) {
+    if (false) {
+        var NgComponent = 0;
+    }
+    return make();
+}
+`;
+        const tree = createAppTree({ '/src/app/arrow-class.ts': arrowClass, '/src/app/default-parameter.ts': defaultParameter });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/arrow-class.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+        expect(result.readContent('/src/app/default-parameter.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
     it('does not rewrite a template property of a decorator aliased from another @angular/core export', async () => {
         const runner = createMigrationRunner();
         const content = `import { Directive as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: '[appCard]',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardDirective {}\n`;

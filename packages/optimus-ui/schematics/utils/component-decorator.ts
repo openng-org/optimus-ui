@@ -61,7 +61,10 @@ function statementDeclaresName(statement: ts.Statement, text: string): boolean {
     return false;
 }
 
-/** True when a `var` anywhere in `node` (hoisted to the enclosing function) declares `text`; nested functions are skipped. */
+/**
+ * True when a `var` anywhere in `node` (hoisted to the enclosing function) declares `text`. Nested functions and
+ * classes are skipped, also when `node` itself is one (an arrow function whose body is a class expression).
+ */
 function declaresHoistedVar(node: ts.Node, text: string): boolean {
     let found = false;
     const visit = (child: ts.Node): void => {
@@ -74,7 +77,7 @@ function declaresHoistedVar(node: ts.Node, text: string): boolean {
         }
         ts.forEachChild(child, visit);
     };
-    ts.forEachChild(node, visit);
+    visit(node);
     return found;
 }
 
@@ -90,7 +93,8 @@ function isShadowed(node: ts.Node, text: string): boolean {
         if (ts.isFunctionLike(scope) && scope.parameters.some((parameter) => bindingDeclaresName(parameter.name, text))) {
             return true;
         }
-        if (ts.isFunctionLike(scope) && 'body' in scope && scope.body && declaresHoistedVar(scope.body, text)) {
+        // the body's `var`s are not in scope for the parameter list (a default value, for example)
+        if (ts.isFunctionLike(scope) && 'body' in scope && scope.body === child && declaresHoistedVar(scope.body, text)) {
             return true;
         }
         // the name of a class expression is not in scope for the decorators of that class
