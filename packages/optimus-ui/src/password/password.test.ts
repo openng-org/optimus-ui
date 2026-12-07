@@ -616,6 +616,27 @@ describe('Password', () => {
             expect(passwordComponent.overlayVisible()).toBe(false);
         });
 
+        it('should hide an open overlay on blur after feedback is turned off', async () => {
+            const passwordComponent = testFixture.debugElement.query(By.css('p-password')).componentInstance;
+            const inputEl = testFixture.debugElement.query(By.css('input'));
+
+            inputEl.nativeElement.dispatchEvent(new Event('focus'));
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+            expect(passwordComponent.overlayVisible()).toBe(true);
+
+            testComponent.feedback = false;
+            testFixture.changeDetectorRef.markForCheck();
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+
+            inputEl.nativeElement.dispatchEvent(new Event('blur'));
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+
+            expect(passwordComponent.overlayVisible()).toBe(false);
+        });
+
         it('should not show overlay when feedback is disabled', async () => {
             testComponent.feedback = false;
             testFixture.changeDetectorRef.markForCheck();
@@ -1441,6 +1462,50 @@ describe('PasswordDirective', () => {
         });
     });
 
+    describe('Strength meter', () => {
+        const type = (value: string) => {
+            const input = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+            input.value = value;
+            const keyupEvent = new KeyboardEvent('keyup');
+            Object.defineProperty(keyupEvent, 'target', { value: input });
+            directive.onKeyup(keyupEvent);
+        };
+        const strengthClasses = () => ['weak', 'medium', 'strong'].filter((level) => directive.meter()!.classList.contains(`p-password-meter-${level}`));
+
+        afterEach(() => directive.ngOnDestroy());
+
+        it('takes the class and width from the strength, not from custom label text', () => {
+            component.weakLabel = 'Schwach';
+            component.mediumLabel = 'Mittel';
+            component.strongLabel = 'Sehr stark';
+            fixture.detectChanges();
+
+            expect(() => type('a')).not.toThrow();
+            expect(strengthClasses()).toEqual(['weak']);
+            expect(directive.meter()!.style.width).toBe('33.33%');
+            expect(directive.info()!.textContent).toBe('Schwach');
+
+            expect(() => type('aA1!aA1!aA1!')).not.toThrow();
+            expect(strengthClasses()).toEqual(['strong']);
+            expect(directive.meter()!.style.width).toBe('100%');
+            expect(directive.info()!.textContent).toBe('Sehr stark');
+        });
+
+        it('resets the class, width and text when the value is emptied', () => {
+            fixture.detectChanges();
+
+            type('aA1!aA1!aA1!');
+            expect(strengthClasses()).toEqual(['strong']);
+
+            type('');
+
+            expect(strengthClasses()).toEqual([]);
+            expect(directive.meter()!.style.width).toBe('');
+            expect(directive.info()!.textContent).toBe('Enter password');
+            expect(directive.strength()).toBeNull();
+        });
+    });
+
     describe('Lifecycle Management', () => {
         it('should clean up on destroy', () => {
             directive.createPanel();
@@ -1448,8 +1513,33 @@ describe('PasswordDirective', () => {
             directive.ngOnDestroy();
 
             expect(directive.panel()).toBeNull();
+            expect(directive.content()).toBeNull();
             expect(directive.meter()).toBeNull();
+            expect(directive.label()).toBeNull();
             expect(directive.info()).toBeNull();
+        });
+
+        it('removes an open panel on blur after feedback is turned off', () => {
+            vi.useFakeTimers();
+            try {
+                fixture.detectChanges();
+                directive.showOverlay();
+                vi.advanceTimersByTime(1);
+                expect(directive.documentResizeListener()).toBeTruthy();
+
+                component.feedback = false;
+                fixture.changeDetectorRef.markForCheck();
+                fixture.detectChanges();
+                expect(directive.feedback()).toBe(false);
+                directive.onBlur();
+                vi.advanceTimersByTime(150);
+
+                expect(directive.documentResizeListener()).toBeNull();
+                expect(directive.panel()).toBeNull();
+                expect(document.querySelector('.p-password-overlay')).toBeNull();
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('should handle window resize', () => {

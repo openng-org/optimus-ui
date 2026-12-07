@@ -47,6 +47,11 @@ type Meter = {
     strength: string;
     width: string;
 };
+
+type PasswordStrength = 'weak' | 'medium' | 'strong';
+
+const PASSWORD_STRENGTHS: readonly PasswordStrength[] = ['weak', 'medium', 'strong'];
+
 /**
  * Password directive.
  * @group Components
@@ -269,7 +274,8 @@ export class PasswordDirective extends BaseEditableHolder {
     hideOverlay() {
         const panel = this.panel();
 
-        if (this.feedback() && panel) {
+        // not gated on `feedback`: a panel opened before `feedback` turned false still has to be torn down
+        if (panel) {
             addClass(panel, 'p-connected-overlay-hidden');
             removeClass(panel, 'p-connected-overlay-visible');
             this.unbindScrollListener();
@@ -293,34 +299,43 @@ export class PasswordDirective extends BaseEditableHolder {
         this.hideOverlay();
     }
 
+    /** The text shown under the meter: the prompt, or the label of the current strength. */
     labelSignal = signal('');
+
+    /** The strength of the current value, or `null` while it is empty. The meter's class and width come from it, never from the label text. */
+    strength = signal<PasswordStrength | null>(null);
 
     onKeyup(e: Event) {
         if (this.feedback()) {
             let value = (e.target as HTMLInputElement).value,
-                label: string | null = null,
-                meterPos: string | null = null;
+                label: string,
+                strength: PasswordStrength | null = null,
+                meterPos: string;
 
             if (value.length === 0) {
                 label = this.promptLabel();
                 meterPos = '0px 0px';
             } else {
-                var score = this.testStrength(value);
+                const score = this.testStrength(value);
 
                 if (score < 30) {
+                    strength = 'weak';
                     label = this.weakLabel();
                     meterPos = '0px -10px';
-                } else if (score >= 30 && score < 80) {
+                } else if (score < 80) {
+                    strength = 'medium';
                     label = this.mediumLabel();
                     meterPos = '0px -20px';
-                } else if (score >= 80) {
+                } else {
+                    strength = 'strong';
                     label = this.strongLabel();
                     meterPos = '0px -30px';
                 }
-
-                this.labelSignal.set(label!);
-                this.updateMeter();
             }
+
+            this.strength.set(strength);
+            this.labelSignal.set(label);
+            this.updateMeter();
 
             const panel = this.panel();
 
@@ -331,34 +346,37 @@ export class PasswordDirective extends BaseEditableHolder {
             if (this.meter()) {
                 this.renderer.setStyle(this.meter(), 'backgroundPosition', meterPos);
             }
-
-            if (this.info()) {
-                (this.info() as HTMLDivElement).textContent = label;
-            }
         }
     }
 
     updateMeter() {
-        if (this.labelSignal() && this.meter() && this.info()) {
-            const label = this.labelSignal();
-            const strengthClass = this.strengthClass(label.toLowerCase());
-            const width = this.getWidth(label.toLowerCase());
+        const meter = this.meter();
+        const info = this.info();
 
-            for (const previous of ['weak', 'medium', 'strong']) {
-                this.renderer.removeClass(this.meter(), this.strengthClass(previous));
+        if (meter && info) {
+            const strength = this.strength();
+
+            for (const level of PASSWORD_STRENGTHS) {
+                this.renderer.removeClass(meter, this.strengthClass(level));
             }
-            this.renderer.addClass(this.meter(), strengthClass);
-            this.renderer.setStyle(this.meter(), 'width', width);
-            (this.info() as HTMLDivElement).textContent = label;
+
+            if (strength) {
+                this.renderer.addClass(meter, this.strengthClass(strength));
+                this.renderer.setStyle(meter, 'width', this.getWidth(strength));
+            } else {
+                this.renderer.removeStyle(meter, 'width');
+            }
+
+            info.textContent = this.labelSignal() || this.promptLabel();
         }
     }
 
-    getWidth(label: string) {
-        return label === 'weak' ? '33.33%' : label === 'medium' ? '66.66%' : label === 'strong' ? '100%' : '';
+    getWidth(strength: PasswordStrength) {
+        return strength === 'weak' ? '33.33%' : strength === 'medium' ? '66.66%' : '100%';
     }
 
-    strengthClass(label) {
-        return `p-password-meter${label ? `-${label}` : ''}`;
+    strengthClass(strength: PasswordStrength) {
+        return `p-password-meter-${strength}`;
     }
 
     testStrength(str: string) {
@@ -446,7 +464,9 @@ export class PasswordDirective extends BaseEditableHolder {
 
             this.renderer.removeChild(this.document.body, this.panel());
             this.panel.set(null);
+            this.content.set(null);
             this.meter.set(null);
+            this.label.set(null);
             this.info.set(null);
         }
     }
@@ -777,9 +797,10 @@ export class Password extends BaseInput<PasswordPassThrough> {
 
     unmasked = signal<boolean>(false);
 
-    mediumCheckRegExp = signal<RegExp>(undefined as any);
+    // undefined until onInit() builds them from the inputs
+    mediumCheckRegExp = signal<RegExp | undefined>(undefined);
 
-    strongCheckRegExp = signal<RegExp>(undefined as any);
+    strongCheckRegExp = signal<RegExp | undefined>(undefined);
 
     value = signal<Nullable<string>>(null);
 
@@ -826,9 +847,8 @@ export class Password extends BaseInput<PasswordPassThrough> {
 
     onInputBlur(event: Event) {
         this.focused.set(false);
-        if (this.feedback()) {
-            this.overlayVisible.set(false);
-        }
+        // not gated on `feedback`: an overlay opened before `feedback` turned false must still close
+        this.overlayVisible.set(false);
 
         this.onModelTouched();
         this.onBlur.emit(event);
