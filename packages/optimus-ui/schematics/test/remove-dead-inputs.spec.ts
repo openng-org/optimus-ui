@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAppTree, createMigrationRunner } from './helpers';
+import { removeDeadInputsInHtml } from '../utils/removed-inputs';
 import { TEXT_BEFORE_LISTED_TAG_CASES } from './template-tag-cases';
 
 describe('remove-dead-inputs', () => {
@@ -523,4 +524,13 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(template(''));
     });
+});
+it('removes a name once when two groups list it for the same selector', () => {
+    const groups = [
+        { selector: 'p-toast', names: ['showTransitionOptions'] },
+        { selector: 'p-toast', names: ['showTransitionOptions', 'hideTransitionOptions'] }
+    ];
+    const result = removeDeadInputsInHtml(`<p-toast showTransitionOptions=".3s" hideTransitionOptions=".2s" key="k"></p-toast>\n`, groups);
+    expect(result.text).toBe(`<p-toast key="k"></p-toast>\n`);
+    expect(result.removed).toEqual(['showTransitionOptions', 'hideTransitionOptions']);
 });
