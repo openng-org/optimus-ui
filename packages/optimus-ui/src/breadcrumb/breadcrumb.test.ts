@@ -586,6 +586,56 @@ describe('Breadcrumb', () => {
         });
     });
 
+    describe('Dynamic Model Changes', () => {
+        const itemElements = (): HTMLElement[] => fixture.debugElement.queryAll(By.css('[data-pc-section="item"]')).map((item) => item.nativeElement);
+
+        it('should keep the item DOM nodes when the model is rebuilt with new objects', async () => {
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            component.model = [{ label: 'Products', url: '/products' }];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const before = itemElements();
+            expect(before.length).toBe(1);
+            warnSpy.mockClear();
+
+            component.model = [{ label: 'Orders', url: '/orders' }];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const after = itemElements();
+            expect(after.length).toBe(1);
+            expect(after[0]).toBe(before[0]);
+            expect(after[0].textContent).toContain('Orders');
+            expect(after[0].querySelector('a')?.getAttribute('href')).toBe('/orders');
+            expect(warnSpy.mock.calls.some((args) => String(args[0]).includes('NG0956'))).toBe(false);
+
+            warnSpy.mockRestore();
+        });
+
+        it('should keep the DOM node of an item with an id when it moves', async () => {
+            component.model = [
+                { id: 'products', label: 'Products', url: '/products' },
+                { id: 'orders', label: 'Orders', url: '/orders' }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const [products, orders] = itemElements();
+
+            component.model = [
+                { id: 'orders', label: 'Orders', url: '/orders' },
+                { id: 'products', label: 'Products', url: '/products' }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const after = itemElements();
+            expect(after[0]).toBe(orders);
+            expect(after[1]).toBe(products);
+        });
+    });
+
     describe('Navigation Tests', () => {
         it('should handle item click', async () => {
             vi.spyOn(breadcrumbInstance, 'onClick');
