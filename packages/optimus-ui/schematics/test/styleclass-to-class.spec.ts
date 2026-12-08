@@ -1940,4 +1940,13 @@ export class SeveralComponent {}
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<div [innerHTML]="'<p-toast styleClass=foo></p-toast>'"></div>\n`);
     });
+
+    it('keeps a character reference in an unquoted styleClass value, which Angular decodes', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast styleClass=w-1&#47;2></p-toast>\n<p-message class=a styleClass=w-1&sol;2></p-message>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast class="w-1&#47;2"></p-toast>\n<p-message class="a w-1&sol;2"></p-message>\n`);
+    });
 });
