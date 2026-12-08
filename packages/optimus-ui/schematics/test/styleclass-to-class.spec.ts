@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { createAppTree, createMigrationRunner } from './helpers';
 
+const runWithWarnings = async (files: Record<string, string>): Promise<{ read: (path: string) => string; warnings: string }> => {
+    const runner = createMigrationRunner();
+    const warnings: string[] = [];
+    runner.logger.subscribe((entry) => {
+        if (entry.level === 'warn') {
+            warnings.push(entry.message);
+        }
+    });
+    const result = await runner.runSchematic('styleclass-to-class', {}, createAppTree(files));
+    return { read: (path) => result.readContent(path), warnings: warnings.join('\n') };
+};
+
 describe('styleclass-to-class', () => {
     it('rewrites a static styleClass to class when there is no existing class attribute', async () => {
         const runner = createMigrationRunner();
@@ -98,6 +110,47 @@ describe('styleclass-to-class', () => {
         expect(combined).toContain('/src/app/wrapped.component.ts:4');
         expect(combined).not.toContain('/src/app/plain.component.ts:3');
         expect(combined).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
+    it('reports an inline template conflict at the line of the tag after a line continuation', async () => {
+        const plain = 'import { Component } from \'@angular/core\';\n@Component({\n    template: \'text \\\n<p-toast class="x" [styleClass]="cls"></p-toast>\'\n})\nexport class PlainComponent {}\n';
+        const wrapped = plain.replace('@Component({', '@Component(({').replace('})\nexport', '}) as any)\nexport').replace('PlainComponent', 'WrappedComponent');
+        const { warnings } = await runWithWarnings({ '/src/app/plain.component.ts': plain, '/src/app/wrapped.component.ts': wrapped });
+        expect(warnings).toContain('/src/app/plain.component.ts:4');
+        expect(warnings).toContain('/src/app/wrapped.component.ts:4');
+        expect(warnings).not.toContain('/src/app/plain.component.ts:3');
+        expect(warnings).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
+    it('reports an inline template conflict at its line in the rewritten file when an earlier template changes its line count', async () => {
+        const source = `import { Component } from '@angular/core';
+
+@Component(({
+    selector: 'app-first',
+    template: \`<p-toast styleClass="a"></p-toast>\\n<p-toast styleClass="b"></p-toast>\`
+}) as any)
+export class FirstComponent {}
+
+@Component({
+    selector: 'app-second',
+    template: 'first \\
+second \\
+<p-toast styleClass="c"></p-toast>'
+})
+export class SecondComponent {}
+
+@Component({
+    selector: 'app-third',
+    template: '<p-toast class="x" [styleClass]="cls"></p-toast>'
+})
+export class ThirdComponent {}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.component.ts': source });
+        const output = read('/src/app/app.component.ts');
+        const conflictLine = output.split('\n').findIndex((line) => line.includes('[styleClass]="cls"')) + 1;
+        expect(output).not.toBe(source);
+        expect(conflictLine).not.toBe(source.split('\n').findIndex((line) => line.includes('[styleClass]="cls"')) + 1);
+        expect(warnings).toContain(`/src/app/app.component.ts:${conflictLine}`);
     });
 
     it('does not rewrite styleClass text that only appears inside a different attribute value', async () => {

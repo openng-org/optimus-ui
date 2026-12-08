@@ -15,10 +15,15 @@ export interface StyleClassResult {
     /** Number of `styleClass`/`[styleClass]` occurrences rewritten. */
     rewritten: number;
     /**
-     * 1-based line numbers of opening tags left unrewritten because the tag already had a
-     * conflicting `class`/`[class]` binding that a rewrite could not merge automatically.
+     * 1-based line numbers, in the returned `text`, of opening tags left unrewritten because the tag
+     * already had a conflicting `class`/`[class]` binding that a rewrite could not merge automatically.
      */
     conflictLines: number[];
+}
+
+interface HtmlScanResult extends Omit<StyleClassResult, 'conflictLines'> {
+    /** Offsets, in the returned `text`, of the conflicting opening tags. */
+    conflictOffsets: number[];
 }
 
 /**
@@ -279,10 +284,16 @@ function lineOf(text: string, offset: number): number {
 /**
  * Rewrites `styleClass`/`[styleClass]` into `class`/`[class]` on every opening tag matching one of
  * the given selectors within an HTML fragment (a standalone template file or the body of an inline
- * component template). Reports 1-based line numbers (relative to `html`) of any tags left
- * unrewritten due to a `class`/`[class]` conflict.
+ * component template). Reports 1-based line numbers (relative to the rewritten fragment, which a
+ * rewrite of an earlier tag may have lengthened or shortened) of any tags left unrewritten due to a
+ * `class`/`[class]` conflict.
  */
 export function rewriteStyleClassInHtml(html: string, selectors: readonly string[]): StyleClassResult {
+    const { conflictOffsets, ...result } = scanStyleClassInHtml(html, selectors);
+    return { ...result, conflictLines: conflictOffsets.map((offset) => lineOf(result.text, offset)) };
+}
+
+function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlScanResult {
     const edits: Edit[] = [];
     let rewritten = 0;
     const conflictOffsets: number[] = [];
@@ -301,17 +312,18 @@ export function rewriteStyleClassInHtml(html: string, selectors: readonly string
         }
     }
 
-    const conflictLines = conflictOffsets.map((offset) => lineOf(html, offset));
     if (edits.length === 0) {
-        return { text: html, changed: false, rewritten, conflictLines };
+        return { text: html, changed: false, rewritten, conflictOffsets };
     }
 
+    // a conflicting tag keeps its own start; only edits that end before it move it
+    const shiftedOffsets = conflictOffsets.map((offset) => edits.reduce((shifted, edit) => (edit.end <= offset ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), offset));
     edits.sort((a, b) => b.start - a.start);
     let text = html;
     for (const edit of edits) {
         text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
     }
-    return { text, changed: true, rewritten, conflictLines };
+    return { text, changed: true, rewritten, conflictOffsets: shiftedOffsets };
 }
 
 /**
@@ -335,7 +347,9 @@ function encodeLiteralBody(node: ts.StringLiteralLike, value: string): string {
 /**
  * Same rewrite, applied only inside the `template: \`...\`` string literal of an `@Component`
  * decorator in a TypeScript source file, so unrelated string literals elsewhere in the file are
- * never touched. Conflict line numbers are relative to the whole TypeScript file.
+ * never touched. Conflict line numbers are relative to the whole rewritten TypeScript file:
+ * re-encoding a literal can change its line count (an escaped `\n` in a template literal is
+ * written back as a line break, a line continuation is dropped), which moves every later line.
  *
  * Uses `initializer.text` — TypeScript's own decoded value of the string literal — rather than
  * slicing the raw source text between its quotes, since the raw text still carries the literal's
@@ -348,52 +362,49 @@ export function rewriteStyleClassInTypeScript(fileName: string, text: string, se
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const edits: Edit[] = [];
     let rewritten = 0;
-    const conflictLines: number[] = [];
-
-    const visit = (node: ts.Node): void => {
-        if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node)) {
-            const initializer = node.initializer;
-            if (ts.isStringLiteralLike(initializer)) {
-                const body = initializer.text;
-                const result = rewriteStyleClassInHtml(body, selectors);
-                if (result.changed) {
-                    edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
-                    rewritten += result.rewritten;
-                }
-                if (result.conflictLines.length > 0) {
-                    for (const bodyLine of result.conflictLines) {
-                        const position = sourcePositionOfLiteralOffset(initializer, sourceFile, offsetOfLine(body, bodyLine));
-                        conflictLines.push(sourceFile.getLineAndCharacterOfPosition(position).line + 1);
-                    }
-                }
-            }
+    const scans: TemplateScan[] = [];
+    for (const initializer of findDirectComponentTemplateLiterals(sourceFile)) {
+        const result = scanStyleClassInHtml(initializer.text, selectors);
+        if (result.changed) {
+            edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
+            rewritten += result.rewritten;
         }
-        ts.forEachChild(node, visit);
-    };
-    visit(sourceFile);
+        scans.push({ initializer, conflictOffsets: result.conflictOffsets });
+    }
 
     if (edits.length === 0) {
-        return { text, changed: false, rewritten, conflictLines };
+        return { text, changed: false, rewritten, conflictLines: conflictLinesOf(sourceFile, scans) };
     }
     edits.sort((a, b) => b.start - a.start);
     let result = text;
     for (const edit of edits) {
         result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
-    return { text: result, changed: true, rewritten, conflictLines };
+    // locate the conflicts in the rewritten file; its templates no longer change when scanned again
+    const rewrittenFile = ts.createSourceFile(fileName, result, ts.ScriptTarget.Latest, true);
+    const rescans = findDirectComponentTemplateLiterals(rewrittenFile).map((initializer) => ({ initializer, conflictOffsets: scanStyleClassInHtml(initializer.text, selectors).conflictOffsets }));
+    return { text: result, changed: true, rewritten, conflictLines: conflictLinesOf(rewrittenFile, rescans) };
 }
 
-function offsetOfLine(text: string, oneBasedLine: number): number {
-    let line = 1;
-    for (let i = 0; i < text.length; i++) {
-        if (line === oneBasedLine) {
-            return i;
+interface TemplateScan {
+    initializer: ts.StringLiteralLike;
+    conflictOffsets: readonly number[];
+}
+
+function findDirectComponentTemplateLiterals(sourceFile: ts.SourceFile): ts.StringLiteralLike[] {
+    const literals: ts.StringLiteralLike[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node) && ts.isStringLiteralLike(node.initializer)) {
+            literals.push(node.initializer);
         }
-        if (text[i] === '\n') {
-            line++;
-        }
-    }
-    return text.length;
+        ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+    return literals;
+}
+
+function conflictLinesOf(sourceFile: ts.SourceFile, scans: readonly TemplateScan[]): number[] {
+    return scans.flatMap(({ initializer, conflictOffsets }) => conflictOffsets.map((offset) => sourceFile.getLineAndCharacterOfPosition(sourcePositionOfLiteralOffset(initializer, sourceFile, offset)).line + 1));
 }
 
 function escapeRegExp(value: string): string {
