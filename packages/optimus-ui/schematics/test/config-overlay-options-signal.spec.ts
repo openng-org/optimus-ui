@@ -352,6 +352,22 @@ export class InlineComponent {
         expect(warnings).not.toContain('/src/app/inline.component.ts:14');
     });
 
+    it('reports an inline template access at its source line when an escaped newline precedes it', async () => {
+        const plain = `import { Component } from '@angular/core';
+@Component({ template: '\\n<p-select [overlayOptions]="config.overlayOptions"></p-select>' })
+export class PlainComponent {}
+`;
+        const wrapped = `import { Component } from '@angular/core';
+@Component(({ template: '\\n<p-select [overlayOptions]="config.overlayOptions"></p-select>' }) as any)
+export class WrappedComponent {}
+`;
+        const { warnings } = await runWithWarnings({ '/src/app/plain.component.ts': plain, '/src/app/wrapped.component.ts': wrapped });
+        expect(warnings).toContain('/src/app/plain.component.ts:2');
+        expect(warnings).toContain('/src/app/wrapped.component.ts:2');
+        expect(warnings).not.toContain('/src/app/plain.component.ts:3');
+        expect(warnings).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
     it('reports leftovers at their lines in the rewritten file when a multi-line assignment above them loses a line break', async () => {
         const source = `import { Component, inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';

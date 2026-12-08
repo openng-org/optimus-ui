@@ -1,6 +1,7 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
+import { sourcePositionOfLiteralOffset } from './string-literal';
 
 interface Edit {
     start: number;
@@ -360,10 +361,9 @@ export function rewriteStyleClassInTypeScript(fileName: string, text: string, se
                     rewritten += result.rewritten;
                 }
                 if (result.conflictLines.length > 0) {
-                    const bodyStart = initializer.getStart(sourceFile) + 1;
                     for (const bodyLine of result.conflictLines) {
-                        const offset = offsetOfLine(body, bodyLine);
-                        conflictLines.push(sourceFile.getLineAndCharacterOfPosition(bodyStart + offset).line + 1);
+                        const position = sourcePositionOfLiteralOffset(initializer, sourceFile, offsetOfLine(body, bodyLine));
+                        conflictLines.push(sourceFile.getLineAndCharacterOfPosition(position).line + 1);
                     }
                 }
             }

@@ -1,6 +1,7 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
+import { sourcePositionOfLiteralOffset } from './string-literal';
 
 interface Edit {
     start: number;
@@ -127,12 +128,13 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
  * 1-based line (relative to the fragment) of each match.
  */
 export function findConfigPropertyLeftoversInHtml(html: string, property: string): number[] {
+    return findConfigPropertyLeftoverOffsets(html, property).map((offset) => html.slice(0, offset).split('\n').length);
+}
+
+/** The offsets in `html` at which the matches of `findConfigPropertyLeftoversInHtml` start. */
+function findConfigPropertyLeftoverOffsets(html: string, property: string): number[] {
     const pattern = new RegExp(`\\b(?:config|primeng|optimus)\\w*(?:\\?\\.|\\.)${escapeRegExp(property)}\\b(?!\\s*\\()`, 'gi');
-    const lines: number[] = [];
-    for (const match of html.matchAll(pattern)) {
-        lines.push(html.slice(0, match.index).split('\n').length);
-    }
-    return lines;
+    return [...html.matchAll(pattern)].map((match) => match.index);
 }
 
 /**
@@ -144,9 +146,9 @@ export function findConfigPropertyLeftoversInTypeScript(fileName: string, text: 
     const lines: number[] = [];
     const visit = (node: ts.Node): void => {
         if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node) && ts.isStringLiteralLike(node.initializer)) {
-            const start = node.initializer.getStart(sourceFile) + 1;
-            for (const line of findConfigPropertyLeftoversInHtml(node.initializer.text, property)) {
-                lines.push(sourceFile.getLineAndCharacterOfPosition(start).line + line);
+            const initializer = node.initializer;
+            for (const offset of findConfigPropertyLeftoverOffsets(initializer.text, property)) {
+                lines.push(lineOf(sourceFile, sourcePositionOfLiteralOffset(initializer, sourceFile, offset)));
             }
         }
         ts.forEachChild(node, visit);

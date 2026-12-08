@@ -82,6 +82,24 @@ describe('styleclass-to-class', () => {
         expect(warnings.join('\n')).toContain('/src/app/app.html:1');
     });
 
+    it('reports an inline template conflict at its source line in a CRLF file', async () => {
+        const plain = 'import { Component } from \'@angular/core\';\r\n@Component({\r\n    template: `\r\n<p-toast class="x" [styleClass]="cls"></p-toast>`\r\n})\r\nexport class PlainComponent {}\r\n';
+        const wrapped = 'import { Component } from \'@angular/core\';\r\n@Component(({\r\n    template: `\r\n<p-toast class="x" [styleClass]="cls"></p-toast>`\r\n}) as any)\r\nexport class WrappedComponent {}\r\n';
+        const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        await runner.runSchematic('styleclass-to-class', {}, createAppTree({ '/src/app/plain.component.ts': plain, '/src/app/wrapped.component.ts': wrapped }));
+        const combined = warnings.join('\n');
+        expect(combined).toContain('/src/app/plain.component.ts:4');
+        expect(combined).toContain('/src/app/wrapped.component.ts:4');
+        expect(combined).not.toContain('/src/app/plain.component.ts:3');
+        expect(combined).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
     it('does not rewrite styleClass text that only appears inside a different attribute value', async () => {
         const runner = createMigrationRunner();
         const content = `<p-toast aria-label='styleClass="do not edit"'></p-toast>\n`;
