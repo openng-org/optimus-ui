@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformServer } from '@angular/common';
-import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, NgModule, signal, TemplateRef, untracked, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, NgModule, signal, TemplateRef, untracked, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { findSingle } from '@openng/optimus-ui-utils';
 import { Header, PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -211,9 +211,7 @@ export class Editor extends BaseEditableHolder<EditorPassThrough> {
             this.initQuillEditor();
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         effect(() => {
             const readonly = this.readonly();
