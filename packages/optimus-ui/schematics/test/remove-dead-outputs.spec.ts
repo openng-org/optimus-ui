@@ -259,4 +259,13 @@ describe('remove-dead-outputs', () => {
         const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
         expect(result.readContent('/src/app/card.component.ts')).toContain('    template: "<p-overlay title=\\"x\\"></p-overlay>"\n');
     });
+
+    it('removes the canonical on- form of a binding', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-overlay on-onAnimationStart="a()" (onShow)="s()"></p-overlay>\n<ul pMenubarSub on-menuFocus="f()"></ul>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-overlay (onShow)="s()"></p-overlay>\n<ul pMenubarSub></ul>\n`);
+    });
 });
