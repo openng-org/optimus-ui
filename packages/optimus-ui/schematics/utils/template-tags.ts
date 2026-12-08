@@ -95,13 +95,23 @@ class OpeningTagCollector extends RecursiveVisitor {
 /**
  * An edit that removes `attribute` together with the whitespace character in front of it, so no gap is left
  * between its neighbours. The line break that ends a `//` comment in front of the attribute is kept, since the
- * comment would otherwise run on to the end of the tag.
+ * comment would otherwise run on to the end of the tag. With `allWhitespace`, the whole run of whitespace in front
+ * of the attribute is removed instead (up to such a line break).
  */
-export function removeAttributeEdit(html: string, tag: OpeningTag, attribute: TagAttribute): Edit {
-    const before = attribute.start - 1;
-    const endsLineComment = (html[before] === '\n' || html[before] === '\r') && tag.comments.some((comment) => html.startsWith('//', comment.start) && comment.end >= before - 1 && comment.end <= before);
-    const start = /\s/.test(html[before] ?? '') && !endsLineComment ? before : attribute.start;
+export function removeAttributeEdit(html: string, tag: OpeningTag, attribute: TagAttribute, { allWhitespace = false } = {}): Edit {
+    let start = attribute.start;
+    while (start > tag.start && /\s/.test(html[start - 1]) && !endsLineComment(html, tag, start - 1)) {
+        start--;
+        if (!allWhitespace) {
+            break;
+        }
+    }
     return { start, end: attribute.end, replacement: '' };
+}
+
+/** Whether the line break at `offset` ends a `//` comment between the tag's attributes (`\r\n` counts as one). */
+function endsLineComment(html: string, tag: OpeningTag, offset: number): boolean {
+    return (html[offset] === '\n' || html[offset] === '\r') && tag.comments.some((comment) => html.startsWith('//', comment.start) && comment.end <= offset && /^\r?$/.test(html.slice(comment.end, offset)));
 }
 
 /** Applies `edits` (non-overlapping, inside `tag`) and returns the tag's new text. */

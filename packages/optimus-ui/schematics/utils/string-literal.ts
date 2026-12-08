@@ -64,3 +64,21 @@ function measureLiteralUnit(raw: string, index: number): [number, number] {
         }
     }
 }
+
+/**
+ * Re-encodes `value` as the body of a string-literal-like node matching `node`'s original quote
+ * style: a `NoSubstitutionTemplateLiteral` (backtick) is escaped for backticks, `\` and `${`; a
+ * regular string literal is escaped for its own quote character (`'` or `"`, whichever `node` used)
+ * plus `\` and line breaks. Pairs with `node.text`, which TypeScript already decodes for us — so a
+ * round trip through `.text` and this function preserves the literal's real content exactly, unlike
+ * slicing the raw source text (which still carries escapes like `\"`).
+ */
+export function encodeLiteralBody(node: ts.StringLiteralLike, value: string): string {
+    if (ts.isNoSubstitutionTemplateLiteral(node)) {
+        const escaped = value.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+        return `\`${escaped}\``;
+    }
+    const quote = node.getText()[0];
+    const escaped = value.replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`).replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+    return `${quote}${escaped}${quote}`;
+}
