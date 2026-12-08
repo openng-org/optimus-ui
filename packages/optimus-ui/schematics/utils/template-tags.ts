@@ -15,13 +15,15 @@ const TAG_NAME = /<([A-Za-z][^\s/>]*)/y;
 const BLOCK_PARAMETERS = /@(?:if|else(?:\s+if)?|for|switch|case|default|empty|defer|placeholder|loading|boundary|error|content)(?![A-Za-z0-9_])\s*\(/y;
 /** The start of an `@let` declaration up to its `=`; the value runs to the `;` that ends it. */
 const LET_DECLARATION = /@let\s+[A-Za-z$_][A-Za-z0-9$_]*\s*=/y;
+/** Elements whose content Angular's lexer reads as text up to their closing tag (raw text and escapable raw text). */
+const RAW_TEXT_ELEMENTS = new Set(['script', 'style', 'textarea', 'title']);
 
 /**
  * Finds every opening tag (`<name ...>` or `<name .../>`) of an Angular template in document order, reading the
  * template from the start the way the template parser does: a `<` only opens a tag in text, never inside an
- * attribute value of another tag, an interpolation (`{{ a<b }}`), control-flow block parameters (`@if (a<b)`) or
- * an `@let` expression. Callers then filter the tags by name, so tag-like text in an attribute value can neither
- * be rewritten nor hide a real tag that follows it.
+ * attribute value of another tag, control-flow block parameters (`@if (a<b)`), an `@let` expression or the content
+ * of a raw-text element (`<textarea>`, `<title>`, `<style>`, `<script>`). Callers then filter the tags by name, so
+ * tag-like text in an attribute value can neither be rewritten nor hide a real tag that follows it.
  *
  * Inside a tag, quote state is tracked so a `>` inside a quoted attribute value doesn't end the tag. HTML
  * attribute values have no escapes, so a backslash is an ordinary character. Interpolations and `@let` values end
@@ -73,7 +75,7 @@ export function findOpeningTags(html: string): OpeningTag[] {
                 if (read.tag) {
                     tags.push(read.tag);
                 }
-                i = read.next;
+                i = read.tag ? skipRawText(html, read.tag) : read.next;
                 continue;
             }
         }
@@ -82,6 +84,22 @@ export function findOpeningTags(html: string): OpeningTag[] {
     }
 
     return tags;
+}
+
+/**
+ * Returns the offset to continue scanning at after `tag`. The content of a raw-text element is text up to its
+ * closing tag (`</name>`, in any case, with optional whitespace), as in Angular's lexer, so it is skipped together
+ * with that closing tag. Without a closing tag, scanning continues after `tag`, so a typo cannot hide the rest of the
+ * template.
+ */
+function skipRawText(html: string, tag: OpeningTag): number {
+    if (!RAW_TEXT_ELEMENTS.has(tag.name.toLowerCase())) {
+        return tag.end;
+    }
+    const close = new RegExp(`</\\s*${tag.name}\\s*>`, 'ig');
+    close.lastIndex = tag.end;
+    const match = close.exec(html);
+    return match ? match.index + match[0].length : tag.end;
 }
 
 /** Collects the opening tags in `[from, to)`, a comment body, where text has no interpolations or blocks. */

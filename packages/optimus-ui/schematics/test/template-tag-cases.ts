@@ -12,5 +12,8 @@ export const TEXT_BEFORE_LISTED_TAG_CASES: ReadonlyArray<[description: string, t
     ['a quoted semicolon in an @let value', (attr) => `@let label = '; a<b';\n<p-toast${attr}></p-toast>\n`],
     ['an unclosed interpolation opener in text', (attr) => `<p>Type {{ to start</p>\n<p-toast${attr}></p-toast>\n<span>{{ x }}</span>\n`],
     ['a quoted }} in an interpolation', (attr) => `{{ '}}@let ' }}\n<p-toast${attr}></p-toast>\n<div style="color: red;"></div>\n`],
+    ['text with a tag start and a quote inside a <textarea>', (attr) => `<textarea>Use <b to bold, it's easy</textarea><p-toast${attr}></p-toast><p>don't</p>\n`],
+    ['an @let with an open quote inside a <textarea>', (attr) => `<textarea>@let x = 'a</textarea><p-toast${attr}></p-toast><p>b';</p>\n`],
+    ['an interpolation opener inside a <title>', (attr) => `<title>{{ </title><p-toast${attr}></p-toast>{{ y }}\n`],
     ['a commented-out listed tag, which is still migrated', (attr) => `<!-- <p-message${attr}></p-message> -->\n<p-toast${attr}></p-toast>\n`]
 ];
