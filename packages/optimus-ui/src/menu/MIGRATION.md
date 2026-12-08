@@ -56,4 +56,5 @@
 
 - **Changed**: `item` (bound as `pMenuItemContent`) and `itemTemplate` on the `MenuItemContent` building block are now signal inputs.
 
-- **Changed**: the host pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from the class.
+- **Changed**: the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`, and the host pass-through attributes are no longer applied from `onAfterViewChecked()`. Both hooks were removed from the class.
+- **Changed (breaking)**: the host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
