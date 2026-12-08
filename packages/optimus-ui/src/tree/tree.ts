@@ -548,7 +548,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     onKeyDown(event: KeyboardEvent) {
-        if (!this.isSameNode(event) || (this.tree.contextMenu && this.tree.contextMenu.containerViewChild?.nativeElement.style.display === 'block')) {
+        if (!this.isSameNode(event) || this.tree.contextMenu?.visible?.()) {
             return;
         }
 
