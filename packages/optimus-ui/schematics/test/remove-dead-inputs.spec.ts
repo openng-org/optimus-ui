@@ -552,4 +552,58 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast /* showTransitionOptions=".1s" */ key="k"></p-toast>\n`);
     });
+
+    it('keeps the line break that ends a // comment in front of a removed input', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast // note\nshowTransitionOptions=".3s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast // note\n></p-toast>\n`);
+    });
+
+    it('removes a dead input next to an escaped quote inside an interpolation in another attribute value', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast title="{{ 'inch\\"' }}" showTransitionOptions=".3s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="{{ 'inch\\"' }}"></p-toast>\n`);
+    });
+
+    it('leaves a dead input name inside an interpolation string in another attribute value alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast title="{{ '\\" showTransitionOptions x' }}" key="k"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="{{ '\\" showTransitionOptions x' }}" key="k"></p-toast>\n`);
+    });
+
+    it('keeps a comment that directly follows a removed unquoted value', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast showTransitionOptions=.3s/* keep */ key="k"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast/* keep */ key="k"></p-toast>\n`);
+    });
+
+    it('removes a dead input that directly follows a comment', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast /* c */showTransitionOptions=".3s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast /* c */></p-toast>\n`);
+    });
+
+    it('removes a dead input that a comment directly follows', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast showTransitionOptions=".3s"/* c */ key="k"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast/* c */ key="k"></p-toast>\n`);
+    });
 });

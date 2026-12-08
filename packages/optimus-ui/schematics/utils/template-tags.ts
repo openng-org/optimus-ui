@@ -1,30 +1,46 @@
-import { Element, ExpansionCase, HtmlParser, RecursiveVisitor, visitAll } from '@angular/compiler';
+import { Element, ExpansionCase, HtmlParser, RecursiveVisitor, splitNsName, visitAll } from '@angular/compiler';
 
 export interface Span {
     start: number;
     end: number;
 }
 
-export interface OpeningTag {
-    /** Offset of the `<`. */
-    start: number;
-    /** Offset just after the closing `>`. */
-    end: number;
-    /** The tag name as Angular reads it, e.g. `p-toast`. */
+export interface TagAttribute extends Span {
+    /** The name as written, e.g. `styleClass`, `[styleClass]` or `bind-styleClass`. `start`/`end` cover the name through the value's closing quote. */
     name: string;
-    /** The comments between the tag's attributes (`// …` or `/* … *\/`), as offsets into the template. */
+    /** End of the name. */
+    nameEnd: number;
+    /** The value without its quotes, or null for a bare attribute (`disabled`). */
+    value: Span | null;
+    /** The quote around the value, or null when the value is unquoted (`name=x`) or missing. */
+    quote: '"' | "'" | null;
+}
+
+export interface OpeningTag extends Span {
+    /** The tag name without a namespace, e.g. `p-toast` (also inside `<svg>`, where Angular reads `:svg:p-toast`). */
+    name: string;
+    /** The tag's attributes in document order, as Angular's parser reads them. */
+    attributes: readonly TagAttribute[];
+    /** The comments between the tag's attributes (`// …` or `/* … *\/`). */
     comments: readonly Span[];
 }
 
+/** A replacement of `[start, end)` in the template. */
+export interface Edit extends Span {
+    replacement: string;
+}
+
 /**
- * Finds every opening tag (`<name ...>` or `<name .../>`) of an Angular template in document order, using Angular's
- * own template parser (the same `HtmlParser` setup Angular's `ng update` migrations use), so the template is read
- * exactly as Angular reads it: tag-like text in an attribute value, an interpolation, control-flow block parameters,
- * an `@let` expression, an HTML comment or the content of a raw-text element (`<textarea>`, `<title>`, `<style>`,
- * `<script>`) is never taken for a tag, and a comment between attributes doesn't end the tag. Tags inside control-flow
- * blocks and ICU cases are included. A commented-out tag is not a tag, so it is not returned.
+ * Finds every opening tag (`<name ...>` or `<name .../>`) of an Angular template in document order, with its
+ * attributes, using Angular's own template parser (set up as in Angular's `ng update` migrations). The template is
+ * read exactly as Angular reads it: tag-like text in an attribute value, an interpolation, control-flow block
+ * parameters, an `@let` expression, an HTML comment or the content of a raw-text element (`<textarea>`, `<title>`,
+ * `<style>`, `<script>`) is never taken for a tag or an attribute, and a comment between attributes is neither an
+ * attribute nor the end of the tag. Tags inside control-flow blocks and ICU cases are included. A commented-out tag is
+ * not a tag, so it is not returned.
  *
- * The parser recovers from template errors, so a tag that follows an error is still found.
+ * All offsets index into `html`. The parser recovers from template errors, so a tag that follows an error is still
+ * found.
  */
 export function findOpeningTags(html: string): OpeningTag[] {
     const { rootNodes } = new HtmlParser().parse(html, '', {
@@ -34,7 +50,7 @@ export function findOpeningTags(html: string): OpeningTag[] {
         // keep `\r\n`, so offsets match the template text
         preserveLineEndings: true
     });
-    const collector = new OpeningTagCollector();
+    const collector = new OpeningTagCollector(html);
     visitAll(collector, rootNodes);
     return collector.tags;
 }
@@ -42,11 +58,29 @@ export function findOpeningTags(html: string): OpeningTag[] {
 class OpeningTagCollector extends RecursiveVisitor {
     readonly tags: OpeningTag[] = [];
 
+    constructor(private readonly html: string) {
+        super();
+    }
+
     override visitElement(element: Element, context: unknown): void {
         this.tags.push({
             start: element.startSourceSpan.start.offset,
             end: element.startSourceSpan.end.offset,
-            name: element.name,
+            name: splitNsName(element.name)[1],
+            attributes: element.attrs.map((attribute) => {
+                const nameSpan = attribute.keySpan ?? attribute.sourceSpan;
+                const value = attribute.valueSpan ? { start: attribute.valueSpan.start.offset, end: attribute.valueSpan.end.offset } : null;
+                const before = value ? this.html[value.start - 1] : '';
+                const quote = value && (before === '"' || before === "'") && this.html[value.end] === before ? before : null;
+                return {
+                    name: this.html.slice(nameSpan.start.offset, nameSpan.end.offset),
+                    start: nameSpan.start.offset,
+                    nameEnd: nameSpan.end.offset,
+                    end: value ? value.end + (quote ? 1 : 0) : nameSpan.end.offset,
+                    value,
+                    quote
+                };
+            }),
             comments: (element.comments ?? []).map((comment) => ({ start: comment.sourceSpan.start.offset, end: comment.sourceSpan.end.offset }))
         });
         super.visitElement(element, context);
@@ -58,26 +92,23 @@ class OpeningTagCollector extends RecursiveVisitor {
     }
 }
 
-const COMMENT_PLACEHOLDER = /(\d+)/g;
-
 /**
- * Runs `edit` on the text of `tag` with every comment between its attributes replaced by a placeholder, then puts
- * the comments back into the edited text. The attribute patterns of the migrations work on the tag text, so a
- * commented-out attribute (`// styleClass="old"`) or a quote in a comment (`// it's`) can then neither be edited nor
- * confuse their quote tracking. The placeholder has no whitespace or quotes, and `edit` only changes attributes, so
- * every placeholder survives the edit.
+ * An edit that removes `attribute` together with the whitespace character in front of it, so no gap is left
+ * between its neighbours. The line break that ends a `//` comment in front of the attribute is kept, since the
+ * comment would otherwise run on to the end of the tag.
  */
-export function editOutsideTagComments<T extends { text: string }>(html: string, tag: OpeningTag, edit: (text: string) => T): T {
-    if (tag.comments.length === 0) {
-        return edit(html.slice(tag.start, tag.end));
+export function removeAttributeEdit(html: string, tag: OpeningTag, attribute: TagAttribute): Edit {
+    const before = attribute.start - 1;
+    const endsLineComment = (html[before] === '\n' || html[before] === '\r') && tag.comments.some((comment) => html.startsWith('//', comment.start) && comment.end >= before - 1 && comment.end <= before);
+    const start = /\s/.test(html[before] ?? '') && !endsLineComment ? before : attribute.start;
+    return { start, end: attribute.end, replacement: '' };
+}
+
+/** Applies `edits` (non-overlapping, inside `tag`) and returns the tag's new text. */
+export function editTag(html: string, tag: OpeningTag, edits: readonly Edit[]): string {
+    let text = html.slice(tag.start, tag.end);
+    for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
+        text = text.slice(0, edit.start - tag.start) + edit.replacement + text.slice(edit.end - tag.start);
     }
-    let text = '';
-    let last = tag.start;
-    tag.comments.forEach((comment, index) => {
-        text += `${html.slice(last, comment.start)}${index}`;
-        last = comment.end;
-    });
-    text += html.slice(last, tag.end);
-    const result = edit(text);
-    return { ...result, text: result.text.replace(COMMENT_PLACEHOLDER, (_match, index: string) => html.slice(tag.comments[Number(index)].start, tag.comments[Number(index)].end)) };
+    return text;
 }

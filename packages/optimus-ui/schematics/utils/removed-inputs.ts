@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
-import { editOutsideTagComments, findOpeningTags } from './template-tags';
+import { editTag, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
 
 interface Edit {
     start: number;
@@ -29,86 +29,25 @@ export interface InputRemovalResult {
 }
 
 /**
- * Matches an attribute for `name` on an opening tag: a plain attribute (`name="..."`, `name='...'`,
- * `name=unquoted`, or bare `name`) or a property binding, in either its bracket form
- * (`[name]="..."`) or its canonical form (`bind-name="..."`). Requires a
- * leading `\s` so it never matches mid-word (e.g. `name` inside `data-name`), and a lookahead
- * confirming a real attribute boundary (whitespace, `/`, or `>`) follows the match. Intended to be
- * run against a tag whose quoted attribute values have already been masked (see
- * `maskQuotedValues`) — otherwise this pattern's optional, unquoted-friendly value branch can also
- * match plain text that merely appears inside a *different* attribute's quoted value.
+ * Removes the attributes and property bindings for the given input names from a single opening tag: a plain
+ * attribute (`name="..."`, `name='...'`, `name=unquoted` or bare `name`) or a property binding in its bracket form
+ * (`[name]="..."`) or canonical form (`bind-name="..."`). Attributes come from Angular's template parser (see
+ * `findOpeningTags`), so a name that only appears inside another attribute's value or in a comment between the
+ * attributes is never removed.
  */
-function attrRemovalRegex(name: string): RegExp {
-    const escaped = escapeRegExp(name);
-    const quotedValue = `(["'])(?:(?!\\1)[\\s\\S])*\\1`;
-    const unquotedValue = `[^\\s/>"']+`;
-    return new RegExp(`\\s(?:bind-${escaped}|\\[?${escaped}\\]?)(?:\\s*=\\s*(?:${quotedValue}|${unquotedValue}))?(?=[\\s/>])`, 'g');
-}
-
-/**
- * Returns a copy of `tag` the same length as the input, with the interior of every quoted
- * attribute value replaced by a placeholder character that cannot match `\s`, a word character, or
- * `[\s/>"']`. The result is never used as output — only to find safe match offsets for
- * `attrRemovalRegex`, which are then applied against the original, unmasked text — so a dead input
- * name that merely appears as literal text inside another attribute's quoted value (e.g.
- * `[tooltip]="'toggle the showTransformOptions flag'"`) can never be mistaken for a real attribute
- * occurrence and stripped out of that unrelated value.
- */
-function maskQuotedValues(tag: string): string {
-    const MASK = '\0';
-    const out = tag.split('');
-    let quote: string | null = null;
-    let i = 0;
-    while (i < out.length) {
-        const ch = out[i];
-        if (quote) {
-            if (ch === quote) {
-                quote = null;
-                i++;
-                continue;
-            }
-            out[i] = MASK;
-            i++;
-            continue;
-        }
-        if (ch === '"' || ch === "'") {
-            quote = ch;
-        }
-        i++;
-    }
-    return out.join('');
-}
-
-/**
- * Removes attribute/property bindings for the given input names from a single opening tag's text.
- * Matches are located against a quote-masked copy of the tag (see `maskQuotedValues`) so a match
- * can never land inside another attribute's quoted value, then applied as edits against the
- * original, unmasked text so every attribute's real value is preserved exactly.
- */
-function removeAttributesFromTag(tag: string, names: readonly string[]): { text: string; removed: string[] } {
-    const masked = maskQuotedValues(tag);
+function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly string[]): { text: string; removed: string[] } {
     const removed: string[] = [];
     const edits: Edit[] = [];
-
     for (const name of names) {
-        const regex = attrRemovalRegex(name);
-        let match: RegExpExecArray | null;
-        while ((match = regex.exec(masked))) {
-            edits.push({ start: match.index, end: match.index + match[0].length, replacement: '' });
-            removed.push(name);
-            regex.lastIndex = match.index + match[0].length;
+        const forms = new Set([name, `[${name}]`, `bind-${name}`]);
+        for (const attribute of tag.attributes) {
+            if (forms.has(attribute.name)) {
+                edits.push(removeAttributeEdit(html, tag, attribute));
+                removed.push(name);
+            }
         }
     }
-
-    if (edits.length === 0) {
-        return { text: tag, removed };
-    }
-    edits.sort((a, b) => b.start - a.start);
-    let text = tag;
-    for (const edit of edits) {
-        text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
-    }
-    return { text, removed };
+    return { text: edits.length === 0 ? html.slice(tag.start, tag.end) : editTag(html, tag, edits), removed };
 }
 
 /**
@@ -131,7 +70,7 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
         if (!names) {
             continue;
         }
-        const result = editOutsideTagComments(html, tag, (text) => removeAttributesFromTag(text, [...names]));
+        const result = removeAttributesFromTag(html, tag, [...names]);
         if (result.removed.length > 0) {
             edits.push({ start: tag.start, end: tag.end, replacement: result.text });
             removed.push(...result.removed);
@@ -209,10 +148,6 @@ export function removeDeadInputsInTypeScript(fileName: string, text: string, gro
         result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
     return { text: result, changed: true, removed };
-}
-
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function isTemplateProperty(node: ts.PropertyAssignment): boolean {

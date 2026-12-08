@@ -1886,4 +1886,58 @@ export class SeveralComponent {}
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast // styleClass="old"\n    class="a b"></p-toast>\n`);
     });
+
+    it('keeps the line break that ends a // comment in front of a merged styleClass', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast class="a" // c\nstyleClass="b"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast class="a b" // c\n></p-toast>\n`);
+    });
+
+    it('rewrites styleClass next to an escaped quote inside an interpolation in another attribute value', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast title="{{ 'inch\\"' }}" styleClass="x"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast title="{{ 'inch\\"' }}" class="x"></p-toast>\n`);
+    });
+
+    it('merges into an unquoted class value followed directly by a comment without taking in the comment', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast class=a/* c */ styleClass="b"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast class="a b"/* c */></p-toast>\n`);
+    });
+
+    it('rewrites a styleClass that directly follows a comment', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast /* c */styleClass="x"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast /* c */class="x"></p-toast>\n`);
+    });
+
+    it("rewrites an unquoted styleClass value in front of a self-closing tag's slash", async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast styleClass=my-toast/>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast class="my-toast"/>\n`);
+    });
+
+    it('leaves tag-like text inside an unrelated quoted attribute value alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div [innerHTML]="'<p-toast styleClass=foo></p-toast>'"></div>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div [innerHTML]="'<p-toast styleClass=foo></p-toast>'"></div>\n`);
+    });
 });

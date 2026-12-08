@@ -2,7 +2,7 @@ import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
 import { sourcePositionOfLiteralOffset } from './string-literal';
-import { editOutsideTagComments, findOpeningTags } from './template-tags';
+import { editTag, findOpeningTags, type OpeningTag, removeAttributeEdit, type TagAttribute } from './template-tags';
 
 interface Edit {
     start: number;
@@ -29,106 +29,14 @@ interface HtmlScanResult extends Omit<StyleClassResult, 'conflictLines'> {
     rewrittenConflictOffsets: number[];
 }
 
-/**
- * Builds a regex matching a single attribute occurrence for `namePattern` (already regex-escaped,
- * e.g. `styleClass` or `\[styleClass\]`): either a quoted value (`name="..."`/`name='...'`,
- * capturing the quote character in group 2 and its content in group 3) or an unquoted bare value
- * (`name=x`, captured in group 4) — so `class=existing` is recognized just like `class="existing"`.
- */
-function makeAttrRegex(namePattern: string): RegExp {
-    return new RegExp(`(\\s${namePattern}\\s*=\\s*)(?:(["'])((?:(?!\\2)[\\s\\S])*)\\2|([^\\s/>"']+))`);
+/** The first attribute named `name` that has a value, or null. Bare attributes (`class`) are left alone. */
+function findAttr(attributes: readonly RenamedAttribute[], name: string): RenamedAttribute | null {
+    return attributes.find((attribute) => attribute.currentName === name && attribute.value !== null) ?? null;
 }
 
-const STATIC_STYLE_CLASS = makeAttrRegex('styleClass');
-const BOUND_STYLE_CLASS = makeAttrRegex('\\[styleClass\\]');
-const BIND_STYLE_CLASS = makeAttrRegex('bind-styleClass');
-const STATIC_CLASS = makeAttrRegex('class');
-const BOUND_CLASS = makeAttrRegex('\\[class\\]');
-const BIND_CLASS = makeAttrRegex('bind-class');
-
-interface AttrMatch {
-    index: number;
-    length: number;
-    /** Text before the value, e.g. ` styleClass=` or ` [class]=`, including the leading space. */
-    prefix: string;
-    /** The quote character used, or `null` if the value was unquoted (`name=x`). */
-    quote: string | null;
-    value: string;
-}
-
-/**
- * Runs `regex` (built by `makeAttrRegex`) against a quote-masked copy of `text` (see
- * `maskQuotedValues`), then normalizes the quoted/unquoted branch into a single shape so callers
- * don't need to care which one matched.
- */
-function matchAttr(regex: RegExp, text: string): AttrMatch | null {
-    const match = execUnmasked(regex, text);
-    if (!match) {
-        return null;
-    }
-    const quote = match[2] ?? null;
-    const value = quote !== null ? match[3] : match[4];
-    return { index: match.index, length: match[0].length, prefix: match[1], quote, value: value ?? '' };
-}
-
-function testAttr(regex: RegExp, text: string): boolean {
-    return matchAttr(regex, text) !== null;
-}
-
-/**
- * Returns a copy of `tag` the same length as the input, with the interior of every quoted
- * attribute value replaced by a space. The result is never used as output — only to find safe
- * match offsets for the attribute regexes above, which are then applied/read against the
- * original, unmasked text — so `styleClass="..."`/`class="..."` appearing as literal text inside a
- * *different* attribute's quoted value (e.g. `aria-label='styleClass="do not edit"'`) can never be
- * mistaken for a real `styleClass`/`class` attribute.
- */
-function maskQuotedValues(tag: string): string {
-    const MASK = ' ';
-    const out = tag.split('');
-    let quote: string | null = null;
-    let i = 0;
-    while (i < out.length) {
-        const ch = out[i];
-        if (quote) {
-            if (ch === quote) {
-                quote = null;
-                i++;
-                continue;
-            }
-            out[i] = MASK;
-            i++;
-            continue;
-        }
-        if (ch === '"' || ch === "'") {
-            quote = ch;
-        }
-        i++;
-    }
-    return out.join('');
-}
-
-/**
- * Runs a non-global regex against a quote-masked copy of `text` to find a match position that can
- * never land inside another attribute's quoted value, then re-executes the same regex against the
- * corresponding slice of the original, unmasked `text` so the returned groups carry real content.
- * Masking only blanks quoted interiors (same length, same delimiters), so a match against the
- * masked text always has an identically-shaped match in the corresponding original slice.
- */
-function execUnmasked(regex: RegExp, text: string): RegExpExecArray | null {
-    const maskedMatch = regex.exec(maskQuotedValues(text));
-    if (!maskedMatch) {
-        return null;
-    }
-    const segment = text.slice(maskedMatch.index, maskedMatch.index + maskedMatch[0].length);
-    const realMatch = regex.exec(segment);
-    if (!realMatch) {
-        return null;
-    }
-    const result = realMatch.slice() as RegExpExecArray;
-    result.index = maskedMatch.index;
-    result.input = text;
-    return result;
+interface RenamedAttribute extends TagAttribute {
+    /** The attribute's name once the edits made so far are applied. */
+    currentName: string;
 }
 
 /**
@@ -147,73 +55,65 @@ function execUnmasked(regex: RegExp, text: string): RegExpExecArray | null {
  *   is also left as a conflict, since a static/bound pair can't be merged into either single
  *   attribute either.
  *
- * All of these attributes may be quoted (`name="x"`/`name='x'`) or unquoted (`name=x`) —
- * `matchAttr` normalizes either shape, so e.g. an existing unquoted `class=existing` is recognized
- * and merged into just as a quoted one would be, rather than being left behind as a duplicate
- * `class` attribute. Any rewritten or merged output is always written back quoted, since a merged
- * value generally contains a space and can't safely stay unquoted.
- *
- * All matching is done against a quote-masked copy of the tag (see `maskQuotedValues`), so
- * `styleClass`/`class` text that merely appears inside a different attribute's quoted value is
- * never treated as a real attribute.
+ * Attributes come from Angular's template parser (see `findOpeningTags`), so values may be quoted
+ * (`name="x"`/`name='x'`) or unquoted (`name=x`), and text inside another attribute's value or in a
+ * comment between the attributes is never taken for an attribute. Any rewritten or merged output is
+ * always written back quoted, since a merged value generally contains a space and can't safely stay
+ * unquoted.
  */
-function rewriteTag(tag: string): { text: string; rewritten: number; conflict: boolean } {
-    let text = tag;
+function rewriteTag(html: string, tag: OpeningTag): { text: string; rewritten: number; conflict: boolean } {
+    const attributes: RenamedAttribute[] = tag.attributes.map((attribute) => ({ ...attribute, currentName: attribute.name }));
+    const edits: Edit[] = [];
     let rewritten = 0;
     let conflict = false;
+    const valueOf = (attribute: TagAttribute): string => html.slice(attribute.value!.start, attribute.value!.end);
+    // rename `attribute` and write its value back quoted, keeping the text between the name and the value (`=`, spaces)
+    const rename = (attribute: RenamedAttribute, name: string): void => {
+        const quote = attribute.quote ?? '"';
+        const valueStart = attribute.value!.start - (attribute.quote ? 1 : 0);
+        edits.push({ start: attribute.start, end: attribute.end, replacement: `${name}${html.slice(attribute.nameEnd, valueStart)}${quote}${valueOf(attribute)}${quote}` });
+        attribute.currentName = name;
+        rewritten++;
+    };
+    const hasBoundClass = (): boolean => findAttr(attributes, '[class]') !== null || findAttr(attributes, 'bind-class') !== null;
 
-    const boundStyleClass = matchAttr(BOUND_STYLE_CLASS, text);
-    if (boundStyleClass) {
-        const hasExistingClass = testAttr(BOUND_CLASS, text) || testAttr(STATIC_CLASS, text) || testAttr(BIND_CLASS, text);
-        if (hasExistingClass) {
-            conflict = true;
-        } else {
-            const quote = boundStyleClass.quote ?? '"';
-            const replacement = `${boundStyleClass.prefix.replace('[styleClass]', '[class]')}${quote}${boundStyleClass.value}${quote}`;
-            text = text.slice(0, boundStyleClass.index) + replacement + text.slice(boundStyleClass.index + boundStyleClass.length);
-            rewritten++;
-        }
-    }
-
-    const bindStyleClass = matchAttr(BIND_STYLE_CLASS, text);
-    if (bindStyleClass) {
-        const hasExistingClass = testAttr(BOUND_CLASS, text) || testAttr(STATIC_CLASS, text) || testAttr(BIND_CLASS, text);
-        if (hasExistingClass) {
-            conflict = true;
-        } else {
-            const quote = bindStyleClass.quote ?? '"';
-            const replacement = `${bindStyleClass.prefix.replace('bind-styleClass', 'bind-class')}${quote}${bindStyleClass.value}${quote}`;
-            text = text.slice(0, bindStyleClass.index) + replacement + text.slice(bindStyleClass.index + bindStyleClass.length);
-            rewritten++;
-        }
-    }
-
-    const staticStyleClass = matchAttr(STATIC_STYLE_CLASS, text);
-    if (staticStyleClass) {
-        if (testAttr(BOUND_CLASS, text) || testAttr(BIND_CLASS, text)) {
-            conflict = true;
-        } else {
-            const existingStaticClass = matchAttr(STATIC_CLASS, text);
-            const merged = existingStaticClass ? `${existingStaticClass.value} ${staticStyleClass.value}`.trim() : '';
-            const quote = existingStaticClass ? pickQuote(merged, existingStaticClass.quote ?? '"') : null;
-            if (existingStaticClass && quote === null) {
-                return { text, rewritten, conflict: true };
-            }
-            if (existingStaticClass) {
-                // Remove the styleClass attribute outright, then merge its value into the existing class attribute.
-                const withoutStyleClass = text.slice(0, staticStyleClass.index) + text.slice(staticStyleClass.index + staticStyleClass.length);
-                const reMatch = matchAttr(STATIC_CLASS, withoutStyleClass);
-                text = reMatch ? withoutStyleClass.slice(0, reMatch.index) + reMatch.prefix + quote + merged + quote + withoutStyleClass.slice(reMatch.index + reMatch.length) : withoutStyleClass;
+    for (const [from, to] of [
+        ['[styleClass]', '[class]'],
+        ['bind-styleClass', 'bind-class']
+    ]) {
+        const bound = findAttr(attributes, from);
+        if (bound) {
+            if (hasBoundClass() || findAttr(attributes, 'class')) {
+                conflict = true;
             } else {
-                const quote = staticStyleClass.quote ?? '"';
-                const replacement = `${staticStyleClass.prefix.replace('styleClass', 'class')}${quote}${staticStyleClass.value}${quote}`;
-                text = text.slice(0, staticStyleClass.index) + replacement + text.slice(staticStyleClass.index + staticStyleClass.length);
+                rename(bound, to);
             }
-            rewritten++;
         }
     }
 
-    return { text, rewritten, conflict };
+    const staticStyleClass = findAttr(attributes, 'styleClass');
+    if (staticStyleClass) {
+        if (hasBoundClass()) {
+            conflict = true;
+        } else {
+            const existingStaticClass = findAttr(attributes, 'class');
+            if (existingStaticClass) {
+                const merged = `${valueOf(existingStaticClass)} ${valueOf(staticStyleClass)}`.trim();
+                const quote = pickQuote(merged, existingStaticClass.quote ?? '"');
+                if (quote === null) {
+                    return { text: editTag(html, tag, edits), rewritten, conflict: true };
+                }
+                // remove the styleClass attribute outright, then merge its value into the existing class attribute
+                edits.push(removeAttributeEdit(html, tag, staticStyleClass));
+                edits.push({ start: existingStaticClass.value!.start - (existingStaticClass.quote ? 1 : 0), end: existingStaticClass.end, replacement: `${quote}${merged}${quote}` });
+                rewritten++;
+            } else {
+                rename(staticStyleClass, 'class');
+            }
+        }
+    }
+
+    return { text: editTag(html, tag, edits), rewritten, conflict };
 }
 
 /**
@@ -260,7 +160,7 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
         if (!wanted.has(tag.name)) {
             continue;
         }
-        const result = editOutsideTagComments(html, tag, rewriteTag);
+        const result = rewriteTag(html, tag);
         if (result.rewritten > 0) {
             edits.push({ start: tag.start, end: tag.end, replacement: result.text });
             rewritten += result.rewritten;
