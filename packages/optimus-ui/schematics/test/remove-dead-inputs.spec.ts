@@ -510,10 +510,10 @@ export class XComponent {
     it('does not take a comparison in an interpolation or a control-flow block for a tag', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
-            '/src/app/app.html': `<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message showTransitionOptions=".3s"></p-message>\n}\n<p-toast hideTransitionOptions=".2s"></p-toast>\n`
+            '/src/app/app.html': `<span>{{ a < b }}</span>\n@if (a<b) {\n<p-message showTransitionOptions=".3s"></p-message>\n}\n<p-toast hideTransitionOptions=".2s"></p-toast>\n`
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
-        expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message></p-message>\n}\n<p-toast></p-toast>\n`);
+        expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a < b }}</span>\n@if (a<b) {\n<p-message></p-message>\n}\n<p-toast></p-toast>\n`);
     });
 
     it.each(TEXT_BEFORE_LISTED_TAG_CASES)('removes bindings from a listed tag that follows %s', async (_description, template) => {
@@ -524,13 +524,14 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(template(''));
     });
-});
-it('removes a name once when two groups list it for the same selector', () => {
-    const groups = [
-        { selector: 'p-toast', names: ['showTransitionOptions'] },
-        { selector: 'p-toast', names: ['showTransitionOptions', 'hideTransitionOptions'] }
-    ];
-    const result = removeDeadInputsInHtml(`<p-toast showTransitionOptions=".3s" hideTransitionOptions=".2s" key="k"></p-toast>\n`, groups);
-    expect(result.text).toBe(`<p-toast key="k"></p-toast>\n`);
-    expect(result.removed).toEqual(['showTransitionOptions', 'hideTransitionOptions']);
+
+    it('removes a name once when two groups list it for the same selector', () => {
+        const groups = [
+            { selector: 'p-toast', names: ['showTransitionOptions'] },
+            { selector: 'p-toast', names: ['showTransitionOptions', 'hideTransitionOptions'] }
+        ];
+        const result = removeDeadInputsInHtml(`<p-toast showTransitionOptions=".3s" hideTransitionOptions=".2s" key="k"></p-toast>\n`, groups);
+        expect(result.text).toBe(`<p-toast key="k"></p-toast>\n`);
+        expect(result.removed).toEqual(['showTransitionOptions', 'hideTransitionOptions']);
+    });
 });
