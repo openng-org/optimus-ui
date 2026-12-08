@@ -119,9 +119,12 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
     const edits: Edit[] = [];
     const removed: string[] = [];
 
-    const namesBySelector = new Map<string, string[]>();
+    // a Set, so a name listed by two groups for the same selector is removed once, not edited twice
+    const namesBySelector = new Map<string, Set<string>>();
     for (const group of groups) {
-        namesBySelector.set(group.selector, [...(namesBySelector.get(group.selector) ?? []), ...group.names]);
+        const names = namesBySelector.get(group.selector) ?? new Set<string>();
+        group.names.forEach((name) => names.add(name));
+        namesBySelector.set(group.selector, names);
     }
     for (const tag of findOpeningTags(html)) {
         const names = namesBySelector.get(tag.name);
@@ -129,7 +132,7 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
             continue;
         }
         const original = html.slice(tag.start, tag.end);
-        const result = removeAttributesFromTag(original, names);
+        const result = removeAttributesFromTag(original, [...names]);
         if (result.removed.length > 0) {
             edits.push({ start: tag.start, end: tag.end, replacement: result.text });
             removed.push(...result.removed);
