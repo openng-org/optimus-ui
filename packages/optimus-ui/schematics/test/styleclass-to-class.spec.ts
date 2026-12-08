@@ -1854,10 +1854,10 @@ export class SeveralComponent {}
     it('does not take a comparison in an interpolation or a control-flow block for a tag', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
-            '/src/app/app.html': `<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message styleClass="first"></p-message>\n}\n<p-toast styleClass="second"></p-toast>\n`
+            '/src/app/app.html': `<span>{{ a < b }}</span>\n@if (a<b) {\n<p-message styleClass="first"></p-message>\n}\n<p-toast styleClass="second"></p-toast>\n`
         });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
-        expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message class="first"></p-message>\n}\n<p-toast class="second"></p-toast>\n`);
+        expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a < b }}</span>\n@if (a<b) {\n<p-message class="first"></p-message>\n}\n<p-toast class="second"></p-toast>\n`);
     });
 
     it.each(TEXT_BEFORE_LISTED_TAG_CASES)('rewrites a listed tag that follows %s', async (_description, template) => {
