@@ -1868,4 +1868,22 @@ export class SeveralComponent {}
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(template(' class="live"'));
     });
+
+    it('leaves a commented-out listed tag alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<!-- <p-message styleClass="old"></p-message> -->\n<p-toast styleClass="live"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-message styleClass="old"></p-message> -->\n<p-toast class="live"></p-toast>\n`);
+    });
+
+    it('leaves a commented-out styleClass between the attributes of a listed tag alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast // styleClass="old"\n    class="a" styleClass="b"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast // styleClass="old"\n    class="a b"></p-toast>\n`);
+    });
 });

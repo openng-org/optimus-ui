@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
-import { findOpeningTags } from './template-tags';
+import { editOutsideTagComments, findOpeningTags } from './template-tags';
 
 interface Edit {
     start: number;
@@ -131,8 +131,7 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
         if (!names) {
             continue;
         }
-        const original = html.slice(tag.start, tag.end);
-        const result = removeAttributesFromTag(original, [...names]);
+        const result = editOutsideTagComments(html, tag, (text) => removeAttributesFromTag(text, [...names]));
         if (result.removed.length > 0) {
             edits.push({ start: tag.start, end: tag.end, replacement: result.text });
             removed.push(...result.removed);
