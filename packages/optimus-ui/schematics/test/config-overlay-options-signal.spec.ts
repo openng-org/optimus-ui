@@ -304,23 +304,51 @@ export class InlineComponent {
         expect(infos.join('\n')).toContain('No programmatic usages of Optimus.overlayOptions were found to rewrite.');
     });
 
-    it('does not report a non-literal inline component template in a file that never mentions Optimus', async () => {
+    it('reports a non-literal inline component template whose class inherits the Optimus service from a base class in another file', async () => {
         const { warnings } = await runWithWarnings({
-            '/src/app/plain.component.ts': `import { Component } from '@angular/core';
+            '/src/app/base.ts': `import { inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
 
-const TEMPLATE = '<p>{{ title }}</p>';
+export abstract class Base {
+    config = inject(Optimus);
+}
+`,
+            '/src/app/child.component.ts': `import { Component } from '@angular/core';
+import { Base } from './base';
+
+const TEMPLATE = '<p-select [overlayOptions]="config.overlayOptions"></p-select>';
 
 @Component({
-    selector: 'app-plain',
+    selector: 'app-child',
     template: TEMPLATE
 })
-export class PlainComponent {
-    title = 'plain';
+export class ChildComponent extends Base {}
+`
+        });
+        expect(warnings).toContain('could not be scanned');
+        expect(warnings).toContain('/src/app/child.component.ts:8');
+    });
+
+    it('reports a non-literal inline component template that reaches the Optimus service through an aliased re-export', async () => {
+        const { warnings } = await runWithWarnings({
+            '/src/app/config.ts': `export { Optimus as AppConfig } from '@openng/optimus-ui/config';
+`,
+            '/src/app/aliased.component.ts': `import { Component, inject } from '@angular/core';
+import { AppConfig } from './config';
+
+const TEMPLATE = '<p-select [overlayOptions]="config.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-aliased',
+    template: TEMPLATE
+})
+export class AliasedComponent {
+    config = inject(AppConfig);
 }
 `
         });
-        expect(warnings).not.toContain('could not be scanned');
-        expect(warnings).not.toContain('/src/app/plain.component.ts');
+        expect(warnings).toContain('could not be scanned');
+        expect(warnings).toContain('/src/app/aliased.component.ts:8');
     });
 
     it('reports a non-literal inline component template at its line in the rewritten file', async () => {
