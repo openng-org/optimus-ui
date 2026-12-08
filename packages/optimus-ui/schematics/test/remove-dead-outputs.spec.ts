@@ -204,4 +204,59 @@ describe('remove-dead-outputs', () => {
         expect(infos.join('\n')).toContain('No bindings for the removed outputs were found to remove.');
         expect(warnings.join('\n')).toBe('');
     });
+
+    it('leaves a binding in a commented-out tag alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<!-- <p-overlay (onAnimationStart)="a()"></p-overlay> -->\n<p-overlay (onAnimationStart)="a()"></p-overlay>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-overlay (onAnimationStart)="a()"></p-overlay> -->\n<p-overlay></p-overlay>\n`);
+    });
+
+    it('leaves binding-like text inside another attribute value alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-overlay title='use (onAnimationStart)="a()"' (onAnimationDone)="b()"></p-overlay>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-overlay title='use (onAnimationStart)="a()"'></p-overlay>\n`);
+    });
+
+    it('leaves binding-like text in element content alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p>Bind (onAnimationStart)="a()" no more</p>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p>Bind (onAnimationStart)="a()" no more</p>\n`);
+    });
+
+    it('removes a binding with an unquoted value', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-overlay (onAnimationStart)=a()></p-overlay>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-overlay></p-overlay>\n`);
+    });
+
+    it('keeps the line break that ends a // comment in front of a removed binding', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-overlay // dead\n(onAnimationStart)="a()"></p-overlay>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-overlay // dead\n></p-overlay>\n`);
+    });
+
+    it('removes a binding from an inline template whose quotes are escaped in the string literal', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts':
+                `import { Component } from '@angular/core';\n` + '@Component({\n' + "    selector: 'app-card',\n" + '    template: "<p-overlay title=\\"x\\" (onAnimationStart)=\\"a()\\"></p-overlay>"\n' + '})\n' + `export class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('    template: "<p-overlay title=\\"x\\"></p-overlay>"\n');
+    });
 });

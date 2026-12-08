@@ -1,5 +1,8 @@
 import * as ts from 'typescript';
 
+import { encodeLiteralBody } from './string-literal';
+import { editTag, findOpeningTags, removeAttributeEdit } from './template-tags';
+
 interface Edit {
     start: number;
     end: number;
@@ -12,24 +15,36 @@ export interface RemovalResult {
     removed: string[];
 }
 
-function bindingRegex(names: readonly string[]): RegExp {
-    // An Angular event binding for one of the given output names: `(name)="..."`, single- or
-    // double-quoted. Matches the leading whitespace too, so removing it does not leave a stray
-    // gap between the surrounding attributes.
-    const alternation = names.map(escapeRegExp).join('|');
-    return new RegExp(`\\s*\\((${alternation})\\)\\s*=\\s*(["'])(?:\\\\.|(?!\\2)[^\\\\])*\\2`, 'g');
-}
-
 /**
  * Removes `(name)="..."` event bindings for the given output names from an HTML fragment (a
- * standalone template file or the body of an inline component template).
+ * standalone template file or the body of an inline component template), on any element: an
+ * output can come from a directive (e.g. `pMenubarSub` on a plain `<ul>`), not only from a
+ * component selector. Bindings are found through Angular's template parser (see
+ * `findOpeningTags`), so text that only looks like a binding (in another attribute's value, in
+ * element text or in a comment) is never removed. The whitespace in front of a removed binding is
+ * removed with it, so no gap is left between the surrounding attributes.
  */
 export function removeBindings(html: string, names: readonly string[]): RemovalResult {
+    const bindings = new Map(names.map((name) => [`(${name})`, name]));
     const removed: string[] = [];
-    const text = html.replace(bindingRegex(names), (_match, name: string) => {
-        removed.push(name);
-        return '';
-    });
+    const edits: Edit[] = [];
+    for (const tag of findOpeningTags(html)) {
+        const tagEdits: Edit[] = [];
+        for (const attribute of tag.attributes) {
+            const name = bindings.get(attribute.name);
+            if (name !== undefined) {
+                tagEdits.push(removeAttributeEdit(html, tag, attribute, { allWhitespace: true }));
+                removed.push(name);
+            }
+        }
+        if (tagEdits.length > 0) {
+            edits.push({ start: tag.start, end: tag.end, replacement: editTag(html, tag, tagEdits) });
+        }
+    }
+    let text = html;
+    for (const edit of edits.sort((x, y) => y.start - x.start)) {
+        text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
+    }
     return { text, changed: removed.length > 0, removed };
 }
 
@@ -47,12 +62,10 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
         if (ts.isPropertyAssignment(node) && isTemplateProperty(node) && isInsideDecorator(node)) {
             const initializer = node.initializer;
             if (ts.isStringLiteralLike(initializer)) {
-                const raw = initializer.getText(sourceFile);
-                const quote = raw[0];
-                const body = raw.slice(1, -1);
-                const result = removeBindings(body, names);
+                // the decoded value, not the source text: escapes like `\"` would confuse the template parser
+                const result = removeBindings(initializer.text, names);
                 if (result.changed) {
-                    edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: `${quote}${result.text}${quote}` });
+                    edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
                     removed.push(...result.removed);
                 }
             }
@@ -98,10 +111,6 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
     };
     visit(sourceFile);
     return lines;
-}
-
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function isTemplateProperty(node: ts.PropertyAssignment): boolean {
