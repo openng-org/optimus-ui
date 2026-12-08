@@ -42,8 +42,8 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
  *   an attribute directive directly on Menubar's own <ul>, which already binds focus/blur/keydown
  *   natively on that same element.
  *
- * `(name)="..."` template bindings are removed automatically — safe to delete outright, since the
- * handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
+ * `(name)="..."` template bindings and their canonical form `on-name="..."` are removed
+ * automatically — safe to delete outright, since the handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
  * and (for Overlay) `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
  *

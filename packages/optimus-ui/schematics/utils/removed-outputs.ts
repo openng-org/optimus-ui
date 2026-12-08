@@ -16,7 +16,8 @@ export interface RemovalResult {
 }
 
 /**
- * Removes `(name)="..."` event bindings for the given output names from an HTML fragment (a
+ * Removes `(name)="..."` event bindings, and their canonical form `on-name="..."`, for the given
+ * output names from an HTML fragment (a
  * standalone template file or the body of an inline component template), on any element: an
  * output can come from a directive (e.g. `pMenubarSub` on a plain `<ul>`), not only from a
  * component selector. Bindings are found through Angular's template parser (see
@@ -25,7 +26,12 @@ export interface RemovalResult {
  * removed with it, so no gap is left between the surrounding attributes.
  */
 export function removeBindings(html: string, names: readonly string[]): RemovalResult {
-    const bindings = new Map(names.map((name) => [`(${name})`, name]));
+    const bindings = new Map<string, string>(
+        names.flatMap((name) => [
+            [`(${name})`, name],
+            [`on-${name}`, name]
+        ])
+    );
     const removed: string[] = [];
     const edits: Edit[] = [];
     for (const tag of findOpeningTags(html)) {
