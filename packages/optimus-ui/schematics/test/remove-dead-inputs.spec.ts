@@ -534,4 +534,22 @@ export class XComponent {
         expect(result.text).toBe(`<p-toast key="k"></p-toast>\n`);
         expect(result.removed).toEqual(['showTransitionOptions', 'hideTransitionOptions']);
     });
+
+    it('leaves a commented-out listed tag alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<!-- <p-message showTransitionOptions=".1s"></p-message> -->\n<p-toast showTransitionOptions=".3s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-message showTransitionOptions=".1s"></p-message> -->\n<p-toast></p-toast>\n`);
+    });
+
+    it('leaves a commented-out dead input between the attributes of a listed tag alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast /* showTransitionOptions=".1s" */ key="k" hideTransitionOptions=".2s"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast /* showTransitionOptions=".1s" */ key="k"></p-toast>\n`);
+    });
 });

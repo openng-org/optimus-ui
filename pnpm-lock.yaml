@@ -308,6 +308,9 @@ importers:
       '@angular/common':
         specifier: catalog:angular22
         version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: catalog:angular22
+        version: 22.3.0
       '@angular/core':
         specifier: catalog:angular22
         version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)

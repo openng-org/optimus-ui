@@ -2,7 +2,7 @@ import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
 import { sourcePositionOfLiteralOffset } from './string-literal';
-import { findOpeningTags } from './template-tags';
+import { editOutsideTagComments, findOpeningTags } from './template-tags';
 
 interface Edit {
     start: number;
@@ -260,8 +260,7 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
         if (!wanted.has(tag.name)) {
             continue;
         }
-        const original = html.slice(tag.start, tag.end);
-        const result = rewriteTag(original);
+        const result = editOutsideTagComments(html, tag, rewriteTag);
         if (result.rewritten > 0) {
             edits.push({ start: tag.start, end: tag.end, replacement: result.text });
             rewritten += result.rewritten;
