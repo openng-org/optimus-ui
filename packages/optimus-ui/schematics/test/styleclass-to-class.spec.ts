@@ -1568,13 +1568,13 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(`<p-panel header="Details" [class]="myClass" [toggleable]="true"></p-panel>\n`);
     });
 
-    it('merges styleClass into an existing static class on p-panel, without touching p-panelmenu', async () => {
+    it('merges styleClass into an existing static class on p-panel, while p-panelmenu is rewritten by its own entry', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
             '/src/app/app.html': `<p-panel class="mb-8" styleClass="my-panel" header="Details"></p-panel>\n<p-panelmenu styleClass="my-menu"></p-panelmenu>\n`
         });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
-        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel class="mb-8 my-panel" header="Details"></p-panel>\n<p-panelmenu styleClass="my-menu"></p-panelmenu>\n`);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel class="mb-8 my-panel" header="Details"></p-panel>\n<p-panelmenu class="my-menu"></p-panelmenu>\n`);
     });
 
     it('rewrites a static styleClass to class on p-multiselect', async () => {
