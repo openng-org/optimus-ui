@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAppTree, createMigrationRunner } from './helpers';
+import { TEXT_BEFORE_LISTED_TAG_CASES } from './template-tag-cases';
 
 describe('remove-dead-inputs', () => {
     it('removes showTransformOptions/hideTransformOptions/showTransitionOptions/hideTransitionOptions from p-toast', async () => {
@@ -503,5 +504,14 @@ export class XComponent {
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message></p-message>\n}\n<p-toast></p-toast>\n`);
+    });
+
+    it.each(TEXT_BEFORE_LISTED_TAG_CASES)('removes bindings from a listed tag that follows %s', async (_description, template) => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': template(' showTransitionOptions=".3s"')
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(template(''));
     });
 });

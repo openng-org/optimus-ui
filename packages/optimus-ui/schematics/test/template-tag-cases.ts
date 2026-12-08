@@ -1,0 +1,16 @@
+/**
+ * Templates where text in front of a listed tag must not hide it from the template tag scanner
+ * (`utils/template-tags.ts`). Each builds the template around `attr`, the attribute (with its leading space) that a
+ * migration rewrites or removes, so the same cases serve `styleclass-to-class` and `remove-dead-inputs`. Every
+ * template is valid for Angular's own template parser.
+ */
+export const TEXT_BEFORE_LISTED_TAG_CASES: ReadonlyArray<[description: string, template: (attr: string) => string]> = [
+    ['plain text with an @ word and a parenthesis, which is not a control-flow block', (attr) => `contact@host (<p-toast${attr}></p-toast>)\n`],
+    ['an interpolation opener inside a comment', (attr) => `<!-- {{ -->\n<p-toast${attr}></p-toast>\n{{ count }}\n`],
+    ['an @let inside a comment', (attr) => `<!-- @let old = x -->\n<p-toast${attr}></p-toast>\n<div style="color: red;"></div>\n`],
+    ['an unterminated tag with an open quote inside a comment', (attr) => `<!-- <div title='x -->\n<p-toast${attr}></p-toast>\n<span title='y'>it's</span>\n`],
+    ['a quoted semicolon in an @let value', (attr) => `@let label = '; a<b';\n<p-toast${attr}></p-toast>\n`],
+    ['an unclosed interpolation opener in text', (attr) => `<p>Type {{ to start</p>\n<p-toast${attr}></p-toast>\n<span>{{ x }}</span>\n`],
+    ['a quoted }} in an interpolation', (attr) => `{{ '}}@let ' }}\n<p-toast${attr}></p-toast>\n<div style="color: red;"></div>\n`],
+    ['a commented-out listed tag, which is still migrated', (attr) => `<!-- <p-message${attr}></p-message> -->\n<p-toast${attr}></p-toast>\n`]
+];

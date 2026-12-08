@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAppTree, createMigrationRunner } from './helpers';
+import { TEXT_BEFORE_LISTED_TAG_CASES } from './template-tag-cases';
 
 const runWithWarnings = async (files: Record<string, string>): Promise<{ read: (path: string) => string; warnings: string }> => {
     const runner = createMigrationRunner();
@@ -1679,5 +1680,14 @@ export class SeveralComponent {}
         });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<span>{{ a<b }}</span>\n@if (a<b) {\n<p-message class="first"></p-message>\n}\n<p-toast class="second"></p-toast>\n`);
+    });
+
+    it.each(TEXT_BEFORE_LISTED_TAG_CASES)('rewrites a listed tag that follows %s', async (_description, template) => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': template(' styleClass="live"')
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(template(' class="live"'));
     });
 });
