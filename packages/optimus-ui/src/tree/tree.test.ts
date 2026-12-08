@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { FormControl, FormGroup, FormsModule, NgModel, ReactiveFormsModule } from '@angular/forms';
 import { TreeDragDropService, TreeNode } from '@openng/optimus-ui/api';
+import { ContextMenu } from '@openng/optimus-ui/contextmenu';
 import { Tree, UITreeNode } from './tree';
 
 // Test component for basic use cases
@@ -2870,6 +2871,32 @@ describe('Tree', () => {
 
             // contextMenuSelection should remain null when contextMenu is removed
             expect(tree.contextMenuSelection()).toBeNull();
+        });
+
+        it('ignores tree keyboard navigation while the attached context menu is open', async () => {
+            const contextMenu = TestBed.createComponent(ContextMenu).componentInstance;
+            component.contextMenu = contextMenu;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            document.body.appendChild(fixture.nativeElement);
+            try {
+                const [first, second] = fixture.debugElement.queryAll(By.css('[role="treeitem"]')).map((node) => node.nativeElement as HTMLElement);
+                first.focus();
+
+                contextMenu.visible.set(true);
+                first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(document.activeElement).toBe(first);
+
+                contextMenu.visible.set(false);
+                first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(document.activeElement).toBe(second);
+            } finally {
+                fixture.nativeElement.remove();
+            }
         });
     });
 });
