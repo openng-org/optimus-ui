@@ -621,7 +621,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     searchTimeout = signal<any>(undefined);
 
-    _processedItems: any[] = [];
+    _processedItems: any[];
 
     // the model the processed items were last built from
     private processedModel: MenuItem[] | undefined | null = null;
@@ -651,7 +651,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
         // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
         // array are picked up. A populated result is kept: the list tracks its items by identity.
-        if (this.processedModel !== model || !this._processedItems.length) {
+        if (this.processedModel !== model || !this._processedItems?.length) {
             this.processedModel = model;
             this._processedItems = this.createProcessedItems(model || []);
         }
