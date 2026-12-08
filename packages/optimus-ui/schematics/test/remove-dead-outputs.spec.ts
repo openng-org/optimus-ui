@@ -160,6 +160,35 @@ describe('remove-dead-outputs', () => {
         expect(result.readContent('/dist/app/tpl.html')).toBe(content);
     });
 
+    it('reports a non-literal inline component template once, not once per output group', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component } from '@angular/core';\n\n` +
+            `const TEMPLATE = '<p-overlay (onAnimationStart)="onStart($event)"></p-overlay>';\n\n` +
+            `@Component({\n` +
+            `    selector: 'app-x',\n` +
+            `    template: TEMPLATE\n` +
+            `})\n` +
+            `export class XComponent {}\n`;
+        const tree = createAppTree({ '/src/app/x.component.ts': content });
+        const infos: string[] = [];
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('could not be scanned');
+        expect(combined).toContain('bindings of the removed outputs');
+        expect(combined.split('/src/app/x.component.ts:7').length - 1).toBe(1);
+        expect(infos.join('\n')).not.toContain('No bindings for the removed outputs were found to remove.');
+    });
+
     it('reports nothing on a workspace with no usage of the removed outputs', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

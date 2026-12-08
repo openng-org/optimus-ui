@@ -1,4 +1,5 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
+import { findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
 import { findLeftoversInTypeScript, removeBindings, removeBindingsInTypeScript } from '../../utils/removed-outputs';
 
@@ -45,12 +46,17 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
  * handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
  * and (for Overlay) `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
+ *
+ * An inline component `template` that is not a plain string literal (a constant reference, a
+ * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
+ * scanned, so it is reported for manual review instead.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
         let filesChanged = 0;
         let bindingsRemoved = 0;
         const leftoversByGroup = new Map<RemovedOutputGroup, string[]>();
+        const unscannedTemplates: string[] = [];
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -107,12 +113,15 @@ export default function (): Rule {
                     }
                     leftoversByGroup.set(group, entries);
                 }
+                for (const line of findNonLiteralComponentTemplates(path, text)) {
+                    unscannedTemplates.push(`${path}:${line}`);
+                }
             }
         });
 
         if (bindingsRemoved > 0) {
             context.logger.info(`Removed ${bindingsRemoved} dead output template binding(s) across ${filesChanged} file(s) — they had already stopped firing.`);
-        } else {
+        } else if (unscannedTemplates.length === 0) {
             context.logger.info('No bindings for the removed outputs were found to remove.');
         }
 
@@ -124,6 +133,13 @@ export default function (): Rule {
             context.logger.warn(`Found ${leftovers.length} reference(s) to ${group.label} that need manual review. ${group.leftoverGuidance}`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
+            }
+        }
+
+        if (unscannedTemplates.length > 0) {
+            context.logger.warn(`Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings of the removed outputs and delete them:`);
+            for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
             }
         }
 

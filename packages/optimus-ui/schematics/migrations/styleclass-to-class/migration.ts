@@ -1,4 +1,5 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
+import { findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
 import { rewriteStyleClassInHtml, rewriteStyleClassInTypeScript } from '../../utils/styleclass';
 
@@ -84,12 +85,17 @@ export const MIGRATED_SELECTORS: readonly string[] = [
  * automatically — e.g. `[styleClass]` alongside an existing `[class]` expression) is left
  * unrewritten and reported for manual review, since combining two arbitrary expressions isn't safe
  * to do automatically.
+ *
+ * An inline component `template` that is not a plain string literal (a constant reference, a
+ * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
+ * scanned, so it is reported for manual review instead.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
         let filesChanged = 0;
         let attrsRewritten = 0;
         const conflicts: string[] = [];
+        const unscannedTemplates: string[] = [];
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -125,12 +131,15 @@ export default function (): Rule {
                 for (const line of result.conflictLines) {
                     conflicts.push(`${path}:${line}`);
                 }
+                for (const line of findNonLiteralComponentTemplates(path, result.text)) {
+                    unscannedTemplates.push(`${path}:${line}`);
+                }
             }
         });
 
         if (attrsRewritten > 0) {
             context.logger.info(`Rewrote ${attrsRewritten} styleClass usage(s) to class across ${filesChanged} file(s).`);
-        } else {
+        } else if (unscannedTemplates.length === 0) {
             context.logger.info('No usages of styleClass on the migrated selectors were found to rewrite.');
         }
 
@@ -138,6 +147,15 @@ export default function (): Rule {
             context.logger.warn(`Found ${conflicts.length} styleClass usage(s) that need manual review — the same element already binds class/[class] in a way that could not be merged automatically:`);
             for (const conflict of conflicts) {
                 context.logger.warn(`  ${conflict}`);
+            }
+        }
+
+        if (unscannedTemplates.length > 0) {
+            context.logger.warn(
+                `Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for styleClass/[styleClass] on the migrated selectors and replace it with class/[class]:`
+            );
+            for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
             }
         }
 

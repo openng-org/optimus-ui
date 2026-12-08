@@ -281,6 +281,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
     });
 
+    it('removes a dead input inside the inline template of component metadata wrapped in parentheses and an as cast', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component } from '@angular/core';\n@Component(({ template: \`<p-message showTransitionOptions="300ms" severity="info"></p-message>\` }) as any)\nexport class App {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
     it('removes a dead input inside the inline template of a component decorated through a namespace import', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
@@ -349,6 +358,39 @@ export class XComponent {
         const combined = warnings.join('\n');
         expect(combined).toContain('showTransformOptions');
         expect(combined).toContain('/src/app/x.component.ts:9');
+    });
+
+    it('reports a non-literal inline component template for manual review, without modifying the file', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component } from '@angular/core';\n\n` +
+            `const TEMPLATE = '<p-splitbutton label="Save" [showTransitionOptions]="opts"></p-splitbutton>';\n\n` +
+            `@Component({\n` +
+            `    selector: 'app-x',\n` +
+            `    template: TEMPLATE\n` +
+            `})\n` +
+            `export class XComponent {}\n`;
+        const constant = `export const label = '<p-toast showTransformOptions="x"></p-toast>';\n`;
+        const tree = createAppTree({ '/src/app/x.component.ts': content, '/src/app/config.ts': constant });
+
+        const infos: string[] = [];
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('could not be scanned');
+        expect(combined).toContain('bindings of the removed inputs');
+        expect(combined).toContain('/src/app/x.component.ts:7');
+        expect(combined).not.toContain('/src/app/config.ts');
+        expect(infos.join('\n')).not.toContain('No bindings for the removed inputs were found to remove.');
     });
 
     it('does not rewrite non-template string literals in TypeScript', async () => {

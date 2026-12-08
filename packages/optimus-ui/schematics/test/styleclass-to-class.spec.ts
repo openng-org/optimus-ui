@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { createAppTree, createMigrationRunner } from './helpers';
 
+const runWithWarnings = async (files: Record<string, string>): Promise<{ read: (path: string) => string; warnings: string }> => {
+    const runner = createMigrationRunner();
+    const warnings: string[] = [];
+    runner.logger.subscribe((entry) => {
+        if (entry.level === 'warn') {
+            warnings.push(entry.message);
+        }
+    });
+    const result = await runner.runSchematic('styleclass-to-class', {}, createAppTree(files));
+    return { read: (path) => result.readContent(path), warnings: warnings.join('\n') };
+};
+
 describe('styleclass-to-class', () => {
     it('rewrites a static styleClass to class when there is no existing class attribute', async () => {
         const runner = createMigrationRunner();
@@ -82,6 +94,91 @@ describe('styleclass-to-class', () => {
         expect(warnings.join('\n')).toContain('/src/app/app.html:1');
     });
 
+    it('reports an inline template conflict at its source line in a CRLF file', async () => {
+        const plain = 'import { Component } from \'@angular/core\';\r\n@Component({\r\n    template: `\r\n<p-toast class="x" [styleClass]="cls"></p-toast>`\r\n})\r\nexport class PlainComponent {}\r\n';
+        const wrapped = 'import { Component } from \'@angular/core\';\r\n@Component(({\r\n    template: `\r\n<p-toast class="x" [styleClass]="cls"></p-toast>`\r\n}) as any)\r\nexport class WrappedComponent {}\r\n';
+        const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        await runner.runSchematic('styleclass-to-class', {}, createAppTree({ '/src/app/plain.component.ts': plain, '/src/app/wrapped.component.ts': wrapped }));
+        const combined = warnings.join('\n');
+        expect(combined).toContain('/src/app/plain.component.ts:4');
+        expect(combined).toContain('/src/app/wrapped.component.ts:4');
+        expect(combined).not.toContain('/src/app/plain.component.ts:3');
+        expect(combined).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
+    it('reports an inline template conflict at the line of the tag after a line continuation', async () => {
+        const plain = 'import { Component } from \'@angular/core\';\n@Component({\n    template: \'text \\\n<p-toast class="x" [styleClass]="cls"></p-toast>\'\n})\nexport class PlainComponent {}\n';
+        const wrapped = plain.replace('@Component({', '@Component(({').replace('})\nexport', '}) as any)\nexport').replace('PlainComponent', 'WrappedComponent');
+        const { warnings } = await runWithWarnings({ '/src/app/plain.component.ts': plain, '/src/app/wrapped.component.ts': wrapped });
+        expect(warnings).toContain('/src/app/plain.component.ts:4');
+        expect(warnings).toContain('/src/app/wrapped.component.ts:4');
+        expect(warnings).not.toContain('/src/app/plain.component.ts:3');
+        expect(warnings).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
+    it('reports an inline template conflict at its line in the rewritten file when an earlier template changes its line count', async () => {
+        const source = `import { Component } from '@angular/core';
+
+@Component(({
+    selector: 'app-first',
+    template: \`<p-toast styleClass="a"></p-toast>\\n<p-toast styleClass="b"></p-toast>\`
+}) as any)
+export class FirstComponent {}
+
+@Component({
+    selector: 'app-second',
+    template: 'first \\
+second \\
+<p-toast styleClass="c"></p-toast>'
+})
+export class SecondComponent {}
+
+@Component({
+    selector: 'app-third',
+    template: '<p-toast class="x" [styleClass]="cls"></p-toast>'
+})
+export class ThirdComponent {}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.component.ts': source });
+        const output = read('/src/app/app.component.ts');
+        const conflictLine = output.split('\n').findIndex((line) => line.includes('[styleClass]="cls"')) + 1;
+        expect(output).not.toBe(source);
+        expect(conflictLine).not.toBe(source.split('\n').findIndex((line) => line.includes('[styleClass]="cls"')) + 1);
+        expect(warnings).toContain(`/src/app/app.component.ts:${conflictLine}`);
+    });
+
+    it('reports an inline template conflict at its line when an earlier tag in the saved template still has a static styleClass', async () => {
+        const source = `import { Component } from '@angular/core';
+
+@Component({
+    selector: 'app-inline',
+    template: \`<p-toast styleClass="a" styleClass="a-long-second-static-class-that-the-first-rewrite-leaves-in-place"></p-toast>
+<p-toast class="x" [styleClass]="cls"></p-toast>\`
+})
+export class InlineComponent {}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.component.ts': source });
+        const output = read('/src/app/app.component.ts');
+        expect(output).toContain('styleClass="a-long-second-static-class-that-the-first-rewrite-leaves-in-place"');
+        expect(warnings).toContain('/src/app/app.component.ts:6');
+        expect(warnings).not.toContain('/src/app/app.component.ts:5');
+    });
+
+    it('reports a template file conflict at its line in the rewritten file when an earlier rewrite removes a line break', async () => {
+        const html = `<p-toast class="a"\nstyleClass="b"></p-toast>\n<p-toast class="x" [styleClass]="cls"></p-toast>\n`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': html });
+        const output = read('/src/app/app.html');
+        expect(output).toBe(`<p-toast class="a b"></p-toast>\n<p-toast class="x" [styleClass]="cls"></p-toast>\n`);
+        expect(warnings).toContain('/src/app/app.html:2');
+        expect(warnings).not.toContain('/src/app/app.html:3');
+    });
+
     it('does not rewrite styleClass text that only appears inside a different attribute value', async () => {
         const runner = createMigrationRunner();
         const content = `<p-toast aria-label='styleClass="do not edit"'></p-toast>\n`;
@@ -114,6 +211,28 @@ describe('styleclass-to-class', () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
             '/src/app/card.component.ts': `import { Component as NgComponent } from '@angular/core';\n@NgComponent({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
+    });
+
+    it('rewrites styleClass inside the inline template of component metadata wrapped in parentheses or as casts', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/paren.component.ts': `import { Component } from '@angular/core';\n@Component(({ selector: 'app-paren', template: '<p-toast styleClass="my-toast"></p-toast>' }))\nexport class ParenComponent {}\n`,
+            '/src/app/cast.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-cast', template: '<p-toast styleClass="my-toast"></p-toast>' } as any)\nexport class CastComponent {}\n`,
+            '/src/app/nested.component.ts': `import { Component } from '@angular/core';\n@Component((({ selector: 'app-nested', template: '<p-toast styleClass="my-toast"></p-toast>' }) as any))\nexport class NestedComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        for (const path of ['/src/app/paren.component.ts', '/src/app/cast.component.ts', '/src/app/nested.component.ts']) {
+            expect(result.readContent(path)).toContain('<p-toast class="my-toast"></p-toast>');
+        }
+    });
+
+    it('rewrites styleClass inside the inline template of a component whose decorator is re-exported through an app barrel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts': `import { Component } from '@shared/angular';\n@Component({\n    selector: 'app-card',\n    template: \`<p-toast styleClass="my-toast"></p-toast>\`\n})\nexport class CardComponent {}\n`
         });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/card.component.ts')).toContain('<p-toast class="my-toast"></p-toast>');
@@ -302,6 +421,158 @@ export function createCard(
         const tree = createAppTree({ '/src/app/not-a-component.ts': content });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/not-a-component.ts')).toBe(content);
+    });
+
+    describe('non-literal inline templates', () => {
+        const runWithLogs = async (files: Record<string, string>) => {
+            const runner = createMigrationRunner();
+            const infos: string[] = [];
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'info') {
+                    infos.push(entry.message);
+                } else if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+            const result = await runner.runSchematic('styleclass-to-class', {}, createAppTree(files));
+            return { read: (path: string) => result.readContent(path), infos: infos.join('\n'), warnings: warnings.join('\n') };
+        };
+
+        const occurrences = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+
+        it('reports each non-literal or shorthand component template for manual review, without modifying the file', async () => {
+            const files: Record<string, string> = {
+                '/src/app/const.component.ts': `import { Component } from '@angular/core';
+
+const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';
+
+@Component({
+    selector: 'app-const',
+    template: TEMPLATE
+})
+export class ConstComponent {}
+`,
+                '/src/app/imported.template.ts': `export const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';\n`,
+                '/src/app/imported.component.ts': `import { Component } from '@angular/core';
+import { TEMPLATE } from './imported.template';
+
+@Component({
+    selector: 'app-imported',
+    template: TEMPLATE
+})
+export class ImportedComponent {}
+`,
+                '/src/app/concat.component.ts': `import { Component } from '@angular/core';
+
+@Component({
+    selector: 'app-concat',
+    template:
+        '<p-toast ' + '[styleClass]="cls"></p-toast>'
+})
+export class ConcatComponent {}
+`,
+                '/src/app/substitution.component.ts': `import { Component } from '@angular/core';
+
+const extra = '<span></span>';
+
+@Component({
+    selector: 'app-substitution',
+    template: \`<p-toast [styleClass]="cls"></p-toast>\${extra}\`
+})
+export class SubstitutionComponent {}
+`,
+                '/src/app/shorthand.component.ts': `import { Component } from '@angular/core';
+
+const template = '<p-toast [styleClass]="cls"></p-toast>';
+
+@Component({ selector: 'app-shorthand', template })
+export class ShorthandComponent {}
+`,
+                '/src/app/aliased.component.ts': `import { Component as NgComponent } from '@angular/core';
+
+const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';
+
+@NgComponent({
+    selector: 'app-aliased',
+    template: TEMPLATE
+})
+export class AliasedComponent {}
+`,
+                '/src/app/several.component.ts': `import { Component } from '@angular/core';
+
+const BASE = { selector: 'app-several' };
+const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';
+
+@Component({
+    ...BASE,
+    template: TEMPLATE
+})
+export class SeveralComponent {}
+`
+            };
+            const { read, infos, warnings } = await runWithLogs(files);
+
+            for (const [path, content] of Object.entries(files)) {
+                expect(read(path)).toBe(content);
+            }
+            expect(warnings).toContain('inline component template(s) that could not be scanned');
+            for (const entry of [
+                '/src/app/const.component.ts:7',
+                '/src/app/imported.component.ts:6',
+                '/src/app/concat.component.ts:5',
+                '/src/app/substitution.component.ts:7',
+                '/src/app/shorthand.component.ts:5',
+                '/src/app/aliased.component.ts:7',
+                '/src/app/several.component.ts:8'
+            ]) {
+                expect(occurrences(warnings, entry)).toBe(1);
+            }
+            expect(warnings).toContain('Found 7 inline component template(s)');
+            expect(warnings).not.toContain('/src/app/several.component.ts:7');
+            expect(warnings).not.toContain('/src/app/imported.template.ts');
+            expect(warnings).not.toContain('already binds class/[class]');
+            expect(infos).not.toContain('No usages of styleClass on the migrated selectors were found to rewrite.');
+        });
+
+        it('does not report string-literal templates, non-Component decorators, nested template properties, plain constants or metadata Angular cannot compile', async () => {
+            const { warnings } = await runWithLogs({
+                '/src/app/literal.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-literal', template: '<p-toast></p-toast>' })\nexport class LiteralComponent {}\n`,
+                '/src/app/backtick.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-backtick', template: \`<p-toast></p-toast>\` })\nexport class BacktickComponent {}\n`,
+                '/src/app/card.directive.ts': `import { Directive as NgComponent } from '@angular/core';\nconst TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';\n@NgComponent({ selector: '[appCard]', template: TEMPLATE })\nexport class CardDirective {}\n`,
+                '/src/app/providers.component.ts': `import { Component } from '@angular/core';\nconst TPL = '<p-toast [styleClass]="cls"></p-toast>';\n@Component({ selector: 'app-providers', template: '<p-toast></p-toast>', providers: [{ provide: 'TPL', useValue: { template: TPL } }] })\nexport class ProvidersComponent {}\n`,
+                '/src/app/custom.ts': `const TPL = '<p-toast [styleClass]="cls"></p-toast>';\nfunction CustomDecorator(config: { template: string }) {\n    return () => {};\n}\n@CustomDecorator({ template: TPL })\nexport class NotAComponent {}\n`,
+                '/src/app/config.ts': `export const label = '<p-toast styleClass="x"></p-toast>';\n`,
+                '/src/app/computed-selector.component.ts': `import { Component } from '@angular/core';\n@Component({ ['selector']: 'app-computed-selector', template: '<p-toast></p-toast>', [0]: true })\nexport class ComputedSelectorComponent {}\n`,
+                '/src/app/overridden.component.ts': `import { Component } from '@angular/core';\nconst BASE = { selector: 'app-overridden', template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component({ ...BASE, template: '<p-toast></p-toast>' })\nexport class OverriddenComponent {}\n`,
+                '/src/app/no-metadata.component.ts': `import { Component } from '@angular/core';\n@Component()\nexport class NoMetadataComponent {}\n`,
+                '/src/app/spread.component.ts': `import { Component } from '@angular/core';\nconst BASE = { template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component({ ...BASE, selector: 'app-spread' })\nexport class SpreadComponent {}\n`,
+                '/src/app/spread-url.component.ts': `import { Component } from '@angular/core';\nconst SHARED_META = { standalone: true };\n@Component({ ...SHARED_META, selector: 'app-spread-url', templateUrl: './spread-url.component.html' })\nexport class SpreadUrlComponent {}\n`,
+                '/src/app/metadata.component.ts': `import { Component } from '@angular/core';\nconst METADATA = { selector: 'app-metadata', template: '<p-toast [styleClass]="cls"></p-toast>' };\n@Component(METADATA)\nexport class MetadataComponent {}\n`,
+                '/src/app/computed.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-computed', ['template']: '<p-toast [styleClass]="cls"></p-toast>' })\nexport class ComputedComponent {}\n`
+            });
+            expect(warnings).toBe('');
+        });
+
+        it('looks through the parentheses and as casts Angular strips from component metadata, but not through satisfies', async () => {
+            const template = `const TEMPLATE = '<p-toast [styleClass]="cls"></p-toast>';`;
+            const files = {
+                '/src/app/paren.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component(({ selector: 'app-paren', template: TEMPLATE }))\nexport class ParenComponent {}\n`,
+                '/src/app/cast.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component({ selector: 'app-cast', template: TEMPLATE } as any)\nexport class CastComponent {}\n`,
+                '/src/app/nested.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component(({ selector: 'app-nested', template: TEMPLATE }) as any)\nexport class NestedComponent {}\n`,
+                '/src/app/satisfies.component.ts': `import { Component } from '@angular/core';\n${template}\n@Component({ selector: 'app-satisfies', template: TEMPLATE } satisfies object)\nexport class SatisfiesComponent {}\n`
+            };
+            const { read, warnings } = await runWithLogs(files);
+
+            for (const [path, content] of Object.entries(files)) {
+                expect(read(path)).toBe(content);
+            }
+            for (const entry of ['/src/app/paren.component.ts:3', '/src/app/cast.component.ts:3', '/src/app/nested.component.ts:3']) {
+                expect(occurrences(warnings, entry)).toBe(1);
+            }
+            expect(warnings).toContain('Found 3 inline component template(s)');
+            expect(warnings).not.toContain('/src/app/satisfies.component.ts');
+        });
     });
 
     it('does not touch node_modules or dist', async () => {

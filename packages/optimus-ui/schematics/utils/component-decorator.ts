@@ -121,7 +121,8 @@ function isShadowed(node: ts.Node, text: string): boolean {
  * True when `expression` (the callee of a decorator call) refers to Angular's `Component`: the
  * plain `Component` identifier, a local alias of it imported from `@angular/core`, or `Component`
  * accessed on a namespace import of `@angular/core`, in each case unless a local declaration
- * shadows the name.
+ * shadows the name. The plain identifier is accepted whatever module it comes from, so a
+ * `Component` re-exported through an app's own barrel still counts.
  */
 export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpression): boolean {
     const bindings = getComponentImportBindings(expression.getSourceFile());
@@ -129,4 +130,80 @@ export function isComponentDecoratorExpression(expression: ts.LeftHandSideExpres
         return (expression.text === 'Component' || bindings.names.has(expression.text)) && !isShadowed(expression, expression.text);
     }
     return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression) && expression.name.text === 'Component' && bindings.namespaces.has(expression.expression.text) && !isShadowed(expression, expression.expression.text);
+}
+
+/**
+ * Strips the parentheses and `as` casts around a decorator argument, the same wrappers Angular's
+ * compiler strips before it requires an object literal: `@Component(({ ... }))` and
+ * `@Component({ ... } as any)` compile like `@Component({ ... })`. Other wrappers (`satisfies`,
+ * `<any>`, `!`) are kept, because the compiler rejects them.
+ */
+function unwrapMetadataExpression(expression: ts.Expression): ts.Expression {
+    while (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression)) {
+        expression = expression.expression;
+    }
+    return expression;
+}
+
+/**
+ * True when `objectLiteral` is the metadata of a `@Component(...)` decorator: its first argument,
+ * directly or inside the parentheses and `as` casts that Angular's compiler strips.
+ */
+export function isComponentMetadataLiteral(objectLiteral: ts.ObjectLiteralExpression): boolean {
+    let argument: ts.Node = objectLiteral;
+    while (ts.isParenthesizedExpression(argument.parent) || (ts.isAsExpression(argument.parent) && argument.parent.expression === argument)) {
+        argument = argument.parent;
+    }
+    const call = argument.parent;
+    return ts.isCallExpression(call) && call.arguments[0] === argument && ts.isDecorator(call.parent) && call.parent.expression === call && isComponentDecoratorExpression(call.expression);
+}
+
+/**
+ * Finds the inline `template` members of `@Component(...)` decorators (also under an alias or a
+ * namespace import) that the template-rewriting migrations cannot scan: a shorthand `template`
+ * member, or a `template` property whose initializer is not a plain string literal (a constant
+ * reference, a concatenation, a template literal with substitutions, ...). Angular's compiler
+ * resolves these forms at build time, but the migrations only read string literals.
+ *
+ * Spread members, computed keys and a decorator argument that is not an object literal are not
+ * reported: the Angular compiler ignores spread and computed members when it reads the metadata
+ * and rejects a non-literal argument, so a template supplied that way does not build. Only a
+ * `template` that is a direct member of the object literal passed to `@Component(...)` counts;
+ * parentheses and `as` casts around that literal are looked through, as the compiler does.
+ * remove-dead-outputs rewrites `template` properties in a wider scope (any decorator, at any
+ * depth); outside `@Component` this detector stays silent. Detection is purely syntactic:
+ * identifiers are never resolved and expressions are never evaluated. Returns the 1-based line on
+ * which each reported `template` member starts.
+ */
+export function findNonLiteralComponentTemplates(fileName: string, text: string): number[] {
+    // Every form of the decorator (plain, aliased import, namespace access) spells `Component`.
+    if (!text.includes('Component')) {
+        return [];
+    }
+    const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
+    const lines: number[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isDecorator(node) && ts.isCallExpression(node.expression) && isComponentDecoratorExpression(node.expression.expression)) {
+            const argument = node.expression.arguments[0];
+            const metadata = argument === undefined ? undefined : unwrapMetadataExpression(argument);
+            const unscannable = metadata !== undefined && ts.isObjectLiteralExpression(metadata) ? metadata.properties.find(isUnscannableTemplateMember) : undefined;
+            if (unscannable) {
+                lines.push(sourceFile.getLineAndCharacterOfPosition(unscannable.getStart(sourceFile)).line + 1);
+            }
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+    return lines;
+}
+
+function isUnscannableTemplateMember(member: ts.ObjectLiteralElementLike): boolean {
+    if (!ts.isPropertyAssignment(member) && !ts.isShorthandPropertyAssignment(member)) {
+        return false;
+    }
+    const name = member.name;
+    if (!(ts.isIdentifier(name) || ts.isStringLiteral(name)) || name.text !== 'template') {
+        return false;
+    }
+    return ts.isShorthandPropertyAssignment(member) || !ts.isStringLiteralLike(member.initializer);
 }
