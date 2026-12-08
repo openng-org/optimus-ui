@@ -153,6 +153,32 @@ export class ThirdComponent {}
         expect(warnings).toContain(`/src/app/app.component.ts:${conflictLine}`);
     });
 
+    it('reports an inline template conflict at its line when an earlier tag in the saved template still has a static styleClass', async () => {
+        const source = `import { Component } from '@angular/core';
+
+@Component({
+    selector: 'app-inline',
+    template: \`<p-toast styleClass="a" styleClass="a-long-second-static-class-that-the-first-rewrite-leaves-in-place"></p-toast>
+<p-toast class="x" [styleClass]="cls"></p-toast>\`
+})
+export class InlineComponent {}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.component.ts': source });
+        const output = read('/src/app/app.component.ts');
+        expect(output).toContain('styleClass="a-long-second-static-class-that-the-first-rewrite-leaves-in-place"');
+        expect(warnings).toContain('/src/app/app.component.ts:6');
+        expect(warnings).not.toContain('/src/app/app.component.ts:5');
+    });
+
+    it('reports a template file conflict at its line in the rewritten file when an earlier rewrite removes a line break', async () => {
+        const html = `<p-toast class="a"\nstyleClass="b"></p-toast>\n<p-toast class="x" [styleClass]="cls"></p-toast>\n`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': html });
+        const output = read('/src/app/app.html');
+        expect(output).toBe(`<p-toast class="a b"></p-toast>\n<p-toast class="x" [styleClass]="cls"></p-toast>\n`);
+        expect(warnings).toContain('/src/app/app.html:2');
+        expect(warnings).not.toContain('/src/app/app.html:3');
+    });
+
     it('does not rewrite styleClass text that only appears inside a different attribute value', async () => {
         const runner = createMigrationRunner();
         const content = `<p-toast aria-label='styleClass="do not edit"'></p-toast>\n`;

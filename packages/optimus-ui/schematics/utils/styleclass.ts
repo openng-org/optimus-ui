@@ -22,8 +22,10 @@ export interface StyleClassResult {
 }
 
 interface HtmlScanResult extends Omit<StyleClassResult, 'conflictLines'> {
-    /** Offsets, in the returned `text`, of the conflicting opening tags. */
+    /** Offsets, in the scanned `html`, of the conflicting opening tags. */
     conflictOffsets: number[];
+    /** The same tags' offsets in the returned `text`, after earlier tags were rewritten. */
+    rewrittenConflictOffsets: number[];
 }
 
 /**
@@ -289,8 +291,8 @@ function lineOf(text: string, offset: number): number {
  * `class`/`[class]` conflict.
  */
 export function rewriteStyleClassInHtml(html: string, selectors: readonly string[]): StyleClassResult {
-    const { conflictOffsets, ...result } = scanStyleClassInHtml(html, selectors);
-    return { ...result, conflictLines: conflictOffsets.map((offset) => lineOf(result.text, offset)) };
+    const { conflictOffsets, rewrittenConflictOffsets, ...result } = scanStyleClassInHtml(html, selectors);
+    return { ...result, conflictLines: rewrittenConflictOffsets.map((offset) => lineOf(result.text, offset)) };
 }
 
 function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlScanResult {
@@ -313,17 +315,17 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
     }
 
     if (edits.length === 0) {
-        return { text: html, changed: false, rewritten, conflictOffsets };
+        return { text: html, changed: false, rewritten, conflictOffsets, rewrittenConflictOffsets: conflictOffsets };
     }
 
     // a conflicting tag keeps its own start; only edits that end before it move it
-    const shiftedOffsets = conflictOffsets.map((offset) => edits.reduce((shifted, edit) => (edit.end <= offset ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), offset));
+    const rewrittenConflictOffsets = conflictOffsets.map((offset) => edits.reduce((shifted, edit) => (edit.end <= offset ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), offset));
     edits.sort((a, b) => b.start - a.start);
     let text = html;
     for (const edit of edits) {
         text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
     }
-    return { text, changed: true, rewritten, conflictOffsets: shiftedOffsets };
+    return { text, changed: true, rewritten, conflictOffsets, rewrittenConflictOffsets };
 }
 
 /**
@@ -380,7 +382,9 @@ export function rewriteStyleClassInTypeScript(fileName: string, text: string, se
     for (const edit of edits) {
         result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
-    // locate the conflicts in the rewritten file; its templates no longer change when scanned again
+    // Locate the conflicts in the rewritten file, at the tag starts of the saved templates: a second
+    // scan may still find something to rewrite (a tag with a second static styleClass), but nothing is
+    // rewritten again, so offsets shifted by such a rewrite would point into the wrong text.
     const rewrittenFile = ts.createSourceFile(fileName, result, ts.ScriptTarget.Latest, true);
     const rescans = findDirectComponentTemplateLiterals(rewrittenFile).map((initializer) => ({ initializer, conflictOffsets: scanStyleClassInHtml(initializer.text, selectors).conflictOffsets }));
     return { text: result, changed: true, rewritten, conflictLines: conflictLinesOf(rewrittenFile, rescans) };
