@@ -59,7 +59,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-splitbutton',
     'p-splitButton',
     'p-split-button',
-    'p-paginator'
+    'p-paginator',
+    'p-carousel'
 ];
 
 /**
