@@ -2021,6 +2021,18 @@ export class SeveralComponent {}
         expect(warnings).toContain('/src/app/app.html:2');
     });
 
+    it('leaves a tag with both [styleClass] and bind-styleClass alone and reports a conflict', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast [styleClass]="a" bind-styleClass="b"></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast [styleClass]="a" bind-styleClass="b"></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('leaves a tag with a styleClass and a bare styleClass alone and reports a conflict', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast styleClass="a" styleClass></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast styleClass="a" styleClass></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
     it('leaves a styleClass with an i18n-styleClass marker alone and reports a conflict when it would merge into class', async () => {
         const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast class="b" styleClass="a" i18n-styleClass></p-toast>\n' });
         expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast class="b" styleClass="a" i18n-styleClass></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
