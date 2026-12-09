@@ -1434,7 +1434,8 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                         }
                     }
                 } else {
-                    sortMeta.order = sortMeta.order * -1;
+                    // a new array with a new entry for this field, so readers of `_multiSortMeta()` see the reversed order
+                    this._multiSortMeta.set((<SortMeta[]>this._multiSortMeta()).map((meta) => (meta === sortMeta ? { ...meta, order: meta.order * -1 } : meta)));
                 }
             } else {
                 if (!metaKey || !this._multiSortMeta()) {

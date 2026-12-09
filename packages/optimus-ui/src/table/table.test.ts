@@ -3068,6 +3068,55 @@ describe('Table signal migration: behaviour kept', () => {
         expect(badge('name')).toBe('1');
         expect(badge('price')).toBe('2');
     });
+
+    it('publishes the reversed order when a sorted field is clicked again with the meta key', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.OnPush,
+            imports: [TableModule],
+            template: `
+                <p-table [value]="rows" sortMode="multiple" [pt]="pt">
+                    <ng-template #header>
+                        <tr>
+                            <th class="sort-name" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+                            <th class="sort-price" pSortableColumn="price">Price <p-sortIcon field="price" /></th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-row>
+                        <tr>
+                            <td class="cell-name">{{ row.name }}</td>
+                            <td>{{ row.price }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            `
+        })
+        class MultiSortReverseHostComponent {
+            rows = signalMigrationRows();
+            pt = { root: ({ instance }: any) => ({ 'data-sort': (instance._multiSortMeta() ?? []).map((meta: SortMeta) => `${meta.field}:${meta.order}`).join(',') }) };
+        }
+
+        const fixture = TestBed.createComponent(MultiSortReverseHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-table');
+        const ctrlClick = (column: string) => fixture.nativeElement.querySelector(`th.sort-${column}`).dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+
+        fixture.nativeElement.querySelector('th.sort-name').click();
+        await fixture.whenStable();
+        ctrlClick('price');
+        await fixture.whenStable();
+        expect(host.getAttribute('data-sort')).toBe('name:1,price:1');
+
+        ctrlClick('name');
+        await fixture.whenStable();
+        expect(host.getAttribute('data-sort')).toBe('name:-1,price:1');
+        expect(
+            fixture.debugElement
+                .query(By.directive(Table))
+                .componentInstance._multiSortMeta()
+                .map((meta: SortMeta) => meta.field)
+        ).toEqual(['name', 'price']);
+    });
 });
 
 @Component({
