@@ -14,7 +14,7 @@
   <p-table [value]="products" [class]="myClass"></p-table>
   ```
 
-  This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-table`. `tableStyleClass` and `paginatorStyleClass` are different inputs and are not touched, and neither is the `styleClass` of a `p-paginator` or another component inside the table. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` next to `class` or `[class]`, or `styleClass` next to `[class]` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
+  This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-table`. `tableStyleClass` and `paginatorStyleClass` are different inputs and are not touched. A component inside the table follows its own selector's rules: a `p-paginator` is in the migration's selector list, so its `styleClass` becomes `class` as well, and a component that isn't listed keeps its `styleClass`. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` next to `class` or `[class]`, or `styleClass` next to `[class]` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
 
   **Before**
   ```html
