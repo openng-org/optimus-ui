@@ -28,17 +28,22 @@ export interface InputRemovalResult {
  * attribute (`name="..."`, `name='...'`, `name=unquoted` or bare `name`) or a property binding in its bracket form
  * (`[name]="..."`) or canonical form (`bind-name="..."`). Attributes come from Angular's template parser (see
  * `findOpeningTags`), so a name that only appears inside another attribute's value or in a comment between the
- * attributes is never removed.
+ * attributes is never removed. The `i18n-name` marker of a removed attribute is removed with it.
  */
 function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly string[]): { edits: Edit[]; removed: string[] } {
     const removed: string[] = [];
     const edits: Edit[] = [];
     for (const name of names) {
         const forms = new Set([name, `[${name}]`, `bind-${name}`]);
-        for (const attribute of tag.attributes) {
-            if (forms.has(attribute.name)) {
+        const matches = tag.attributes.filter((attribute) => forms.has(attribute.name));
+        for (const attribute of matches) {
+            edits.push(removeAttributeEdit(html, tag, attribute));
+            removed.push(name);
+        }
+        // the i18n marker of a removed attribute would mark nothing
+        if (matches.length > 0) {
+            for (const attribute of tag.attributes.filter((attribute) => attribute.name === `i18n-${name}`)) {
                 edits.push(removeAttributeEdit(html, tag, attribute));
-                removed.push(name);
             }
         }
     }

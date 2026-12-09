@@ -50,6 +50,13 @@ interface RenamedAttribute extends TagAttribute {
  * - A static `styleClass="x"` alongside an existing `[class]`/`bind-class` binding (or vice versa)
  *   is also left as a conflict, since a static/bound pair can't be merged into either single
  *   attribute either.
+ * - A tag with the same `styleClass`/`[styleClass]`/`bind-styleClass` twice is left as a conflict:
+ *   Angular accepts it, but which value applies isn't for the migration to guess.
+ * - An `i18n-styleClass` marker is renamed to `i18n-class` along with a renamed static `styleClass`
+ *   (the message id depends on the text, so existing translations still apply). A merge with an
+ *   `i18n-styleClass` or `i18n-class` marker on the tag is left as a conflict instead, since the
+ *   merged value would be a different message and lose its translation; so is a rename that would
+ *   leave two `i18n-class` markers.
  *
  * Attributes come from Angular's template parser (see `findOpeningTags`), so values may be quoted
  * (`name="x"`/`name='x'`) or unquoted (`name=x`), and text inside another attribute's value or in a
@@ -75,6 +82,12 @@ function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: 
         rewritten++;
     };
     const hasBoundClass = (): boolean => findAttr(attributes, '[class]') !== null || findAttr(attributes, 'bind-class') !== null;
+    const i18nMarker = (name: string): RenamedAttribute | null => attributes.find((attribute) => attribute.currentName === `i18n-${name}`) ?? null;
+
+    // Angular accepts the same input twice on a tag; which value applies isn't for the migration to guess
+    if (['styleClass', '[styleClass]', 'bind-styleClass'].some((name) => attributes.filter((attribute) => attribute.currentName === name && attribute.value !== null).length > 1)) {
+        return { edits, rewritten, conflict: true };
+    }
 
     for (const [from, to] of [
         ['[styleClass]', '[class]'],
@@ -96,7 +109,13 @@ function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: 
             conflict = true;
         } else {
             const existingStaticClass = findAttr(attributes, 'class');
-            if (existingStaticClass) {
+            const styleClassMarker = i18nMarker('styleClass');
+            if (existingStaticClass && (styleClassMarker || i18nMarker('class'))) {
+                // a merged value is a different message, which would lose its translation
+                conflict = true;
+            } else if (styleClassMarker && i18nMarker('class')) {
+                conflict = true;
+            } else if (existingStaticClass) {
                 const merged = `${valueOf(existingStaticClass)} ${valueOf(staticStyleClass)}`.trim();
                 const quote = pickQuote(merged, existingStaticClass.quote ?? '"');
                 if (quote === null) {
@@ -114,6 +133,11 @@ function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: 
                 rewritten++;
             } else {
                 rename(staticStyleClass, 'class');
+                if (styleClassMarker) {
+                    // the message id depends on the text, not on the attribute name, so translations still apply
+                    edits.push({ start: styleClassMarker.start, end: styleClassMarker.nameEnd, replacement: 'i18n-class' });
+                    styleClassMarker.currentName = 'i18n-class';
+                }
             }
         }
     }
@@ -213,9 +237,8 @@ export function rewriteStyleClassInTypeScript(fileName: string, text: string, se
         return { text, changed: false, rewritten, conflictLines: conflictLinesOf(sourceFile, scans) };
     }
     const result = applyEdits(text, edits);
-    // Locate the conflicts in the rewritten file, at the tag starts of the saved templates: a second
-    // scan may still find something to rewrite (a tag with a second static styleClass), but nothing is
-    // rewritten again, so offsets shifted by such a rewrite would point into the wrong text.
+    // Locate the conflicts in the rewritten file by scanning its saved templates again: a conflicting
+    // tag is left unchanged, so the second scan reports it at its offset in the rewritten text.
     const rewrittenFile = ts.createSourceFile(fileName, result, ts.ScriptTarget.Latest, true);
     const rescans = findDirectComponentTemplateLiterals(rewrittenFile).map((initializer) => ({ initializer, conflictOffsets: scanStyleClassInHtml(initializer.text, selectors).conflictOffsets }));
     return { text: result, changed: true, rewritten, conflictLines: conflictLinesOf(rewrittenFile, rescans) };
