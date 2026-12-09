@@ -51,7 +51,8 @@ interface RenamedAttribute extends TagAttribute {
  *   is also left as a conflict, since a static/bound pair can't be merged into either single
  *   attribute either.
  * - A tag with the same `styleClass`/`[styleClass]`/`bind-styleClass` twice is left as a conflict:
- *   Angular accepts it, but which value applies isn't for the migration to guess.
+ *   Angular accepts it, but which value applies isn't for the migration to guess. `[styleClass]` and
+ *   `bind-styleClass` together count as the same binding twice.
  * - An `i18n-styleClass` marker is renamed to `i18n-class` along with a renamed static `styleClass`
  *   (the message id depends on the text, so existing translations still apply). A merge with an
  *   `i18n-styleClass` or `i18n-class` marker on the tag is left as a conflict instead, since the
@@ -84,8 +85,10 @@ function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: 
     const hasBoundClass = (): boolean => findAttr(attributes, '[class]') !== null || findAttr(attributes, 'bind-class') !== null;
     const i18nMarker = (name: string): RenamedAttribute | null => attributes.find((attribute) => attribute.currentName === `i18n-${name}`) ?? null;
 
-    // Angular accepts the same input twice on a tag; which value applies isn't for the migration to guess
-    if (['styleClass', '[styleClass]', 'bind-styleClass'].some((name) => attributes.filter((attribute) => attribute.currentName === name && attribute.value !== null).length > 1)) {
+    // Angular accepts the same input twice on a tag; which value applies isn't for the migration to guess.
+    // A bare attribute counts too: Angular binds it as an empty string. `[styleClass]` and
+    // `bind-styleClass` are two spellings of the same binding, so they count together.
+    if ([['styleClass'], ['[styleClass]', 'bind-styleClass']].some((names) => attributes.filter((attribute) => names.includes(attribute.currentName)).length > 1)) {
         return { edits, rewritten, conflict: true };
     }
 
