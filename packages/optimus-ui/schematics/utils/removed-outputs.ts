@@ -1,5 +1,6 @@
 import * as ts from 'typescript';
 
+import { isDirectComponentTemplateProperty } from './component-decorator';
 import { literalSourceEdits } from './string-literal';
 import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
 
@@ -52,9 +53,9 @@ function findBindingEdits(html: string, names: readonly string[], selectors: rea
 }
 
 /**
- * Same removal, applied only inside the `template: \`...\`` string literal of an `@Component`
- * decorator in a TypeScript source file — mirrors utils/primeflex.ts's translateTypeScript so
- * unrelated string literals elsewhere in the file are never touched.
+ * Same removal, applied only inside the `template` string literal that is a direct member of the
+ * `@Component(...)` metadata in a TypeScript source file, so unrelated string literals elsewhere in
+ * the file (a `template` in a provider's `useValue`, or in another decorator) are never touched.
  *
  * Uses `initializer.text` — TypeScript's own decoded value of the string literal — rather than
  * slicing the raw source text between its quotes, since the raw text still carries the literal's
@@ -68,7 +69,7 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
     const removed: string[] = [];
 
     const visit = (node: ts.Node): void => {
-        if (ts.isPropertyAssignment(node) && isTemplateProperty(node) && isInsideDecorator(node)) {
+        if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node)) {
             const initializer = node.initializer;
             if (ts.isStringLiteralLike(initializer)) {
                 const result = findBindingEdits(initializer.text, names, selectors);
@@ -123,22 +124,6 @@ function matchesSelector(tag: OpeningTag, selector: string): boolean {
     }
     const name = selector.slice(1, -1);
     return tag.attributes.some((attribute) => attribute.name === name || attribute.name === `[${name}]` || attribute.name === `bind-${name}`);
-}
-
-function isTemplateProperty(node: ts.PropertyAssignment): boolean {
-    const name = node.name;
-    return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === 'template';
-}
-
-function isInsideDecorator(node: ts.Node): boolean {
-    let current: ts.Node | undefined = node.parent;
-    while (current) {
-        if (ts.isDecorator(current)) {
-            return true;
-        }
-        current = current.parent;
-    }
-    return false;
 }
 
 function isTargetPropertyName(name: ts.PropertyName, targetNames: ReadonlySet<string>): boolean {

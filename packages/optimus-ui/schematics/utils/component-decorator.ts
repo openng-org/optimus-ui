@@ -159,6 +159,21 @@ export function isComponentMetadataLiteral(objectLiteral: ts.ObjectLiteralExpres
 }
 
 /**
+ * True only for a `template` property that is a *direct* member of the object literal passed to
+ * `@Component(...)` (also under an alias or a namespace import of `@angular/core`) — not a
+ * `template` property nested deeper in that same argument (e.g. inside a
+ * `providers: [{ useValue: { template: ... } }]` entry), and not a `template` property belonging
+ * to some other decorator whose argument shape happens to also have one.
+ */
+export function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean {
+    const name = node.name;
+    if (!(ts.isIdentifier(name) || ts.isStringLiteral(name)) || name.text !== 'template') {
+        return false;
+    }
+    return ts.isObjectLiteralExpression(node.parent) && isComponentMetadataLiteral(node.parent);
+}
+
+/**
  * Finds the inline `template` members of `@Component(...)` decorators (also under an alias or a
  * namespace import) that the template-rewriting migrations cannot scan: a shorthand `template`
  * member, or a `template` property whose initializer is not a plain string literal (a constant
@@ -169,11 +184,10 @@ export function isComponentMetadataLiteral(objectLiteral: ts.ObjectLiteralExpres
  * reported: the Angular compiler ignores spread and computed members when it reads the metadata
  * and rejects a non-literal argument, so a template supplied that way does not build. Only a
  * `template` that is a direct member of the object literal passed to `@Component(...)` counts;
- * parentheses and `as` casts around that literal are looked through, as the compiler does.
- * remove-dead-outputs rewrites `template` properties in a wider scope (any decorator, at any
- * depth); outside `@Component` this detector stays silent. Detection is purely syntactic:
- * identifiers are never resolved and expressions are never evaluated. Returns the 1-based line on
- * which each reported `template` member starts.
+ * parentheses and `as` casts around that literal are looked through, as the compiler does. The
+ * template-rewriting migrations use the same scope (`isDirectComponentTemplateProperty`).
+ * Detection is purely syntactic: identifiers are never resolved and expressions are never
+ * evaluated. Returns the 1-based line on which each reported `template` member starts.
  */
 export function findNonLiteralComponentTemplates(fileName: string, text: string): number[] {
     // Every form of the decorator (plain, aliased import, namespace access) spells `Component`.
