@@ -14,6 +14,12 @@ interface RemovedOutputGroup {
     label: string;
     /** Output property names in this group, e.g. ['onAnimationStart', 'onAnimationDone']. */
     names: readonly string[];
+    /**
+     * Selectors of the component or directive that lost the outputs: an element name or an attribute
+     * (`[pMenubarSub]`). Bindings on other elements are left alone, since the same names are still
+     * live outputs elsewhere.
+     */
+    selectors: readonly string[];
     /** Appended after "Found N reference(s) to ..." when reporting leftovers for this group. */
     leftoverGuidance: string;
 }
@@ -22,11 +28,13 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
     {
         label: 'Overlay onAnimationStart/onAnimationDone',
         names: ['onAnimationStart', 'onAnimationDone'],
+        selectors: ['p-overlay'],
         leftoverGuidance: 'These split into onOverlayBeforeEnter/onOverlayAfterEnter (show) and onOverlayBeforeLeave/onOverlayAfterLeave (hide) ' + 'with no automatic 1:1 replacement — review each and pick the right one:'
     },
     {
         label: 'MenubarSub menuFocus/menuBlur/menuKeydown',
         names: ['menuFocus', 'menuBlur', 'menuKeydown'],
+        selectors: ['p-menubarSub', 'p-menubarsub', '[pMenubarSub]'],
         leftoverGuidance: "These never fired (MenubarSub is applied as a directive on Menubar's own <ul>, which already exposes focus/blur/keydown directly) — remove the dead subscription:"
     }
 ];
@@ -42,8 +50,8 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
  *   an attribute directive directly on Menubar's own <ul>, which already binds focus/blur/keydown
  *   natively on that same element.
  *
- * `(name)="..."` template bindings and their canonical form `on-name="..."` are removed
- * automatically — safe to delete outright, since the handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
+ * `(name)="..."` template bindings and their canonical form `on-name="..."` are removed from
+ * the elements matching each group's `selectors` automatically — safe to delete outright, since the handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
  * and (for Overlay) `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
  *
@@ -70,7 +78,7 @@ export default function (): Rule {
                 let text = original;
                 let changed = false;
                 for (const group of REMOVED_OUTPUT_GROUPS) {
-                    const result = removeBindings(text, group.names);
+                    const result = removeBindings(text, group.names, group.selectors);
                     if (result.changed) {
                         text = result.text;
                         changed = true;
@@ -90,7 +98,7 @@ export default function (): Rule {
                 let text = original;
                 let changed = false;
                 for (const group of REMOVED_OUTPUT_GROUPS) {
-                    const result = removeBindingsInTypeScript(path, text, group.names);
+                    const result = removeBindingsInTypeScript(path, text, group.names, group.selectors);
                     if (result.changed) {
                         text = result.text;
                         changed = true;

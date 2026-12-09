@@ -289,4 +289,14 @@ describe('remove-dead-outputs', () => {
             "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-overlay>\r\n<div>\\t</div></p-overlay>`\r\n})\r\nexport class CardComponent {}\r\n"
         );
     });
+
+    it('removes bindings only from the elements that lost the outputs', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html':
+                '<app-wrapper (onAnimationStart)="t()" on-menuFocus="f()"></app-wrapper>\n<ul pContextMenuSub (menuFocus)="f()"></ul>\n<p-menubarSub (menuBlur)="b()"></p-menubarSub>\n<ul [pMenubarSub]="items" (menuKeydown)="k()"></ul>\n'
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<app-wrapper (onAnimationStart)="t()" on-menuFocus="f()"></app-wrapper>\n<ul pContextMenuSub (menuFocus)="f()"></ul>\n<p-menubarSub></p-menubarSub>\n<ul [pMenubarSub]="items"></ul>\n');
+    });
 });

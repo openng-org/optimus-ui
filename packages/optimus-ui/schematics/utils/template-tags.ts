@@ -96,13 +96,14 @@ class OpeningTagCollector extends RecursiveVisitor {
  * An edit that removes `attribute` together with the whitespace in front of it (one character, or a CRLF line
  * break), so no gap is left between its neighbours. The line break that ends a `//` comment in front of the
  * attribute is kept, since the comment would otherwise run on to the end of the tag. With `allWhitespace`, the
- * whole run of whitespace in front of the attribute is removed instead (up to such a line break). When the next
- * attribute or comment directly follows the attribute (`a="1"b="2"`), the whitespace in front is kept, since the
- * tag name or the previous attribute would otherwise run into it.
+ * whole run of whitespace in front of the attribute is removed instead (up to such a line break). When anything
+ * but whitespace or the end of the tag directly follows the attribute (the next attribute in `a="1"b="2"`, or a
+ * comment), the whitespace in front is kept, since the tag name or the previous attribute would otherwise run into
+ * it.
  */
 export function removeAttributeEdit(html: string, tag: OpeningTag, attribute: TagAttribute, { allWhitespace = false } = {}): Edit {
     let start = attribute.start;
-    if (/[\s/>]/.test(html[attribute.end] ?? '>')) {
+    if (attribute.end >= tag.end || /^(?:\s|>|\/>)/.test(html.slice(attribute.end, attribute.end + 2))) {
         while (start > tag.start && /\s/.test(html[start - 1]) && !endsLineComment(html, tag, start - 1)) {
             start -= html[start - 1] === '\n' && html[start - 2] === '\r' ? 2 : 1;
             if (!allWhitespace) {

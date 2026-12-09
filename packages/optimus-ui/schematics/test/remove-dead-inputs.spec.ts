@@ -586,7 +586,7 @@ export class XComponent {
             '/src/app/app.html': `<p-toast showTransitionOptions=.3s/* keep */ key="k"></p-toast>\n`
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
-        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast/* keep */ key="k"></p-toast>\n`);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast /* keep */ key="k"></p-toast>\n`);
     });
 
     it('removes a dead input that directly follows a comment', async () => {
@@ -604,7 +604,7 @@ export class XComponent {
             '/src/app/app.html': `<p-toast showTransitionOptions=".3s"/* c */ key="k"></p-toast>\n`
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
-        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast/* c */ key="k"></p-toast>\n`);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast /* c */ key="k"></p-toast>\n`);
     });
 
     it('keeps the space in front of a removed input that the next attribute directly follows', async () => {
@@ -635,5 +635,14 @@ export class XComponent {
         expect(result.readContent('/src/app/card.component.ts')).toBe(
             "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-toast key=\"k\">\r\n<div>\\t</div></p-toast>`\r\n})\r\nexport class CardComponent {}\r\n"
         );
+    });
+
+    it('keeps the space in front of a removed input that a // comment directly follows', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast showTransitionOptions="x"// c\n></p-toast>\n'
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast // c\n></p-toast>\n');
     });
 });

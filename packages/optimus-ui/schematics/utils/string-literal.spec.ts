@@ -1,6 +1,6 @@
 import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { sourcePositionOfLiteralOffset } from './string-literal';
+import { sourcePositionOfLiteralOffset, sourcePositionsOfLiteralOffsets } from './string-literal';
 
 /** Parses `const x = <literal>;` and returns the source position of each decoded offset of `marker`. */
 const positionOf = (literal: string, marker: string): { position: number; expected: number } => {
@@ -28,5 +28,15 @@ describe('sourcePositionOfLiteralOffset', () => {
     ])('maps an offset after %s', (_, literal) => {
         const { position, expected } = positionOf(literal, 'MARK');
         expect(position).toBe(expected);
+    });
+});
+
+describe('sourcePositionsOfLiteralOffsets', () => {
+    it('maps unsorted and repeated offsets in one pass like the single-offset mapping', () => {
+        const text = 'const x = `a\\x41\r\nb\\\r\nc\\u{1F600}d\\`e`;';
+        const sourceFile = ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true);
+        const initializer = (sourceFile.statements[0] as ts.VariableStatement).declarationList.declarations[0].initializer as ts.StringLiteralLike;
+        const offsets = [initializer.text.length, 3, 0, 3, 7, 1, 5];
+        expect(sourcePositionsOfLiteralOffsets(initializer, sourceFile, offsets)).toEqual(offsets.map((offset) => sourcePositionOfLiteralOffset(initializer, sourceFile, offset)));
     });
 });
