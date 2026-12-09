@@ -268,4 +268,25 @@ describe('remove-dead-outputs', () => {
         const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-overlay (onShow)="s()"></p-overlay>\n<ul pMenubarSub></ul>\n`);
     });
+
+    it('keeps the space in front of a removed binding that the next attribute directly follows', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-overlay (onAnimationStart)="a()"key="k"></p-overlay>\n'
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-overlay key="k"></p-overlay>\n');
+    });
+
+    it('keeps the CRLF line breaks and escapes of an inline template it edits', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts':
+                "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-overlay\r\n    (onAnimationStart)=\"a()\">\r\n<div>\\t</div></p-overlay>`\r\n})\r\nexport class CardComponent {}\r\n"
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toBe(
+            "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-overlay>\r\n<div>\\t</div></p-overlay>`\r\n})\r\nexport class CardComponent {}\r\n"
+        );
+    });
 });

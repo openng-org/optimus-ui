@@ -1,14 +1,8 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
-import { encodeLiteralBody } from './string-literal';
-import { editTag, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
-
-interface Edit {
-    start: number;
-    end: number;
-    replacement: string;
-}
+import { literalSourceEdits } from './string-literal';
+import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
 
 export interface SelectorInputRemoval {
     /** The element selector these input names should be removed from, e.g. 'p-toast'. */
@@ -36,7 +30,7 @@ export interface InputRemovalResult {
  * `findOpeningTags`), so a name that only appears inside another attribute's value or in a comment between the
  * attributes is never removed.
  */
-function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly string[]): { text: string; removed: string[] } {
+function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly string[]): { edits: Edit[]; removed: string[] } {
     const removed: string[] = [];
     const edits: Edit[] = [];
     for (const name of names) {
@@ -48,7 +42,7 @@ function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly 
             }
         }
     }
-    return { text: edits.length === 0 ? html.slice(tag.start, tag.end) : editTag(html, tag, edits), removed };
+    return { edits, removed };
 }
 
 /**
@@ -56,6 +50,11 @@ function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly 
  * standalone template file or the body of an inline component template).
  */
 export function removeDeadInputsInHtml(html: string, groups: readonly SelectorInputRemoval[]): InputRemovalResult {
+    const { edits, removed } = findDeadInputEdits(html, groups);
+    return { text: applyEdits(html, edits), changed: edits.length > 0, removed };
+}
+
+function findDeadInputEdits(html: string, groups: readonly SelectorInputRemoval[]): { edits: Edit[]; removed: string[] } {
     const edits: Edit[] = [];
     const removed: string[] = [];
 
@@ -72,21 +71,10 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
             continue;
         }
         const result = removeAttributesFromTag(html, tag, [...names]);
-        if (result.removed.length > 0) {
-            edits.push({ start: tag.start, end: tag.end, replacement: result.text });
-            removed.push(...result.removed);
-        }
+        edits.push(...result.edits);
+        removed.push(...result.removed);
     }
-
-    if (edits.length === 0) {
-        return { text: html, changed: false, removed };
-    }
-    edits.sort((a, b) => b.start - a.start);
-    let text = html;
-    for (const edit of edits) {
-        text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
-    }
-    return { text, changed: true, removed };
+    return { edits, removed };
 }
 
 /**
@@ -96,10 +84,9 @@ export function removeDeadInputsInHtml(html: string, groups: readonly SelectorIn
  *
  * Uses `initializer.text` — TypeScript's own decoded value of the string literal — rather than
  * slicing the raw source text between its quotes, since the raw text still carries the literal's
- * original escape sequences (e.g. `\"`). Treating those escapes as literal HTML content can
- * desynchronize the quote-tracking in `removeDeadInputsInHtml`/`findOpeningTags` and cause the
- * opening tag to be skipped entirely. The rewritten value is re-escaped for the literal's original
- * quote style by `encodeLiteralBody` before being written back.
+ * original escape sequences (e.g. `\"`), which Angular's template parser would misread. The edits
+ * made in the decoded value are mapped back into the literal by `literalSourceEdits`, so the rest of
+ * the literal keeps its escapes and line breaks as written.
  */
 export function removeDeadInputsInTypeScript(fileName: string, text: string, groups: readonly SelectorInputRemoval[]): InputRemovalResult {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
@@ -110,10 +97,9 @@ export function removeDeadInputsInTypeScript(fileName: string, text: string, gro
         if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node)) {
             const initializer = node.initializer;
             if (ts.isStringLiteralLike(initializer)) {
-                const body = initializer.text;
-                const result = removeDeadInputsInHtml(body, groups);
-                if (result.changed) {
-                    edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
+                const result = findDeadInputEdits(initializer.text, groups);
+                if (result.edits.length > 0) {
+                    edits.push(...literalSourceEdits(initializer, sourceFile, result.edits));
                     removed.push(...result.removed);
                 }
             }
@@ -125,12 +111,7 @@ export function removeDeadInputsInTypeScript(fileName: string, text: string, gro
     if (edits.length === 0) {
         return { text, changed: false, removed };
     }
-    edits.sort((a, b) => b.start - a.start);
-    let result = text;
-    for (const edit of edits) {
-        result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
-    }
-    return { text: result, changed: true, removed };
+    return { text: applyEdits(text, edits), changed: true, removed };
 }
 
 function isTemplateProperty(node: ts.PropertyAssignment): boolean {

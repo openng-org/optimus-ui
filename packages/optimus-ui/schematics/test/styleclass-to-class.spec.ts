@@ -128,7 +128,8 @@ describe('styleclass-to-class', () => {
 
 @Component(({
     selector: 'app-first',
-    template: \`<p-toast styleClass="a"></p-toast>\\n<p-toast styleClass="b"></p-toast>\`
+    // the merged class value is written back with a real line break, one line more than before
+    template: \`<p-toast class="a\\nb" styleClass="c"></p-toast>\`
 }) as any)
 export class FirstComponent {}
 
@@ -1948,5 +1949,35 @@ export class SeveralComponent {}
         });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast class="w-1&#47;2"></p-toast>\n<p-message class="a w-1&sol;2"></p-message>\n`);
+    });
+
+    it('keeps the space in front of a merged styleClass that the class attribute directly follows', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast styleClass="b"class="a"></p-toast>\n'
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast class="a b"></p-toast>\n');
+    });
+
+    it('removes a CRLF line break in front of a merged styleClass whole', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast class="a"\r\nstyleClass="b"></p-toast>\r\n'
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast class="a b"></p-toast>\r\n');
+    });
+
+    it('keeps the CRLF line breaks and escapes of an inline template it edits', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts':
+                "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-toast\r\n    styleClass=\"a\">\r\n<div>\\t</div></p-toast>`\r\n})\r\nexport class CardComponent {}\r\n"
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toBe(
+            "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-toast\r\n    class=\"a\">\r\n<div>\\t</div></p-toast>`\r\n})\r\nexport class CardComponent {}\r\n"
+        );
     });
 });
