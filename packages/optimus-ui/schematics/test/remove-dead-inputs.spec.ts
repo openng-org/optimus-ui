@@ -645,4 +645,22 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe('<p-toast // c\n></p-toast>\n');
     });
+
+    it('removes the i18n marker of a removed input with it', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast i18n-showTransitionOptions="m|d" showTransitionOptions=".3s" key="k"></p-toast>\n<p-toast [showTransitionOptions]="v" i18n-showTransitionOptions></p-toast>\n'
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast key="k"></p-toast>\n<p-toast></p-toast>\n');
+    });
+
+    it('leaves an i18n marker alone when the tag has no attribute to remove', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast i18n-showTransitionOptions key="k"></p-toast>\n<p-dialog i18n-showTransitionOptions showTransitionOptions=".3s"></p-dialog>\n'
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast i18n-showTransitionOptions key="k"></p-toast>\n<p-dialog i18n-showTransitionOptions showTransitionOptions=".3s"></p-dialog>\n');
+    });
 });

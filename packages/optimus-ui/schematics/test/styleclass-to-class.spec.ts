@@ -155,19 +155,19 @@ export class ThirdComponent {}
         expect(warnings).toContain(`/src/app/app.component.ts:${conflictLine}`);
     });
 
-    it('reports an inline template conflict at its line when an earlier tag in the saved template still has a static styleClass', async () => {
+    it('reports an inline template conflict at its line when an earlier tag in the saved template was rewritten', async () => {
         const source = `import { Component } from '@angular/core';
 
 @Component({
     selector: 'app-inline',
-    template: \`<p-toast styleClass="a" styleClass="a-long-second-static-class-that-the-first-rewrite-leaves-in-place"></p-toast>
+    template: \`<p-toast styleClass="a-long-static-class-that-the-rewrite-moves"></p-toast>
 <p-toast class="x" [styleClass]="cls"></p-toast>\`
 })
 export class InlineComponent {}
 `;
         const { read, warnings } = await runWithWarnings({ '/src/app/app.component.ts': source });
         const output = read('/src/app/app.component.ts');
-        expect(output).toContain('styleClass="a-long-second-static-class-that-the-first-rewrite-leaves-in-place"');
+        expect(output).toContain('<p-toast class="a-long-static-class-that-the-rewrite-moves"></p-toast>');
         expect(warnings).toContain('/src/app/app.component.ts:6');
         expect(warnings).not.toContain('/src/app/app.component.ts:5');
     });
@@ -2001,5 +2001,74 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/card.component.ts')).toBe(
             "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-toast class=\"\\u0062 a\"></p-toast>`\r\n})\r\nexport class CardComponent {}\r\n"
         );
+    });
+
+    it('leaves a tag with two static styleClass attributes alone and reports a conflict', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast styleClass="a" class="b" styleClass="c"></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast styleClass="a" class="b" styleClass="c"></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('leaves a tag with two [styleClass] bindings alone and reports a conflict', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast [styleClass]="a" [styleClass]="b"></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast [styleClass]="a" [styleClass]="b"></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('leaves a tag with two bind-styleClass bindings alone and reports a conflict', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast bind-styleClass="a" bind-styleClass="b"></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast bind-styleClass="a" bind-styleClass="b"></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('leaves a styleClass with an i18n-styleClass marker alone and reports a conflict when it would merge into class', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast class="b" styleClass="a" i18n-styleClass></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast class="b" styleClass="a" i18n-styleClass></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('leaves a styleClass alone and reports a conflict when it would merge into a class with an i18n-class marker', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast i18n-class class="b" styleClass="a"></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast i18n-class class="b" styleClass="a"></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('leaves a styleClass alone and reports a conflict when renaming its i18n marker would duplicate i18n-class', async () => {
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': '<p-message styleClass="ok"></p-message>\n<p-toast i18n-class i18n-styleClass styleClass="a"></p-toast>\n' });
+        expect(read('/src/app/app.html')).toBe('<p-message styleClass="ok"></p-message>\n<p-toast i18n-class i18n-styleClass styleClass="a"></p-toast>\n'.replace('styleClass="ok"', 'class="ok"'));
+        expect(warnings).toContain('/src/app/app.html:2');
+    });
+
+    it('renames the i18n-styleClass marker of a renamed styleClass to i18n-class and keeps its value', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast i18n-styleClass="toast style|shown on the toast@@toastStyle" styleClass="Hello"></p-toast>\n'
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast i18n-class="toast style|shown on the toast@@toastStyle" class="Hello"></p-toast>\n');
+    });
+
+    it('leaves the i18n-styleClass marker of a bound [styleClass] alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast i18n-styleClass [styleClass]="v"></p-toast>\n'
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast i18n-styleClass [class]="v"></p-toast>\n');
+    });
+
+    it('renames the i18n-styleClass marker in an inline template and reports a duplicate styleClass at its line', async () => {
+        const source =
+            'import { Component } from \'@angular/core\';\n@Component({\n    selector: \'app-x\',\n    template: `<p-toast i18n-styleClass styleClass="a"></p-toast>\n<p-toast styleClass="b" styleClass="c"></p-toast>`\n})\nexport class X {}\n';
+        const { read, warnings } = await runWithWarnings({ '/src/app/x.component.ts': source });
+        expect(read('/src/app/x.component.ts')).toBe(source.replace('i18n-styleClass styleClass="a"', 'i18n-class class="a"'));
+        expect(warnings).toContain('/src/app/x.component.ts:5');
+    });
+
+    it('renames [styleClass] and reports a conflict for a static styleClass next to it, which the binding overrides', async () => {
+        const html = `<p-message styleClass="ok"></p-message>\n<p-toast [styleClass]="'w-fit'" styleClass="w-0"></p-toast>\n`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': html });
+        expect(read('/src/app/app.html')).toBe(`<p-message class="ok"></p-message>\n<p-toast [class]="'w-fit'" styleClass="w-0"></p-toast>\n`);
+        expect(warnings).toContain('/src/app/app.html:2');
     });
 });
