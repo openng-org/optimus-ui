@@ -3028,6 +3028,46 @@ describe('Table signal migration: behaviour kept', () => {
         expect(receivers.exportFunction.length).toBe(3);
         expect(receivers.exportFunction.every((receiver) => receiver === table)).toBe(true);
     });
+
+    it('shows the sort priority badge on every sorted column when a field is added with the meta key', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.OnPush,
+            imports: [TableModule],
+            template: `
+                <p-table [value]="rows" sortMode="multiple">
+                    <ng-template #header>
+                        <tr>
+                            <th class="sort-name" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+                            <th class="sort-price" pSortableColumn="price">Price <p-sortIcon field="price" /></th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-row>
+                        <tr>
+                            <td class="cell-name">{{ row.name }}</td>
+                            <td>{{ row.price }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            `
+        })
+        class MultiSortBadgeHostComponent {
+            rows = signalMigrationRows();
+        }
+
+        const fixture = TestBed.createComponent(MultiSortBadgeHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const badge = (column: string) => (fixture.nativeElement.querySelector(`th.sort-${column} p-badge`) as HTMLElement | null)?.textContent?.trim() ?? null;
+
+        fixture.nativeElement.querySelector('th.sort-name').click();
+        await fixture.whenStable();
+        expect(badge('name')).toBeNull();
+
+        fixture.nativeElement.querySelector('th.sort-price').dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+        await fixture.whenStable();
+        expect(badge('name')).toBe('1');
+        expect(badge('price')).toBe('2');
+    });
 });
 
 @Component({

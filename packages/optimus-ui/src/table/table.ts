@@ -1445,10 +1445,14 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                         this.firstChange.emit(<number | undefined>this._first());
                     }
                 }
-                (<SortMeta[]>this._multiSortMeta()).push({
-                    field: <string>event.field,
-                    order: this.defaultSortOrder()
-                });
+                // a new array, so the sort icons that read `_multiSortMeta()` see the new priorities
+                this._multiSortMeta.set([
+                    ...(<SortMeta[]>this._multiSortMeta()),
+                    {
+                        field: <string>event.field,
+                        order: this.defaultSortOrder()
+                    }
+                ]);
             }
 
             this.sortMultiple();
