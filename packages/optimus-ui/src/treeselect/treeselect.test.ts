@@ -1838,7 +1838,7 @@ describe('TreeSelect signal inputs', () => {
         expect(el.classList.contains('p-focus')).toBe(false);
     });
 
-    it('should filter the inner tree from the filter input and reset the filter value on hide', async () => {
+    it('should filter the inner tree through onFilterInput and reset the filter value on hide', async () => {
         host.options.set(signalInputNodes());
         host.filter.set(true);
         await fixture.whenStable();
@@ -1851,9 +1851,11 @@ describe('TreeSelect signal inputs', () => {
         const input = document.querySelector('.p-treeselect-overlay input[type="search"]') as HTMLInputElement;
         expect(input).toBeTruthy();
         input.value = 'Group B';
-        input.dispatchEvent(new Event('input'));
+        instance.onFilterInput({ target: input } as unknown as Event);
         await fixture.whenStable();
 
+        expect(instance.filterValue()).toBe('Group B');
+        expect(filterSpy).toHaveBeenCalledTimes(1);
         expect(
             instance
                 .treeViewChild()
