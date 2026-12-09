@@ -1,6 +1,6 @@
 import * as ts from 'typescript';
 
-import { isComponentMetadataLiteral } from './component-decorator';
+import { isDirectComponentTemplateProperty } from './component-decorator';
 import { sourcePositionsOfLiteralOffsets } from './string-literal';
 
 interface Edit {
@@ -274,14 +274,6 @@ function isInjectCall(expression: ts.Expression, className: string): boolean {
 
 function looksLikeConfigReceiver(expression: ts.Expression, sourceFile: ts.SourceFile): boolean {
     return /\b(config|primeng|optimus)\w*$/i.test(expression.getText(sourceFile));
-}
-
-function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean {
-    const name = node.name;
-    if (!((ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === 'template')) {
-        return false;
-    }
-    return ts.isObjectLiteralExpression(node.parent) && isComponentMetadataLiteral(node.parent);
 }
 
 function isAssignmentOperator(kind: ts.SyntaxKind): boolean {

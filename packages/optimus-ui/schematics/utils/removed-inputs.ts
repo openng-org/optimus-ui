@@ -1,6 +1,6 @@
 import * as ts from 'typescript';
 
-import { isComponentMetadataLiteral } from './component-decorator';
+import { isDirectComponentTemplateProperty } from './component-decorator';
 import { literalSourceEdits } from './string-literal';
 import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
 
@@ -117,22 +117,4 @@ export function removeDeadInputsInTypeScript(fileName: string, text: string, gro
         return { text, changed: false, removed };
     }
     return { text: applyEdits(text, edits), changed: true, removed };
-}
-
-function isTemplateProperty(node: ts.PropertyAssignment): boolean {
-    const name = node.name;
-    return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === 'template';
-}
-
-/**
- * True only for a `template` property that is a *direct* member of the object literal passed to
- * `@Component(...)` (also under an alias or a namespace import of `@angular/core`) — not a `template` property nested deeper in that same argument (e.g. inside a
- * `providers: [{ useValue: { template: ... } }]` entry), and not a `template` property belonging to
- * some other decorator whose argument shape happens to also have one.
- */
-function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean {
-    if (!isTemplateProperty(node)) {
-        return false;
-    }
-    return ts.isObjectLiteralExpression(node.parent) && isComponentMetadataLiteral(node.parent);
 }

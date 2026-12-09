@@ -299,4 +299,23 @@ describe('remove-dead-outputs', () => {
         const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe('<app-wrapper (onAnimationStart)="t()" on-menuFocus="f()"></app-wrapper>\n<ul pContextMenuSub (menuFocus)="f()"></ul>\n<p-menubarSub></p-menubarSub>\n<ul [pMenubarSub]="items"></ul>\n');
     });
+
+    it('leaves a template string outside the component metadata alone', async () => {
+        const source =
+            `import { Component } from '@angular/core';\n` +
+            '@Component({\n' +
+            "    selector: 'app-card',\n" +
+            '    template: `<p-overlay (onAnimationStart)="a()"></p-overlay>`,\n' +
+            '    providers: [\n' +
+            '        { provide: A, useValue: { template: "<p-overlay (onAnimationStart)=\\"a()\\"></p-overlay>" } },\n' +
+            '        { provide: B, useValue: { template: \'<p-overlay (onAnimationDone)="b()"></p-overlay>\' } }\n' +
+            '    ]\n' +
+            '})\n' +
+            'export class CardComponent {}\n' +
+            '@Custom({ template: `<p-overlay (onAnimationStart)="c()"></p-overlay>` })\n' +
+            'export class Other {}\n';
+        const runner = createMigrationRunner();
+        const result = await runner.runSchematic('remove-dead-outputs', {}, createAppTree({ '/src/app/card.component.ts': source }));
+        expect(result.readContent('/src/app/card.component.ts')).toBe(source.replace('    template: `<p-overlay (onAnimationStart)="a()"></p-overlay>`', '    template: `<p-overlay></p-overlay>`'));
+    });
 });
