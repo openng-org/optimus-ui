@@ -93,17 +93,21 @@ class OpeningTagCollector extends RecursiveVisitor {
 }
 
 /**
- * An edit that removes `attribute` together with the whitespace character in front of it, so no gap is left
- * between its neighbours. The line break that ends a `//` comment in front of the attribute is kept, since the
- * comment would otherwise run on to the end of the tag. With `allWhitespace`, the whole run of whitespace in front
- * of the attribute is removed instead (up to such a line break).
+ * An edit that removes `attribute` together with the whitespace in front of it (one character, or a CRLF line
+ * break), so no gap is left between its neighbours. The line break that ends a `//` comment in front of the
+ * attribute is kept, since the comment would otherwise run on to the end of the tag. With `allWhitespace`, the
+ * whole run of whitespace in front of the attribute is removed instead (up to such a line break). When the next
+ * attribute or comment directly follows the attribute (`a="1"b="2"`), the whitespace in front is kept, since the
+ * tag name or the previous attribute would otherwise run into it.
  */
 export function removeAttributeEdit(html: string, tag: OpeningTag, attribute: TagAttribute, { allWhitespace = false } = {}): Edit {
     let start = attribute.start;
-    while (start > tag.start && /\s/.test(html[start - 1]) && !endsLineComment(html, tag, start - 1)) {
-        start--;
-        if (!allWhitespace) {
-            break;
+    if (/[\s/>]/.test(html[attribute.end] ?? '>')) {
+        while (start > tag.start && /\s/.test(html[start - 1]) && !endsLineComment(html, tag, start - 1)) {
+            start -= html[start - 1] === '\n' && html[start - 2] === '\r' ? 2 : 1;
+            if (!allWhitespace) {
+                break;
+            }
         }
     }
     return { start, end: attribute.end, replacement: '' };
@@ -114,11 +118,11 @@ function endsLineComment(html: string, tag: OpeningTag, offset: number): boolean
     return (html[offset] === '\n' || html[offset] === '\r') && tag.comments.some((comment) => html.startsWith('//', comment.start) && comment.end <= offset && /^\r?$/.test(html.slice(comment.end, offset)));
 }
 
-/** Applies `edits` (non-overlapping, inside `tag`) and returns the tag's new text. */
-export function editTag(html: string, tag: OpeningTag, edits: readonly Edit[]): string {
-    let text = html.slice(tag.start, tag.end);
-    for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
-        text = text.slice(0, edit.start - tag.start) + edit.replacement + text.slice(edit.end - tag.start);
+/** Applies non-overlapping `edits` to `text`. */
+export function applyEdits(text: string, edits: readonly Edit[]): string {
+    let result = text;
+    for (const edit of [...edits].sort((x, y) => y.start - x.start)) {
+        result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
-    return text;
+    return result;
 }

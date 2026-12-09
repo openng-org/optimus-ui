@@ -1,13 +1,7 @@
 import * as ts from 'typescript';
 
-import { encodeLiteralBody } from './string-literal';
-import { editTag, findOpeningTags, removeAttributeEdit } from './template-tags';
-
-interface Edit {
-    start: number;
-    end: number;
-    replacement: string;
-}
+import { literalSourceEdits } from './string-literal';
+import { applyEdits, type Edit, findOpeningTags, removeAttributeEdit } from './template-tags';
 
 export interface RemovalResult {
     text: string;
@@ -26,6 +20,11 @@ export interface RemovalResult {
  * removed with it, so no gap is left between the surrounding attributes.
  */
 export function removeBindings(html: string, names: readonly string[]): RemovalResult {
+    const { edits, removed } = findBindingEdits(html, names);
+    return { text: applyEdits(html, edits), changed: edits.length > 0, removed };
+}
+
+function findBindingEdits(html: string, names: readonly string[]): { edits: Edit[]; removed: string[] } {
     const bindings = new Map<string, string>(
         names.flatMap((name) => [
             [`(${name})`, name],
@@ -35,29 +34,27 @@ export function removeBindings(html: string, names: readonly string[]): RemovalR
     const removed: string[] = [];
     const edits: Edit[] = [];
     for (const tag of findOpeningTags(html)) {
-        const tagEdits: Edit[] = [];
         for (const attribute of tag.attributes) {
             const name = bindings.get(attribute.name);
             if (name !== undefined) {
-                tagEdits.push(removeAttributeEdit(html, tag, attribute, { allWhitespace: true }));
+                edits.push(removeAttributeEdit(html, tag, attribute, { allWhitespace: true }));
                 removed.push(name);
             }
         }
-        if (tagEdits.length > 0) {
-            edits.push({ start: tag.start, end: tag.end, replacement: editTag(html, tag, tagEdits) });
-        }
     }
-    let text = html;
-    for (const edit of edits.sort((x, y) => y.start - x.start)) {
-        text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
-    }
-    return { text, changed: removed.length > 0, removed };
+    return { edits, removed };
 }
 
 /**
  * Same removal, applied only inside the `template: \`...\`` string literal of an `@Component`
  * decorator in a TypeScript source file — mirrors utils/primeflex.ts's translateTypeScript so
  * unrelated string literals elsewhere in the file are never touched.
+ *
+ * Uses `initializer.text` — TypeScript's own decoded value of the string literal — rather than
+ * slicing the raw source text between its quotes, since the raw text still carries the literal's
+ * original escape sequences (e.g. `\"`), which Angular's template parser would misread. The edits
+ * made in the decoded value are mapped back into the literal by `literalSourceEdits`, so the rest of
+ * the literal keeps its escapes and line breaks as written.
  */
 export function removeBindingsInTypeScript(fileName: string, text: string, names: readonly string[]): RemovalResult {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
@@ -68,10 +65,9 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
         if (ts.isPropertyAssignment(node) && isTemplateProperty(node) && isInsideDecorator(node)) {
             const initializer = node.initializer;
             if (ts.isStringLiteralLike(initializer)) {
-                // the decoded value, not the source text: escapes like `\"` would confuse the template parser
-                const result = removeBindings(initializer.text, names);
-                if (result.changed) {
-                    edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
+                const result = findBindingEdits(initializer.text, names);
+                if (result.edits.length > 0) {
+                    edits.push(...literalSourceEdits(initializer, sourceFile, result.edits));
                     removed.push(...result.removed);
                 }
             }
@@ -83,12 +79,7 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
     if (edits.length === 0) {
         return { text, changed: false, removed };
     }
-    edits.sort((a, b) => b.start - a.start);
-    let result = text;
-    for (const edit of edits) {
-        result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
-    }
-    return { text: result, changed: true, removed };
+    return { text: applyEdits(text, edits), changed: true, removed };
 }
 
 /**

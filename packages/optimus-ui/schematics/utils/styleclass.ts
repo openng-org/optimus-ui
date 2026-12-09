@@ -1,14 +1,8 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
-import { encodeLiteralBody, sourcePositionOfLiteralOffset } from './string-literal';
-import { editTag, findOpeningTags, type OpeningTag, removeAttributeEdit, type TagAttribute } from './template-tags';
-
-interface Edit {
-    start: number;
-    end: number;
-    replacement: string;
-}
+import { literalSourceEdits, sourcePositionOfLiteralOffset } from './string-literal';
+import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit, type TagAttribute } from './template-tags';
 
 export interface StyleClassResult {
     text: string;
@@ -27,6 +21,8 @@ interface HtmlScanResult extends Omit<StyleClassResult, 'conflictLines'> {
     conflictOffsets: number[];
     /** The same tags' offsets in the returned `text`, after earlier tags were rewritten. */
     rewrittenConflictOffsets: number[];
+    /** The edits that turn the scanned `html` into `text`. */
+    edits: Edit[];
 }
 
 /** The first attribute named `name` that has a value, or null. Bare attributes (`class`) are left alone. */
@@ -61,7 +57,7 @@ interface RenamedAttribute extends TagAttribute {
  * always written back quoted, since a merged value generally contains a space and can't safely stay
  * unquoted.
  */
-function rewriteTag(html: string, tag: OpeningTag): { text: string; rewritten: number; conflict: boolean } {
+function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: number; conflict: boolean } {
     const attributes: RenamedAttribute[] = tag.attributes.map((attribute) => ({ ...attribute, currentName: attribute.name }));
     const edits: Edit[] = [];
     let rewritten = 0;
@@ -101,7 +97,7 @@ function rewriteTag(html: string, tag: OpeningTag): { text: string; rewritten: n
                 const merged = `${valueOf(existingStaticClass)} ${valueOf(staticStyleClass)}`.trim();
                 const quote = pickQuote(merged, existingStaticClass.quote ?? '"');
                 if (quote === null) {
-                    return { text: editTag(html, tag, edits), rewritten, conflict: true };
+                    return { edits, rewritten, conflict: true };
                 }
                 // remove the styleClass attribute outright, then merge its value into the existing class attribute
                 edits.push(removeAttributeEdit(html, tag, staticStyleClass));
@@ -113,7 +109,7 @@ function rewriteTag(html: string, tag: OpeningTag): { text: string; rewritten: n
         }
     }
 
-    return { text: editTag(html, tag, edits), rewritten, conflict };
+    return { edits, rewritten, conflict };
 }
 
 /**
@@ -146,7 +142,7 @@ function lineOf(text: string, offset: number): number {
  * `class`/`[class]` conflict.
  */
 export function rewriteStyleClassInHtml(html: string, selectors: readonly string[]): StyleClassResult {
-    const { conflictOffsets, rewrittenConflictOffsets, ...result } = scanStyleClassInHtml(html, selectors);
+    const { conflictOffsets, rewrittenConflictOffsets, edits, ...result } = scanStyleClassInHtml(html, selectors);
     return { ...result, conflictLines: rewrittenConflictOffsets.map((offset) => lineOf(result.text, offset)) };
 }
 
@@ -161,42 +157,34 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
             continue;
         }
         const result = rewriteTag(html, tag);
-        if (result.rewritten > 0) {
-            edits.push({ start: tag.start, end: tag.end, replacement: result.text });
-            rewritten += result.rewritten;
-        }
+        edits.push(...result.edits);
+        rewritten += result.rewritten;
         if (result.conflict) {
             conflictOffsets.push(tag.start);
         }
     }
 
     if (edits.length === 0) {
-        return { text: html, changed: false, rewritten, conflictOffsets, rewrittenConflictOffsets: conflictOffsets };
+        return { text: html, changed: false, rewritten, conflictOffsets, rewrittenConflictOffsets: conflictOffsets, edits };
     }
 
     // a conflicting tag keeps its own start; only edits that end before it move it
     const rewrittenConflictOffsets = conflictOffsets.map((offset) => edits.reduce((shifted, edit) => (edit.end <= offset ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), offset));
-    edits.sort((a, b) => b.start - a.start);
-    let text = html;
-    for (const edit of edits) {
-        text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
-    }
-    return { text, changed: true, rewritten, conflictOffsets, rewrittenConflictOffsets };
+    return { text: applyEdits(html, edits), changed: true, rewritten, conflictOffsets, rewrittenConflictOffsets, edits };
 }
 
 /**
  * Same rewrite, applied only inside the `template: \`...\`` string literal of an `@Component`
  * decorator in a TypeScript source file, so unrelated string literals elsewhere in the file are
- * never touched. Conflict line numbers are relative to the whole rewritten TypeScript file:
- * re-encoding a literal can change its line count (an escaped `\n` in a template literal is
- * written back as a line break, a line continuation is dropped), which moves every later line.
+ * never touched. Conflict line numbers are relative to the whole rewritten TypeScript file: an edit
+ * can change the line count of a literal (a merged class value written back with a line break),
+ * which moves every later line.
  *
  * Uses `initializer.text` — TypeScript's own decoded value of the string literal — rather than
  * slicing the raw source text between its quotes, since the raw text still carries the literal's
- * original escape sequences (e.g. `\"`). Treating those escapes as literal HTML content can
- * desynchronize the quote-tracking in `rewriteStyleClassInHtml`/`findOpeningTags` and cause the
- * opening tag to be skipped entirely. The rewritten value is re-escaped for the literal's original
- * quote style by `encodeLiteralBody` before being written back.
+ * original escape sequences (e.g. `\"`), which Angular's template parser would misread. The edits
+ * made in the decoded value are mapped back into the literal by `literalSourceEdits`, so the rest of
+ * the literal keeps its escapes and line breaks as written.
  */
 export function rewriteStyleClassInTypeScript(fileName: string, text: string, selectors: readonly string[]): StyleClassResult {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
@@ -206,7 +194,7 @@ export function rewriteStyleClassInTypeScript(fileName: string, text: string, se
     for (const initializer of findDirectComponentTemplateLiterals(sourceFile)) {
         const result = scanStyleClassInHtml(initializer.text, selectors);
         if (result.changed) {
-            edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
+            edits.push(...literalSourceEdits(initializer, sourceFile, result.edits));
             rewritten += result.rewritten;
         }
         scans.push({ initializer, conflictOffsets: result.conflictOffsets });
@@ -215,11 +203,7 @@ export function rewriteStyleClassInTypeScript(fileName: string, text: string, se
     if (edits.length === 0) {
         return { text, changed: false, rewritten, conflictLines: conflictLinesOf(sourceFile, scans) };
     }
-    edits.sort((a, b) => b.start - a.start);
-    let result = text;
-    for (const edit of edits) {
-        result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
-    }
+    const result = applyEdits(text, edits);
     // Locate the conflicts in the rewritten file, at the tag starts of the saved templates: a second
     // scan may still find something to rewrite (a tag with a second static styleClass), but nothing is
     // rewritten again, so offsets shifted by such a rewrite would point into the wrong text.

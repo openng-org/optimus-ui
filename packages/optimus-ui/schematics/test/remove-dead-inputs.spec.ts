@@ -606,4 +606,34 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<p-toast/* c */ key="k"></p-toast>\n`);
     });
+
+    it('keeps the space in front of a removed input that the next attribute directly follows', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast showTransitionOptions=".3s"key="k"></p-toast>\n'
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast key="k"></p-toast>\n');
+    });
+
+    it('removes a CRLF line break in front of a removed input whole', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': '<p-toast key="k"\r\nshowTransitionOptions=".3s"></p-toast>\r\n'
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe('<p-toast key="k"></p-toast>\r\n');
+    });
+
+    it('keeps the CRLF line breaks and escapes of an inline template it edits', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts':
+                'import { Component } from \'@angular/core\';\r\n@Component({\r\n    selector: \'app-card\',\r\n    template: `<p-toast key="k" showTransitionOptions=".3s">\r\n<div>\\t</div></p-toast>`\r\n})\r\nexport class CardComponent {}\r\n'
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toBe(
+            "import { Component } from '@angular/core';\r\n@Component({\r\n    selector: 'app-card',\r\n    template: `<p-toast key=\"k\">\r\n<div>\\t</div></p-toast>`\r\n})\r\nexport class CardComponent {}\r\n"
+        );
+    });
 });
