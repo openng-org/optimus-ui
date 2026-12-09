@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 import { literalSourceEdits } from './string-literal';
-import { applyEdits, type Edit, findOpeningTags, removeAttributeEdit } from './template-tags';
+import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
 
 export interface RemovalResult {
     text: string;
@@ -11,20 +11,23 @@ export interface RemovalResult {
 
 /**
  * Removes `(name)="..."` event bindings, and their canonical form `on-name="..."`, for the given
- * output names from an HTML fragment (a
- * standalone template file or the body of an inline component template), on any element: an
- * output can come from a directive (e.g. `pMenubarSub` on a plain `<ul>`), not only from a
- * component selector. Bindings are found through Angular's template parser (see
+ * output names from an HTML fragment (a standalone template file or the body of an inline
+ * component template), on the elements that match one of `selectors`: an element name
+ * (`p-overlay`) or an attribute (`[pMenubarSub]`, which also matches `[pMenubarSub]="..."` and
+ * `bind-pMenubarSub`), since an output can come from a directive on a plain element. Other
+ * elements keep their bindings: the same output names are still live elsewhere (the menu subs of
+ * ContextMenu/MegaMenu/PanelMenu/TieredMenu, ToastItem), and may be on the user's own components.
+ * Bindings are found through Angular's template parser (see
  * `findOpeningTags`), so text that only looks like a binding (in another attribute's value, in
  * element text or in a comment) is never removed. The whitespace in front of a removed binding is
  * removed with it, so no gap is left between the surrounding attributes.
  */
-export function removeBindings(html: string, names: readonly string[]): RemovalResult {
-    const { edits, removed } = findBindingEdits(html, names);
+export function removeBindings(html: string, names: readonly string[], selectors: readonly string[]): RemovalResult {
+    const { edits, removed } = findBindingEdits(html, names, selectors);
     return { text: applyEdits(html, edits), changed: edits.length > 0, removed };
 }
 
-function findBindingEdits(html: string, names: readonly string[]): { edits: Edit[]; removed: string[] } {
+function findBindingEdits(html: string, names: readonly string[], selectors: readonly string[]): { edits: Edit[]; removed: string[] } {
     const bindings = new Map<string, string>(
         names.flatMap((name) => [
             [`(${name})`, name],
@@ -34,6 +37,9 @@ function findBindingEdits(html: string, names: readonly string[]): { edits: Edit
     const removed: string[] = [];
     const edits: Edit[] = [];
     for (const tag of findOpeningTags(html)) {
+        if (!selectors.some((selector) => matchesSelector(tag, selector))) {
+            continue;
+        }
         for (const attribute of tag.attributes) {
             const name = bindings.get(attribute.name);
             if (name !== undefined) {
@@ -56,7 +62,7 @@ function findBindingEdits(html: string, names: readonly string[]): { edits: Edit
  * made in the decoded value are mapped back into the literal by `literalSourceEdits`, so the rest of
  * the literal keeps its escapes and line breaks as written.
  */
-export function removeBindingsInTypeScript(fileName: string, text: string, names: readonly string[]): RemovalResult {
+export function removeBindingsInTypeScript(fileName: string, text: string, names: readonly string[], selectors: readonly string[]): RemovalResult {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const edits: Edit[] = [];
     const removed: string[] = [];
@@ -65,7 +71,7 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
         if (ts.isPropertyAssignment(node) && isTemplateProperty(node) && isInsideDecorator(node)) {
             const initializer = node.initializer;
             if (ts.isStringLiteralLike(initializer)) {
-                const result = findBindingEdits(initializer.text, names);
+                const result = findBindingEdits(initializer.text, names, selectors);
                 if (result.edits.length > 0) {
                     edits.push(...literalSourceEdits(initializer, sourceFile, result.edits));
                     removed.push(...result.removed);
@@ -108,6 +114,15 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
     };
     visit(sourceFile);
     return lines;
+}
+
+/** Whether `tag` matches an element selector (`p-overlay`) or an attribute selector (`[pMenubarSub]`). */
+function matchesSelector(tag: OpeningTag, selector: string): boolean {
+    if (!selector.startsWith('[')) {
+        return tag.name === selector;
+    }
+    const name = selector.slice(1, -1);
+    return tag.attributes.some((attribute) => attribute.name === name || attribute.name === `[${name}]` || attribute.name === `bind-${name}`);
 }
 
 function isTemplateProperty(node: ts.PropertyAssignment): boolean {

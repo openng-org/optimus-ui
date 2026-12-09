@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
-import { literalSourceEdits, sourcePositionOfLiteralOffset } from './string-literal';
+import { literalSourceEdits, sourcePositionsOfLiteralOffsets } from './string-literal';
 import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit, type TagAttribute } from './template-tags';
 
 export interface StyleClassResult {
@@ -53,9 +53,10 @@ interface RenamedAttribute extends TagAttribute {
  *
  * Attributes come from Angular's template parser (see `findOpeningTags`), so values may be quoted
  * (`name="x"`/`name='x'`) or unquoted (`name=x`), and text inside another attribute's value or in a
- * comment between the attributes is never taken for an attribute. Any rewritten or merged output is
- * always written back quoted, since a merged value generally contains a space and can't safely stay
- * unquoted.
+ * comment between the attributes is never taken for an attribute. A rename replaces only the
+ * attribute's name, and a merge appends to the existing value, so the rest of the tag stays as written.
+ * An unquoted value is always quoted, since a merged value generally contains a space and can't safely
+ * stay unquoted.
  */
 function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: number; conflict: boolean } {
     const attributes: RenamedAttribute[] = tag.attributes.map((attribute) => ({ ...attribute, currentName: attribute.name }));
@@ -63,11 +64,13 @@ function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: 
     let rewritten = 0;
     let conflict = false;
     const valueOf = (attribute: TagAttribute): string => html.slice(attribute.value!.start, attribute.value!.end);
-    // rename `attribute` and write its value back quoted, keeping the text between the name and the value (`=`, spaces)
+    // rename `attribute` and quote an unquoted value; the rest of the attribute is left as written
     const rename = (attribute: RenamedAttribute, name: string): void => {
-        const quote = attribute.quote ?? '"';
-        const valueStart = attribute.value!.start - (attribute.quote ? 1 : 0);
-        edits.push({ start: attribute.start, end: attribute.end, replacement: `${name}${html.slice(attribute.nameEnd, valueStart)}${quote}${valueOf(attribute)}${quote}` });
+        edits.push({ start: attribute.start, end: attribute.nameEnd, replacement: name });
+        if (!attribute.quote) {
+            // an unquoted value never contains a quote
+            edits.push({ start: attribute.value!.start, end: attribute.value!.start, replacement: '"' }, { start: attribute.value!.end, end: attribute.value!.end, replacement: '"' });
+        }
         attribute.currentName = name;
         rewritten++;
     };
@@ -101,7 +104,13 @@ function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: 
                 }
                 // remove the styleClass attribute outright, then merge its value into the existing class attribute
                 edits.push(removeAttributeEdit(html, tag, staticStyleClass));
-                edits.push({ start: existingStaticClass.value!.start - (existingStaticClass.quote ? 1 : 0), end: existingStaticClass.end, replacement: `${quote}${merged}${quote}` });
+                const classValue = valueOf(existingStaticClass);
+                if (quote === existingStaticClass.quote && merged === `${classValue} ${valueOf(staticStyleClass)}`) {
+                    // the existing value stays as written; only the styleClass value is appended
+                    edits.push({ start: existingStaticClass.value!.end, end: existingStaticClass.value!.end, replacement: ` ${valueOf(staticStyleClass)}` });
+                } else {
+                    edits.push({ start: existingStaticClass.value!.start - (existingStaticClass.quote ? 1 : 0), end: existingStaticClass.end, replacement: `${quote}${merged}${quote}` });
+                }
                 rewritten++;
             } else {
                 rename(staticStyleClass, 'class');
@@ -230,7 +239,7 @@ function findDirectComponentTemplateLiterals(sourceFile: ts.SourceFile): ts.Stri
 }
 
 function conflictLinesOf(sourceFile: ts.SourceFile, scans: readonly TemplateScan[]): number[] {
-    return scans.flatMap(({ initializer, conflictOffsets }) => conflictOffsets.map((offset) => sourceFile.getLineAndCharacterOfPosition(sourcePositionOfLiteralOffset(initializer, sourceFile, offset)).line + 1));
+    return scans.flatMap(({ initializer, conflictOffsets }) => sourcePositionsOfLiteralOffsets(initializer, sourceFile, conflictOffsets).map((position) => sourceFile.getLineAndCharacterOfPosition(position).line + 1));
 }
 
 function isTemplateProperty(node: ts.PropertyAssignment): boolean {

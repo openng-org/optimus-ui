@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 import { isComponentMetadataLiteral } from './component-decorator';
-import { sourcePositionOfLiteralOffset } from './string-literal';
+import { sourcePositionsOfLiteralOffsets } from './string-literal';
 
 interface Edit {
     start: number;
@@ -147,8 +147,8 @@ export function findConfigPropertyLeftoversInTypeScript(fileName: string, text: 
     const visit = (node: ts.Node): void => {
         if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node) && ts.isStringLiteralLike(node.initializer)) {
             const initializer = node.initializer;
-            for (const offset of findConfigPropertyLeftoverOffsets(initializer.text, property)) {
-                lines.push(lineOf(sourceFile, sourcePositionOfLiteralOffset(initializer, sourceFile, offset)));
+            for (const position of sourcePositionsOfLiteralOffsets(initializer, sourceFile, findConfigPropertyLeftoverOffsets(initializer.text, property))) {
+                lines.push(lineOf(sourceFile, position));
             }
         }
         ts.forEachChild(node, visit);
