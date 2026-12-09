@@ -15,7 +15,6 @@ import {
     contentChild,
     contentChildren,
     output,
-    afterEveryRender,
     effect,
     signal,
     untracked
@@ -247,9 +246,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         let optionsChanged = false;
         effect(() => {

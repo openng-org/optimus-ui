@@ -1962,3 +1962,26 @@ describe('TreeSelect pTemplate clear icon and footer', () => {
         expect(instance.expandedNodes()).toEqual([]);
     });
 });
+
+describe('TreeSelect server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TreeSelect], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TreeSelect);
+
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('treeselect');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});

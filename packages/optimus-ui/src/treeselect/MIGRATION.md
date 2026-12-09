@@ -78,6 +78,8 @@
 
 - **Changed**: the filtered nodes of the inner tree are now read from `treeViewChild()._filteredNodes()` (see the `Tree` migration notes); `treeViewChild().filteredNodes()` only returns what `TreeSelect` bound.
 
-- **Changed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates and `templateMap` are resolved by `computed()`s, so they now follow templates added or removed after content init (`templateMap()` is `undefined` while there are no `pTemplate` templates), and the host and root pass-through attributes are refreshed from `afterEveryRender()`. That callback does not run during server-side rendering, so the `pt` host/root attributes are no longer part of the server-rendered HTML and are applied in the browser.
+- **Changed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the `pTemplate` templates and `templateMap` are resolved by `computed()`s, so they now follow templates added or removed after content init (`templateMap()` is `undefined` while there are no `pTemplate` templates).
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 - **Changed**: `listId` is assigned when the instance is created instead of in `onInit()`, and the host `mousedown` handler moved from a `@HostListener` decorator to the component's `host` metadata. Neither changes behaviour for templates.

@@ -18,7 +18,6 @@ import {
     viewChild,
     contentChildren,
     output,
-    afterEveryRender,
     DestroyRef,
     effect,
     linkedSignal,
@@ -910,9 +909,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         let valueChanged = false;
         effect(() => {
