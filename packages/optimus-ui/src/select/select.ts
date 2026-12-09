@@ -1037,9 +1037,15 @@ export class Select extends BaseInput<SelectPassThrough> {
             this.cd.markForCheck();
         });
 
-        // the `filterValue` input reaches the filter one macrotask later, as its setter did
+        // the `filterValue` input reaches the filter one macrotask later, as its setter did; only a change of the
+        // input is applied, so the unbound default can't clear a filter set before the effect first runs
+        let appliedFilterValue: string | undefined | null = null;
         effect(() => {
             const filterValue = this.filterValue();
+            if (filterValue === appliedFilterValue) {
+                return;
+            }
+            appliedFilterValue = filterValue;
 
             untracked(() => {
                 setTimeout(() => {

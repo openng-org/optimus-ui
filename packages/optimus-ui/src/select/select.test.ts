@@ -4711,6 +4711,26 @@ describe('Select signal inputs', () => {
         expect(select.visibleOptions().map((option) => option.name)).toEqual(['London']);
     });
 
+    it('should keep a filter set before the first filterValue macrotask when the input is unbound', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [Select, FormsModule],
+            template: ` <p-select [options]="options" optionLabel="name" [filter]="true" /> `
+        })
+        class UnboundFilterHost {
+            options = [{ name: 'Rome' }, { name: 'London' }];
+        }
+
+        const unboundFixture = TestBed.createComponent(UnboundFilterHost);
+        unboundFixture.detectChanges();
+        const instance: Select = unboundFixture.debugElement.query(By.directive(Select)).componentInstance;
+        instance._filterValue.set('lon');
+
+        await new Promise((resolve) => setTimeout(resolve));
+        await unboundFixture.whenStable();
+        expect(instance._filterValue()).toBe('lon');
+    });
+
     it('should update the label from the placeholder input and from the model', async () => {
         expect(label()).toBe('Select a city');
 
