@@ -2905,7 +2905,8 @@ class TableFunctionInputsHostComponent {
     columns = [{ field: 'name', header: 'Name' }];
     receivers: Record<'rowSelectable' | 'rowTrackBy' | 'exportFunction', unknown[]> = { rowSelectable: [], rowTrackBy: [], exportFunction: [] };
 
-    rowSelectable = this.recordReceiver('rowSelectable', () => true);
+    // Bob's row is not selectable, so a row click on it shows whether the predicate was consulted
+    rowSelectable = this.recordReceiver('rowSelectable', ({ data }: { data: any }) => data.name !== 'Bob');
     rowTrackBy = this.recordReceiver('rowTrackBy', (_index: number, row: any) => row);
     exportFunction = this.recordReceiver('exportFunction', (cell: any) => String(cell.data));
 
@@ -3003,18 +3004,22 @@ describe('Table signal migration: behaviour kept', () => {
         expect(receivers.rowTrackBy.length).toBeGreaterThan(0);
         expect(receivers.rowTrackBy.every((receiver) => receiver === table)).toBe(true);
 
-        // header checkbox state, then a row click, then select all
-        const renderedChecks = receivers.rowSelectable.length;
-        expect(renderedChecks).toBeGreaterThan(0);
-        fixture.nativeElement.querySelector('td.cell-name').click();
+        // a row click on the rejected row leaves it unselected, so the click consulted the predicate
+        const bobCell: HTMLElement = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('td.cell-name')).find((cell) => cell.textContent!.trim() === 'Bob')!;
+        bobCell.click();
         fixture.detectChanges();
         await fixture.whenStable();
-        const rowClickChecks = receivers.rowSelectable.length;
-        expect(rowClickChecks).toBeGreaterThan(renderedChecks);
+        expect(table._selection() ?? []).toEqual([]);
+        expect(bobCell.closest('tr')!.classList.contains('p-datatable-row-selected')).toBe(false);
+        expect(receivers.rowSelectable.every((receiver) => receiver === table)).toBe(true);
+
+        // select all skips the rejected row
+        receivers.rowSelectable.length = 0;
         fixture.nativeElement.querySelector('p-tableHeaderCheckbox input').click();
         fixture.detectChanges();
         await fixture.whenStable();
-        expect(receivers.rowSelectable.length).toBeGreaterThan(rowClickChecks);
+        expect(table._selection().map((row: any) => row.name)).toEqual(['Alice', 'Carl']);
+        expect(receivers.rowSelectable.length).toBeGreaterThan(0);
         expect(receivers.rowSelectable.every((receiver) => receiver === table)).toBe(true);
 
         const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
