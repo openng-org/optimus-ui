@@ -58,14 +58,14 @@
     pt = { root: ({ instance }) => ({ class: instance.loading() ? 'is-loading' : '' }) };
     const mode = tree.selectionMode();
     const rows = tree.serializedValue();
-    const same = tree.trackBy()(0, node);
+    const same = tree.trackBy().call(tree, 0, node);
     ```
 
     ```html
     <p-tree [value]="nodes" [loading]="loading"></p-tree>
     ```
 
-    Reads on a `Tree` or `UITreeNode` instance (`.selectionMode` → `.selectionMode()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe. Note that `trackBy` holds a function, so calling it takes two pairs of parentheses.
+    Reads on a `Tree` or `UITreeNode` instance (`.selectionMode` → `.selectionMode()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe. Note that `trackBy` holds a function: read it with `trackBy()` and call the result with `.call(tree, …)`, so a callback that reads `this` still gets the tree, as the template does.
 
 - **Changed**: the three inputs the tree used to overwrite itself now each have a writable companion, and the input keeps the value the parent bound. `value` (replaced by the tree when a node is dropped on an empty tree) is mirrored by `_value`, `filteredNodes` (replaced on every filter run) by `_filteredNodes`, and `filterOptions` (replaced in `onInit()` by the tree's own `{ filter, reset }` callbacks) by `_filterOptions`. Each companion is a `linkedSignal()`: it follows the input and takes the input's value again whenever the parent binds a new one.
 
