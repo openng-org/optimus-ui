@@ -4771,6 +4771,30 @@ describe('Select signal inputs', () => {
         expect(templateLabel.classList.contains('p-select-label-empty')).toBe(false);
     });
 
+    it('should not mark the label empty when the selected item template comes from pTemplate', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [Select, FormsModule, SharedModule],
+            template: `
+                <p-select [(ngModel)]="value" [options]="options" optionLabel="name">
+                    <ng-template pTemplate="selectedItem" let-option>{{ option?.name }}</ng-template>
+                </p-select>
+            `
+        })
+        class PTemplateSelectedItemHost {
+            value: any = null;
+            options = [{ name: 'Rome', code: 'RM' }];
+        }
+
+        const templateFixture = TestBed.createComponent(PTemplateSelectedItemHost);
+        templateFixture.detectChanges();
+        await templateFixture.whenStable();
+
+        const templateLabel: HTMLElement = templateFixture.debugElement.query(By.css('.p-select-label')).nativeElement;
+        expect(templateLabel.classList.contains('p-select-label-empty')).toBe(false);
+        expect(templateLabel.getAttribute('data-p') ?? '').not.toContain('empty');
+    });
+
     it('should reflect the overlay state on the combobox when opened and closed from code', async () => {
         const combobox: HTMLElement = fixture.debugElement.query(By.css('[role="combobox"]')).nativeElement;
         expect(combobox.getAttribute('aria-expanded')).toBe('false');
