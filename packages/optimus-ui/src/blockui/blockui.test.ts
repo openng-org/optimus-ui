@@ -196,6 +196,21 @@ class TestInitiallyBlockedTreeTargetBlockUIComponent {
     nodes = [{ label: 'Node' }];
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [BlockUIModule, Tree],
+    selector: 'test-loading-tree-target-blockui',
+    template: `
+        <p-tree #treeTarget [value]="nodes" [loading]="loading" loadingMode="icon"></p-tree>
+        <p-blockui [target]="treeTarget"></p-blockui>
+    `
+})
+class TestLoadingTreeTargetBlockUIComponent {
+    readonly treeTarget = viewChild.required<Tree>('treeTarget');
+    nodes: any[] = [];
+    loading = true;
+}
+
 describe('BlockUI', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -561,6 +576,31 @@ describe('BlockUI', () => {
             expect((blockedUI.nativeElement as HTMLElement).parentElement).toBe(treeFixture.componentInstance.treeTarget().getBlockableElement());
 
             (blockedUI.componentInstance as BlockUI).destroyModal();
+        });
+
+        it('should allow block() to be retried after the target had no blockable element', async () => {
+            const treeFixture = TestBed.createComponent(TestLoadingTreeTargetBlockUIComponent);
+            treeFixture.detectChanges();
+            await treeFixture.whenStable();
+
+            const blockedUI = treeFixture.debugElement.query(By.directive(BlockUI));
+            const blockUI = blockedUI.componentInstance as BlockUI;
+
+            expect(treeFixture.componentInstance.treeTarget().getBlockableElement()).toBeUndefined();
+            expect(() => blockUI.block()).toThrow();
+            expect(blockUI._blocked()).toBe(false);
+
+            treeFixture.componentInstance.nodes = [{ label: 'Node' }];
+            treeFixture.componentInstance.loading = false;
+            treeFixture.changeDetectorRef.markForCheck();
+            await treeFixture.whenStable();
+
+            blockUI.block();
+
+            expect(blockUI._blocked()).toBe(true);
+            expect((blockedUI.nativeElement as HTMLElement).parentElement).toBe(treeFixture.componentInstance.treeTarget().getBlockableElement());
+
+            blockUI.destroyModal();
         });
 
         it('should have blockable target reference', () => {

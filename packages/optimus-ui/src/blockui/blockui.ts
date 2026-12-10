@@ -132,14 +132,19 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
         }
 
         if (isPlatformBrowser(this.platformId)) {
+            // Resolve the target's element before changing any state, so that a failed block() can be retried.
+            const blockableElement: HTMLElement | undefined = this.target()?.getBlockableElement();
+
+            if (this.target() && !blockableElement) {
+                throw new Error('Target of BlockUI has no blockable element yet');
+            }
+
             this._blocked.set(true);
             (this.el as ElementRef).nativeElement.style.display = 'flex';
 
-            if (this.target()) {
-                this.target()
-                    .getBlockableElement()
-                    .appendChild((this.el as ElementRef).nativeElement);
-                this.target().getBlockableElement().style.position = 'relative';
+            if (blockableElement) {
+                blockableElement.appendChild((this.el as ElementRef).nativeElement);
+                blockableElement.style.position = 'relative';
             } else {
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
                 //@ts-ignore
