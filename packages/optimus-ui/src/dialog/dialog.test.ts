@@ -273,6 +273,19 @@ class TestAccessibilityDialogComponent {
     focusTrap = true;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <div class="append-target" #appendTarget>
+            <p-dialog [(visible)]="visible" [appendTo]="appendTarget" [modal]="true">Dialog content</p-dialog>
+        </div>
+    `
+})
+class TestAppendToDialogComponent {
+    visible = true;
+}
+
 describe('Dialog', () => {
     let component: TestBasicDialogComponent;
     let fixture: ComponentFixture<TestBasicDialogComponent>;
@@ -280,7 +293,16 @@ describe('Dialog', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [TestBasicDialogComponent, TestPTemplateDialogComponent, TestHashTemplateDialogComponent, TestHeadlessDialogComponent, TestPositionDialogComponent, TestMaximizableDialogComponent, TestAccessibilityDialogComponent],
+            declarations: [
+                TestBasicDialogComponent,
+                TestPTemplateDialogComponent,
+                TestHashTemplateDialogComponent,
+                TestHeadlessDialogComponent,
+                TestPositionDialogComponent,
+                TestMaximizableDialogComponent,
+                TestAccessibilityDialogComponent,
+                TestAppendToDialogComponent
+            ],
             imports: [Dialog, ButtonModule, FocusTrap],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
@@ -333,6 +355,18 @@ describe('Dialog', () => {
             expect(dialogInstance.draggable).toBe(false);
             expect(dialogInstance.maximizable).toBe(true);
             expect(dialogInstance.position).toBe('top');
+        });
+    });
+
+    describe('Append Target', () => {
+        it('should append the dialog mask to an element target', async () => {
+            const appendToFixture = TestBed.createComponent(TestAppendToDialogComponent);
+            await appendToFixture.whenStable();
+
+            const target = appendToFixture.nativeElement.querySelector('.append-target') as HTMLElement;
+            const mask = target.querySelector('.p-dialog-mask');
+
+            expect(mask).toBeTruthy();
         });
     });
 
@@ -756,6 +790,17 @@ describe('Dialog', () => {
             expect(titleElement.nativeElement.getAttribute('id')).toBe(dialogInstance.headerId());
         });
 
+        it('should not set aria-labelledby when the header is hidden', async () => {
+            component.showHeader = false;
+            component.visible = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            const dialogElement = fixture.debugElement.query(By.css('[role="dialog"]'));
+            expect(dialogElement.nativeElement.getAttribute('aria-labelledby')).toBeNull();
+        });
+
         it('should use ariaLabelledBy input over the generated header id', async () => {
             component.ariaLabelledBy = 'custom-label-id';
             fixture.changeDetectorRef.markForCheck();
@@ -1083,6 +1128,16 @@ describe('Dialog', () => {
                 await new Promise((resolve) => setTimeout(resolve, 0));
 
                 expect(headlessComponent.visible).toBe(false);
+            });
+
+            it('should not set aria-labelledby when the headless template is used', async () => {
+                headlessComponent.visible = true;
+                headlessFixture.changeDetectorRef.markForCheck();
+                await headlessFixture.whenStable();
+                await new Promise((resolve) => setTimeout(resolve, 0));
+
+                const dialogElement = headlessFixture.debugElement.query(By.css('[role="dialog"]'));
+                expect(dialogElement.nativeElement.getAttribute('aria-labelledby')).toBeNull();
             });
         });
 

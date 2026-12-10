@@ -1,7 +1,7 @@
 {
     "name": "docs",
     "private": true,
-    "version": "2.1.0",
+    "version": "2.2.1",
     "license": "MIT",
     "type": "module",
     "scripts": {
@@ -10,7 +10,8 @@
         "start:ssr": "ng serve --configuration=development-ssr",
         "e2e": "ng e2e",
         "lint": "ng lint",
-        "build": "pnpm --filter @openng/optimus-ui-themes build && npm run build:apidoc && npm run build:democode && npm run build:manifest && npm run build:llm-docs && npm run build:routes && npm run build:sitemap && ng build",
+        "build": "npm run build:deps && npm run build:apidoc && npm run build:democode && npm run build:manifest && npm run build:llm-docs && npm run build:routes && npm run build:sitemap && ng build",
+        "build:deps": "pnpm --filter \"@openng/optimus-ui...\" --filter @openng/optimus-ui-themes build",
         "build:apidoc": "node scripts/build-apidoc.mjs",
         "build:routes": "node scripts/build-routes.mjs",
         "build:sitemap": "node scripts/build-sitemap.mjs",
@@ -35,7 +36,7 @@
         "@stackblitz/sdk": "1.11.1",
         "@types/express": "^5.0.6",
         "@types/node": "^26.2.0",
-        "chart.js": "4.5.1",
+        "chart.js": "4.6.2",
         "express": "^5.2.1",
         "@openng/icons": "catalog:",
         "@openng/optimus-ui": "workspace:*",
