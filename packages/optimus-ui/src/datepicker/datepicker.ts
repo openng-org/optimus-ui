@@ -1537,8 +1537,17 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (this.isMonthNavigate()) {
                     this.isMonthNavigate.set(false);
 
-                    if (this.contentViewChild() && (this.inline() || this.overlayVisible())) {
+                    // an inline picker moved from code (no keyboard or button navigation) keeps the focus where it is,
+                    // as before: the old setter never ran for inline pickers
+                    const fromCode = this.inline() && !this.navigationState();
+
+                    if (!fromCode && this.contentViewChild() && (this.inline() || this.overlayVisible())) {
                         this.updateFocus();
+                    } else {
+                        // updateFocus() is the only other place that clears these; a stale state would send
+                        // the focus to the navigator button or a stale cell the next time the popup opens
+                        this.navigationState.set(null);
+                        this._focusKey.set(null);
                     }
                 }
             },
@@ -1732,6 +1741,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     setCurrentView(currentView: DatePickerTypeView) {
         this.currentView.set(currentView);
         this.cd.detectChanges();
+        // the new view's cells are rendered now: give one of them the tab stop, as the old
+        // `@ViewChild('contentWrapper')` setter did after every render while not navigating
+        if (this.overlayVisible() && !this.inline() && !this.focus()) {
+            this.initFocusableCell();
+        }
         this.alignOverlay();
     }
 
@@ -2592,6 +2606,22 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
+    /**
+     * Gives a cell of the re-rendered grid the tab stop once it has rendered, while the popup stays open. The old
+     * `@ViewChild('contentWrapper')` setter did this whenever the cells were re-created; the `contentViewChild()`
+     * query keeps returning the same element, so its effect does not run again.
+     */
+    private initFocusableCellAfterRender() {
+        afterNextRender(
+            () => {
+                if (this.contentViewChild() && this.overlayVisible() && !this.inline() && !this.focus() && !this.isMonthNavigate()) {
+                    this.initFocusableCell();
+                }
+            },
+            { injector: this.injector }
+        );
+    }
+
     initFocusableCell() {
         const contentEl = this.contentViewChild()?.nativeElement;
         let cell!: any;
@@ -2718,12 +2748,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         let returnTimeTriple: number[] = [hour, minute, second];
         let minHoursExceeds12: boolean = false;
         const convertedHour = this.convertTo24Hour(hour, pm);
-        const isMultiValue = this.isRangeSelection() || this.isMultipleSelection();
-
-        if (isMultiValue && !this.value()) {
-            this.value.set([new Date(), new Date()]);
-        }
-        // the date updateTime() commits to
+        // the date updateTime() commits to; a blank value (null or an empty selection) edits getBlankDate()
         const valueDateString = this.getEditDate().toDateString();
         let isMinDate = minDate && valueDateString && minDate.toDateString() === valueDateString;
         let isMaxDate = maxDate && valueDateString && maxDate.toDateString() === valueDateString;
@@ -2943,13 +2968,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         value.setMinutes(this.currentMinute());
         value.setSeconds(this.currentSecond());
+        const current = this.value();
         if (this.isRangeSelection()) {
-            if (this.value()[1]) value = [this.value()[0], value];
+            if (current?.[1]) value = [current[0], value];
             else value = [value, null];
         }
 
         if (this.isMultipleSelection()) {
-            value = [...this.value().slice(0, -1), value];
+            value = [...(current ?? []).slice(0, -1), value];
         }
 
         this.updateModel(value);
@@ -3636,6 +3662,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         this.createMonths(date.getMonth(), date.getFullYear());
         this.onDateSelect(event, dateMeta);
+        this.initFocusableCellAfterRender();
         this.onTodayClick.emit(date);
     }
 
