@@ -76,7 +76,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-table',
     'p-datepicker',
     'p-datePicker',
-    'p-date-picker'
+    'p-date-picker',
+    'p-blockUI',
+    'p-blockui',
+    'p-block-ui'
 ];
 
 /**
