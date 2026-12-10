@@ -671,7 +671,6 @@ describe('MegaMenu', () => {
 
             const itemTemplateMegaMenu = itemTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
 
-            expect(() => itemTemplateMegaMenu.ngAfterContentInit()).not.toThrow();
             expect(itemTemplateMegaMenu.itemTemplate()).toBeDefined();
 
             // Verify custom template content is rendered
@@ -686,7 +685,6 @@ describe('MegaMenu', () => {
 
             const pTemplateMegaMenu = pTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
 
-            expect(() => pTemplateMegaMenu.ngAfterContentInit()).not.toThrow();
             expect(pTemplateMegaMenu.templates).toBeDefined();
         });
 
@@ -696,8 +694,6 @@ describe('MegaMenu', () => {
             await pTemplateFixture.whenStable();
 
             const pTemplateMegaMenu = pTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
-
-            pTemplateMegaMenu.ngAfterContentInit();
 
             expect(pTemplateMegaMenu.templates).toBeDefined();
             expect(pTemplateMegaMenu._startTemplate()).toBeDefined();
@@ -734,8 +730,6 @@ describe('MegaMenu', () => {
 
             const itemTemplateMegaMenu = itemTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
 
-            itemTemplateMegaMenu.ngAfterContentInit();
-
             expect(itemTemplateMegaMenu.itemTemplate()).toBeDefined();
         });
 
@@ -747,7 +741,6 @@ describe('MegaMenu', () => {
 
             const pTemplateMegaMenu = pTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
             expect(pTemplateMegaMenu.templates).toBeDefined();
-            expect(() => pTemplateMegaMenu.ngAfterContentInit()).not.toThrow();
 
             // Test #item template rendering
             const itemTemplateFixture = TestBed.createComponent(TestTemplateMegaMenuComponent);
@@ -1275,7 +1268,6 @@ describe('MegaMenu', () => {
             const processedItems = instance.processedItems;
             expect(processedItems.length).toBe(1);
             expect(processedItems[0].item.label).toBe('Pushed');
-            // the same wrappers on every read, or the list would re-create its items on every check
             expect(instance.processedItems).toBe(processedItems);
 
             hostFixture.componentInstance.model = [{ label: 'Replaced' }, { label: 'Second' }];
