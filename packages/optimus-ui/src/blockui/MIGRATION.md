@@ -35,8 +35,12 @@
 
   **After**
   ```ts
-  pt = { root: ({ instance }) => ({ class: instance.blocked() ? 'is-blocked' : '' }) };
+  pt = { root: ({ instance }) => ({ class: instance._blocked() ? 'is-blocked' : '' }) };
   const zIndex = blockUI.baseZIndex();
   ```
 
+  `instance._blocked()` keeps the previous behaviour: it is the shown state, also after `block()`/`unblock()` are called directly or when `blocked` is not bound. `instance.blocked()` returns only the bound input value.
+
   Reads on a `BlockUI` instance (`.baseZIndex` → `.baseZIndex()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

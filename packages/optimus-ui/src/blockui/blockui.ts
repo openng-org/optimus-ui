@@ -1,23 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import {
-    afterEveryRender,
-    afterNextRender,
-    booleanAttribute,
-    ChangeDetectionStrategy,
-    Component,
-    effect,
-    ElementRef,
-    inject,
-    input,
-    NgModule,
-    numberAttribute,
-    signal,
-    TemplateRef,
-    untracked,
-    ViewEncapsulation,
-    contentChild,
-    contentChildren
-} from '@angular/core';
+import { afterNextRender, booleanAttribute, ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, NgModule, numberAttribute, signal, TemplateRef, untracked, ViewEncapsulation, contentChild, contentChildren } from '@angular/core';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -85,30 +67,43 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     constructor() {
         super();
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+
+        let previousBlocked = false;
+        let rendered = false;
 
         effect(() => {
             const blocked = this.blocked();
+            const wasBlocked = previousBlocked;
+            previousBlocked = blocked;
 
             // Only the input drives this effect, so that calling block() or unblock() directly is not undone by it.
+            // Unblock only when the input goes from true to false: on the first run the input is false even when
+            // block() was called before the first change detection.
             untracked(() => {
                 if (blocked) {
-                    this.block();
-                } else if (this._blocked()) {
+                    // Before the first render, a target declared after this BlockUI has not rendered its view yet,
+                    // so its blockable element may not exist; afterNextRender() blocks it instead.
+                    if (rendered || !this.target()) {
+                        this.block();
+                    }
+                } else if (wasBlocked && this._blocked()) {
                     this.unblock();
                 }
             });
         });
 
         afterNextRender(() => {
-            if (this._blocked()) this.block();
+            rendered = true;
 
             if (this.target() && !this.target().getBlockableElement) {
                 throw 'Target of BlockUI must implement BlockableUI interface';
             }
-        });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+            // Blocks what the effect deferred; without a target the effect has already blocked.
+            if (this.blocked() && !this._blocked()) {
+                this.block();
+            }
         });
     }
 
@@ -131,6 +126,11 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     }
 
     block() {
+        // Blocking again while blocked would push a second z-index entry that destroyModal() never clears.
+        if (this._blocked()) {
+            return;
+        }
+
         if (isPlatformBrowser(this.platformId)) {
             this._blocked.set(true);
             (this.el as ElementRef).nativeElement.style.display = 'flex';

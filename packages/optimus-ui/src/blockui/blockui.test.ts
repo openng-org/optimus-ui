@@ -4,6 +4,8 @@ import { By } from '@angular/platform-browser';
 
 import { SharedModule } from '@openng/optimus-ui/api';
 import { BlockUI, BlockUIModule } from './blockui';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
+import { Tree } from '@openng/optimus-ui/tree';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { PrimeTemplate } from '@openng/optimus-ui/api';
@@ -157,6 +159,43 @@ class TestDynamicBlockUIComponent {
     content = 'Dynamic content';
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    selector: 'test-initially-blocked-blockui',
+    template: `<p-blockui [blocked]="true"></p-blockui>`
+})
+class TestInitiallyBlockedBlockUIComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    selector: 'test-initially-blocked-target-blockui',
+    template: `
+        <p-blockui [blocked]="true" [target]="blockableTarget"></p-blockui>
+        <mock-blockable #blockableTarget>
+            <p>Blockable content</p>
+        </mock-blockable>
+    `
+})
+class TestInitiallyBlockedTargetBlockUIComponent {
+    readonly blockableTarget = viewChild.required<MockBlockableComponent>('blockableTarget');
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [BlockUIModule, Tree],
+    selector: 'test-initially-blocked-tree-target-blockui',
+    template: `
+        <p-blockui [blocked]="true" [target]="treeTarget"></p-blockui>
+        <p-tree #treeTarget [value]="nodes"></p-tree>
+    `
+})
+class TestInitiallyBlockedTreeTargetBlockUIComponent {
+    readonly treeTarget = viewChild.required<Tree>('treeTarget');
+    nodes = [{ label: 'Node' }];
+}
+
 describe('BlockUI', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -172,7 +211,9 @@ describe('BlockUI', () => {
                 MockBlockableComponent,
                 TestBlockableTargetBlockUIComponent,
                 TestInvalidTargetBlockUIComponent,
-                TestDynamicBlockUIComponent
+                TestDynamicBlockUIComponent,
+                TestInitiallyBlockedBlockUIComponent,
+                TestInitiallyBlockedTargetBlockUIComponent
             ],
             providers: [provideZonelessChangeDetection()]
         });
@@ -310,6 +351,38 @@ describe('BlockUI', () => {
             const blockUIDebugElement = fixture.debugElement.query(By.directive(BlockUI));
             blockUIComponent = blockUIDebugElement.componentInstance;
             element = blockUIDebugElement.nativeElement;
+        });
+
+        it('should block once and leave no z-index entry behind when blocked from the start', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            const blockSpy = vi.spyOn(BlockUI.prototype, 'block');
+
+            const blockedFixture = TestBed.createComponent(TestInitiallyBlockedBlockUIComponent);
+            await blockedFixture.whenStable();
+
+            const blockedUI = blockedFixture.debugElement.query(By.directive(BlockUI)).componentInstance as BlockUI;
+
+            expect(blockSpy).toHaveBeenCalledTimes(1);
+            expect(blockedUI._blocked()).toBe(true);
+
+            blockedUI.destroyModal();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+        });
+
+        it('should leave no z-index entry behind when the input blocks after a direct block()', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+
+            blockUIComponent.block();
+            component.blocked = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(blockUIComponent._blocked()).toBe(true);
+
+            blockUIComponent.destroyModal();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
         });
 
         it('should have autoZIndex enabled by default', () => {
@@ -465,6 +538,31 @@ describe('BlockUI', () => {
             blockUIComponent = fixture.debugElement.query(By.directive(BlockUI)).componentInstance;
         });
 
+        it('should block a target declared after the BlockUI when blocked from the start', async () => {
+            const blockedFixture = TestBed.createComponent(TestInitiallyBlockedTargetBlockUIComponent);
+            await blockedFixture.whenStable();
+
+            const blockedUI = blockedFixture.debugElement.query(By.directive(BlockUI));
+
+            expect((blockedUI.componentInstance as BlockUI)._blocked()).toBe(true);
+            expect((blockedUI.nativeElement as HTMLElement).parentElement).toBe(blockedFixture.componentInstance.blockableTarget().getBlockableElement());
+
+            (blockedUI.componentInstance as BlockUI).destroyModal();
+        });
+
+        it('should block a target whose blockable element is only rendered with its view', async () => {
+            const treeFixture = TestBed.createComponent(TestInitiallyBlockedTreeTargetBlockUIComponent);
+            treeFixture.detectChanges();
+            await treeFixture.whenStable();
+
+            const blockedUI = treeFixture.debugElement.query(By.directive(BlockUI));
+
+            expect((blockedUI.componentInstance as BlockUI)._blocked()).toBe(true);
+            expect((blockedUI.nativeElement as HTMLElement).parentElement).toBe(treeFixture.componentInstance.treeTarget().getBlockableElement());
+
+            (blockedUI.componentInstance as BlockUI).destroyModal();
+        });
+
         it('should have blockable target reference', () => {
             expect(component.blockableTarget()).toBeTruthy();
             expect(blockUIComponent.target()).toBe(component.blockableTarget());
@@ -516,7 +614,24 @@ describe('BlockUI', () => {
         });
 
         afterEach(() => {
-            blockUI.destroyModal();
+            // The leave animation may already have run destroyModal() and detached the overlay from the body.
+            if (fixture.nativeElement.parentNode === document.body) {
+                blockUI.destroyModal();
+            }
+        });
+
+        it('should keep a block() made before the first change detection', async () => {
+            const earlyFixture = TestBed.createComponent(BlockUI);
+            const earlyBlockUI = earlyFixture.componentInstance;
+
+            earlyBlockUI.block();
+            earlyFixture.detectChanges();
+            await earlyFixture.whenStable();
+
+            expect(earlyBlockUI._blocked()).toBe(true);
+            expect(earlyFixture.nativeElement.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+
+            earlyBlockUI.destroyModal();
         });
 
         it('should stay blocked after block() is called', async () => {
@@ -739,11 +854,18 @@ describe('BlockUI', () => {
         it('should handle an unset target gracefully', async () => {
             expect(blockUIComponent.target()).toBeUndefined();
 
-            expect(async () => {
-                component.blocked = true;
-                fixture.changeDetectorRef.markForCheck();
-                await fixture.whenStable();
-            }).not.toThrow();
+            component.blocked = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const overlay = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+
+            expect(blockUIComponent._blocked()).toBe(true);
+            expect(overlay.parentElement).toBe(document.body);
+
+            blockUIComponent.destroyModal();
+
+            expect(overlay.parentElement).toBeNull();
         });
 
         it('should handle negative z-index values', async () => {
@@ -968,6 +1090,28 @@ describe('BlockUI', () => {
                 expect(element.classList.contains('BLOCKED_STATE')).toBe(true);
             });
 
+            it('should follow the shown state through instance._blocked() when block() is called directly', async () => {
+                const blockUI = fixture.debugElement.query(By.directive(BlockUI)).componentInstance as BlockUI;
+
+                fixture.componentRef.setInput('pt', {
+                    root: ({ instance }: any) => ({
+                        class: instance?._blocked() ? 'SHOWN_BLOCKED' : 'SHOWN_UNBLOCKED'
+                    })
+                });
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+
+                expect(element.classList.contains('SHOWN_UNBLOCKED')).toBe(true);
+
+                blockUI.block();
+                await fixture.whenStable();
+
+                expect(blockUI.blocked()).toBe(false);
+                expect(element.classList.contains('SHOWN_BLOCKED')).toBe(true);
+
+                blockUI.destroyModal();
+            });
+
             it('should use instance autoZIndex in pt function for host', async () => {
                 fixture.componentRef.setInput('autoZIndex', false);
                 fixture.changeDetectorRef.markForCheck();
@@ -1172,5 +1316,28 @@ describe('BlockUI Signal Query API', () => {
         expect(templates.length).toBe(2);
         expect(templates.map((t: any) => t.getType())).toEqual(['header', 'footer']);
         expect(templates[0].template).toBeDefined();
+    });
+});
+
+describe('BlockUI server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [BlockUI], providers: [provideNoopAnimations(), provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(BlockUI);
+
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('blockui');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
