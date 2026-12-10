@@ -1658,9 +1658,9 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(`<p-tree class="mb-8 w-full" [value]="nodes"></p-tree>\n`);
     });
 
-    it('leaves styleClass alone on p-treetable, whose selector only starts with p-tree', async () => {
+    it('leaves styleClass alone on p-treeselect, whose selector only starts with p-tree', async () => {
         const runner = createMigrationRunner();
-        const source = `<p-treetable [value]="nodes" styleClass="w-full"></p-treetable>\n`;
+        const source = `<p-treeselect [options]="nodes" styleClass="w-full"></p-treeselect>\n`;
         const tree = createAppTree({ '/src/app/app.html': source });
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(source);
