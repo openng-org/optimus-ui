@@ -73,6 +73,7 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-dataView',
     'p-data-view',
     'p-tree',
+    'p-table',
     'p-datepicker',
     'p-datePicker',
     'p-date-picker'

@@ -1664,6 +1664,41 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(source);
     });
 
+    it('rewrites a static styleClass to class on p-table', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-table [value]="products" styleClass="mt-4"></p-table>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-table [value]="products" class="mt-4"></p-table>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-table', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-table [value]="products" [styleClass]="myClass"></p-table>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-table [value]="products" [class]="myClass"></p-table>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-table', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-table class="mb-8" styleClass="mt-4" [value]="products"></p-table>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-table class="mb-8 mt-4" [value]="products"></p-table>\n`);
+    });
+
+    it('leaves tableStyleClass and paginatorStyleClass on p-table untouched', async () => {
+        const runner = createMigrationRunner();
+        const html = `<p-table [value]="products" tableStyleClass="min-w-full" paginatorStyleClass="my-paginator"></p-table>\n`;
+        const tree = createAppTree({ '/src/app/app.html': html });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(html);
+    });
+
     it('rewrites a static styleClass to class on p-datepicker', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
