@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, pr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SharedModule } from '@openng/optimus-ui/api';
+import { Avatar } from '@openng/optimus-ui/avatar';
+import { Button } from '@openng/optimus-ui/button';
 import { Badge, BadgeDirective, BadgeModule } from './badge';
 
 @Component({
@@ -142,6 +144,24 @@ class TestDynamicBadgeComponent {
     disabled = false;
     styleClass = '';
 }
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, Avatar],
+    selector: 'test-avatar-directive-badge',
+    template: `<p-avatar label="A" pBadge value="4" severity="danger" />`
+})
+class TestAvatarDirectiveBadgeComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, Button],
+    selector: 'test-button-component-directive-badge',
+    template: `<p-button label="Inbox" pBadge value="2" />`
+})
+class TestButtonComponentDirectiveBadgeComponent {}
 
 describe('Badge', () => {
     beforeEach(() => {
@@ -534,6 +554,31 @@ describe('Badge', () => {
 
                 const badgeElement = buttonElement.querySelector('.p-badge');
                 expect(badgeElement?.classList.contains('p-badge-circle')).toBe(true);
+            });
+        });
+
+        describe('Directive On Component Hosts', () => {
+            it('should attach the badge to a component that renders its root on the host', async () => {
+                const fixture = TestBed.createComponent(TestAvatarDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const host: HTMLElement = fixture.nativeElement.querySelector('p-avatar');
+                const badge = host.querySelector(':scope > .p-badge');
+
+                expect(host.classList.contains('p-overlay-badge')).toBe(true);
+                expect(badge?.textContent?.trim()).toBe('4');
+                expect(badge?.classList.contains('p-badge-danger')).toBe(true);
+            });
+
+            it('should attach the badge to the root element of a component whose host wraps it', async () => {
+                const fixture = TestBed.createComponent(TestButtonComponentDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const button: HTMLElement = fixture.nativeElement.querySelector('p-button > button');
+                const badge = button.querySelector(':scope > .p-badge');
+
+                expect(button.classList.contains('p-overlay-badge')).toBe(true);
+                expect(badge?.textContent?.trim()).toBe('2');
             });
         });
 
