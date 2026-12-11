@@ -46,6 +46,9 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  *
  * `showTransitionOptions`/`hideTransitionOptions` on DatePicker were deprecated and never read: its
  * show/hide animation is driven by `motionOptions` as well.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` on Menu were deprecated and never read: its
+ * popup animation is driven by `motionOptions` as well.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -76,7 +79,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-drawer', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'] }
+    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'] }
 ];
 
 /**
@@ -96,10 +100,11 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; SplitButton's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; Password's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; Drawer's
- * transitionOptions, deprecated and never read; and DatePicker's
+ * transitionOptions, deprecated and never read; DatePicker's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Menu's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.

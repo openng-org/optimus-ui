@@ -204,6 +204,15 @@ export class XComponent {
         );
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-menu, but not from p-menubar', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-menu #menu [model]="items" [popup]="true" showTransitionOptions=".3s" [hideTransitionOptions]="hide"></p-menu>\n<p-menubar [model]="items" showTransitionOptions=".3s"></p-menubar>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-menu #menu [model]="items" [popup]="true"></p-menu>\n<p-menubar [model]="items" showTransitionOptions=".3s"></p-menubar>\n`);
+    });
+
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
