@@ -784,12 +784,11 @@ export class ThemeSwitcher {
             primary: color.palette,
             colorScheme: {
               light: {
-                primary: {
-                  color: '{primary.500}',
-                  contrastColor: '#ffffff',
-                  hoverColor: '{primary.600}',
-                  activeColor: '{primary.700}',
-                },
+                // Cyan, the docs default, uses darker steps so white text on it keeps AA contrast.
+                primary:
+                  color.name === 'cyan'
+                    ? { color: '{primary.700}', contrastColor: '#ffffff', hoverColor: '{primary.800}', activeColor: '{primary.900}' }
+                    : { color: '{primary.500}', contrastColor: '#ffffff', hoverColor: '{primary.600}', activeColor: '{primary.700}' },
                 highlight: {
                   background: '{primary.50}',
                   focusBackground: '{primary.100}',
@@ -902,7 +901,7 @@ export class ThemeSwitcher {
     }
     return {
       preset: 'Aura',
-      primary: 'noir',
+      primary: 'cyan',
       surface: null,
       darkTheme: false,
     };

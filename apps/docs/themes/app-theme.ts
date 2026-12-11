@@ -1,8 +1,10 @@
 import { definePreset } from '@openng/optimus-ui-themes';
 import Aura from '@openng/optimus-ui-themes/aura';
 
-// Default look of the docs: Aura with a cyan primary. Mirrors what the configurator applies when a
-// primary color is picked, and must stay in sync with the default `primary` in AppConfigService.
+// Default look of the docs: Aura with a cyan primary. In light mode the primary is cyan-700, not
+// cyan-500, so white text on it meets WCAG AA contrast (about 5.4:1). Must stay in sync with the
+// default `primary` in AppConfigService and with the cyan case of the configurators
+// (components/layout/configurator and the StackBlitz/CodeSandbox template in components/doc/codeeditor).
 const Cyan = definePreset(Aura, {
     semantic: {
         primary: {
@@ -21,10 +23,10 @@ const Cyan = definePreset(Aura, {
         colorScheme: {
             light: {
                 primary: {
-                    color: '{primary.500}',
+                    color: '{primary.700}',
                     contrastColor: '#ffffff',
-                    hoverColor: '{primary.600}',
-                    activeColor: '{primary.700}'
+                    hoverColor: '{primary.800}',
+                    activeColor: '{primary.900}'
                 },
                 highlight: {
                     background: '{primary.50}',
