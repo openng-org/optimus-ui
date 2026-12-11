@@ -75,6 +75,7 @@ describe('remove-dead-outputs', () => {
             const combined = warnings.join('\n');
             expect(combined).toContain('Overlay onAnimationStart/onAnimationDone');
             expect(combined).toContain('pick the right one');
+            expect(combined).toContain('still a live output of ToastItem (p-toastItem)');
             expect(combined).toContain('/src/app/x.component.ts:9');
         });
 
@@ -229,16 +230,19 @@ describe('remove-dead-outputs', () => {
             expect(html).toContain('(itemClick)="onItemClick($event)"');
         });
 
-        it('reports a leftover for a programmatic .subscribe() call with dead-output guidance, without modifying the file', async () => {
+        it('does not report programmatic references, since menuFocus/menuBlur/menuKeydown are still live on other menu subs', async () => {
             const runner = createMigrationRunner();
             const content =
                 `import { Component, ViewChild } from '@angular/core';\n` +
+                `import { ContextMenuSub } from '@openng/optimus-ui/contextmenu';\n` +
                 `import { MenubarSub } from '@openng/optimus-ui/menubar';\n\n` +
                 `@Component({ selector: 'app-x', template: '' })\n` +
                 `export class XComponent {\n` +
-                `    @ViewChild(MenubarSub) sub!: MenubarSub;\n\n` +
+                `    @ViewChild(MenubarSub) sub!: MenubarSub;\n` +
+                `    @ViewChild(ContextMenuSub) contextSub!: ContextMenuSub;\n\n` +
                 `    ngAfterViewInit() {\n` +
                 `        this.sub.menuKeydown.subscribe((e) => console.log(e));\n` +
+                `        spyOn(this.contextSub, 'menuFocus');\n` +
                 `    }\n` +
                 `}\n`;
             const tree = createAppTree({ '/src/app/x.component.ts': content });
@@ -253,9 +257,8 @@ describe('remove-dead-outputs', () => {
             const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
             expect(result.readContent('/src/app/x.component.ts')).toBe(content);
             const combined = warnings.join('\n');
-            expect(combined).toContain('MenubarSub menuFocus/menuBlur/menuKeydown');
-            expect(combined).toContain('never fired');
-            expect(combined).toContain('/src/app/x.component.ts:9');
+            expect(combined).not.toContain('MenubarSub menuFocus/menuBlur/menuKeydown');
+            expect(combined).not.toContain('/src/app/x.component.ts');
         });
     });
 
