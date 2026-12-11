@@ -107,7 +107,7 @@ interface PrimaryOption {
                     <div class="lp-specimen-footer">
                         <div>
                             <strong>Change the main color</strong>
-                            <span>Pick one. Every component follows.</span>
+                            <span>Pick one. The buttons and switches follow.</span>
                         </div>
                         <div class="lp-swatches">
                             @for (option of primaryOptions; track option.label) {
