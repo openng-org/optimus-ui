@@ -1,7 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpEvent, HttpEventType, HttpHeaders } from '@angular/common/http';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -144,9 +143,7 @@ export class FileContent extends BaseComponent {
                     <p-button
                         [styleClass]="cn(cx('pcChooseButton'), chooseStyleClass())"
                         [disabled]="disabled() || isChooseDisabled()"
-                        (focus)="onFocus()"
                         [label]="chooseButtonLabel"
-                        (blur)="onBlur()"
                         (onClick)="choose()"
                         (keydown.enter)="choose()"
                         [buttonProps]="chooseButtonProps()"
@@ -326,18 +323,7 @@ export class FileContent extends BaseComponent {
                             </ng-container>
                         }
                     </ng-template>
-                    <input
-                        [attr.aria-label]="browseFilesLabel"
-                        #basicfileinput
-                        type="file"
-                        [accept]="accept()"
-                        [multiple]="multiple()"
-                        [disabled]="disabled()"
-                        (change)="onFileSelect($event)"
-                        (focus)="onFocus()"
-                        (blur)="onBlur()"
-                        [pBind]="ptm('input')"
-                    />
+                    <input [attr.aria-label]="browseFilesLabel" #basicfileinput type="file" [accept]="accept()" [multiple]="multiple()" [disabled]="disabled()" (change)="onFileSelect($event)" [pBind]="ptm('input')" />
                 </p-button>
                 @if (!auto()) {
                     @if (!fileLabelTemplate() && !_fileLabelTemplate()) {
@@ -364,9 +350,7 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
 
         effect(() => {
             const files = this.files();
@@ -540,11 +524,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
      */
     readonly cancelStyleClass = input<string | undefined>(undefined);
     /**
-     * Style class of the remove button.
-     * @group Props
-     */
-    readonly removeStyleClass = input<string | undefined>(undefined);
-    /**
      * Style class of the choose button.
      * @group Props
      */
@@ -553,7 +532,7 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
      * Used to pass all properties of the ButtonProps to the choose button inside the component.
      * @group Props
      */
-    readonly chooseButtonProps = input<ButtonProps>(undefined as any);
+    readonly chooseButtonProps = input<ButtonProps | undefined>(undefined);
     /**
      * Used to pass all properties of the ButtonProps to the upload button inside the component.
      * @group Props
@@ -726,17 +705,11 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
 
     public progress = signal<number>(0);
 
-    public dragHighlight = signal<boolean | undefined>(undefined);
-
     public msgs = signal<any[] | undefined>(undefined);
 
     public uploadedFileCount = signal<number>(0);
 
-    focus: boolean | undefined;
-
     uploading = signal<boolean | undefined>(undefined);
-
-    duplicateIEEvent = signal<boolean | undefined>(undefined); // flag to recognize duplicate onchange event for file input
 
     translationSubscription: Subscription | undefined;
 
@@ -826,11 +799,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     }
 
     onFileSelect(event: any) {
-        if (event.type !== 'drop' && this.isIE11() && this.duplicateIEEvent()) {
-            this.duplicateIEEvent.set(false);
-            return;
-        }
-
         if (!this.multiple()) {
             this.setFiles([]);
         }
@@ -862,11 +830,7 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
             this.upload();
         }
 
-        if (event.type !== 'drop' && this.isIE11()) {
-            this.clearIEInput();
-        } else {
-            this.clearInputElement();
-        }
+        this.clearInputElement();
     }
 
     isFileSelected(file: File): boolean {
@@ -877,12 +841,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
         }
 
         return false;
-    }
-
-    isIE11() {
-        if (isPlatformBrowser(this.platformId)) {
-            return !!(this.document.defaultView as any)['MSInputMethodContext'] && !!(this.document as any)['documentMode'];
-        }
     }
 
     validate(file: File): boolean {
@@ -1085,10 +1043,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
         const fileLimit = this.fileLimit();
         const totalFileCount = isAutoMode ? this._files().length : this._files().length + this.uploadedFileCount();
 
-        if (fileLimit && fileLimit <= totalFileCount && this.focus) {
-            this.focus = false;
-        }
-
         return fileLimit && fileLimit < totalFileCount;
     }
 
@@ -1133,14 +1087,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
         }
     }
 
-    clearIEInput() {
-        const advancedFileInput = this.advancedFileInput();
-        if (advancedFileInput && advancedFileInput.nativeElement) {
-            this.duplicateIEEvent.set(true); //IE11 fix to prevent onFileChange trigger again
-            advancedFileInput.nativeElement.value = '';
-        }
-    }
-
     hasFiles(): boolean {
         return this._files() && this._files().length > 0;
     }
@@ -1160,7 +1106,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
         if (!this.disabled()) {
             !this.$unstyled() && addClass(this.content()?.nativeElement, 'p-fileupload-highlight');
             this.content()?.nativeElement.setAttribute('data-p-highlight', true);
-            this.dragHighlight.set(true);
             e.stopPropagation();
             e.preventDefault();
         }
@@ -1187,14 +1132,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
                 this.onFileSelect(event);
             }
         }
-    }
-
-    onFocus() {
-        this.focus = true;
-    }
-
-    onBlur() {
-        this.focus = false;
     }
 
     formatSize(bytes: number) {

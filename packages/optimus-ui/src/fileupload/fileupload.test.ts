@@ -407,21 +407,19 @@ describe('FileUpload', () => {
 
             component.onDragOver(dragEvent);
 
-            expect(component.dragHighlight()).toBe(true);
+            expect(component.content()?.nativeElement.getAttribute('data-p-highlight')).toBe('true');
             expect(dragEvent.stopPropagation).toHaveBeenCalled();
             expect(dragEvent.preventDefault).toHaveBeenCalled();
         });
 
         it('should handle drag leave event', () => {
             fixture.componentRef.setInput('disabled', false);
-            component.dragHighlight.set(true);
+            component.onDragOver(new DragEvent('dragover'));
 
             const dragEvent = new DragEvent('dragleave');
             component.onDragLeave(dragEvent);
 
-            // dragHighlight should be reset in the actual implementation
-            // This test verifies the event handling
-            expect(dragEvent).toBeDefined();
+            expect(component.content()?.nativeElement.getAttribute('data-p-highlight')).toBe('false');
         });
 
         it('should handle drop event', async () => {
@@ -656,19 +654,6 @@ describe('FileUpload', () => {
 
             expect(component.onBasicUploaderClick).toHaveBeenCalled();
             expect(enterEvent.preventDefault).toHaveBeenCalled();
-        });
-    });
-
-    describe('Focus and Blur Events', () => {
-        it('should handle focus event', () => {
-            component.onFocus();
-            expect(component.focus).toBe(true);
-        });
-
-        it('should handle blur event', () => {
-            component.focus = true;
-            component.onBlur();
-            expect(component.focus).toBe(false);
         });
     });
 
@@ -1666,7 +1651,7 @@ describe('FileUpload CSS Classes and Styling', () => {
 
         component.onDragOver(dragEvent);
 
-        expect(component.dragHighlight()).toBe(true);
+        expect(component.content()?.nativeElement.classList.contains('p-fileupload-highlight')).toBe(true);
     });
 });
 
@@ -1689,14 +1674,6 @@ describe('FileUpload Accessibility', () => {
     it('should have proper ARIA labels', () => {
         const fileInput = fixture.debugElement.query(By.css('input[type="file"]'));
         expect(fileInput.nativeElement.getAttribute('aria-label')).toBeTruthy();
-    });
-
-    it('should handle focus and blur events', () => {
-        component.onFocus();
-        expect(component.focus).toBe(true);
-
-        component.onBlur();
-        expect(component.focus).toBe(false);
     });
 
     it('should support keyboard navigation', () => {
@@ -1763,16 +1740,8 @@ describe('FileUpload Performance and Edge Cases', () => {
         }).not.toThrow();
     });
 
-    it('should handle browser compatibility issues', () => {
-        // Mock the isIE11 method to return true
-        vi.spyOn(component, 'isIE11').mockReturnValue(true);
-
-        const result = component.isIE11();
-        expect(result).toBe(true);
-    });
-
     it('should handle rapid consecutive operations', async () => {
-        const operations = [() => component.choose(), () => component.clear(), () => component.onFocus(), () => component.onBlur()];
+        const operations = [() => component.choose(), () => component.clear()];
 
         for (const op of operations) {
             expect(() => op()).not.toThrow();
@@ -2173,12 +2142,6 @@ describe('FileUpload Input Properties - Static Values', () => {
             fixture.componentRef.setInput('cancelStyleClass', 'custom-cancel-btn');
             fixture.detectChanges();
             expect(component.cancelStyleClass()).toBe('custom-cancel-btn');
-        });
-
-        it('should set and get removeStyleClass property', () => {
-            fixture.componentRef.setInput('removeStyleClass', 'custom-remove-btn');
-            fixture.detectChanges();
-            expect(component.removeStyleClass()).toBe('custom-remove-btn');
         });
 
         it('should set and get chooseStyleClass property', () => {
@@ -3314,5 +3277,27 @@ describe('FileUpload Signal Query API', () => {
         expect(templates.length).toBe(2);
         expect(templates.map((t: any) => t.getType())).toEqual(['header', 'footer']);
         expect(templates[0].template).toBeDefined();
+    });
+});
+
+describe('FileUpload server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [FileUpload, HttpClientTestingModule], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(FileUpload);
+
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-section')).toBe('host');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
