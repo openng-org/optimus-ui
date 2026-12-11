@@ -16,6 +16,8 @@
     fileUpload.clear();
     ```
 
+    `clear()` is not side-effect free like the old assignment was: it also emits `onClear`, clears the validation messages (`msgs`) and resets the native file input. There is no public way to empty the selection without these side effects; account for them if an `(onClear)` handler or the messages matter.
+
     Template bindings (`[files]="files"`) and the `files` passed to the header, content and file-label templates are unchanged. Programmatic reads depend on which value is wanted, so this is not suited to an automated codemod.
 
 - **Changed**: the lists the component exposes are now replaced instead of mutated in place. Selecting or removing a file used to `push`/`splice` the same array; `_files`, `uploadedFiles` and `msgs` now receive a new array on every change. An array obtained earlier (from `onSelect`'s `currentFiles`, from a template context, or from `_files()`) is a snapshot and no longer reflects later selections or removals.

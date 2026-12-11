@@ -389,6 +389,35 @@ export class XComponent {
         expect(combined).toContain('/src/app/x.component.ts:9');
     });
 
+    it('names only the removed inputs that were found when reporting leftovers', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component, ViewChild } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `@Component({ selector: 'app-x', template: '' })\n` +
+            `export class XComponent {\n` +
+            `    @ViewChild(FileUpload) fileUpload!: FileUpload;\n\n` +
+            `    ngAfterViewInit() {\n` +
+            `        console.log(this.fileUpload.removeStyleClass);\n` +
+            `    }\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/x.component.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('removed removeStyleClass inputs');
+        expect(combined).not.toContain('showTransformOptions');
+        expect(combined).toContain('/src/app/x.component.ts:9');
+    });
+
     it('reports a non-literal inline component template for manual review, without modifying the file', async () => {
         const runner = createMigrationRunner();
         const content =

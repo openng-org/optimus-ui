@@ -124,6 +124,7 @@ export default function (): Rule {
         let filesChanged = 0;
         let attrsRemoved = 0;
         const leftovers: string[] = [];
+        const leftoverNames = new Set<string>();
         const unscannedTemplates: string[] = [];
         const skippedTemplates: string[] = [];
         const isSkipped = (template: string): boolean =>
@@ -171,6 +172,13 @@ export default function (): Rule {
                 for (const line of lines) {
                     leftovers.push(`${path}:${line}`);
                 }
+                if (lines.length > 0) {
+                    for (const name of allNames) {
+                        if (findLeftoversInTypeScript(path, text, [name]).length > 0) {
+                            leftoverNames.add(name);
+                        }
+                    }
+                }
                 for (const line of findNonLiteralComponentTemplates(path, text)) {
                     unscannedTemplates.push(`${path}:${line}`);
                 }
@@ -187,9 +195,7 @@ export default function (): Rule {
         }
 
         if (leftovers.length > 0) {
-            context.logger.warn(
-                `Found ${leftovers.length} reference(s) to the removed showTransformOptions/hideTransformOptions/showTransitionOptions/hideTransitionOptions inputs that need manual review — these had already stopped doing anything and can likely be deleted:`
-            );
+            context.logger.warn(`Found ${leftovers.length} reference(s) to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }
