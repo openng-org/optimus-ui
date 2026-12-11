@@ -38,7 +38,7 @@
 
 ## Breaking change: `ButtonDirective`
 
-- **Changed**: `label`, `icon`, `loading`, `severity` and `buttonProps` are now read-only signal inputs and no longer hold the effective value. Their getters used to return the backing fields, which `buttonProps` could overwrite; the effective values now live in `_label`, `_icon` and `_loading` (signals), which follow whichever of the input and `buttonProps` changed last. The DOM is still updated when `label`, `icon`, `loading` or `severity` changes after the first render, and still not when only `buttonProps` changes, as before.
+- **Changed**: `label`, `icon`, `loading`, `severity` and `buttonProps` are now read-only signal inputs and no longer hold the effective value. Their getters used to return the backing fields, which `buttonProps` could overwrite; the effective values now live in `_label`, `_icon` and `_loading` (read-only signals), which follow whichever of the input and `buttonProps` changed last. The DOM is still updated when `label`, `icon`, `loading` or `severity` changes after the first render, and still not when only `buttonProps` changes, as before.
 
     **Before**
 
