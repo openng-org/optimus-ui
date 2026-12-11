@@ -75,7 +75,129 @@ describe('remove-dead-outputs', () => {
             const combined = warnings.join('\n');
             expect(combined).toContain('Overlay onAnimationStart/onAnimationDone');
             expect(combined).toContain('pick the right one');
+            expect(combined).toContain('still a live output of ToastItem (p-toastItem)');
+            expect(combined).toContain('Toast, Image, Popover and DynamicDialog');
+            expect(combined).not.toMatch(/ $/m);
             expect(combined).toContain('/src/app/x.component.ts:9');
+        });
+
+        it('reports string-literal element accesses and outputBinding() calls, without modifying the file', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { Component, outputBinding, ViewChild } from '@angular/core';\n` +
+                `import { Overlay } from '@openng/optimus-ui/overlay';\n\n` +
+                `@Component({ selector: 'app-x', template: '' })\n` +
+                `export class XComponent {\n` +
+                `    @ViewChild(Overlay) overlay!: Overlay;\n\n` +
+                `    ngAfterViewInit() {\n` +
+                `        this.overlay['onAnimationStart'].subscribe((e) => console.log(e));\n` +
+                `        const bindings = [outputBinding('onAnimationDone', () => {})];\n` +
+                `        console.log(bindings);\n` +
+                `    }\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/x.component.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('/src/app/x.component.ts:9');
+            expect(combined).toContain('/src/app/x.component.ts:10');
+            expect(combined).not.toContain('/src/app/x.component.ts:11');
+        });
+
+        it('reports object destructuring and spies of a removed output', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { Overlay } from '@openng/optimus-ui/overlay';\n\n` +
+                `export function check(overlay: Overlay) {\n` +
+                `    const { onAnimationStart } = overlay;\n` +
+                `    vi.spyOn(overlay, 'onAnimationDone');\n` +
+                `    vi.spyOn(overlay, 'onShow');\n` +
+                `    return onAnimationStart;\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/check.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/check.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('/src/app/check.ts:4');
+            expect(combined).toContain('/src/app/check.ts:5');
+            expect(combined).not.toContain('/src/app/check.ts:6');
+            expect(combined).not.toContain('/src/app/check.ts:7');
+        });
+
+        it('reports triggerEventHandler() calls and lists a line with several references once', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { DebugElement } from '@angular/core';\n` +
+                `import { Overlay } from '@openng/optimus-ui/overlay';\n\n` +
+                `export function check(overlayDe: DebugElement, overlay: Overlay) {\n` +
+                `    overlayDe.triggerEventHandler('onAnimationStart', {});\n` +
+                `    overlayDe.triggerEventHandler('click', {});\n` +
+                `    overlay['onAnimationDone'] = overlay.onAnimationDone;\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/check.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/check.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('Found 2 line(s) with references');
+            expect(combined).toContain('/src/app/check.ts:5');
+            expect(combined).not.toContain('/src/app/check.ts:6');
+            expect(combined.split('/src/app/check.ts:7').length - 1).toBe(1);
+        });
+
+        it('reports the line of the removed name inside a call chain split over several lines', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { ComponentFixture } from '@angular/core/testing';\n` +
+                `import { By } from '@angular/platform-browser';\n\n` +
+                `export function check(fixture: ComponentFixture<unknown>) {\n` +
+                `    fixture.debugElement\n` +
+                `        .query(By.css('p-overlay'))\n` +
+                `        .triggerEventHandler('onAnimationStart', {});\n` +
+                `    fixture.componentInstance\n` +
+                `        .overlay\n` +
+                `        .onAnimationDone.subscribe();\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/check.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/check.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('/src/app/check.ts:7');
+            expect(combined).toContain('/src/app/check.ts:10');
+            for (const line of [5, 6, 8, 9]) {
+                expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+            }
         });
 
         it('reports a leftover for an OverlayOptions.onAnimationStart config callback', async () => {
@@ -94,6 +216,42 @@ describe('remove-dead-outputs', () => {
             expect(result.readContent('/src/app/options.ts')).toBe(content);
             expect(warnings.join('\n')).toContain('/src/app/options.ts:2');
         });
+
+        it('reports outputs metadata entries and mock fields, but not handler fields', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { Directive, EventEmitter } from '@angular/core';\n\n` +
+                `@Directive({\n` +
+                `    selector: '[appFade]',\n` +
+                `    outputs: ['onAnimationStart', 'onAnimationDone: fadeDone', 'other'],\n` +
+                `    hostDirectives: [{ directive: Wrapper, outputs: [\n` +
+                `        'onAnimationDone'\n` +
+                `    ] }]\n` +
+                `})\n` +
+                `export class FadeDirective {\n` +
+                `    onAnimationStart = new EventEmitter<void>();\n` +
+                `    onAnimationDone = (event: AnimationEvent) => console.log(event);\n` +
+                `    other = function () {};\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/fade.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/fade.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            for (const line of [5, 7, 11]) {
+                expect(combined).toContain(`/src/app/fade.ts:${line}`);
+            }
+            for (const line of [6, 12, 13]) {
+                expect(combined).not.toContain(`/src/app/fade.ts:${line}`);
+            }
+        });
     });
 
     describe('MenubarSub menuFocus/menuBlur/menuKeydown', () => {
@@ -110,16 +268,19 @@ describe('remove-dead-outputs', () => {
             expect(html).toContain('(itemClick)="onItemClick($event)"');
         });
 
-        it('reports a leftover for a programmatic .subscribe() call with dead-output guidance, without modifying the file', async () => {
+        it('does not report programmatic references, since menuFocus/menuBlur/menuKeydown are still live on other menu subs', async () => {
             const runner = createMigrationRunner();
             const content =
                 `import { Component, ViewChild } from '@angular/core';\n` +
+                `import { ContextMenuSub } from '@openng/optimus-ui/contextmenu';\n` +
                 `import { MenubarSub } from '@openng/optimus-ui/menubar';\n\n` +
                 `@Component({ selector: 'app-x', template: '' })\n` +
                 `export class XComponent {\n` +
-                `    @ViewChild(MenubarSub) sub!: MenubarSub;\n\n` +
+                `    @ViewChild(MenubarSub) sub!: MenubarSub;\n` +
+                `    @ViewChild(ContextMenuSub) contextSub!: ContextMenuSub;\n\n` +
                 `    ngAfterViewInit() {\n` +
                 `        this.sub.menuKeydown.subscribe((e) => console.log(e));\n` +
+                `        spyOn(this.contextSub, 'menuFocus');\n` +
                 `    }\n` +
                 `}\n`;
             const tree = createAppTree({ '/src/app/x.component.ts': content });
@@ -134,9 +295,8 @@ describe('remove-dead-outputs', () => {
             const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
             expect(result.readContent('/src/app/x.component.ts')).toBe(content);
             const combined = warnings.join('\n');
-            expect(combined).toContain('MenubarSub menuFocus/menuBlur/menuKeydown');
-            expect(combined).toContain('never fired');
-            expect(combined).toContain('/src/app/x.component.ts:9');
+            expect(combined).not.toContain('MenubarSub menuFocus/menuBlur/menuKeydown');
+            expect(combined).not.toContain('/src/app/x.component.ts');
         });
     });
 

@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, MEMBER_NAME_CALLS } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
@@ -51,41 +51,53 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  * popup animation is driven by `motionOptions` as well.
  *
  * `removeStyleClass` on FileUpload was declared but never read: it was never applied to any element.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` are still inputs on ConfirmPopup, ColorPicker and
+ * TieredMenu and options of `OverlayOptions`, so, like `transitionOptions`, their programmatic
+ * usages are not reported as leftovers: a selector-agnostic search cannot tell a dead usage from a
+ * live one, and the advice to delete it would break the live ones.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
-    { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-toastItem', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-message', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions'] },
+    { selector: 'p-toast', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-toastItem', names: ['showTransformOptions', 'hideTransformOptions'] },
+    { selector: 'p-toastItem', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-message', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-togglebutton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggleButton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggle-button', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-fieldset', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-meterGroupLabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
     { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
-    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-autocomplete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-autoComplete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-auto-complete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-splitbutton', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-splitButton', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-split-button', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-autocomplete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-autoComplete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-auto-complete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-splitbutton', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-splitButton', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-split-button', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-panel', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-drawer', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-fileupload', names: ['removeStyleClass'] },
     { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
+
+/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()`, a spy or reflection. */
+const LEFTOVER_OPTIONS: LeftoverOptions = {
+    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, { name: 'twoWayBinding', argument: 0 }, ...MEMBER_NAME_CALLS]
+};
 
 /**
  * Removes usages of inputs that stopped doing anything before being deleted from
@@ -111,8 +123,13 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  *
  * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
- * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
- * instance) are reported for manual review instead of being rewritten automatically.
+ * For the groups that report leftovers — Toast/ToastItem's showTransformOptions/hideTransformOptions
+ * and FileUpload's removeStyleClass — programmatic reads/writes of the same property name elsewhere
+ * (e.g. on a `@ViewChild`-queried instance, through `x.name`, `x['name']` or `const { name } = x`),
+ * and `setInput('name', ...)`, `inputBinding('name', ...)`, `twoWayBinding('name', ...)`,
+ * `spyOn(x, 'name')` and `Reflect.get(x, 'name')` calls, are reported for manual review instead of
+ * being rewritten automatically. The other names are still inputs on other components, so their
+ * groups set `reportLeftovers: false` and their programmatic usages are not reported.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
@@ -168,13 +185,13 @@ export default function (): Rule {
                     context.logger.info(`${path}: removed ${result.removed.join(', ')} binding(s) from inline template`);
                 }
                 const allNames = Array.from(new Set(REMOVED_INPUT_GROUPS.filter((group) => group.reportLeftovers !== false).flatMap((group) => group.names)));
-                const lines = findLeftoversInTypeScript(path, text, allNames);
+                const lines = findLeftoversInTypeScript(path, text, allNames, LEFTOVER_OPTIONS);
                 for (const line of lines) {
                     leftovers.push(`${path}:${line}`);
                 }
                 if (lines.length > 0) {
                     for (const name of allNames) {
-                        if (findLeftoversInTypeScript(path, text, [name]).length > 0) {
+                        if (findLeftoversInTypeScript(path, text, [name], LEFTOVER_OPTIONS).length > 0) {
                             leftoverNames.add(name);
                         }
                     }
@@ -195,7 +212,7 @@ export default function (): Rule {
         }
 
         if (leftovers.length > 0) {
-            context.logger.warn(`Found ${leftovers.length} reference(s) to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
+            context.logger.warn(`Found ${leftovers.length} line(s) with references to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }

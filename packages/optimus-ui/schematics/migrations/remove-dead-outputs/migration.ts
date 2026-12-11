@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript, removeBindings, removeBindingsInTypeScript } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, removeBindings, removeBindingsInTypeScript, MEMBER_NAME_CALLS } from '../../utils/removed-outputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
 /**
@@ -21,8 +21,14 @@ interface RemovedOutputGroup {
      * live outputs elsewhere.
      */
     selectors: readonly string[];
-    /** Appended after "Found N reference(s) to ..." when reporting leftovers for this group. */
-    leftoverGuidance: string;
+    /** Appended after "Found N line(s) with references to ..." when reporting leftovers for this group. */
+    leftoverGuidance?: string;
+    /**
+     * Whether programmatic references to these names are reported for manual review. Defaults to
+     * true; set to false when the names are still live outputs elsewhere, so a selector-agnostic
+     * search would mostly flag live usages.
+     */
+    reportLeftovers?: boolean;
 }
 
 const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
@@ -30,15 +36,23 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
         label: 'Overlay onAnimationStart/onAnimationDone',
         names: ['onAnimationStart', 'onAnimationDone'],
         selectors: ['p-overlay'],
-        leftoverGuidance: 'These split into onOverlayBeforeEnter/onOverlayAfterEnter (show) and onOverlayBeforeLeave/onOverlayAfterLeave (hide) ' + 'with no automatic 1:1 replacement — review each and pick the right one:'
+        leftoverGuidance:
+            'These split into onOverlayBeforeEnter/onOverlayAfterEnter (show) and onOverlayBeforeLeave/onOverlayAfterLeave (hide) ' +
+            'with no automatic 1:1 replacement — review each and pick the right one. onAnimationStart is still a live output of ToastItem (p-toastItem) ' +
+            'and a method of Toast, Image, Popover and DynamicDialog, and may be the name of your own handler: leave references to those as they are:'
     },
     {
         label: 'MenubarSub menuFocus/menuBlur/menuKeydown',
         names: ['menuFocus', 'menuBlur', 'menuKeydown'],
         selectors: ['p-menubarSub', 'p-menubarsub', '[pMenubarSub]'],
-        leftoverGuidance: "These never fired (MenubarSub is applied as a directive on Menubar's own <ul>, which already exposes focus/blur/keydown directly) — remove the dead subscription:"
+        reportLeftovers: false
     }
 ];
+
+/** A removed output can also be named as a string in `outputBinding()`, `DebugElement.triggerEventHandler()`, a spy or reflection. */
+const LEFTOVER_OPTIONS: LeftoverOptions = {
+    nameArgumentCalls: [{ name: 'outputBinding', argument: 0 }, { name: 'triggerEventHandler', argument: 0 }, ...MEMBER_NAME_CALLS]
+};
 
 /**
  * Removes outputs (and their template bindings) that stopped doing anything before being deleted
@@ -53,8 +67,18 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
  *
  * `(name)="..."` template bindings and their canonical form `on-name="..."` are removed from
  * the elements matching each group's `selectors` automatically — safe to delete outright, since the handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
- * and (for Overlay) `OverlayOptions` config-callback properties of the same name are reported for
+ * (through `x.name`, `x['name']` or `const { name } = x`), `outputBinding('name', ...)`,
+ * `triggerEventHandler('name', ...)` and `spyOn(x, 'name')` calls and (for Overlay)
+ * `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
+ * The leftover guidance for Overlay notes that onAnimationStart is still a live output of
+ * ToastItem and a method of Toast, Image, Popover and DynamicDialog, which the name-based search
+ * also finds.
+ *
+ * Programmatic references to menuFocus/menuBlur/menuKeydown are not reported: they are still live
+ * outputs of the ContextMenu, TieredMenu, MegaMenu and PanelMenu subs, which their menus handle, so
+ * a selector-agnostic search would mostly flag live usages, and the advice to remove them would
+ * break those menus' keyboard and focus handling.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
@@ -123,7 +147,10 @@ export default function (): Rule {
                     filesChanged++;
                 }
                 for (const group of REMOVED_OUTPUT_GROUPS) {
-                    const lines = findLeftoversInTypeScript(path, text, group.names);
+                    if (group.reportLeftovers === false) {
+                        continue;
+                    }
+                    const lines = findLeftoversInTypeScript(path, text, group.names, LEFTOVER_OPTIONS);
                     if (lines.length === 0) {
                         continue;
                     }
@@ -153,7 +180,7 @@ export default function (): Rule {
             if (!leftovers || leftovers.length === 0) {
                 continue;
             }
-            context.logger.warn(`Found ${leftovers.length} reference(s) to ${group.label} that need manual review. ${group.leftoverGuidance}`);
+            context.logger.warn(`Found ${leftovers.length} line(s) with references to ${group.label} that need manual review.${group.leftoverGuidance === undefined ? '' : ` ${group.leftoverGuidance}`}`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }

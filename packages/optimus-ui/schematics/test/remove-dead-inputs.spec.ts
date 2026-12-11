@@ -418,6 +418,294 @@ export class XComponent {
         expect(combined).toContain('/src/app/x.component.ts:9');
     });
 
+    it('reports string-literal element accesses, computed keys and setInput()/inputBinding() calls, but not computed keys it cannot resolve', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component, inputBinding, signal, ViewChild } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `@Component({ selector: 'app-x', template: '' })\n` +
+            `export class XComponent {\n` +
+            `    @ViewChild(FileUpload) fileUpload!: FileUpload;\n\n` +
+            `    run(ref: any, key: string) {\n` +
+            `        console.log(this.fileUpload['removeStyleClass']);\n` +
+            `        console.log(this.fileUpload[\`removeStyleClass\`]);\n` +
+            `        ref.setInput('removeStyleClass', 'x');\n` +
+            `        const bindings = [inputBinding('removeStyleClass', signal('x'))];\n` +
+            `        const props = { ['removeStyleClass']: 'x' };\n` +
+            `        console.log(this.fileUpload[key], bindings, props);\n` +
+            `        ref.setInput('styleClass', 'x');\n` +
+            `    }\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/x.component.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('Found 5 line(s) with references to the removed removeStyleClass inputs');
+        for (const line of [9, 10, 11, 12, 13]) {
+            expect(combined).toContain(`/src/app/x.component.ts:${line}`);
+        }
+        expect(combined).not.toContain('/src/app/x.component.ts:14');
+        expect(combined).not.toContain('/src/app/x.component.ts:15');
+    });
+
+    it('reports object destructuring and spies of a removed input, but not array destructuring or rest elements', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(fileUpload: FileUpload, values: string[]) {\n` +
+            `    const { removeStyleClass } = fileUpload;\n` +
+            `    const { removeStyleClass: cls, 'removeStyleClass': quoted } = fileUpload;\n` +
+            `    const { options: { removeStyleClass: nested } } = { options: fileUpload };\n` +
+            `    spyOn(fileUpload, 'removeStyleClass');\n` +
+            `    vi.spyOn(fileUpload, 'removeStyleClass');\n` +
+            `    jasmine.createSpy('removeStyleClass');\n` +
+            `    const [first] = values;\n` +
+            `    const { ...rest } = fileUpload;\n` +
+            `    return [removeStyleClass, cls, quoted, nested, first, rest];\n` +
+            `}\n\n` +
+            `export function fromParameter({ removeStyleClass }: FileUpload = {} as FileUpload) {\n` +
+            `    return removeStyleClass;\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [4, 5, 6, 7, 8, 15]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        expect(combined.split('/src/app/check.ts:5').length - 1).toBe(1);
+        expect(combined).toContain('Found 6 line(s) with references');
+        for (const line of [9, 10, 11, 12, 16]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('reports a removed input name behind a type assertion', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(ref: ComponentRef<FileUpload>, fileUpload: FileUpload) {\n` +
+            `    ref.setInput('removeStyleClass' as any, 'x');\n` +
+            `    jest.spyOn(fileUpload, 'removeStyleClass' as never);\n` +
+            `    console.log(fileUpload[<keyof FileUpload>('removeStyleClass')]);\n` +
+            `    console.log(fileUpload['removeStyleClass' satisfies string]!);\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [5, 6, 7, 8]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('reports twoWayBinding(), more spy helpers and calls through a bracket or comma callee', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef, signal, twoWayBinding } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(ref: ComponentRef<FileUpload>, fileUpload: FileUpload) {\n` +
+            `    const bindings = [twoWayBinding('removeStyleClass', signal('x'))];\n` +
+            `    sinon.stub(fileUpload, 'removeStyleClass');\n` +
+            `    sinon.spy(fileUpload, 'removeStyleClass');\n` +
+            `    jest.replaceProperty(fileUpload, 'removeStyleClass', 'x');\n` +
+            `    ref['setInput']('removeStyleClass', 'x');\n` +
+            `    (0, spyOn)(fileUpload, 'removeStyleClass');\n` +
+            `    (ref.setInput)('removeStyleClass', 'x');\n` +
+            `    sinon.spy(() => 'removeStyleClass');\n` +
+            `    return bindings;\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [5, 6, 7, 8, 9, 10, 11]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        expect(combined).not.toContain('/src/app/check.ts:12');
+    });
+
+    it('reports the line of a wrapped name literal, not the line of its wrapper', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(ref: ComponentRef<FileUpload>, fileUpload: FileUpload) {\n` +
+            `    ref.setInput((\n` +
+            `        'removeStyleClass'\n` +
+            `    ), 'x');\n` +
+            `    console.log(fileUpload[(\n` +
+            `        'removeStyleClass' as keyof FileUpload\n` +
+            `    )]);\n` +
+            `    const props = { [(\n` +
+            `        'removeStyleClass'\n` +
+            `    )]: 'x' };\n` +
+            `    return props;\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [6, 9, 12]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [5, 8, 11]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('reports in checks, createSpyObj method names, reflection, object-literal methods/accessors and class fields, but not class methods', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(fileUpload: FileUpload, cache: Map<string, unknown>, text: string) {\n` +
+            `    console.log('removeStyleClass' in fileUpload);\n` +
+            `    jasmine.createSpyObj('FileUpload', ['upload', 'removeStyleClass']);\n` +
+            `    Reflect.get(fileUpload, 'removeStyleClass');\n` +
+            `    Object.defineProperty(fileUpload, 'removeStyleClass', { value: 'x' });\n` +
+            `    sinon.replace(fileUpload, 'removeStyleClass', 'x');\n` +
+            `    const config = { removeStyleClass() { return 'x'; }, get ['removeStyleClass']() { return 'x'; } };\n` +
+            `    text.replace(text, 'removeStyleClass');\n` +
+            `    (cache as any).get(text, 'removeStyleClass');\n` +
+            `    return config;\n` +
+            `}\n\n` +
+            `export class MockFileUpload {\n` +
+            `    removeStyleClass = 'x';\n` +
+            `    styleClass = 'y';\n` +
+            `    onRemove() {}\n` +
+            `}\n\n` +
+            `export class Host {\n` +
+            `    removeStyleClass() {}\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [4, 5, 6, 7, 8, 9, 16]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [10, 11, 17, 18, 22]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('reports sandbox replacements, qualified reflection, own-property checks and inputs metadata entries', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(fileUpload: FileUpload, sandbox: sinon.SinonSandbox, text: string) {\n` +
+            `    sandbox.replace(fileUpload, 'removeStyleClass', 'x');\n` +
+            `    sandbox.replaceGetter(fileUpload, 'removeStyleClass', () => 'x');\n` +
+            `    globalThis.Reflect.get(fileUpload, 'removeStyleClass');\n` +
+            `    window.Object.defineProperty(fileUpload, 'removeStyleClass', { value: 'x' });\n` +
+            `    Object.hasOwn(fileUpload, 'removeStyleClass');\n` +
+            `    fileUpload.hasOwnProperty('removeStyleClass');\n` +
+            `    Object.prototype.hasOwnProperty.call(fileUpload, 'removeStyleClass');\n` +
+            `    text.replace(text, 'removeStyleClass');\n` +
+            `    globalThis.cache.get(text, 'removeStyleClass');\n` +
+            `    Object.prototype.hasOwnProperty.call('removeStyleClass', text);\n` +
+            `}\n\n` +
+            `@Component({ selector: 'app-upload', template: '', inputs: ['removeStyleClass: upload'] })\n` +
+            `export class UploadComponent {}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [5, 6, 7, 8, 9, 10, 11, 17]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [12, 13, 14]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('does not report showTransitionOptions/hideTransitionOptions, since they are still live on other components', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef, SimpleChanges } from '@angular/core';\n` +
+            `import { ConfirmPopup } from '@openng/optimus-ui/confirmpopup';\n` +
+            `import { Toast } from '@openng/optimus-ui/toast';\n\n` +
+            `export function check(ref: ComponentRef<ConfirmPopup>, changes: SimpleChanges, toast: Toast) {\n` +
+            `    ref.setInput('showTransitionOptions', '150ms');\n` +
+            `    console.log(changes['hideTransitionOptions'], toast.showTransitionOptions);\n` +
+            `    console.log(toast.showTransformOptions);\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('Found 1 line(s) with references to the removed showTransformOptions inputs');
+        expect(combined).toContain('/src/app/check.ts:8');
+        expect(combined).not.toContain('/src/app/check.ts:6');
+        expect(combined).not.toContain('/src/app/check.ts:7');
+    });
+
     it('reports a non-literal inline component template for manual review, without modifying the file', async () => {
         const runner = createMigrationRunner();
         const content =
