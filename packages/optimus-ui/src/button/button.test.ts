@@ -1834,3 +1834,40 @@ describe('ButtonDirective unstyled', () => {
         expect(setStyleClass).toHaveBeenCalledTimes(1);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ButtonDirective],
+    template: `<button pButton [buttonProps]="buttonProps"></button>`
+})
+class TestButtonDirectivePropsOnlyComponent {
+    buttonProps: any = { label: 'P' };
+}
+
+describe('ButtonDirective buttonProps-only updates', () => {
+    it('should keep the label of a buttonProps object that was never read before the next one replaced it', async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [TestButtonDirectivePropsOnlyComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestButtonDirectivePropsOnlyComponent);
+        const render = async () => {
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        };
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const directive = fixture.debugElement.query(By.directive(ButtonDirective)).injector.get(ButtonDirective);
+
+        expect(directive._label()).toBe('P');
+
+        fixture.componentInstance.buttonProps = { label: 'Q' };
+        await render();
+
+        fixture.componentInstance.buttonProps = {};
+        await render();
+
+        expect(directive._label()).toBe('Q');
+    });
+});

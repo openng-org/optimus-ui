@@ -244,6 +244,15 @@ export class ButtonDirective extends BaseComponent {
             });
         });
 
+        // the effective values are linked signals, which only see the buttonProps they are read with: read them on
+        // every change so that a buttonProps object nobody read in between is not skipped. The DOM is left alone.
+        effect(() => {
+            this._label();
+            this._icon();
+            this._loading();
+            this._severity();
+        });
+
         this.bindDirectiveInstance.setAttrsSource(() => this.ptm('root'));
     }
 
