@@ -29,7 +29,10 @@ function flatten(nodes: MenuNode[], trail: string[] = []): FlatPage[] {
         const pages: FlatPage[] = [];
 
         if (node.routerLink && node.name) {
-            pages.push({ name: node.name, routerLink: node.routerLink, trail });
+            // A group named like its page (Button > Button) would read "Button / Button": drop the repeat.
+            const pageTrail = trail.at(-1) === node.name ? trail.slice(0, -1) : trail;
+
+            pages.push({ name: node.name, routerLink: node.routerLink, trail: pageTrail });
         }
 
         if (node.children) {

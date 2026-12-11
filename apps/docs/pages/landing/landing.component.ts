@@ -11,7 +11,6 @@ import { AiSectionComponent } from './aisection.component';
 import { CommunitySectionComponent } from './communitysection.component';
 import { FooterSectionComponent } from './footersection.component';
 import { HeroSectionComponent } from './herosection.component';
-import { MaintainedSectionComponent } from './maintainedsection.component';
 import { MigrationSectionComponent } from './migrationsection.component';
 import { TemplateSectionComponent } from './templatesection.component';
 import { ThemeSectionComponent } from './themesection.component';
@@ -20,20 +19,7 @@ import { ThemeSectionComponent } from './themesection.component';
     selector: 'landing',
     standalone: true,
     templateUrl: './landing.component.html',
-    imports: [
-        CommonModule,
-        RouterModule,
-        AppTopBarComponent,
-        AppMenuComponent,
-        HeroSectionComponent,
-        ThemeSectionComponent,
-        AiSectionComponent,
-        MigrationSectionComponent,
-        TemplateSectionComponent,
-        MaintainedSectionComponent,
-        CommunitySectionComponent,
-        FooterSectionComponent
-    ]
+    imports: [CommonModule, RouterModule, AppTopBarComponent, AppMenuComponent, HeroSectionComponent, ThemeSectionComponent, AiSectionComponent, MigrationSectionComponent, TemplateSectionComponent, CommunitySectionComponent, FooterSectionComponent]
 })
 export class LandingComponent implements OnInit {
     readonly githubRepoUrl = GITHUB_REPO_URL;
