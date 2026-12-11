@@ -3230,7 +3230,12 @@ describe('Tree signal inputs', () => {
         ]);
         await fixture.whenStable();
 
-        expect(tree.scroller()?.items?.map((row: any) => row.node.label)).toEqual(['Epsilon', 'Zeta']);
+        expect(
+            tree
+                .scroller()
+                ?.items()
+                ?.map((row: any) => row.node.label)
+        ).toEqual(['Epsilon', 'Zeta']);
     });
 
     it('should filter through the filter input and re-apply the active filter when value changes', async () => {

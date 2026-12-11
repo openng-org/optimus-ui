@@ -2791,10 +2791,10 @@ describe('Select ViewChild Properties', () => {
         expect(virtualSelect.scroller()).toBeTruthy();
         expect(virtualSelect.modelValue()).toBeFalsy();
 
-        virtualSelect.scroller().initialized = false;
+        virtualSelect.scroller().initialized.set(false);
         virtualSelect.onOverlayBeforeEnter({});
 
-        expect(virtualSelect.scroller().initialized).toBe(true);
+        expect(virtualSelect.scroller().initialized()).toBe(true);
     });
 });
 
