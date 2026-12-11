@@ -39,17 +39,21 @@ export interface Edit extends Span {
  * attribute nor the end of the tag. Tags inside control-flow blocks and ICU cases are included. A commented-out tag is
  * not a tag, so it is not returned.
  *
- * All offsets index into `html`. The parser recovers from template errors, so a tag that follows an error is still
- * found.
+ * All offsets index into `html`. A template Angular can't parse (an unterminated tag, an unquoted value with a `/`,
+ * an unclosed block) doesn't compile, and the parser's recovery would only guess at its tags and attributes, so no
+ * tags are returned for it and the migrations leave it unchanged.
  */
 export function findOpeningTags(html: string): OpeningTag[] {
-    const { rootNodes } = new HtmlParser().parse(html, '', {
+    const { rootNodes, errors } = new HtmlParser().parse(html, '', {
         // ICU cases can contain tags
         tokenizeExpansionForms: true,
         tokenizeBlocks: true,
         // keep `\r\n`, so offsets match the template text
         preserveLineEndings: true
     });
+    if (errors.length > 0) {
+        return [];
+    }
     const collector = new OpeningTagCollector(html);
     visitAll(collector, rootNodes);
     return collector.tags;

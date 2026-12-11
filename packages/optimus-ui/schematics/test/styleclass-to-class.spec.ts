@@ -1879,6 +1879,19 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-message styleClass="old"></p-message> -->\n<p-toast class="live"></p-toast>\n`);
     });
 
+    it('leaves a template that Angular cannot parse unchanged', async () => {
+        // Angular ends an unquoted value at the `/`, so the first tag is never terminated
+        const html = `<p-toast styleClass=w-1/2></p-toast>\n<p-message styleClass="m"></p-message>\n`;
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': html,
+            '/src/app/app.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-root', template: '<p-toast styleClass=w-1/2></p-toast>' })\nexport class AppComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(html);
+        expect(result.readContent('/src/app/app.component.ts')).toContain(`template: '<p-toast styleClass=w-1/2></p-toast>'`);
+    });
+
     it('leaves a commented-out styleClass between the attributes of a listed tag alone', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
