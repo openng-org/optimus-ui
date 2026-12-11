@@ -558,6 +558,86 @@ export class XComponent {
         expect(combined).not.toContain('/src/app/check.ts:12');
     });
 
+    it('reports the line of a wrapped name literal, not the line of its wrapper', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(ref: ComponentRef<FileUpload>, fileUpload: FileUpload) {\n` +
+            `    ref.setInput((\n` +
+            `        'removeStyleClass'\n` +
+            `    ), 'x');\n` +
+            `    console.log(fileUpload[(\n` +
+            `        'removeStyleClass' as keyof FileUpload\n` +
+            `    )]);\n` +
+            `    const props = { [(\n` +
+            `        'removeStyleClass'\n` +
+            `    )]: 'x' };\n` +
+            `    return props;\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [6, 9, 12]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [5, 8, 11]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('reports in checks, createSpyObj method names, reflection, object-literal methods/accessors and class fields, but not class methods', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(fileUpload: FileUpload, cache: Map<string, unknown>, text: string) {\n` +
+            `    console.log('removeStyleClass' in fileUpload);\n` +
+            `    jasmine.createSpyObj('FileUpload', ['upload', 'removeStyleClass']);\n` +
+            `    Reflect.get(fileUpload, 'removeStyleClass');\n` +
+            `    Object.defineProperty(fileUpload, 'removeStyleClass', { value: 'x' });\n` +
+            `    sinon.replace(fileUpload, 'removeStyleClass', 'x');\n` +
+            `    const config = { removeStyleClass() { return 'x'; }, get ['removeStyleClass']() { return 'x'; } };\n` +
+            `    text.replace(text, 'removeStyleClass');\n` +
+            `    (cache as any).get(text, 'removeStyleClass');\n` +
+            `    return config;\n` +
+            `}\n\n` +
+            `export class MockFileUpload {\n` +
+            `    removeStyleClass = 'x';\n` +
+            `    styleClass = 'y';\n` +
+            `    onRemove() {}\n` +
+            `}\n\n` +
+            `export class Host {\n` +
+            `    removeStyleClass() {}\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [4, 5, 6, 7, 8, 9, 16]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [10, 11, 17, 18, 22]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
     it('does not report showTransitionOptions/hideTransitionOptions, since they are still live on other components', async () => {
         const runner = createMigrationRunner();
         const content =

@@ -30,7 +30,7 @@
     <p-password [(ngModel)]="value"></p-password>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-password`. Programmatic reads or writes of these properties are reported for manual review instead of being rewritten.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-password`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
 
 - **Changed**: every other input is now a signal input; the `_contentTemplate`, `_headerTemplate`, `_footerTemplate`, `_clearIconTemplate`, `_hideIconTemplate` and `_showIconTemplate` template fields are now `computed()`s; and `value`, `focused`, `overlayVisible`, `unmasked`, `meter`, `infoText`, `mediumCheckRegExp` and `strongCheckRegExp` are now `signal()`s. Input bindings in templates are unchanged, but reading these members now requires a call, both from code and from a template that reads them through a reference to the component (`password.unmasked()` instead of `password.unmasked`), including inside `pt` callbacks that receive `instance`; the inputs can no longer be assigned. `clear()`, `onMaskToggle()`, `testStrength()` and `updateUI()` are unchanged. As before, the two strength expressions are built once from `mediumRegex` and `strongRegex` when the component initializes.
 

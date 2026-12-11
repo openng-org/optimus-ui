@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript, type LeftoverOptions, removeBindings, removeBindingsInTypeScript, SPY_CALLS } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, removeBindings, removeBindingsInTypeScript, MEMBER_NAME_CALLS } from '../../utils/removed-outputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
 /**
@@ -39,7 +39,7 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
         leftoverGuidance:
             'These split into onOverlayBeforeEnter/onOverlayAfterEnter (show) and onOverlayBeforeLeave/onOverlayAfterLeave (hide) ' +
             'with no automatic 1:1 replacement — review each and pick the right one. onAnimationStart is still a live output of ToastItem (p-toastItem) ' +
-            'and a method of Toast: leave references to those as they are:'
+            'and a method of Toast, Image, Popover and DynamicDialog, and may be the name of your own handler: leave references to those as they are:'
     },
     {
         label: 'MenubarSub menuFocus/menuBlur/menuKeydown',
@@ -49,9 +49,9 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
     }
 ];
 
-/** A removed output can also be named as a string in `outputBinding()`, `DebugElement.triggerEventHandler()` and a spy. */
+/** A removed output can also be named as a string in `outputBinding()`, `DebugElement.triggerEventHandler()`, a spy or reflection. */
 const LEFTOVER_OPTIONS: LeftoverOptions = {
-    nameArgumentCalls: [{ name: 'outputBinding', argument: 0 }, { name: 'triggerEventHandler', argument: 0 }, ...SPY_CALLS]
+    nameArgumentCalls: [{ name: 'outputBinding', argument: 0 }, { name: 'triggerEventHandler', argument: 0 }, ...MEMBER_NAME_CALLS]
 };
 
 /**
@@ -72,7 +72,8 @@ const LEFTOVER_OPTIONS: LeftoverOptions = {
  * `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
  * The leftover guidance for Overlay notes that onAnimationStart is still a live output of
- * ToastItem and a method of Toast, which the name-based search also finds.
+ * ToastItem and a method of Toast, Image, Popover and DynamicDialog, which the name-based search
+ * also finds.
  *
  * Programmatic references to menuFocus/menuBlur/menuKeydown are not reported: they are still live
  * outputs of the ContextMenu, TieredMenu, MegaMenu and PanelMenu subs, which their menus handle, so
@@ -179,7 +180,7 @@ export default function (): Rule {
             if (!leftovers || leftovers.length === 0) {
                 continue;
             }
-            context.logger.warn(`Found ${leftovers.length} line(s) with references to ${group.label} that need manual review. ${group.leftoverGuidance ?? ''}`);
+            context.logger.warn(`Found ${leftovers.length} line(s) with references to ${group.label} that need manual review.${group.leftoverGuidance === undefined ? '' : ` ${group.leftoverGuidance}`}`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }

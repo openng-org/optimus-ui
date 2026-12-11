@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript, type LeftoverOptions, SPY_CALLS } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, MEMBER_NAME_CALLS } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
@@ -94,9 +94,9 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
 
-/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()` and a spy. */
+/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()`, a spy or reflection. */
 const LEFTOVER_OPTIONS: LeftoverOptions = {
-    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, { name: 'twoWayBinding', argument: 0 }, ...SPY_CALLS]
+    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, { name: 'twoWayBinding', argument: 0 }, ...MEMBER_NAME_CALLS]
 };
 
 /**
@@ -123,9 +123,13 @@ const LEFTOVER_OPTIONS: LeftoverOptions = {
  *
  * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
- * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
- * instance, through `x.name`, `x['name']` or `const { name } = x`), and `setInput('name', ...)`,
- * `inputBinding('name', ...)`, `twoWayBinding('name', ...)` and `spyOn(x, 'name')` calls, are reported for manual review instead of being rewritten automatically.
+ * For the groups that report leftovers — Toast/ToastItem's showTransformOptions/hideTransformOptions
+ * and FileUpload's removeStyleClass — programmatic reads/writes of the same property name elsewhere
+ * (e.g. on a `@ViewChild`-queried instance, through `x.name`, `x['name']` or `const { name } = x`),
+ * and `setInput('name', ...)`, `inputBinding('name', ...)`, `twoWayBinding('name', ...)`,
+ * `spyOn(x, 'name')` and `Reflect.get(x, 'name')` calls, are reported for manual review instead of
+ * being rewritten automatically. The other names are still inputs on other components, so their
+ * groups set `reportLeftovers: false` and their programmatic usages are not reported.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be

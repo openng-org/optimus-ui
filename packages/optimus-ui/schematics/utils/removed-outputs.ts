@@ -93,19 +93,25 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
 export interface NameArgumentCall {
     name: string;
     argument: number;
+    /** When set, only calls made on this object match: `Reflect.get(...)`, not any `get(...)`. */
+    receiver?: string;
 }
 
 /**
- * Calls that name a member of the object they are given: `spyOn(obj, 'name')`, `vi.spyOn(obj, 'name')`,
- * `spyOnProperty(obj, 'name')`, `sinon.stub(obj, 'name')`, `sinon.spy(obj, 'name')`,
- * `jest.replaceProperty(obj, 'name', value)`.
+ * Calls that name a member of the object they are given, in spies and stubs (`spyOn(obj, 'name')`,
+ * `vi.spyOn`/`jest.spyOn`, `spyOnProperty`, `sinon.stub`/`sinon.spy`/`sinon.replace`,
+ * `jest.replaceProperty`) and in reflection (`Reflect.get/set/has/deleteProperty/defineProperty/
+ * getOwnPropertyDescriptor`, `Object.defineProperty/getOwnPropertyDescriptor`).
  */
-export const SPY_CALLS: readonly NameArgumentCall[] = [
+export const MEMBER_NAME_CALLS: readonly NameArgumentCall[] = [
     { name: 'spyOn', argument: 1 },
     { name: 'spyOnProperty', argument: 1 },
     { name: 'stub', argument: 1 },
     { name: 'spy', argument: 1 },
-    { name: 'replaceProperty', argument: 1 }
+    { name: 'replaceProperty', argument: 1 },
+    { name: 'replace', argument: 1, receiver: 'sinon' },
+    ...['get', 'set', 'has', 'deleteProperty', 'defineProperty', 'getOwnPropertyDescriptor'].map((name) => ({ name, argument: 1, receiver: 'Reflect' })),
+    ...['defineProperty', 'getOwnPropertyDescriptor'].map((name) => ({ name, argument: 1, receiver: 'Object' }))
 ];
 
 export interface LeftoverOptions {
@@ -121,15 +127,18 @@ export interface LeftoverOptions {
  * Finds references to the given (removed) input/output names that a binding-removal pass does not
  * rewrite automatically: TypeScript property access (e.g. `.subscribe(...)`/`.emit(...)` on a
  * queried/injected component instance), element access with a string-literal key (`x['name']`),
- * object-literal properties of the same name, including string-literal computed keys (config
- * callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`), object
- * destructuring of the name (`const { name } = x`, `const { name: alias } = x`, also in
- * parameters), and calls listed in `options.nameArgumentCalls` that pass the name as a string
- * literal in the listed argument. A literal key or argument is also recognized when wrapped in a
- * type assertion, parentheses or a non-null assertion (`'name' as never`). A key or argument that
- * is not a literal (`x[key]`) cannot be resolved statically and is not reported.
+ * object-literal properties, methods and accessors of the same name, including string-literal
+ * computed keys (config callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`),
+ * class fields of the same name (e.g. on a mock), object destructuring of the name
+ * (`const { name } = x`, `const { name: alias } = x`, also in parameters), `'name' in x`, the
+ * method names of `createSpyObj(..., ['name'])`, and calls listed in `options.nameArgumentCalls`
+ * that pass the name as a string literal in the listed argument. Class methods and accessors are
+ * not reported: apps commonly name their own event handlers after an output. A literal key or
+ * argument is also recognized when wrapped in a type assertion, parentheses or a non-null
+ * assertion (`'name' as never`). A key or argument that is not a literal (`x[key]`) cannot be
+ * resolved statically and is not reported.
  * Returns the 1-based line numbers that hold a reference — the line of the name itself, also inside
- * a call chain split over several lines — each line once, in ascending order.
+ * a call chain split over several lines or behind a wrapper — each line once, in ascending order.
  */
 export function findLeftoversInTypeScript(fileName: string, text: string, names: readonly string[], options: LeftoverOptions = {}): number[] {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
@@ -137,23 +146,34 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
     const nameArgumentCalls = options.nameArgumentCalls ?? [];
     const lines = new Set<number>();
 
-    const record = (node: ts.Node): void => {
-        lines.add(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+    const record = (node: ts.Node | undefined): void => {
+        if (node !== undefined) {
+            lines.add(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+        }
     };
 
     const visit = (node: ts.Node): void => {
-        if (ts.isPropertyAccessExpression(node) && targetNames.has(node.name.text)) {
-            record(node.name);
-        } else if (ts.isElementAccessExpression(node) && isTargetNameLiteral(node.argumentExpression, targetNames)) {
-            record(node.argumentExpression);
-        } else if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && isTargetPropertyName(node.name, targetNames)) {
-            record(node.name);
-        } else if (ts.isBindingElement(node) && isTargetBindingElement(node, targetNames)) {
-            record(node.propertyName ?? node.name);
+        if (ts.isPropertyAccessExpression(node)) {
+            record(targetNames.has(node.name.text) ? node.name : undefined);
+        } else if (ts.isElementAccessExpression(node)) {
+            record(targetNameLiteral(node.argumentExpression, targetNames));
+        } else if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || ts.isPropertyDeclaration(node)) {
+            record(targetPropertyName(node.name, targetNames));
+        } else if ((ts.isMethodDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) && ts.isObjectLiteralExpression(node.parent)) {
+            record(targetPropertyName(node.name, targetNames));
+        } else if (ts.isBindingElement(node)) {
+            record(targetBindingElementName(node, targetNames));
+        } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
+            record(targetNameLiteral(node.left, targetNames));
         } else if (ts.isCallExpression(node)) {
-            const argument = targetNameArgument(node, nameArgumentCalls, targetNames);
-            if (argument !== undefined) {
-                record(argument);
+            record(targetNameArgument(node, nameArgumentCalls, targetNames));
+            if (callee(node.expression).name === 'createSpyObj') {
+                for (const argument of node.arguments) {
+                    const list = skipOuterExpressions(argument);
+                    if (ts.isArrayLiteralExpression(list)) {
+                        list.elements.forEach((element) => record(targetNameLiteral(element, targetNames)));
+                    }
+                }
             }
         }
         ts.forEachChild(node, visit);
@@ -171,20 +191,21 @@ function matchesSelector(tag: OpeningTag, selector: string): boolean {
     return tag.attributes.some((attribute) => attribute.name === name || attribute.name === `[${name}]` || attribute.name === `bind-${name}`);
 }
 
-function isTargetPropertyName(name: ts.PropertyName, targetNames: ReadonlySet<string>): boolean {
+/** The node naming one of `targetNames` in a property name: the identifier, the string literal, or the literal of a computed key. */
+function targetPropertyName(name: ts.PropertyName, targetNames: ReadonlySet<string>): ts.Node | undefined {
     if (ts.isComputedPropertyName(name)) {
-        return isTargetNameLiteral(name.expression, targetNames);
+        return targetNameLiteral(name.expression, targetNames);
     }
-    return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && targetNames.has(name.text);
+    return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && targetNames.has(name.text) ? name : undefined;
 }
 
 /**
- * Whether `node` is a string literal (or a template literal without substitutions) naming one of
- * `targetNames`, also behind `as`, `<T>`, `satisfies`, `!` or parentheses (`'name' as never`).
+ * The string literal (or template literal without substitutions) naming one of `targetNames`,
+ * also behind `as`, `<T>`, `satisfies`, `!` or parentheses (`'name' as never`).
  */
-function isTargetNameLiteral(node: ts.Expression, targetNames: ReadonlySet<string>): boolean {
+function targetNameLiteral(node: ts.Expression, targetNames: ReadonlySet<string>): ts.StringLiteralLike | undefined {
     const literal = skipOuterExpressions(node);
-    return ts.isStringLiteralLike(literal) && targetNames.has(literal.text);
+    return ts.isStringLiteralLike(literal) && targetNames.has(literal.text) ? literal : undefined;
 }
 
 function skipOuterExpressions(node: ts.Expression): ts.Expression {
@@ -195,42 +216,54 @@ function skipOuterExpressions(node: ts.Expression): ts.Expression {
 }
 
 /**
- * Whether `element` destructures one of `targetNames` from an object: `{ name }`, `{ name: alias }`,
- * `{ 'name': alias }`, `{ ['name']: alias }`. Rest elements and array destructuring name no member.
+ * The node naming one of `targetNames` when `element` destructures it from an object: `{ name }`,
+ * `{ name: alias }`, `{ 'name': alias }`, `{ ['name']: alias }`. Rest elements and array
+ * destructuring name no member.
  */
-function isTargetBindingElement(element: ts.BindingElement, targetNames: ReadonlySet<string>): boolean {
+function targetBindingElementName(element: ts.BindingElement, targetNames: ReadonlySet<string>): ts.Node | undefined {
     if (!ts.isObjectBindingPattern(element.parent) || element.dotDotDotToken !== undefined) {
-        return false;
+        return undefined;
     }
     const name = element.propertyName ?? element.name;
-    return !ts.isObjectBindingPattern(name) && !ts.isArrayBindingPattern(name) && isTargetPropertyName(name, targetNames);
+    return ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name) ? undefined : targetPropertyName(name, targetNames);
 }
 
-/** The argument of `call` that names one of `targetNames` as a string literal, if `call` is one of `calls`. */
-function targetNameArgument(call: ts.CallExpression, calls: readonly NameArgumentCall[], targetNames: ReadonlySet<string>): ts.Expression | undefined {
-    const name = calleeName(call.expression);
-    const entry = calls.find((candidate) => candidate.name === name && call.arguments.length > candidate.argument && isTargetNameLiteral(call.arguments[candidate.argument], targetNames));
-    return entry === undefined ? undefined : call.arguments[entry.argument];
+/** The string literal in `call` that names one of `targetNames`, if `call` is one of `calls`. */
+function targetNameArgument(call: ts.CallExpression, calls: readonly NameArgumentCall[], targetNames: ReadonlySet<string>): ts.StringLiteralLike | undefined {
+    const { name, receiver } = callee(call.expression);
+    for (const entry of calls) {
+        if (entry.name === name && (entry.receiver === undefined || entry.receiver === receiver) && call.arguments.length > entry.argument) {
+            const literal = targetNameLiteral(call.arguments[entry.argument], targetNames);
+            if (literal !== undefined) {
+                return literal;
+            }
+        }
+    }
+    return undefined;
 }
 
 /**
- * The name a call is made through: `setInput` for `ref.setInput(...)`, `ref['setInput'](...)` and
- * `(ref.setInput)(...)`, `spyOn` for `spyOn(...)` and `(0, spyOn)(...)`.
+ * The name a call is made through, and the identifier it is called on, if any: `setInput` on `ref`
+ * for `ref.setInput(...)`, `ref['setInput'](...)` and `(ref.setInput)(...)`; `spyOn` for
+ * `spyOn(...)` and `(0, spyOn)(...)`.
  */
-function calleeName(callee: ts.Expression): string {
-    callee = skipOuterExpressions(callee);
-    if (ts.isBinaryExpression(callee) && callee.operatorToken.kind === ts.SyntaxKind.CommaToken) {
-        return calleeName(callee.right);
+function callee(expression: ts.Expression): { name: string; receiver?: string } {
+    expression = skipOuterExpressions(expression);
+    if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+        return callee(expression.right);
     }
-    if (ts.isIdentifier(callee)) {
-        return callee.text;
+    if (ts.isIdentifier(expression)) {
+        return { name: expression.text };
     }
-    if (ts.isPropertyAccessExpression(callee)) {
-        return callee.name.text;
+    let name = '';
+    if (ts.isPropertyAccessExpression(expression)) {
+        name = expression.name.text;
+    } else if (ts.isElementAccessExpression(expression)) {
+        const key = skipOuterExpressions(expression.argumentExpression);
+        name = ts.isStringLiteralLike(key) ? key.text : '';
+    } else {
+        return { name };
     }
-    if (ts.isElementAccessExpression(callee)) {
-        const key = skipOuterExpressions(callee.argumentExpression);
-        return ts.isStringLiteralLike(key) ? key.text : '';
-    }
-    return '';
+    const object = skipOuterExpressions(expression.expression);
+    return { name, receiver: ts.isIdentifier(object) ? object.text : undefined };
 }

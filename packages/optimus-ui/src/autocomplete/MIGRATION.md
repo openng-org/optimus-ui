@@ -31,7 +31,7 @@
     <p-autocomplete [suggestions]="items"></p-autocomplete>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-autocomplete`, `p-autoComplete` and `p-auto-complete`. Programmatic reads or writes of these properties are reported for manual review instead of being rewritten.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-autocomplete`, `p-autoComplete` and `p-auto-complete`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
 
 - **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the list and its options is generated as before; read the effective value from `$id()`.
 

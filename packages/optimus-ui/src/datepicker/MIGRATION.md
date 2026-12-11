@@ -30,7 +30,7 @@
     <p-datepicker [(ngModel)]="date"></p-datepicker>
     ```
 
-    The bindings had no effect, so they are deleted outright by the `remove-dead-inputs` migration (`ng update`), which now covers `p-datepicker`, `p-datePicker` and `p-date-picker`. Reads and writes of these properties from code are reported for manual review. The migrations rewrite external HTML templates and `template` string literals written directly in `@Component`; they do not follow a template held in a constant (`template: PICKER_TEMPLATE`), so make the edits shown above by hand there.
+    The bindings had no effect, so they are deleted outright by the `remove-dead-inputs` migration (`ng update`), which now covers `p-datepicker`, `p-datePicker` and `p-date-picker`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported. The migrations rewrite external HTML templates and `template` string literals written directly in `@Component`; they do not follow a template held in a constant (`template: PICKER_TEMPLATE`), so make the edits shown above by hand there.
 
 - **Changed**: every input is now a signal input. Input bindings in templates are unchanged, but reading an input now requires a call, both from code and from a template that reads it through a reference to the component (`datePicker.inline()` instead of `datePicker.inline`), including inside `pt` callbacks that receive `instance`; the inputs can no longer be assigned.
 

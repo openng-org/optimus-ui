@@ -76,6 +76,8 @@ describe('remove-dead-outputs', () => {
             expect(combined).toContain('Overlay onAnimationStart/onAnimationDone');
             expect(combined).toContain('pick the right one');
             expect(combined).toContain('still a live output of ToastItem (p-toastItem)');
+            expect(combined).toContain('Toast, Image, Popover and DynamicDialog');
+            expect(combined).not.toMatch(/ $/m);
             expect(combined).toContain('/src/app/x.component.ts:9');
         });
 

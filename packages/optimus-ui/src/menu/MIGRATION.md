@@ -14,7 +14,7 @@
     <p-menu #menu [model]="items" [popup]="true"></p-menu>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-menu`. Programmatic reads or writes of these properties are reported for manual review instead of being rewritten.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-menu`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
 
 - **Removed**: `$pcMenu` property (dead — nothing in the library read it; it only exposed a parent `Menu` injected through the private `MENU_INSTANCE` token, which was removed with it).
 

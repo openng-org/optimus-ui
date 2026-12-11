@@ -30,7 +30,7 @@
     <p-image [src]="src" [preview]="true"></p-image>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-image`. Programmatic reads or writes of these properties are reported for manual review instead of being rewritten.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-image`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
 
 - **Removed**: `$pcImage` property (dead — nothing in the library read it; it only exposed a parent `Image` injected through the private `IMAGE_INSTANCE` token, which was removed with it).
 
