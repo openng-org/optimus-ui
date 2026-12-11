@@ -49,6 +49,8 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  *
  * `showTransitionOptions`/`hideTransitionOptions` on Menu were deprecated and never read: its
  * popup animation is driven by `motionOptions` as well.
+ *
+ * `removeStyleClass` on FileUpload was declared but never read: it was never applied to any element.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -80,7 +82,9 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'] }
+    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-fileupload', names: ['removeStyleClass'] },
+    { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
 
 /**
@@ -101,10 +105,11 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; Password's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; Drawer's
  * transitionOptions, deprecated and never read; DatePicker's
- * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Menu's
- * showTransitionOptions/hideTransitionOptions, deprecated and never read.
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Menu's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; and FileUpload's
+ * removeStyleClass, declared but never read.
  *
- * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.
@@ -119,6 +124,7 @@ export default function (): Rule {
         let filesChanged = 0;
         let attrsRemoved = 0;
         const leftovers: string[] = [];
+        const leftoverNames = new Set<string>();
         const unscannedTemplates: string[] = [];
         const skippedTemplates: string[] = [];
         const isSkipped = (template: string): boolean =>
@@ -166,6 +172,13 @@ export default function (): Rule {
                 for (const line of lines) {
                     leftovers.push(`${path}:${line}`);
                 }
+                if (lines.length > 0) {
+                    for (const name of allNames) {
+                        if (findLeftoversInTypeScript(path, text, [name]).length > 0) {
+                            leftoverNames.add(name);
+                        }
+                    }
+                }
                 for (const line of findNonLiteralComponentTemplates(path, text)) {
                     unscannedTemplates.push(`${path}:${line}`);
                 }
@@ -182,9 +195,7 @@ export default function (): Rule {
         }
 
         if (leftovers.length > 0) {
-            context.logger.warn(
-                `Found ${leftovers.length} reference(s) to the removed showTransformOptions/hideTransformOptions/showTransitionOptions/hideTransitionOptions inputs that need manual review — these had already stopped doing anything and can likely be deleted:`
-            );
+            context.logger.warn(`Found ${leftovers.length} reference(s) to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }
