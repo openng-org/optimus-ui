@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, SimpleChange } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, SimpleChange, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -9,6 +9,7 @@ import { Optimus } from '@openng/optimus-ui/config';
 import { InputNumber } from '@openng/optimus-ui/inputnumber';
 import { Select } from '@openng/optimus-ui/select';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
+import { TablePageEvent } from '@openng/optimus-ui/types/table';
 import { CellEditor, ColumnFilter, ColumnFilterFormElement, EditableColumn, Table, TableModule, TableRadioButton, TableService } from './table';
 
 describe('Table', () => {
@@ -458,7 +459,7 @@ describe('Table', () => {
                 <ng-template #expandedrow let-product
                     ><tr class="p-datatable-row-expansion">
                         <td>
-                            <p-table [value]="orders" styleClass="nested-table">
+                            <p-table [value]="orders" class="nested-table">
                                 <ng-template #body let-order
                                     ><tr>
                                         <td>{{ order.id }}</td>
@@ -543,7 +544,7 @@ describe('Table', () => {
 
         it('should have correct dataKey', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.dataKey).toBe('id');
+            expect(tableInstance.dataKey()).toBe('id');
         });
     });
 
@@ -560,7 +561,7 @@ describe('Table', () => {
 
         it('should enable multiple selection', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.selectionMode).toBe('multiple');
+            expect(tableInstance.selectionMode()).toBe('multiple');
         });
 
         it('should render checkboxes for selection', () => {
@@ -587,7 +588,7 @@ describe('Table', () => {
 
         it('should enable multiple sort mode', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.sortMode).toBe('multiple');
+            expect(tableInstance.sortMode()).toBe('multiple');
         });
 
         it('should render sort icons', () => {
@@ -620,8 +621,8 @@ describe('Table', () => {
 
                 const tableInstance: Table = groupedFixture.debugElement.query(By.css('p-table')).componentInstance;
 
-                expect(tableInstance.multiSortMeta).toEqual([{ field: 'category', order: 1 }]);
-                expect(tableInstance.value.map((product: any) => product.category)).toEqual(['Accessories', 'Accessories', 'Electronics']);
+                expect(tableInstance._multiSortMeta()).toEqual([{ field: 'category', order: 1 }]);
+                expect(tableInstance._value().map((product: any) => product.category)).toEqual(['Accessories', 'Accessories', 'Electronics']);
             });
 
             it('should keep the grouped field first when multiSortMeta is emptied later', async () => {
@@ -633,7 +634,7 @@ describe('Table', () => {
 
                 const tableInstance: Table = groupedFixture.debugElement.query(By.css('p-table')).componentInstance;
 
-                expect(tableInstance.multiSortMeta).toEqual([{ field: 'category', order: 1 }]);
+                expect(tableInstance._multiSortMeta()).toEqual([{ field: 'category', order: 1 }]);
             });
         });
     });
@@ -648,7 +649,7 @@ describe('Table', () => {
             const actualHeaderCells = testFixture.nativeElement.querySelectorAll('thead tr:last-child th');
             const allHeaderCells = testFixture.nativeElement.querySelectorAll('thead th');
 
-            (tableInstance as any).resizeColumnElement = actualHeaderCells[1];
+            tableInstance.resizeColumnElement.set(actualHeaderCells[1] as HTMLElement);
 
             expect(allHeaderCells.length).toBe(5);
             expect((tableInstance as any)._totalTableWidth().length).toBe(3);
@@ -668,7 +669,7 @@ describe('Table', () => {
 
         it('should have global filter fields configured', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.globalFilterFields).toEqual(['name', 'category']);
+            expect(tableInstance.globalFilterFields()).toEqual(['name', 'category']);
         });
 
         it('should render column filters', () => {
@@ -696,7 +697,7 @@ describe('Table', () => {
 
                 expect(firstZIndex).toBeGreaterThan(baseZIndex);
                 expect(secondZIndex).toBe(firstZIndex);
-                expect(columnFilter.overlay).toBeNull();
+                expect(columnFilter.overlay()).toBeNull();
                 expect(overlays[0].style.zIndex).toBe('');
                 expect(overlays[1].style.zIndex).toBe('');
                 expect(ZIndexUtils.getCurrent()).toBe(initialZIndex);
@@ -723,12 +724,12 @@ describe('Table', () => {
 
         it('should enable virtual scrolling', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.virtualScroll).toBe(true);
+            expect(tableInstance.virtualScroll()).toBe(true);
         });
 
         it('should have correct virtual scroll item size', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.virtualScrollItemSize).toBe(46);
+            expect(tableInstance.virtualScrollItemSize()).toBe(46);
         });
 
         it('should handle large datasets efficiently', () => {
@@ -798,12 +799,12 @@ describe('Table', () => {
 
         it('should enable lazy loading', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.lazy).toBe(true);
+            expect(tableInstance.lazy()).toBe(true);
         });
 
         it('should have correct total records', () => {
             const tableInstance = testFixture.debugElement.query(By.css('p-table')).componentInstance;
-            expect(tableInstance.totalRecords).toBe(1000);
+            expect(tableInstance._totalRecords()).toBe(1000);
         });
 
         it('should emit lazy load event through a real trigger (onPageChange), not a manual .emit() call', () => {
@@ -894,7 +895,7 @@ describe('Table', () => {
             await new Promise((resolve) => setTimeout(resolve, 350));
             await ecommerceFixture.whenStable();
 
-            const inStockProducts = tableInstance.filteredValue || tableInstance.value;
+            const inStockProducts = tableInstance.filteredValue() || tableInstance._value();
             const inStock = inStockProducts.filter((product: any) => product.inventoryStatus === 'INSTOCK');
             expect(inStock.length).toBe(3);
         });
@@ -905,8 +906,8 @@ describe('Table', () => {
             tableInstance.sort({ field: 'price', order: 1 });
             await ecommerceFixture.whenStable();
 
-            expect(tableInstance.sortField).toBe('price');
-            expect(tableInstance.sortOrder).toBe(1);
+            expect(tableInstance._sortField()).toBe('price');
+            expect(tableInstance._sortOrder()).toBe(1);
         });
 
         it('should support price range filtering for budget constraints', async () => {
@@ -916,7 +917,7 @@ describe('Table', () => {
             await new Promise((resolve) => setTimeout(resolve, 350));
             await ecommerceFixture.whenStable();
 
-            const filteredData = tableInstance.filteredValue || tableInstance.value;
+            const filteredData = tableInstance.filteredValue() || tableInstance._value();
             const affordableProducts = filteredData.filter((product: any) => product.price < 100);
             expect(affordableProducts.length).toBe(1); // Only the mouse under $100
         });
@@ -958,17 +959,17 @@ describe('Table', () => {
             it('should maintain state across user interactions', () => {
                 const tableInstance = ecommerceFixture.debugElement.query(By.css('p-table')).componentInstance;
                 expect(tableInstance).toBeTruthy();
-                expect(tableInstance.value).toBeDefined();
+                expect(tableInstance._value()).toBeDefined();
             });
 
             it('should support row expansion for master-detail views', () => {
-                expect(component.expandedRowKeys).toBeDefined();
+                expect(component._expandedRowKeys()).toBeDefined();
             });
 
             it('should handle column reordering and resizing', () => {
                 const tableInstance = ecommerceFixture.debugElement.query(By.css('p-table')).componentInstance;
                 expect(tableInstance).toBeTruthy();
-                expect(tableInstance.value).toBeDefined();
+                expect(tableInstance._value()).toBeDefined();
             });
 
             it('should provide advanced sorting capabilities', () => {
@@ -1009,10 +1010,10 @@ describe('Table', () => {
 
         describe('Selection outputs', () => {
             it('emits selectionChange and onRowSelect via handleRowClick (select)', () => {
-                outputComponent.selectionMode = 'single';
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('selectionMode', 'single');
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rowData = { id: '1', name: 'Row 1' };
-                outputComponent.value = [rowData, { id: '2', name: 'Row 2' }];
+                outputFixture.componentRef.setInput('value', [rowData, { id: '2', name: 'Row 2' }]);
                 vi.spyOn(outputComponent.selectionChange, 'emit');
                 vi.spyOn(outputComponent.onRowSelect, 'emit');
 
@@ -1023,11 +1024,11 @@ describe('Table', () => {
             });
 
             it('emits selectionChange and onRowUnselect via handleRowClick (unselect an already-selected row)', () => {
-                outputComponent.selectionMode = 'single';
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('selectionMode', 'single');
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rowData = { id: '1', name: 'Row 1' };
-                outputComponent.value = [rowData];
-                outputComponent.selection = rowData;
+                outputFixture.componentRef.setInput('value', [rowData]);
+                outputFixture.componentRef.setInput('selection', rowData);
                 outputComponent.ngOnChanges({ selection: new SimpleChange(null, rowData, false) });
                 vi.spyOn(outputComponent.selectionChange, 'emit');
                 vi.spyOn(outputComponent.onRowUnselect, 'emit');
@@ -1039,16 +1040,16 @@ describe('Table', () => {
             });
 
             it('emits selectionChange and onRowSelect via selectRange (shift-click multi-select)', () => {
-                outputComponent.selectionMode = 'multiple';
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('selectionMode', 'multiple');
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rows = [
                     { id: '1', name: 'Row 1' },
                     { id: '2', name: 'Row 2' },
                     { id: '3', name: 'Row 3' }
                 ];
-                outputComponent.value = rows;
-                outputComponent.selection = [];
-                outputComponent.anchorRowIndex = 0;
+                outputFixture.componentRef.setInput('value', rows);
+                outputFixture.componentRef.setInput('selection', []);
+                outputComponent.anchorRowIndex.set(0);
                 vi.spyOn(outputComponent.selectionChange, 'emit');
                 vi.spyOn(outputComponent.onRowSelect, 'emit');
 
@@ -1059,16 +1060,16 @@ describe('Table', () => {
             });
 
             it('emits onRowUnselect via clearSelectionRange', () => {
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rows = [
                     { id: '1', name: 'Row 1' },
                     { id: '2', name: 'Row 2' }
                 ];
-                outputComponent.value = rows;
-                outputComponent.selection = [...rows];
-                outputComponent.selectionKeys = { '1': 1, '2': 1 };
-                outputComponent.anchorRowIndex = 0;
-                outputComponent.rangeRowIndex = 1;
+                outputFixture.componentRef.setInput('value', rows);
+                outputFixture.componentRef.setInput('selection', [...rows]);
+                outputComponent.selectionKeys.set({ '1': 1, '2': 1 });
+                outputComponent.anchorRowIndex.set(0);
+                outputComponent.rangeRowIndex.set(1);
                 vi.spyOn(outputComponent.onRowUnselect, 'emit');
 
                 outputComponent.clearSelectionRange(clickEvent() as any);
@@ -1077,9 +1078,9 @@ describe('Table', () => {
             });
 
             it('emits selectionChange and onRowSelect/onRowUnselect via toggleRowWithRadio', () => {
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rowData = { id: '1', name: 'Row 1' };
-                outputComponent.value = [rowData];
+                outputFixture.componentRef.setInput('value', [rowData]);
                 vi.spyOn(outputComponent.selectionChange, 'emit');
                 vi.spyOn(outputComponent.onRowSelect, 'emit');
                 vi.spyOn(outputComponent.onRowUnselect, 'emit');
@@ -1101,8 +1102,8 @@ describe('Table', () => {
             // path. See final report for details -- this was left as-is per instructions to not
             // silently work around a source bug.
             it('emits selectAllChange via toggleRowsWithCheckbox when selectAll is bound (not null)', () => {
-                outputComponent.value = [{ id: '1' }, { id: '2' }];
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('value', [{ id: '1' }, { id: '2' }]);
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 outputComponent.ngOnChanges({ selectAll: new SimpleChange(null, false, false) });
                 vi.spyOn(outputComponent.selectAllChange, 'emit');
 
@@ -1113,8 +1114,8 @@ describe('Table', () => {
             });
 
             it('emits onHeaderCheckboxToggle and selectionChange via toggleRowsWithCheckbox (selectAll not bound)', () => {
-                outputComponent.value = [{ id: '1' }, { id: '2' }];
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('value', [{ id: '1' }, { id: '2' }]);
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 vi.spyOn(outputComponent.selectionChange, 'emit');
                 vi.spyOn(outputComponent.onHeaderCheckboxToggle, 'emit');
 
@@ -1128,10 +1129,10 @@ describe('Table', () => {
 
         describe('Context menu outputs', () => {
             it('emits contextMenuSelectionChange and onContextMenuSelect via handleRowRightClick', () => {
-                outputComponent.contextMenu = { show: vi.fn() };
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('contextMenu', { show: vi.fn() });
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rowData = { id: '1', name: 'Row 1' };
-                outputComponent.value = [rowData];
+                outputFixture.componentRef.setInput('value', [rowData]);
                 vi.spyOn(outputComponent.contextMenuSelectionChange, 'emit');
                 vi.spyOn(outputComponent.onContextMenuSelect, 'emit');
 
@@ -1145,7 +1146,7 @@ describe('Table', () => {
 
         describe('Paging outputs', () => {
             it('emits onPage, firstChange and rowsChange via onPageChange', () => {
-                outputComponent.value = [{ id: '1' }];
+                outputFixture.componentRef.setInput('value', [{ id: '1' }]);
                 vi.spyOn(outputComponent.onPage, 'emit');
                 vi.spyOn(outputComponent.firstChange, 'emit');
                 vi.spyOn(outputComponent.rowsChange, 'emit');
@@ -1160,9 +1161,9 @@ describe('Table', () => {
 
         describe('Sorting outputs', () => {
             it('emits onSort via sortSingle', () => {
-                outputComponent.value = [{ name: 'b' }, { name: 'a' }];
-                outputComponent.sortField = 'name';
-                outputComponent.sortOrder = 1;
+                outputFixture.componentRef.setInput('value', [{ name: 'b' }, { name: 'a' }]);
+                outputFixture.componentRef.setInput('sortField', 'name');
+                outputFixture.componentRef.setInput('sortOrder', 1);
                 vi.spyOn(outputComponent.onSort, 'emit');
 
                 outputComponent.sortSingle();
@@ -1171,42 +1172,42 @@ describe('Table', () => {
             });
 
             it('emits sortFunction and onSort via sortMultiple when customSort is enabled', () => {
-                outputComponent.value = [{ name: 'b' }, { name: 'a' }];
-                outputComponent.sortMode = 'multiple';
-                outputComponent.multiSortMeta = [{ field: 'name', order: 1 }];
-                outputComponent.customSort = true;
+                outputFixture.componentRef.setInput('value', [{ name: 'b' }, { name: 'a' }]);
+                outputFixture.componentRef.setInput('sortMode', 'multiple');
+                outputFixture.componentRef.setInput('multiSortMeta', [{ field: 'name', order: 1 }]);
+                outputFixture.componentRef.setInput('customSort', true);
                 vi.spyOn(outputComponent.sortFunction, 'emit');
                 vi.spyOn(outputComponent.onSort, 'emit');
 
                 outputComponent.sortMultiple();
 
                 expect(outputComponent.sortFunction.emit).toHaveBeenCalledWith({
-                    data: outputComponent.value,
+                    data: outputComponent._value(),
                     mode: 'multiple',
-                    multiSortMeta: outputComponent.multiSortMeta
+                    multiSortMeta: outputComponent._multiSortMeta()
                 });
-                expect(outputComponent.onSort.emit).toHaveBeenCalledWith({ multisortmeta: outputComponent.multiSortMeta });
+                expect(outputComponent.onSort.emit).toHaveBeenCalledWith({ multisortmeta: outputComponent._multiSortMeta() });
             });
         });
 
         describe('Filtering outputs', () => {
             it('emits onFilter and firstChange via _filter', () => {
-                outputComponent.value = [{ name: 'a' }, { name: 'b' }];
-                outputComponent.filters = { name: { value: 'a', matchMode: 'equals' } };
+                outputFixture.componentRef.setInput('value', [{ name: 'a' }, { name: 'b' }]);
+                outputFixture.componentRef.setInput('filters', { name: { value: 'a', matchMode: 'equals' } });
                 vi.spyOn(outputComponent.onFilter, 'emit');
                 vi.spyOn(outputComponent.firstChange, 'emit');
 
                 outputComponent._filter();
 
                 expect(outputComponent.firstChange.emit).toHaveBeenCalledWith(0);
-                expect(outputComponent.onFilter.emit).toHaveBeenCalledWith(expect.objectContaining({ filters: outputComponent.filters }));
+                expect(outputComponent.onFilter.emit).toHaveBeenCalledWith(expect.objectContaining({ filters: outputComponent._filters() }));
             });
         });
 
         describe('Row expand/collapse outputs', () => {
             it('emits onRowExpand via toggleRow on a collapsed row', () => {
-                outputComponent.dataKey = 'id';
-                outputComponent.expandedRowKeys = {};
+                outputFixture.componentRef.setInput('dataKey', 'id');
+                outputFixture.componentRef.setInput('expandedRowKeys', {});
                 const rowData = { id: '1', name: 'Row 1' };
                 vi.spyOn(outputComponent.onRowExpand, 'emit');
 
@@ -1216,9 +1217,9 @@ describe('Table', () => {
             });
 
             it('emits onRowCollapse via toggleRow on an already-expanded row', () => {
-                outputComponent.dataKey = 'id';
+                outputFixture.componentRef.setInput('dataKey', 'id');
                 const rowData = { id: '1', name: 'Row 1' };
-                outputComponent.expandedRowKeys = { '1': true };
+                outputFixture.componentRef.setInput('expandedRowKeys', { '1': true });
                 vi.spyOn(outputComponent.onRowCollapse, 'emit');
 
                 outputComponent.toggleRow(rowData);
@@ -1229,7 +1230,7 @@ describe('Table', () => {
 
         describe('Column resize/reorder outputs', () => {
             it('emits onColResize via onColumnResizeEnd', async () => {
-                outputComponent.resizableColumns = true;
+                outputFixture.componentRef.setInput('resizableColumns', true);
                 outputFixture.changeDetectorRef.markForCheck();
                 await outputFixture.whenStable();
                 outputFixture.detectChanges();
@@ -1241,8 +1242,8 @@ describe('Table', () => {
                 row.appendChild(th1);
                 row.appendChild(th2);
 
-                outputComponent.resizeColumnElement = th1 as any;
-                outputComponent.lastResizerHelperX = 0;
+                outputComponent.resizeColumnElement.set(th1 as any);
+                outputComponent.lastResizerHelperX.set(0);
                 vi.spyOn(outputComponent.onColResize, 'emit');
 
                 outputComponent.onColumnResizeEnd();
@@ -1251,7 +1252,7 @@ describe('Table', () => {
             });
 
             it('emits onColReorder via onColumnDrop', async () => {
-                outputComponent.reorderableColumns = true;
+                outputFixture.componentRef.setInput('reorderableColumns', true);
                 outputFixture.changeDetectorRef.markForCheck();
                 await outputFixture.whenStable();
                 outputFixture.detectChanges();
@@ -1264,7 +1265,7 @@ describe('Table', () => {
                 row.appendChild(col1);
                 row.appendChild(col2);
 
-                outputComponent.columns = [{ field: 'name' }, { field: 'price' }];
+                outputFixture.componentRef.setInput('columns', [{ field: 'name' }, { field: 'price' }]);
                 outputComponent.onColumnDragStart({ dataTransfer: { setData: vi.fn() } } as any, col1);
                 vi.spyOn(outputComponent.onColReorder, 'emit');
 
@@ -1276,9 +1277,9 @@ describe('Table', () => {
 
         describe('Row reorder output', () => {
             it('emits onRowReorder via onRowDrop', () => {
-                outputComponent.value = [{ id: '1' }, { id: '2' }, { id: '3' }];
-                outputComponent.draggedRowIndex = 0;
-                outputComponent.droppedRowIndex = 2;
+                outputFixture.componentRef.setInput('value', [{ id: '1' }, { id: '2' }, { id: '3' }]);
+                outputComponent.draggedRowIndex.set(0);
+                outputComponent.droppedRowIndex.set(2);
                 vi.spyOn(outputComponent.onRowReorder, 'emit');
 
                 outputComponent.onRowDrop(new Event('drop'), document.createElement('tr'));
@@ -1289,8 +1290,8 @@ describe('Table', () => {
 
         describe('State outputs', () => {
             it('emits onStateSave via saveState', () => {
-                outputComponent.stateKey = 'output-events-test-state-save';
-                outputComponent.value = [{ id: '1' }];
+                outputFixture.componentRef.setInput('stateKey', 'output-events-test-state-save');
+                outputFixture.componentRef.setInput('value', [{ id: '1' }]);
                 vi.spyOn(outputComponent.onStateSave, 'emit');
 
                 outputComponent.saveState();
@@ -1300,10 +1301,10 @@ describe('Table', () => {
 
             it('emits onStateRestore, firstChange and rowsChange via restoreState', () => {
                 const stateKey = 'output-events-test-state-restore';
-                outputComponent.stateKey = stateKey;
-                outputComponent.paginator = true;
-                outputComponent.first = 0;
-                outputComponent.rows = 10;
+                outputFixture.componentRef.setInput('stateKey', stateKey);
+                outputFixture.componentRef.setInput('paginator', true);
+                outputFixture.componentRef.setInput('first', 0);
+                outputFixture.componentRef.setInput('rows', 10);
                 window.sessionStorage.setItem(stateKey, JSON.stringify({ first: 20, rows: 50 }));
 
                 vi.spyOn(outputComponent.onStateRestore, 'emit');
@@ -1324,7 +1325,7 @@ describe('Table', () => {
             it('emits onLazyLoad on init when lazy is true (real lifecycle trigger)', () => {
                 const freshFixture = TestBed.createComponent(Table);
                 const freshComponent = freshFixture.componentInstance;
-                freshComponent.lazy = true;
+                freshFixture.componentRef.setInput('lazy', true);
                 vi.spyOn(freshComponent.onLazyLoad, 'emit');
 
                 freshFixture.detectChanges(); // triggers ngOnInit -> onInit()
@@ -1465,8 +1466,8 @@ describe('Table', () => {
             it('resolves unbound minFractionDigits/maxFractionDigits to undefined, not NaN, on ColumnFilter', () => {
                 const columnFilter = numericFixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
 
-                expect(columnFilter.minFractionDigits).toBeUndefined();
-                expect(columnFilter.maxFractionDigits).toBeUndefined();
+                expect(columnFilter.minFractionDigits()).toBeUndefined();
+                expect(columnFilter.maxFractionDigits()).toBeUndefined();
             });
 
             it('resolves unbound minFractionDigits/maxFractionDigits to undefined, not NaN, on ColumnFilterFormElement (what is forwarded to the inner p-inputNumber)', () => {
@@ -1476,8 +1477,8 @@ describe('Table', () => {
                 const formElement = numericFixture.debugElement.query(By.directive(ColumnFilterFormElement)).componentInstance;
                 const inputNumber = numericFixture.debugElement.query(By.directive(InputNumber)).componentInstance;
 
-                expect(formElement.minFractionDigits).toBeUndefined();
-                expect(formElement.maxFractionDigits).toBeUndefined();
+                expect(formElement.minFractionDigits()).toBeUndefined();
+                expect(formElement.maxFractionDigits()).toBeUndefined();
                 expect(inputNumber).toBeTruthy();
             });
 
@@ -1486,7 +1487,7 @@ describe('Table', () => {
                 numericFixture.detectChanges();
 
                 const columnFilter = numericFixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
-                expect(columnFilter.minFractionDigits).toBe(2);
+                expect(columnFilter.minFractionDigits()).toBe(2);
             });
         });
     });
@@ -2561,7 +2562,6 @@ describe('Table', () => {
 describe('Table global filter match modes', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
-        standalone: true,
         imports: [TableModule],
         template: `
             <p-table [value]="customers" [globalFilterFields]="['name', 'country.name', 'representative.name']" [filterDelay]="0">
@@ -2822,5 +2822,428 @@ describe('Table internals Signal Query API', () => {
 
         const rb = fixture.debugElement.query(By.directive(TableRadioButton)).componentInstance;
         expect(rb.inputViewChild()).toBeDefined();
+    });
+});
+
+const signalMigrationRows = () => [
+    { id: 1, name: 'Bob', price: 30 },
+    { id: 2, name: 'Alice', price: 10 },
+    { id: 3, name: 'Carl', price: 20 }
+];
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="rows" dataKey="id" selectionMode="single" [sortField]="sortField()" [sortOrder]="sortOrder()" [selection]="selected()" class="static-host-class" [class]="extraClass">
+            <ng-template #body let-row>
+                <tr [pSelectableRow]="row">
+                    <td class="cell-name">{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+    `
+})
+class TableBindingsHostComponent {
+    rows = signalMigrationRows();
+    sortField = signal<string | undefined>(undefined);
+    sortOrder = signal(1);
+    selected = signal<any>(null);
+    extraClass = 'bound-host-class';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="rows" [lazy]="true" stateKey="table-signal-migration-lazy-state" (onLazyLoad)="onLazyLoad($event)">
+            <ng-template #header>
+                <tr>
+                    <th>Name <p-columnFilter field="name" display="menu" operator="or"></p-columnFilter></th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-row>
+                <tr>
+                    <td>{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+    `
+})
+class TableLazyStateHostComponent {
+    rows = signalMigrationRows();
+    loads: { sortField: unknown; sortOrder: unknown; filters: any }[] = [];
+
+    // copies the sort at emit time; filters is the table's own object, which the column filter fills afterwards
+    onLazyLoad(event: any) {
+        this.loads.push({ sortField: event.sortField, sortOrder: event.sortOrder, filters: event.filters });
+    }
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="rows" [columns]="columns" dataKey="id" selectionMode="multiple" [rowSelectable]="rowSelectable" [rowTrackBy]="rowTrackBy" [exportFunction]="exportFunction">
+            <ng-template #header>
+                <tr>
+                    <th><p-tableHeaderCheckbox /></th>
+                    <th>Name</th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-row>
+                <tr [pSelectableRow]="row">
+                    <td><p-tableCheckbox [value]="row" /></td>
+                    <td class="cell-name">{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+    `
+})
+class TableFunctionInputsHostComponent {
+    rows = signalMigrationRows();
+    columns = [{ field: 'name', header: 'Name' }];
+    receivers: Record<'rowSelectable' | 'rowTrackBy' | 'exportFunction', unknown[]> = { rowSelectable: [], rowTrackBy: [], exportFunction: [] };
+
+    // Bob's row is not selectable, so a row click on it shows whether the predicate was consulted
+    rowSelectable = this.recordReceiver('rowSelectable', ({ data }: { data: any }) => data.name !== 'Bob');
+    rowTrackBy = this.recordReceiver('rowTrackBy', (_index: number, row: any) => row);
+    exportFunction = this.recordReceiver('exportFunction', (cell: any) => String(cell.data));
+
+    private recordReceiver(name: 'rowSelectable' | 'rowTrackBy' | 'exportFunction', result: (...args: any[]) => unknown) {
+        const receivers = this.receivers[name];
+        return function (this: unknown, ...args: any[]) {
+            receivers.push(this);
+            return result(...args);
+        };
+    }
+}
+
+describe('Table signal migration: behaviour kept', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TableBindingsHostComponent, TableLazyStateHostComponent, TableFunctionInputsHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+    });
+
+    const names = (fixture: ComponentFixture<unknown>) => Array.from(fixture.nativeElement.querySelectorAll('.cell-name')).map((cell: any) => cell.textContent.trim());
+
+    it('renders the host component under test', () => {
+        const fixture = TestBed.createComponent(TableBindingsHostComponent);
+        fixture.detectChanges();
+
+        expect(fixture.debugElement.query(By.directive(Table)).componentInstance).toBeInstanceOf(Table);
+    });
+
+    it('re-sorts the rows when the bound sortField and sortOrder change', async () => {
+        const fixture = TestBed.createComponent(TableBindingsHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(names(fixture)).toEqual(['Bob', 'Alice', 'Carl']);
+
+        fixture.componentInstance.sortField.set('name');
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(names(fixture)).toEqual(['Alice', 'Bob', 'Carl']);
+
+        fixture.componentInstance.sortOrder.set(-1);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(names(fixture)).toEqual(['Carl', 'Bob', 'Alice']);
+    });
+
+    it('marks the row of a bound selection as selected', async () => {
+        const fixture = TestBed.createComponent(TableBindingsHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        fixture.componentInstance.selected.set(fixture.componentInstance.rows[1]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const rows = fixture.nativeElement.querySelectorAll('tbody tr');
+        expect(rows[1].classList.contains('p-datatable-row-selected')).toBe(true);
+        expect(rows[0].classList.contains('p-datatable-row-selected')).toBe(false);
+    });
+
+    it('applies a static class and a bound [class] to the host next to its own classes', async () => {
+        const fixture = TestBed.createComponent(TableBindingsHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-table');
+        expect(host.classList.contains('static-host-class')).toBe(true);
+        expect(host.classList.contains('bound-host-class')).toBe(true);
+        expect(host.classList.contains('p-datatable')).toBe(true);
+    });
+
+    it('restores the saved sort before the first lazy load, and the column filter then fills the filter metadata with its operator', async () => {
+        sessionStorage.setItem('table-signal-migration-lazy-state', JSON.stringify({ sortField: 'name', sortOrder: -1 }));
+        const fixture = TestBed.createComponent(TableLazyStateHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        sessionStorage.removeItem('table-signal-migration-lazy-state');
+
+        const firstLoad = fixture.componentInstance.loads[0];
+        expect(firstLoad.sortField).toBe('name');
+        expect(firstLoad.sortOrder).toBe(-1);
+        // the column filter initializes after the first lazy load (before and after the migration) and fills the same object
+        expect(firstLoad.filters.name[0].operator).toBe('or');
+    });
+
+    it('calls the bound rowSelectable, rowTrackBy and exportFunction with the table as this', async () => {
+        const fixture = TestBed.createComponent(TableFunctionInputsHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table = fixture.debugElement.query(By.css('p-table')).componentInstance;
+        expect(table).toBeInstanceOf(Table);
+        const { receivers } = fixture.componentInstance;
+
+        expect(receivers.rowTrackBy.length).toBeGreaterThan(0);
+        expect(receivers.rowTrackBy.every((receiver) => receiver === table)).toBe(true);
+
+        // a row click on the rejected row leaves it unselected, so the click consulted the predicate
+        const bobCell: HTMLElement = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('td.cell-name')).find((cell) => cell.textContent!.trim() === 'Bob')!;
+        bobCell.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(table._selection() ?? []).toEqual([]);
+        expect(bobCell.closest('tr')!.classList.contains('p-datatable-row-selected')).toBe(false);
+        expect(receivers.rowSelectable.every((receiver) => receiver === table)).toBe(true);
+
+        // select all skips the rejected row
+        receivers.rowSelectable.length = 0;
+        fixture.nativeElement.querySelector('p-tableHeaderCheckbox input').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(table._selection().map((row: any) => row.name)).toEqual(['Alice', 'Carl']);
+        expect(receivers.rowSelectable.length).toBeGreaterThan(0);
+        expect(receivers.rowSelectable.every((receiver) => receiver === table)).toBe(true);
+
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        table.exportCSV();
+        click.mockRestore();
+        expect(receivers.exportFunction.length).toBe(3);
+        expect(receivers.exportFunction.every((receiver) => receiver === table)).toBe(true);
+    });
+
+    it('shows the sort priority badge on every sorted column when a field is added with the meta key', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.OnPush,
+            imports: [TableModule],
+            template: `
+                <p-table [value]="rows" sortMode="multiple">
+                    <ng-template #header>
+                        <tr>
+                            <th class="sort-name" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+                            <th class="sort-price" pSortableColumn="price">Price <p-sortIcon field="price" /></th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-row>
+                        <tr>
+                            <td class="cell-name">{{ row.name }}</td>
+                            <td>{{ row.price }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            `
+        })
+        class MultiSortBadgeHostComponent {
+            rows = signalMigrationRows();
+        }
+
+        const fixture = TestBed.createComponent(MultiSortBadgeHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const badge = (column: string) => (fixture.nativeElement.querySelector(`th.sort-${column} p-badge`) as HTMLElement | null)?.textContent?.trim() ?? null;
+
+        fixture.nativeElement.querySelector('th.sort-name').click();
+        await fixture.whenStable();
+        expect(badge('name')).toBeNull();
+
+        fixture.nativeElement.querySelector('th.sort-price').dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+        await fixture.whenStable();
+        expect(badge('name')).toBe('1');
+        expect(badge('price')).toBe('2');
+    });
+
+    it('publishes the reversed order when a sorted field is clicked again with the meta key', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.OnPush,
+            imports: [TableModule],
+            template: `
+                <p-table [value]="rows" sortMode="multiple" [pt]="pt">
+                    <ng-template #header>
+                        <tr>
+                            <th class="sort-name" pSortableColumn="name">Name <p-sortIcon field="name" /></th>
+                            <th class="sort-price" pSortableColumn="price">Price <p-sortIcon field="price" /></th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-row>
+                        <tr>
+                            <td class="cell-name">{{ row.name }}</td>
+                            <td>{{ row.price }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            `
+        })
+        class MultiSortReverseHostComponent {
+            rows = signalMigrationRows();
+            pt = { root: ({ instance }: any) => ({ 'data-sort': (instance._multiSortMeta() ?? []).map((meta: SortMeta) => `${meta.field}:${meta.order}`).join(',') }) };
+        }
+
+        const fixture = TestBed.createComponent(MultiSortReverseHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-table');
+        const ctrlClick = (column: string) => fixture.nativeElement.querySelector(`th.sort-${column}`).dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+
+        fixture.nativeElement.querySelector('th.sort-name').click();
+        await fixture.whenStable();
+        ctrlClick('price');
+        await fixture.whenStable();
+        expect(host.getAttribute('data-sort')).toBe('name:1,price:1');
+
+        ctrlClick('name');
+        await fixture.whenStable();
+        expect(host.getAttribute('data-sort')).toBe('name:-1,price:1');
+        expect(
+            fixture.debugElement
+                .query(By.directive(Table))
+                .componentInstance._multiSortMeta()
+                .map((meta: SortMeta) => meta.field)
+        ).toEqual(['name', 'price']);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="rows" dataKey="id" selectionMode="multiple" [selection]="selected()" [selectAll]="all()" [paginator]="true" [rows]="1">
+            <ng-template #header>
+                <tr>
+                    <th pFrozenColumn class="left-frozen">Name</th>
+                    <th pFrozenColumn alignFrozen="right" class="right-frozen">Price</th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-row>
+                <tr [pSelectableRow]="row">
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.price }}</td>
+                </tr>
+            </ng-template>
+            @if (showFirstIcon()) {
+                <ng-template #paginatorfirstpagelinkicon><span class="late-first-page-icon"></span></ng-template>
+            }
+        </p-table>
+    `
+})
+class TableNewBehaviourHostComponent {
+    rows = signalMigrationRows();
+    selected = signal<any[]>([this.rows[0]]);
+    all = signal<boolean | null>(null);
+    showFirstIcon = signal(false);
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [TableModule],
+    template: `
+        <p-table #dt [value]="rows" [paginator]="true" [rows]="1">
+            <ng-template #body let-row>
+                <tr>
+                    <td class="cell-name">{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+    `
+})
+class TableOnPushHostComponent {
+    rows = signalMigrationRows();
+    table = viewChild.required<Table>('dt');
+}
+
+describe('Table signal migration: behaviour changes', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TableNewBehaviourHostComponent, TableOnPushHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+    });
+
+    it('marks a left-frozen column with p-datatable-frozen-column-left and a right-frozen one without it', async () => {
+        const fixture = TestBed.createComponent(TableNewBehaviourHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('th.left-frozen').classList.contains('p-datatable-frozen-column-left')).toBe(true);
+        expect(fixture.nativeElement.querySelector('th.right-frozen').classList.contains('p-datatable-frozen-column-left')).toBe(false);
+    });
+
+    it('keeps the bound selection when only selectAll changes', async () => {
+        const fixture = TestBed.createComponent(TableNewBehaviourHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const firstRow = () => fixture.nativeElement.querySelector('tbody tr');
+        expect(firstRow().classList.contains('p-datatable-row-selected')).toBe(true);
+
+        fixture.componentInstance.all.set(false);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(firstRow().classList.contains('p-datatable-row-selected')).toBe(true);
+    });
+
+    it('renders a paginator first-page icon template that appears after the first render', async () => {
+        const fixture = TestBed.createComponent(TableNewBehaviourHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('p-paginator')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('.late-first-page-icon')).toBeNull();
+
+        fixture.componentInstance.showFirstIcon.set(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('p-paginator .late-first-page-icon')).toBeTruthy();
+    });
+    it('refreshes the rows of an OnPush host after a programmatic page change', async () => {
+        const fixture = TestBed.createComponent(TableOnPushHostComponent);
+        fixture.autoDetectChanges();
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('.cell-name').textContent.trim()).toBe('Bob');
+
+        fixture.componentInstance.table().onPageChange({ first: 1, rows: 1 } as TablePageEvent);
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('.cell-name').textContent.trim()).toBe('Alice');
+    });
+});
+
+describe('Table server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TableModule], providers: [TableService, provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Table);
+
+        fixture.componentRef.setInput('value', [{ id: 1 }]);
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('datatable');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });

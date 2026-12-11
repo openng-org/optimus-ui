@@ -1375,3 +1375,35 @@ describe('Dock Signal Query API', () => {
         expect(instance.listViewChild()).toBeDefined();
     });
 });
+
+describe('Dock matchMedia listener', () => {
+    @Component({
+        imports: [Dock],
+        template: `<p-dock [model]="items" position="bottom" />`
+    })
+    class MatchMediaDockHost {
+        items: MenuItem[] = [{ label: 'Finder' }];
+    }
+
+    it('should remove the change listener from the media query on destroy, without running its handler', async () => {
+        const addEventListener = vi.fn();
+        const removeEventListener = vi.fn();
+        const query = { matches: false, media: '', addEventListener, removeEventListener } as unknown as MediaQueryList;
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(query);
+
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(MatchMediaDockHost);
+        await fixture.whenStable();
+        const dock: Dock = fixture.debugElement.query(By.directive(Dock)).componentInstance;
+
+        expect(addEventListener).toHaveBeenCalledWith('change', expect.any(Function), undefined);
+        const handler = addEventListener.mock.calls[0][1];
+        const queryMatches = vi.spyOn(dock.queryMatches, 'set');
+
+        fixture.destroy();
+
+        expect(removeEventListener).toHaveBeenCalledWith('change', handler, undefined);
+        expect(queryMatches).not.toHaveBeenCalled();
+        matchMedia.mockRestore();
+    });
+});

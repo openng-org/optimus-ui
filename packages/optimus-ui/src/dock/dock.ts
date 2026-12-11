@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, contentChild, contentChildren, output } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, contentChild, contentChildren, output } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterModule } from '@angular/router';
 import { find, findSingle, uuid } from '@openng/optimus-ui-utils';
 import { MenuItem, PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -80,7 +80,7 @@ import { DockStyle } from './style/dockstyle';
                                         }
                                         <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item }"></ng-container>
                                         @if (item.badge) {
-                                            <p-badge [styleClass]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
+                                            <p-badge [class]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
                                         }
                                     </a>
                                 } @else {
@@ -105,7 +105,7 @@ import { DockStyle } from './style/dockstyle';
                                         }
                                         <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item }"></ng-container>
                                         @if (item.badge) {
-                                            <p-badge [styleClass]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
+                                            <p-badge [class]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
                                         }
                                     </a>
                                 }
@@ -185,6 +185,9 @@ export class Dock extends BaseComponent<DockPassThrough> {
 
     matchMediaListener = signal<any>(undefined);
 
+    // removes the `change` listener that bindMatchMediaListener() added to the media query
+    private unlistenMatchMedia: (() => void) | undefined;
+
     query = signal<any>(undefined);
 
     queryMatches = signal<boolean>(false);
@@ -194,9 +197,7 @@ export class Dock extends BaseComponent<DockPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     onInit() {
@@ -363,7 +364,7 @@ export class Dock extends BaseComponent<DockPassThrough> {
     }
 
     bindMatchMediaListener() {
-        if (!this.matchMediaListener()) {
+        if (isPlatformBrowser(this.platformId) && !this.matchMediaListener()) {
             const query = window.matchMedia(`(max-width: ${this.breakpoint()})`);
             this.query.set(query);
             this.queryMatches.set(query.matches);
@@ -372,13 +373,14 @@ export class Dock extends BaseComponent<DockPassThrough> {
                 this.queryMatches.set(query.matches);
             });
 
-            this.renderer.listen(this.query(), 'change', this.matchMediaListener().bind(this));
+            this.unlistenMatchMedia = this.renderer.listen(this.query(), 'change', this.matchMediaListener().bind(this));
         }
     }
 
     unbindMatchMediaListener() {
         if (this.matchMediaListener()) {
-            this.matchMediaListener()();
+            this.unlistenMatchMedia?.();
+            this.unlistenMatchMedia = undefined;
             this.matchMediaListener.set(null);
             this.query.set(null);
         }

@@ -1,10 +1,8 @@
 import * as ts from 'typescript';
 
-interface Edit {
-    start: number;
-    end: number;
-    replacement: string;
-}
+import { isDirectComponentTemplateProperty } from './component-decorator';
+import { literalSourceEdits, sourcePositionsOfLiteralOffsets } from './string-literal';
+import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit, type TagAttribute } from './template-tags';
 
 export interface StyleClassResult {
     text: string;
@@ -12,158 +10,29 @@ export interface StyleClassResult {
     /** Number of `styleClass`/`[styleClass]` occurrences rewritten. */
     rewritten: number;
     /**
-     * 1-based line numbers of opening tags left unrewritten because the tag already had a
-     * conflicting `class`/`[class]` binding that a rewrite could not merge automatically.
+     * 1-based line numbers, in the returned `text`, of opening tags left unrewritten because the tag
+     * already had a conflicting `class`/`[class]` binding that a rewrite could not merge automatically.
      */
     conflictLines: number[];
 }
 
-/**
- * Finds the character ranges of every opening tag (`<selector ...>` or `<selector .../>`) for the
- * given tag name in an HTML fragment. Tracks quote state so a `>` inside a quoted attribute value
- * doesn't prematurely end a tag.
- */
-function findOpeningTags(html: string, selector: string): Array<{ start: number; end: number }> {
-    const tags: Array<{ start: number; end: number }> = [];
-    const openRegex = new RegExp(`<${escapeRegExp(selector)}(?=[\\s/>])`, 'g');
-    let match: RegExpExecArray | null;
-    while ((match = openRegex.exec(html))) {
-        const start = match.index;
-        let i = start;
-        let quote: string | null = null;
-        while (i < html.length) {
-            const ch = html[i];
-            if (quote) {
-                if (ch === '\\') {
-                    i += 2;
-                    continue;
-                }
-                if (ch === quote) {
-                    quote = null;
-                }
-            } else if (ch === '"' || ch === "'") {
-                quote = ch;
-            } else if (ch === '>') {
-                break;
-            }
-            i++;
-        }
-        if (i >= html.length) {
-            // Unterminated tag — skip rather than risk consuming the rest of the document.
-            continue;
-        }
-        tags.push({ start, end: i + 1 });
-        openRegex.lastIndex = i + 1;
-    }
-    return tags;
+interface HtmlScanResult extends Omit<StyleClassResult, 'conflictLines'> {
+    /** Offsets, in the scanned `html`, of the conflicting opening tags. */
+    conflictOffsets: number[];
+    /** The same tags' offsets in the returned `text`, after earlier tags were rewritten. */
+    rewrittenConflictOffsets: number[];
+    /** The edits that turn the scanned `html` into `text`. */
+    edits: Edit[];
 }
 
-/**
- * Builds a regex matching a single attribute occurrence for `namePattern` (already regex-escaped,
- * e.g. `styleClass` or `\[styleClass\]`): either a quoted value (`name="..."`/`name='...'`,
- * capturing the quote character in group 2 and its content in group 3) or an unquoted bare value
- * (`name=x`, captured in group 4) — so `class=existing` is recognized just like `class="existing"`.
- */
-function makeAttrRegex(namePattern: string): RegExp {
-    return new RegExp(`(\\s${namePattern}\\s*=\\s*)(?:(["'])((?:\\\\.|(?!\\2)[^\\\\])*)\\2|([^\\s/>"']+))`);
+/** The first attribute named `name` that has a value, or null. Bare attributes (`class`) are left alone. */
+function findAttr(attributes: readonly RenamedAttribute[], name: string): RenamedAttribute | null {
+    return attributes.find((attribute) => attribute.currentName === name && attribute.value !== null) ?? null;
 }
 
-const STATIC_STYLE_CLASS = makeAttrRegex('styleClass');
-const BOUND_STYLE_CLASS = makeAttrRegex('\\[styleClass\\]');
-const BIND_STYLE_CLASS = makeAttrRegex('bind-styleClass');
-const STATIC_CLASS = makeAttrRegex('class');
-const BOUND_CLASS = makeAttrRegex('\\[class\\]');
-const BIND_CLASS = makeAttrRegex('bind-class');
-
-interface AttrMatch {
-    index: number;
-    length: number;
-    /** Text before the value, e.g. ` styleClass=` or ` [class]=`, including the leading space. */
-    prefix: string;
-    /** The quote character used, or `null` if the value was unquoted (`name=x`). */
-    quote: string | null;
-    value: string;
-}
-
-/**
- * Runs `regex` (built by `makeAttrRegex`) against a quote-masked copy of `text` (see
- * `maskQuotedValues`), then normalizes the quoted/unquoted branch into a single shape so callers
- * don't need to care which one matched.
- */
-function matchAttr(regex: RegExp, text: string): AttrMatch | null {
-    const match = execUnmasked(regex, text);
-    if (!match) {
-        return null;
-    }
-    const quote = match[2] ?? null;
-    const value = quote !== null ? match[3] : match[4];
-    return { index: match.index, length: match[0].length, prefix: match[1], quote, value: value ?? '' };
-}
-
-function testAttr(regex: RegExp, text: string): boolean {
-    return matchAttr(regex, text) !== null;
-}
-
-/**
- * Returns a copy of `tag` the same length as the input, with the interior of every quoted
- * attribute value replaced by a space. The result is never used as output — only to find safe
- * match offsets for the attribute regexes above, which are then applied/read against the
- * original, unmasked text — so `styleClass="..."`/`class="..."` appearing as literal text inside a
- * *different* attribute's quoted value (e.g. `aria-label='styleClass="do not edit"'`) can never be
- * mistaken for a real `styleClass`/`class` attribute.
- */
-function maskQuotedValues(tag: string): string {
-    const MASK = ' ';
-    const out = tag.split('');
-    let quote: string | null = null;
-    let i = 0;
-    while (i < out.length) {
-        const ch = out[i];
-        if (quote) {
-            if (ch === '\\' && i + 1 < out.length) {
-                out[i] = MASK;
-                out[i + 1] = MASK;
-                i += 2;
-                continue;
-            }
-            if (ch === quote) {
-                quote = null;
-                i++;
-                continue;
-            }
-            out[i] = MASK;
-            i++;
-            continue;
-        }
-        if (ch === '"' || ch === "'") {
-            quote = ch;
-        }
-        i++;
-    }
-    return out.join('');
-}
-
-/**
- * Runs a non-global regex against a quote-masked copy of `text` to find a match position that can
- * never land inside another attribute's quoted value, then re-executes the same regex against the
- * corresponding slice of the original, unmasked `text` so the returned groups carry real content.
- * Masking only blanks quoted interiors (same length, same delimiters), so a match against the
- * masked text always has an identically-shaped match in the corresponding original slice.
- */
-function execUnmasked(regex: RegExp, text: string): RegExpExecArray | null {
-    const maskedMatch = regex.exec(maskQuotedValues(text));
-    if (!maskedMatch) {
-        return null;
-    }
-    const segment = text.slice(maskedMatch.index, maskedMatch.index + maskedMatch[0].length);
-    const realMatch = regex.exec(segment);
-    if (!realMatch) {
-        return null;
-    }
-    const result = realMatch.slice() as RegExpExecArray;
-    result.index = maskedMatch.index;
-    result.input = text;
-    return result;
+interface RenamedAttribute extends TagAttribute {
+    /** The attribute's name once the edits made so far are applied. */
+    currentName: string;
 }
 
 /**
@@ -181,74 +50,102 @@ function execUnmasked(regex: RegExp, text: string): RegExpExecArray | null {
  * - A static `styleClass="x"` alongside an existing `[class]`/`bind-class` binding (or vice versa)
  *   is also left as a conflict, since a static/bound pair can't be merged into either single
  *   attribute either.
+ * - A tag with the same `styleClass`/`[styleClass]`/`bind-styleClass` twice is left as a conflict:
+ *   Angular accepts it, but which value applies isn't for the migration to guess. `[styleClass]` and
+ *   `bind-styleClass` together count as the same binding twice.
+ * - An `i18n-styleClass` marker is renamed to `i18n-class` along with a renamed static `styleClass`
+ *   (the message id depends on the text, so existing translations still apply). A merge with an
+ *   `i18n-styleClass` or `i18n-class` marker on the tag is left as a conflict instead, since the
+ *   merged value would be a different message and lose its translation; so is a rename that would
+ *   leave two `i18n-class` markers.
  *
- * All of these attributes may be quoted (`name="x"`/`name='x'`) or unquoted (`name=x`) —
- * `matchAttr` normalizes either shape, so e.g. an existing unquoted `class=existing` is recognized
- * and merged into just as a quoted one would be, rather than being left behind as a duplicate
- * `class` attribute. Any rewritten or merged output is always written back quoted, since a merged
- * value generally contains a space and can't safely stay unquoted.
- *
- * All matching is done against a quote-masked copy of the tag (see `maskQuotedValues`), so
- * `styleClass`/`class` text that merely appears inside a different attribute's quoted value is
- * never treated as a real attribute.
+ * Attributes come from Angular's template parser (see `findOpeningTags`), so values may be quoted
+ * (`name="x"`/`name='x'`) or unquoted (`name=x`), and text inside another attribute's value or in a
+ * comment between the attributes is never taken for an attribute. A rename replaces only the
+ * attribute's name, and a merge appends to the existing value, so the rest of the tag stays as written.
+ * An unquoted value is always quoted, since a merged value generally contains a space and can't safely
+ * stay unquoted.
  */
-function rewriteTag(tag: string): { text: string; rewritten: number; conflict: boolean } {
-    let text = tag;
+function rewriteTag(html: string, tag: OpeningTag): { edits: Edit[]; rewritten: number; conflict: boolean } {
+    const attributes: RenamedAttribute[] = tag.attributes.map((attribute) => ({ ...attribute, currentName: attribute.name }));
+    const edits: Edit[] = [];
     let rewritten = 0;
     let conflict = false;
-
-    const boundStyleClass = matchAttr(BOUND_STYLE_CLASS, text);
-    if (boundStyleClass) {
-        const hasExistingClass = testAttr(BOUND_CLASS, text) || testAttr(STATIC_CLASS, text) || testAttr(BIND_CLASS, text);
-        if (hasExistingClass) {
-            conflict = true;
-        } else {
-            const quote = boundStyleClass.quote ?? '"';
-            const replacement = `${boundStyleClass.prefix.replace('[styleClass]', '[class]')}${quote}${boundStyleClass.value}${quote}`;
-            text = text.slice(0, boundStyleClass.index) + replacement + text.slice(boundStyleClass.index + boundStyleClass.length);
-            rewritten++;
+    const valueOf = (attribute: TagAttribute): string => html.slice(attribute.value!.start, attribute.value!.end);
+    // rename `attribute` and quote an unquoted value; the rest of the attribute is left as written
+    const rename = (attribute: RenamedAttribute, name: string): void => {
+        edits.push({ start: attribute.start, end: attribute.nameEnd, replacement: name });
+        if (!attribute.quote) {
+            // an unquoted value never contains a quote
+            edits.push({ start: attribute.value!.start, end: attribute.value!.start, replacement: '"' }, { start: attribute.value!.end, end: attribute.value!.end, replacement: '"' });
         }
+        attribute.currentName = name;
+        rewritten++;
+    };
+    const hasBoundClass = (): boolean => findAttr(attributes, '[class]') !== null || findAttr(attributes, 'bind-class') !== null;
+    const i18nMarker = (name: string): RenamedAttribute | null => attributes.find((attribute) => attribute.currentName === `i18n-${name}`) ?? null;
+
+    // Angular accepts the same input twice on a tag; which value applies isn't for the migration to guess.
+    // A bare attribute counts too: Angular binds it as an empty string. `[styleClass]` and
+    // `bind-styleClass` are two spellings of the same binding, so they count together.
+    if ([['styleClass'], ['[styleClass]', 'bind-styleClass']].some((names) => attributes.filter((attribute) => names.includes(attribute.currentName)).length > 1)) {
+        return { edits, rewritten, conflict: true };
     }
 
-    const bindStyleClass = matchAttr(BIND_STYLE_CLASS, text);
-    if (bindStyleClass) {
-        const hasExistingClass = testAttr(BOUND_CLASS, text) || testAttr(STATIC_CLASS, text) || testAttr(BIND_CLASS, text);
-        if (hasExistingClass) {
-            conflict = true;
-        } else {
-            const quote = bindStyleClass.quote ?? '"';
-            const replacement = `${bindStyleClass.prefix.replace('bind-styleClass', 'bind-class')}${quote}${bindStyleClass.value}${quote}`;
-            text = text.slice(0, bindStyleClass.index) + replacement + text.slice(bindStyleClass.index + bindStyleClass.length);
-            rewritten++;
-        }
-    }
-
-    const staticStyleClass = matchAttr(STATIC_STYLE_CLASS, text);
-    if (staticStyleClass) {
-        if (testAttr(BOUND_CLASS, text) || testAttr(BIND_CLASS, text)) {
-            conflict = true;
-        } else {
-            const existingStaticClass = matchAttr(STATIC_CLASS, text);
-            const merged = existingStaticClass ? `${existingStaticClass.value} ${staticStyleClass.value}`.trim() : '';
-            const quote = existingStaticClass ? pickQuote(merged, existingStaticClass.quote ?? '"') : null;
-            if (existingStaticClass && quote === null) {
-                return { text, rewritten, conflict: true };
-            }
-            if (existingStaticClass) {
-                // Remove the styleClass attribute outright, then merge its value into the existing class attribute.
-                const withoutStyleClass = text.slice(0, staticStyleClass.index) + text.slice(staticStyleClass.index + staticStyleClass.length);
-                const reMatch = matchAttr(STATIC_CLASS, withoutStyleClass);
-                text = reMatch ? withoutStyleClass.slice(0, reMatch.index) + reMatch.prefix + quote + merged + quote + withoutStyleClass.slice(reMatch.index + reMatch.length) : withoutStyleClass;
+    for (const [from, to] of [
+        ['[styleClass]', '[class]'],
+        ['bind-styleClass', 'bind-class']
+    ]) {
+        const bound = findAttr(attributes, from);
+        if (bound) {
+            if (hasBoundClass() || findAttr(attributes, 'class')) {
+                conflict = true;
             } else {
-                const quote = staticStyleClass.quote ?? '"';
-                const replacement = `${staticStyleClass.prefix.replace('styleClass', 'class')}${quote}${staticStyleClass.value}${quote}`;
-                text = text.slice(0, staticStyleClass.index) + replacement + text.slice(staticStyleClass.index + staticStyleClass.length);
+                rename(bound, to);
             }
-            rewritten++;
         }
     }
 
-    return { text, rewritten, conflict };
+    const staticStyleClass = findAttr(attributes, 'styleClass');
+    if (staticStyleClass) {
+        if (hasBoundClass()) {
+            conflict = true;
+        } else {
+            const existingStaticClass = findAttr(attributes, 'class');
+            const styleClassMarker = i18nMarker('styleClass');
+            if (existingStaticClass && (styleClassMarker || i18nMarker('class'))) {
+                // a merged value is a different message, which would lose its translation
+                conflict = true;
+            } else if (styleClassMarker && i18nMarker('class')) {
+                conflict = true;
+            } else if (existingStaticClass) {
+                const merged = `${valueOf(existingStaticClass)} ${valueOf(staticStyleClass)}`.trim();
+                const quote = pickQuote(merged, existingStaticClass.quote ?? '"');
+                if (quote === null) {
+                    return { edits, rewritten, conflict: true };
+                }
+                // remove the styleClass attribute outright, then merge its value into the existing class attribute
+                edits.push(removeAttributeEdit(html, tag, staticStyleClass));
+                const classValue = valueOf(existingStaticClass);
+                if (quote === existingStaticClass.quote && merged === `${classValue} ${valueOf(staticStyleClass)}`) {
+                    // the existing value stays as written; only the styleClass value is appended
+                    edits.push({ start: existingStaticClass.value!.end, end: existingStaticClass.value!.end, replacement: ` ${valueOf(staticStyleClass)}` });
+                } else {
+                    edits.push({ start: existingStaticClass.value!.start - (existingStaticClass.quote ? 1 : 0), end: existingStaticClass.end, replacement: `${quote}${merged}${quote}` });
+                }
+                rewritten++;
+            } else {
+                rename(staticStyleClass, 'class');
+                if (styleClassMarker) {
+                    // the message id depends on the text, not on the attribute name, so translations still apply
+                    edits.push({ start: styleClassMarker.start, end: styleClassMarker.nameEnd, replacement: 'i18n-class' });
+                    styleClassMarker.currentName = 'i18n-class';
+                }
+            }
+        }
+    }
+
+    return { edits, rewritten, conflict };
 }
 
 /**
@@ -276,155 +173,97 @@ function lineOf(text: string, offset: number): number {
 /**
  * Rewrites `styleClass`/`[styleClass]` into `class`/`[class]` on every opening tag matching one of
  * the given selectors within an HTML fragment (a standalone template file or the body of an inline
- * component template). Reports 1-based line numbers (relative to `html`) of any tags left
- * unrewritten due to a `class`/`[class]` conflict.
+ * component template). Reports 1-based line numbers (relative to the rewritten fragment, which a
+ * rewrite of an earlier tag may have lengthened or shortened) of any tags left unrewritten due to a
+ * `class`/`[class]` conflict.
  */
 export function rewriteStyleClassInHtml(html: string, selectors: readonly string[]): StyleClassResult {
+    const { conflictOffsets, rewrittenConflictOffsets, edits, ...result } = scanStyleClassInHtml(html, selectors);
+    return { ...result, conflictLines: rewrittenConflictOffsets.map((offset) => lineOf(result.text, offset)) };
+}
+
+function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlScanResult {
     const edits: Edit[] = [];
     let rewritten = 0;
     const conflictOffsets: number[] = [];
 
-    for (const selector of selectors) {
-        for (const tag of findOpeningTags(html, selector)) {
-            const original = html.slice(tag.start, tag.end);
-            const result = rewriteTag(original);
-            if (result.rewritten > 0) {
-                edits.push({ start: tag.start, end: tag.end, replacement: result.text });
-                rewritten += result.rewritten;
-            }
-            if (result.conflict) {
-                conflictOffsets.push(tag.start);
-            }
+    const wanted = new Set(selectors);
+    for (const tag of findOpeningTags(html)) {
+        if (!wanted.has(tag.name)) {
+            continue;
+        }
+        const result = rewriteTag(html, tag);
+        edits.push(...result.edits);
+        rewritten += result.rewritten;
+        if (result.conflict) {
+            conflictOffsets.push(tag.start);
         }
     }
 
-    const conflictLines = conflictOffsets.map((offset) => lineOf(html, offset));
     if (edits.length === 0) {
-        return { text: html, changed: false, rewritten, conflictLines };
+        return { text: html, changed: false, rewritten, conflictOffsets, rewrittenConflictOffsets: conflictOffsets, edits };
     }
 
-    edits.sort((a, b) => b.start - a.start);
-    let text = html;
-    for (const edit of edits) {
-        text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
-    }
-    return { text, changed: true, rewritten, conflictLines };
-}
-
-/**
- * Re-encodes `value` as the body of a string-literal-like node matching `node`'s original quote
- * style: a `NoSubstitutionTemplateLiteral` (backtick) is escaped for backticks, `\` and `${`; a
- * regular string literal is escaped for its own quote character (`'` or `"`, whichever `node` used)
- * plus `\` and line breaks. Pairs with `node.text`, which TypeScript already decodes for us — so a
- * round trip through `.text` and this function preserves the literal's real content exactly, unlike
- * slicing the raw source text (which still carries escapes like `\"`).
- */
-function encodeLiteralBody(node: ts.StringLiteralLike, value: string): string {
-    if (ts.isNoSubstitutionTemplateLiteral(node)) {
-        const escaped = value.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
-        return `\`${escaped}\``;
-    }
-    const quote = node.getText()[0];
-    const escaped = value.replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`).replace(/\r/g, '\\r').replace(/\n/g, '\\n');
-    return `${quote}${escaped}${quote}`;
+    // a conflicting tag keeps its own start; only edits that end before it move it
+    const rewrittenConflictOffsets = conflictOffsets.map((offset) => edits.reduce((shifted, edit) => (edit.end <= offset ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), offset));
+    return { text: applyEdits(html, edits), changed: true, rewritten, conflictOffsets, rewrittenConflictOffsets, edits };
 }
 
 /**
  * Same rewrite, applied only inside the `template: \`...\`` string literal of an `@Component`
  * decorator in a TypeScript source file, so unrelated string literals elsewhere in the file are
- * never touched. Conflict line numbers are relative to the whole TypeScript file.
+ * never touched. Conflict line numbers are relative to the whole rewritten TypeScript file: an edit
+ * can change the line count of a literal (a merged class value written back with a line break),
+ * which moves every later line.
  *
  * Uses `initializer.text` — TypeScript's own decoded value of the string literal — rather than
  * slicing the raw source text between its quotes, since the raw text still carries the literal's
- * original escape sequences (e.g. `\"`). Treating those escapes as literal HTML content can
- * desynchronize the quote-tracking in `rewriteStyleClassInHtml`/`findOpeningTags` and cause the
- * opening tag to be skipped entirely. The rewritten value is re-escaped for the literal's original
- * quote style by `encodeLiteralBody` before being written back.
+ * original escape sequences (e.g. `\"`), which Angular's template parser would misread. The edits
+ * made in the decoded value are mapped back into the literal by `literalSourceEdits`, so the rest of
+ * the literal keeps its escapes and line breaks as written.
  */
 export function rewriteStyleClassInTypeScript(fileName: string, text: string, selectors: readonly string[]): StyleClassResult {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const edits: Edit[] = [];
     let rewritten = 0;
-    const conflictLines: number[] = [];
+    const scans: TemplateScan[] = [];
+    for (const initializer of findDirectComponentTemplateLiterals(sourceFile)) {
+        const result = scanStyleClassInHtml(initializer.text, selectors);
+        if (result.changed) {
+            edits.push(...literalSourceEdits(initializer, sourceFile, result.edits));
+            rewritten += result.rewritten;
+        }
+        scans.push({ initializer, conflictOffsets: result.conflictOffsets });
+    }
 
+    if (edits.length === 0) {
+        return { text, changed: false, rewritten, conflictLines: conflictLinesOf(sourceFile, scans) };
+    }
+    const result = applyEdits(text, edits);
+    // Locate the conflicts in the rewritten file by scanning its saved templates again: a conflicting
+    // tag is left unchanged, so the second scan reports it at its offset in the rewritten text.
+    const rewrittenFile = ts.createSourceFile(fileName, result, ts.ScriptTarget.Latest, true);
+    const rescans = findDirectComponentTemplateLiterals(rewrittenFile).map((initializer) => ({ initializer, conflictOffsets: scanStyleClassInHtml(initializer.text, selectors).conflictOffsets }));
+    return { text: result, changed: true, rewritten, conflictLines: conflictLinesOf(rewrittenFile, rescans) };
+}
+
+interface TemplateScan {
+    initializer: ts.StringLiteralLike;
+    conflictOffsets: readonly number[];
+}
+
+function findDirectComponentTemplateLiterals(sourceFile: ts.SourceFile): ts.StringLiteralLike[] {
+    const literals: ts.StringLiteralLike[] = [];
     const visit = (node: ts.Node): void => {
-        if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node)) {
-            const initializer = node.initializer;
-            if (ts.isStringLiteralLike(initializer)) {
-                const body = initializer.text;
-                const result = rewriteStyleClassInHtml(body, selectors);
-                if (result.changed) {
-                    edits.push({ start: initializer.getStart(sourceFile), end: initializer.getEnd(), replacement: encodeLiteralBody(initializer, result.text) });
-                    rewritten += result.rewritten;
-                }
-                if (result.conflictLines.length > 0) {
-                    const bodyStart = initializer.getStart(sourceFile) + 1;
-                    for (const bodyLine of result.conflictLines) {
-                        const offset = offsetOfLine(body, bodyLine);
-                        conflictLines.push(sourceFile.getLineAndCharacterOfPosition(bodyStart + offset).line + 1);
-                    }
-                }
-            }
+        if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node) && ts.isStringLiteralLike(node.initializer)) {
+            literals.push(node.initializer);
         }
         ts.forEachChild(node, visit);
     };
     visit(sourceFile);
-
-    if (edits.length === 0) {
-        return { text, changed: false, rewritten, conflictLines };
-    }
-    edits.sort((a, b) => b.start - a.start);
-    let result = text;
-    for (const edit of edits) {
-        result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
-    }
-    return { text: result, changed: true, rewritten, conflictLines };
+    return literals;
 }
 
-function offsetOfLine(text: string, oneBasedLine: number): number {
-    let line = 1;
-    for (let i = 0; i < text.length; i++) {
-        if (line === oneBasedLine) {
-            return i;
-        }
-        if (text[i] === '\n') {
-            line++;
-        }
-    }
-    return text.length;
-}
-
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function isTemplateProperty(node: ts.PropertyAssignment): boolean {
-    const name = node.name;
-    return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === 'template';
-}
-
-/**
- * True only for a `template` property that is a *direct* member of the object literal passed to
- * `@Component(...)` — not a `template` property nested deeper in that same argument (e.g. inside a
- * `providers: [{ useValue: { template: ... } }]` entry), and not a `template` property belonging to
- * some other decorator whose argument shape happens to also have one.
- */
-function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean {
-    if (!isTemplateProperty(node)) {
-        return false;
-    }
-    const objectLiteral = node.parent;
-    if (!ts.isObjectLiteralExpression(objectLiteral)) {
-        return false;
-    }
-    const callExpression = objectLiteral.parent;
-    if (!callExpression || !ts.isCallExpression(callExpression) || callExpression.arguments[0] !== objectLiteral) {
-        return false;
-    }
-    const decorator = callExpression.parent;
-    if (!decorator || !ts.isDecorator(decorator) || decorator.expression !== callExpression) {
-        return false;
-    }
-    const decoratorExpression = callExpression.expression;
-    return ts.isIdentifier(decoratorExpression) && decoratorExpression.text === 'Component';
+function conflictLinesOf(sourceFile: ts.SourceFile, scans: readonly TemplateScan[]): number[] {
+    return scans.flatMap(({ initializer, conflictOffsets }) => sourcePositionsOfLiteralOffsets(initializer, sourceFile, conflictOffsets).map((position) => sourceFile.getLineAndCharacterOfPosition(position).line + 1));
 }

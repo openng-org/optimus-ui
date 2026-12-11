@@ -1,5 +1,8 @@
 import * as ts from 'typescript';
 
+import { isDirectComponentTemplateProperty } from './component-decorator';
+import { sourcePositionsOfLiteralOffsets } from './string-literal';
+
 interface Edit {
     start: number;
     end: number;
@@ -22,7 +25,7 @@ export interface ConfigSignalResult {
     writes: number;
     /** Number of bare `x.prop` reads rewritten to `x.prop()`. */
     reads: number;
-    /** 1-based lines of `.prop` accesses that need manual review (see rewriteConfigPropertyToSignal). */
+    /** 1-based lines, in the returned `text`, of `.prop` accesses that need manual review (see rewriteConfigPropertyToSignal). */
     leftovers: number[];
 }
 
@@ -48,7 +51,7 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const bindings = collectServiceBindings(sourceFile, target.className);
     const edits: Edit[] = [];
-    const leftovers: number[] = [];
+    const leftoverStarts: number[] = [];
     let writes = 0;
     let reads = 0;
 
@@ -84,26 +87,38 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
                 edits.push({ start: assignment.getEnd(), end: assignment.getEnd(), replacement: ')', closing: true });
                 writes++;
             } else if (assignment || isDeleted(node)) {
-                leftovers.push(lineOf(sourceFile, node));
+                leftoverStarts.push(node.getStart(sourceFile));
             } else if (!isAlreadyMigrated(node)) {
                 edits.push({ start: node.getEnd(), end: node.getEnd(), replacement: '()' });
                 reads++;
             }
         } else if (isTargetAccess(node) && looksLikeConfigReceiver(node.expression, sourceFile)) {
-            leftovers.push(lineOf(sourceFile, node));
+            leftoverStarts.push(node.getStart(sourceFile));
         }
         ts.forEachChild(node, visit);
     };
     visit(sourceFile);
 
     if (edits.length === 0) {
-        return { text, changed: false, writes, reads, leftovers };
+        return { text, changed: false, writes, reads, leftovers: leftoverStarts.map((start) => lineOf(sourceFile, start)) };
     }
     edits.sort((a, b) => b.start - a.start || Number(b.closing ?? false) - Number(a.closing ?? false));
     let result = text;
     for (const edit of edits) {
         result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
     }
+    // Leftover positions refer to the original text. Shift each one by the edits before it, so the
+    // reported line matches the rewritten file: a `.set(` edit drops a line break after `=`. The
+    // rewritten text is parsed only for its line map, which counts the same line breaks as
+    // TypeScript (`\r`, `\n`, `\r\n`, U+2028, U+2029).
+    let rewrittenFile: ts.SourceFile | undefined;
+    const leftovers = leftoverStarts.map((start) => {
+        rewrittenFile ??= ts.createSourceFile(fileName, result, ts.ScriptTarget.Latest);
+        return lineOf(
+            rewrittenFile,
+            edits.reduce((shifted, edit) => (edit.end <= start ? shifted + edit.replacement.length - (edit.end - edit.start) : shifted), start)
+        );
+    });
     return { text: result, changed: true, writes, reads, leftovers };
 }
 
@@ -113,12 +128,13 @@ export function rewriteConfigPropertyToSignal(fileName: string, text: string, ta
  * 1-based line (relative to the fragment) of each match.
  */
 export function findConfigPropertyLeftoversInHtml(html: string, property: string): number[] {
+    return findConfigPropertyLeftoverOffsets(html, property).map((offset) => html.slice(0, offset).split('\n').length);
+}
+
+/** The offsets in `html` at which the matches of `findConfigPropertyLeftoversInHtml` start. */
+function findConfigPropertyLeftoverOffsets(html: string, property: string): number[] {
     const pattern = new RegExp(`\\b(?:config|primeng|optimus)\\w*(?:\\?\\.|\\.)${escapeRegExp(property)}\\b(?!\\s*\\()`, 'gi');
-    const lines: number[] = [];
-    for (const match of html.matchAll(pattern)) {
-        lines.push(html.slice(0, match.index).split('\n').length);
-    }
-    return lines;
+    return [...html.matchAll(pattern)].map((match) => match.index);
 }
 
 /**
@@ -130,9 +146,9 @@ export function findConfigPropertyLeftoversInTypeScript(fileName: string, text: 
     const lines: number[] = [];
     const visit = (node: ts.Node): void => {
         if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node) && ts.isStringLiteralLike(node.initializer)) {
-            const start = node.initializer.getStart(sourceFile) + 1;
-            for (const line of findConfigPropertyLeftoversInHtml(node.initializer.text, property)) {
-                lines.push(sourceFile.getLineAndCharacterOfPosition(start).line + line);
+            const initializer = node.initializer;
+            for (const position of sourcePositionsOfLiteralOffsets(initializer, sourceFile, findConfigPropertyLeftoverOffsets(initializer.text, property))) {
+                lines.push(lineOf(sourceFile, position));
             }
         }
         ts.forEachChild(node, visit);
@@ -260,25 +276,6 @@ function looksLikeConfigReceiver(expression: ts.Expression, sourceFile: ts.Sourc
     return /\b(config|primeng|optimus)\w*$/i.test(expression.getText(sourceFile));
 }
 
-function isDirectComponentTemplateProperty(node: ts.PropertyAssignment): boolean {
-    const name = node.name;
-    if (!((ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === 'template')) {
-        return false;
-    }
-    const objectLiteral = node.parent;
-    const call = objectLiteral.parent;
-    const decorator = call?.parent;
-    return (
-        ts.isObjectLiteralExpression(objectLiteral) &&
-        ts.isCallExpression(call) &&
-        call.arguments[0] === objectLiteral &&
-        ts.isIdentifier(call.expression) &&
-        call.expression.text === 'Component' &&
-        decorator !== undefined &&
-        ts.isDecorator(decorator)
-    );
-}
-
 function isAssignmentOperator(kind: ts.SyntaxKind): boolean {
     return kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
 }
@@ -287,6 +284,7 @@ function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function lineOf(sourceFile: ts.SourceFile, node: ts.Node): number {
-    return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+/** The 1-based line of `position` in `sourceFile`, using TypeScript's line map. */
+function lineOf(sourceFile: ts.SourceFile, position: number): number {
+    return sourceFile.getLineAndCharacterOfPosition(position).line + 1;
 }

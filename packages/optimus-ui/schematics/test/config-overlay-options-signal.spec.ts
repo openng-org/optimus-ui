@@ -249,6 +249,201 @@ export class InlineComponent {
         expect(warnings).toContain('/src/app/inline.component.ts:7');
     });
 
+    it('reports template bindings in the inline template of a component whose decorator is imported under an alias or a namespace', async () => {
+        const inline = (imports: string, decorator: string) => `${imports}
+import { Optimus } from '@openng/optimus-ui/config';
+
+@${decorator}({
+    selector: 'app-inline',
+    template: \`
+        <p-select [overlayOptions]="primeng.overlayOptions"></p-select>
+    \`
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { warnings } = await runWithWarnings({
+            '/src/app/aliased.component.ts': inline(`import { Component as NgComponent, inject } from '@angular/core';`, 'NgComponent'),
+            '/src/app/namespaced.component.ts': inline(`import * as ng from '@angular/core';\nimport { inject } from '@angular/core';`, 'ng.Component')
+        });
+        expect(warnings).toContain('/src/app/aliased.component.ts:7');
+        expect(warnings).toContain('/src/app/namespaced.component.ts:8');
+    });
+
+    it('reports a non-literal inline component template under its own header, not as an overlayOptions access', async () => {
+        const source = `import { Component, inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+const TEMPLATE = '<p-select [overlayOptions]="primeng.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-inline',
+    template: TEMPLATE
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const runner = createMigrationRunner();
+        const infos: string[] = [];
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const result = await runner.runSchematic('config-overlay-options-signal', {}, createAppTree({ '/src/app/inline.component.ts': source }));
+        expect(result.readContent('/src/app/inline.component.ts')).toBe(source);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('could not be scanned');
+        expect(combined).toContain('/src/app/inline.component.ts:8');
+        expect(combined).not.toContain('overlayOptions access(es)');
+        expect(infos.join('\n')).toContain('No programmatic usages of Optimus.overlayOptions were found to rewrite.');
+    });
+
+    it('reports a non-literal inline component template whose class inherits the Optimus service from a base class in another file', async () => {
+        const { warnings } = await runWithWarnings({
+            '/src/app/base.ts': `import { inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+export abstract class Base {
+    config = inject(Optimus);
+}
+`,
+            '/src/app/child.component.ts': `import { Component } from '@angular/core';
+import { Base } from './base';
+
+const TEMPLATE = '<p-select [overlayOptions]="config.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-child',
+    template: TEMPLATE
+})
+export class ChildComponent extends Base {}
+`
+        });
+        expect(warnings).toContain('could not be scanned');
+        expect(warnings).toContain('/src/app/child.component.ts:8');
+    });
+
+    it('reports a non-literal inline component template that reaches the Optimus service through an aliased re-export', async () => {
+        const { warnings } = await runWithWarnings({
+            '/src/app/config.ts': `export { Optimus as AppConfig } from '@openng/optimus-ui/config';
+`,
+            '/src/app/aliased.component.ts': `import { Component, inject } from '@angular/core';
+import { AppConfig } from './config';
+
+const TEMPLATE = '<p-select [overlayOptions]="config.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-aliased',
+    template: TEMPLATE
+})
+export class AliasedComponent {
+    config = inject(AppConfig);
+}
+`
+        });
+        expect(warnings).toContain('could not be scanned');
+        expect(warnings).toContain('/src/app/aliased.component.ts:8');
+    });
+
+    it('reports a non-literal inline component template at its line in the rewritten file', async () => {
+        const source = `import { Component, inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+export function setup() {
+    const optimus: Optimus = inject(Optimus);
+    optimus.overlayOptions =
+        { autoZIndex: false };
+}
+
+const TEMPLATE = '<p-select [overlayOptions]="primeng.overlayOptions"></p-select>';
+
+@Component({
+    selector: 'app-inline',
+    template: TEMPLATE
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/inline.component.ts': source });
+        const output = read('/src/app/inline.component.ts');
+        expect(output).toContain('optimus.overlayOptions.set({ autoZIndex: false });');
+        const templateLine = output.split('\n').findIndex((line) => line.includes('template: TEMPLATE')) + 1;
+        expect(templateLine).toBe(13);
+        expect(warnings).toContain(`/src/app/inline.component.ts:${templateLine}`);
+        expect(warnings).not.toContain('/src/app/inline.component.ts:14');
+    });
+
+    it('reports an inline template access at its source line when an escaped newline precedes it', async () => {
+        const plain = `import { Component } from '@angular/core';
+@Component({ template: '\\n<p-select [overlayOptions]="config.overlayOptions"></p-select>' })
+export class PlainComponent {}
+`;
+        const wrapped = `import { Component } from '@angular/core';
+@Component(({ template: '\\n<p-select [overlayOptions]="config.overlayOptions"></p-select>' }) as any)
+export class WrappedComponent {}
+`;
+        const { warnings } = await runWithWarnings({ '/src/app/plain.component.ts': plain, '/src/app/wrapped.component.ts': wrapped });
+        expect(warnings).toContain('/src/app/plain.component.ts:2');
+        expect(warnings).toContain('/src/app/wrapped.component.ts:2');
+        expect(warnings).not.toContain('/src/app/plain.component.ts:3');
+        expect(warnings).not.toContain('/src/app/wrapped.component.ts:3');
+    });
+
+    it('reports leftovers at their lines in the rewritten file when a multi-line assignment above them loses a line break', async () => {
+        const source = `import { Component, inject } from '@angular/core';
+import { Optimus } from '@openng/optimus-ui/config';
+
+export function setup() {
+    const optimus: Optimus = inject(Optimus);
+    optimus.overlayOptions =
+        { autoZIndex: false };
+    optimus.overlayOptions ??= { autoZIndex: true };
+}
+
+@Component({
+    selector: 'app-inline',
+    template: '<p-select [overlayOptions]="primeng.overlayOptions"></p-select>'
+})
+export class InlineComponent {
+    primeng = inject(Optimus);
+}
+`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/inline.component.ts': source });
+        const lines = read('/src/app/inline.component.ts').split('\n');
+        const compoundLine = lines.findIndex((line) => line.includes('??=')) + 1;
+        const templateLine = lines.findIndex((line) => line.includes('template:')) + 1;
+        expect([compoundLine, templateLine]).toEqual([7, 12]);
+        expect(warnings).toContain('/src/app/inline.component.ts:7');
+        expect(warnings).toContain('/src/app/inline.component.ts:12');
+        expect(warnings).not.toContain('/src/app/inline.component.ts:8');
+        expect(warnings).not.toContain('/src/app/inline.component.ts:13');
+    });
+
+    it('counts lines like TypeScript when the rewritten file uses CR-only line endings', async () => {
+        const source = [
+            `import { inject } from '@angular/core';`,
+            `import { Optimus } from '@openng/optimus-ui/config';`,
+            ``,
+            `export function setup() {`,
+            `    const optimus: Optimus = inject(Optimus);`,
+            `    optimus.overlayOptions =`,
+            `        { autoZIndex: false };`,
+            `    optimus.overlayOptions ??= { autoZIndex: true };`,
+            `}`,
+            ``
+        ].join('\r');
+        const { read, warnings } = await runWithWarnings({ '/src/app/setup.ts': source });
+        expect(read('/src/app/setup.ts')).toContain('optimus.overlayOptions.set({ autoZIndex: false });');
+        expect([...warnings.matchAll(/\/src\/app\/setup\.ts:(\d+)/g)].map((match) => Number(match[1]))).toEqual([7]);
+    });
+
     it('skips node_modules and dist', async () => {
         const source = `import { inject } from '@angular/core';
 import { Optimus } from '@openng/optimus-ui/config';

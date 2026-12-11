@@ -97,6 +97,8 @@
 
 - **Changed**: the parser is computed lazily, on first read, instead of eagerly in `onInit()`. An invalid combination of formatting inputs (for example `mode="currency"` without `currency`) therefore makes `Intl.NumberFormat` throw when the value is first formatted or parsed rather than during initialization.
 
-- **Changed**: the `onChanges()`, `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the parser follows its inputs through `computed()`s, the `pTemplate` icon templates are resolved by `computed()`s, so they now follow templates added or removed after content init, and the host and root pass-through attributes are refreshed from `afterEveryRender()`. That callback does not run during server-side rendering, so the `pt` host/root attributes are no longer part of the server-rendered HTML and are applied in the browser.
+- **Changed**: the `onChanges()`, `onAfterContentInit()` and `onAfterViewChecked()` hooks were removed from the class: the parser follows its inputs through `computed()`s, the `pTemplate` icon templates are resolved by `computed()`s, so they now follow templates added or removed after content init, and the host and root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`, so they are part of the server-rendered HTML.
 
 - **Changed**: the component no longer redeclares `injector`; `inputNumber.injector` still resolves to the `Injector` inherited from `BaseComponent`.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

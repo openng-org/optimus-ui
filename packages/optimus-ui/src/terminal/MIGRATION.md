@@ -52,4 +52,6 @@
 
 - **Changed**: the `response` input is applied from an `effect()`, so it reaches `commands` at the next change detection instead of synchronously when the binding is set, and reading it returns `string | undefined`. A response still updates the last entry of `commands` in place; `commands` receives a new array reference so the view updates on its own under `OnPush`.
 
-- **Changed**: `container` is assigned at declaration, and the `responseHandler` subscription is created at declaration. The `onAfterViewInit()` and `onAfterViewChecked()` hooks were removed from the class: the root pass-through attributes and the scroll to the last response are refreshed from `afterEveryRender()`.
+- **Changed**: `container` is assigned at declaration, and the `responseHandler` subscription is created at declaration. The `onAfterViewInit()` and `onAfterViewChecked()` hooks were removed from the class: the scroll to the last response is applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`, and the root pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()`.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

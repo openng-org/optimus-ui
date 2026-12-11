@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -33,8 +33,6 @@ import { SharedModule } from '@openng/optimus-ui/api';
             [touchUI]="touchUI"
             [showOtherMonths]="showOtherMonths"
             [selectOtherMonths]="selectOtherMonths"
-            [showTransitionOptions]="showTransitionOptions"
-            [hideTransitionOptions]="hideTransitionOptions"
             [timeOnly]="timeOnly"
             [hourFormat]="hourFormat"
             [stepHour]="stepHour"
@@ -96,8 +94,6 @@ class TestDatePickerComponent {
     touchUI: boolean = false;
     showOtherMonths: boolean = true;
     selectOtherMonths: boolean = false;
-    showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
-    hideTransitionOptions: string = '.1s linear';
     timeOnly: boolean = false;
     hourFormat: string = '24';
     stepHour: number = 1;
@@ -399,16 +395,16 @@ describe('DatePicker', () => {
         it('should initialize with default values', async () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(component.dateFormat).toBeUndefined(); // Default is undefined, not 'mm/dd/yy'
-            expect(component.multipleSeparator).toBe(',');
-            expect(component.rangeSeparator).toBe('-');
-            expect(component.inline).toBe(false);
-            expect(component.showOtherMonths).toBe(true);
-            expect(component.stepHour).toBe(1);
-            expect(component.stepMinute).toBe(1);
-            expect(component.stepSecond).toBe(1);
-            expect(component.showSeconds).toBe(false);
-            expect(component.hourFormat).toBe('24');
+            expect(component.dateFormat()).toBeUndefined(); // Default is undefined, not 'mm/dd/yy'
+            expect(component.multipleSeparator()).toBe(',');
+            expect(component.rangeSeparator()).toBe('-');
+            expect(component.inline()).toBe(false);
+            expect(component.showOtherMonths()).toBe(true);
+            expect(component.stepHour()).toBe(1);
+            expect(component.stepMinute()).toBe(1);
+            expect(component.stepSecond()).toBe(1);
+            expect(component.showSeconds()).toBe(false);
+            expect(component.hourFormat()).toBe('24');
         });
 
         it('should accept custom values', async () => {
@@ -419,9 +415,9 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.dateFormat).toBe('dd-mm-yyyy');
-            expect(datePickerComponent.placeholder).toBe('Choose date');
-            expect(datePickerComponent.showTime).toBe(true);
+            expect(datePickerComponent.dateFormat()).toBe('dd-mm-yyyy');
+            expect(datePickerComponent.placeholder()).toBe('Choose date');
+            expect(datePickerComponent.showTime()).toBe(true);
         });
     });
 
@@ -464,12 +460,12 @@ describe('DatePicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(datePickerComponent.overlayVisible).toBe(true);
+            expect(datePickerComponent.overlayVisible()).toBe(true);
         });
 
         it('should keep popup motion mounted until overlay cleanup finishes', async () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
-            datePickerComponent.overlay = document.createElement('div');
+            datePickerComponent.overlay.set(document.createElement('div'));
             datePickerComponent.cd.markForCheck();
             await testFixture.whenStable();
 
@@ -537,7 +533,7 @@ describe('DatePicker', () => {
             vi.spyOn(testComponent, 'onDateInput').mockImplementation(() => {});
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
 
-            datePickerComponent.isKeydown = true;
+            datePickerComponent.isKeydown.set(true);
             datePickerComponent.onUserInput({ target: { value: '' } });
 
             expect(testComponent.onDateInput).toHaveBeenCalled();
@@ -583,7 +579,7 @@ describe('DatePicker', () => {
             vi.spyOn(testComponent, 'onDateClickOutside').mockImplementation(() => {});
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
 
-            datePickerComponent.overlayVisible = true;
+            datePickerComponent.overlayVisible.set(true);
             datePickerComponent.onOverlayBeforeEnter({ element: document.createElement('div') });
 
             document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
@@ -594,36 +590,36 @@ describe('DatePicker', () => {
 
     describe('isYearSelected', () => {
         it('should return false for an empty date range', () => {
-            component.selectionMode = 'range';
-            component.value = [];
+            fixture.componentRef.setInput('selectionMode', 'range');
+            component.value.set([]);
 
             expect(component.isYearSelected(2026)).toBe(false);
         });
 
         it('should return false for a range without a start date', () => {
-            component.selectionMode = 'range';
-            component.value = [undefined, new Date(2026, 11, 31)];
+            fixture.componentRef.setInput('selectionMode', 'range');
+            component.value.set([undefined, new Date(2026, 11, 31)]);
 
             expect(component.isYearSelected(2026)).toBe(false);
         });
 
         it('should return false for an invalid start date', () => {
-            component.selectionMode = 'range';
-            component.value = [new Date(NaN), new Date(2026, 11, 31)];
+            fixture.componentRef.setInput('selectionMode', 'range');
+            component.value.set([new Date(NaN), new Date(2026, 11, 31)]);
 
             expect(component.isYearSelected(2026)).toBe(false);
         });
 
         it('should return true for a matching year', () => {
-            component.selectionMode = 'range';
-            component.value = [new Date(2026, 0, 1), new Date(2026, 11, 31)];
+            fixture.componentRef.setInput('selectionMode', 'range');
+            component.value.set([new Date(2026, 0, 1), new Date(2026, 11, 31)]);
 
             expect(component.isYearSelected(2026)).toBe(true);
         });
 
         it('should return false for a non-matching year', () => {
-            component.selectionMode = 'range';
-            component.value = [new Date(2025, 0, 1), new Date(2025, 11, 31)];
+            fixture.componentRef.setInput('selectionMode', 'range');
+            component.value.set([new Date(2025, 0, 1), new Date(2025, 11, 31)]);
 
             expect(component.isYearSelected(2026)).toBe(false);
         });
@@ -637,7 +633,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.dateFormat).toBe('dd/mm/yyyy');
+            expect(datePickerComponent.dateFormat()).toBe('dd/mm/yyyy');
 
             // Note: Input formatting depends on locale service and internal formatting logic
             // For unit tests, we primarily test that the property is set correctly
@@ -680,7 +676,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.icon).toBe('pi pi-calendar-plus');
+            expect(datePickerComponent.icon()).toBe('pi pi-calendar-plus');
         });
 
         it('should handle input id and name attributes', async () => {
@@ -725,7 +721,7 @@ describe('DatePicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(datePickerComponent.overlayVisible).toBe(true);
+            expect(datePickerComponent.overlayVisible()).toBe(true);
         });
 
         it('should open calendar with button click when showIcon is true', async () => {
@@ -741,7 +737,7 @@ describe('DatePicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(datePickerComponent.overlayVisible).toBe(true);
+            expect(datePickerComponent.overlayVisible()).toBe(true);
         });
     });
 
@@ -761,16 +757,16 @@ describe('DatePicker', () => {
             const inputElement = testFixture.debugElement.query(By.css('input')).nativeElement;
 
             const overlayButton = document.createElement('button');
-            datePickerComponent.overlay = document.createElement('div');
-            datePickerComponent.overlay.appendChild(overlayButton);
-            document.body.appendChild(datePickerComponent.overlay);
+            datePickerComponent.overlay.set(document.createElement('div'));
+            datePickerComponent.overlay()!.appendChild(overlayButton);
+            document.body.appendChild(datePickerComponent.overlay()!);
             overlayButton.focus();
 
             datePickerComponent.hideOverlay();
 
             expect(document.activeElement).toBe(inputElement);
 
-            datePickerComponent.overlay.remove();
+            datePickerComponent.overlay()!.remove();
         });
 
         it('should not steal focus back when the user already moved focus outside the datepicker', async () => {
@@ -795,7 +791,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.selectionMode).toBe('single');
+            expect(datePickerComponent.selectionMode()).toBe('single');
         });
     });
 
@@ -807,8 +803,8 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.showTime).toBe(true);
-            expect(datePickerComponent.showSeconds).toBe(true);
+            expect(datePickerComponent.showTime()).toBe(true);
+            expect(datePickerComponent.showSeconds()).toBe(true);
         });
 
         it('should handle 12-hour format', async () => {
@@ -817,7 +813,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.hourFormat).toBe('12');
+            expect(datePickerComponent.hourFormat()).toBe('12');
         });
 
         it('should handle time steps', async () => {
@@ -829,9 +825,9 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.stepHour).toBe(2);
-            expect(datePickerComponent.stepMinute).toBe(15);
-            expect(datePickerComponent.stepSecond).toBe(30);
+            expect(datePickerComponent.stepHour()).toBe(2);
+            expect(datePickerComponent.stepMinute()).toBe(15);
+            expect(datePickerComponent.stepSecond()).toBe(30);
         });
     });
 
@@ -842,7 +838,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.inline).toBe(true);
+            expect(datePickerComponent.inline()).toBe(true);
             expect(testFixture.debugElement.query(By.css('p-motion'))).toBeTruthy();
         });
     });
@@ -855,7 +851,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.minDate).toEqual(minDate);
+            expect(datePickerComponent.minDate()).toEqual(minDate);
         });
 
         it('should handle maxDate restriction', async () => {
@@ -865,7 +861,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.maxDate).toEqual(maxDate);
+            expect(datePickerComponent.maxDate()).toEqual(maxDate);
         });
 
         it('should handle disabled dates', async () => {
@@ -875,7 +871,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.disabledDates).toEqual(disabledDates);
+            expect(datePickerComponent.disabledDates()).toEqual(disabledDates);
         });
 
         it('should handle disabled days of week', async () => {
@@ -885,7 +881,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.disabledDays).toEqual(disabledDays);
+            expect(datePickerComponent.disabledDays()).toEqual(disabledDays);
         });
     });
 
@@ -893,37 +889,37 @@ describe('DatePicker', () => {
         const day = (hours: number, minutes = 0) => new Date(2026, 1, 7, hours, minutes, 0);
 
         it('should constrain hour to minDate hour 12 instead of 11 (24-hour format)', () => {
-            component.hourFormat = '24';
-            component.minDate = day(12);
-            component.value = day(12);
+            fixture.componentRef.setInput('hourFormat', '24');
+            fixture.componentRef.setInput('minDate', day(12));
+            component.value.set(day(12));
 
             expect(component.constrainTime(10, 0, 0, false)).toEqual([12, 0, 0]);
         });
 
         it('should constrain hour to minDate hour when one hour before it (24-hour format)', () => {
-            component.hourFormat = '24';
-            component.minDate = day(10);
-            component.value = day(10);
+            fixture.componentRef.setInput('hourFormat', '24');
+            fixture.componentRef.setInput('minDate', day(10));
+            component.value.set(day(10));
 
             expect(component.constrainTime(9, 0, 0, false)).toEqual([10, 0, 0]);
         });
 
         it('should constrain hour to 12 PM when minDate is at noon (12-hour format)', () => {
-            component.hourFormat = '12';
-            component.minDate = day(12);
-            component.value = day(12);
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('minDate', day(12));
+            component.value.set(day(12));
 
             expect(component.constrainTime(10, 0, 0, false)).toEqual([12, 0, 0]);
-            expect(component.pm).toBe(true);
+            expect(component.pm()).toBe(true);
         });
 
         it('should constrain hour to minDate AM hour when one hour before it (12-hour format)', () => {
-            component.hourFormat = '12';
-            component.minDate = day(10);
-            component.value = day(10);
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('minDate', day(10));
+            component.value.set(day(10));
 
             expect(component.constrainTime(9, 0, 0, false)).toEqual([10, 0, 0]);
-            expect(component.pm).toBe(false);
+            expect(component.pm()).toBe(false);
         });
     });
 
@@ -934,7 +930,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.numberOfMonths).toBe(3);
+            expect(datePickerComponent.numberOfMonths()).toBe(3);
         });
     });
 
@@ -991,7 +987,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.inputStyle).toEqual({ border: '2px solid red', padding: '10px' });
+            expect(datePickerComponent.inputStyle()).toEqual({ border: '2px solid red', padding: '10px' });
         });
 
         it('should apply custom panel styles', async () => {
@@ -1000,7 +996,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.panelStyle).toEqual({ backgroundColor: 'lightblue', border: '1px solid blue' });
+            expect(datePickerComponent.panelStyle()).toEqual({ backgroundColor: 'lightblue', border: '1px solid blue' });
         });
 
         it('should apply custom CSS classes', async () => {
@@ -1010,8 +1006,8 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.inputStyleClass).toBe('custom-input-class');
-            expect(datePickerComponent.panelStyleClass).toBe('custom-panel-class');
+            expect(datePickerComponent.inputStyleClass()).toBe('custom-input-class');
+            expect(datePickerComponent.panelStyleClass()).toBe('custom-panel-class');
         });
     });
 
@@ -1065,7 +1061,7 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
 
             // First open the calendar
-            datePickerComponent.overlayVisible = true;
+            datePickerComponent.overlayVisible.set(true);
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
@@ -1088,7 +1084,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.firstDayOfWeek).toBe(1);
+            expect(datePickerComponent.firstDayOfWeek()).toBe(1);
         });
 
         it('should handle show week numbers', async () => {
@@ -1097,7 +1093,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.showWeek).toBe(true);
+            expect(datePickerComponent.showWeek()).toBe(true);
         });
     });
 
@@ -1135,8 +1131,8 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.minDate).toEqual(extremeMinDate);
-            expect(datePickerComponent.maxDate).toEqual(extremeMaxDate);
+            expect(datePickerComponent.minDate()).toEqual(extremeMinDate);
+            expect(datePickerComponent.maxDate()).toEqual(extremeMaxDate);
         });
     });
 
@@ -1147,7 +1143,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.touchUI).toBe(true);
+            expect(datePickerComponent.touchUI()).toBe(true);
         });
 
         it('should handle show other months', async () => {
@@ -1156,7 +1152,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.showOtherMonths).toBe(false);
+            expect(datePickerComponent.showOtherMonths()).toBe(false);
         });
 
         it('should handle select other months', async () => {
@@ -1165,7 +1161,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.selectOtherMonths).toBe(true);
+            expect(datePickerComponent.selectOtherMonths()).toBe(true);
         });
 
         it('should handle button bar', async () => {
@@ -1174,7 +1170,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.showButtonBar).toBe(true);
+            expect(datePickerComponent.showButtonBar()).toBe(true);
         });
 
         it('should handle keep invalid dates', async () => {
@@ -1183,7 +1179,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            expect(datePickerComponent.keepInvalid).toBe(true);
+            expect(datePickerComponent.keepInvalid()).toBe(true);
         });
 
         it('should navigate to next month', async () => {
@@ -1192,8 +1188,8 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            const currentMonth = datePickerComponent.currentMonth;
-            const currentYear = datePickerComponent.currentYear;
+            const currentMonth = datePickerComponent.currentMonth();
+            const currentYear = datePickerComponent.currentYear();
 
             const mockEvent = { preventDefault: vi.fn() };
             datePickerComponent.navForward(mockEvent);
@@ -1201,11 +1197,11 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             if (currentMonth === 11) {
-                expect(datePickerComponent.currentMonth).toBe(0);
-                expect(datePickerComponent.currentYear).toBe(currentYear + 1);
+                expect(datePickerComponent.currentMonth()).toBe(0);
+                expect(datePickerComponent.currentYear()).toBe(currentYear + 1);
             } else {
-                expect(datePickerComponent.currentMonth).toBe(currentMonth + 1);
-                expect(datePickerComponent.currentYear).toBe(currentYear);
+                expect(datePickerComponent.currentMonth()).toBe(currentMonth + 1);
+                expect(datePickerComponent.currentYear()).toBe(currentYear);
             }
         });
 
@@ -1215,8 +1211,8 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            const currentMonth = datePickerComponent.currentMonth;
-            const currentYear = datePickerComponent.currentYear;
+            const currentMonth = datePickerComponent.currentMonth();
+            const currentYear = datePickerComponent.currentYear();
 
             const mockEvent = { preventDefault: vi.fn() };
             datePickerComponent.navBackward(mockEvent);
@@ -1224,11 +1220,11 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             if (currentMonth === 0) {
-                expect(datePickerComponent.currentMonth).toBe(11);
-                expect(datePickerComponent.currentYear).toBe(currentYear - 1);
+                expect(datePickerComponent.currentMonth()).toBe(11);
+                expect(datePickerComponent.currentYear()).toBe(currentYear - 1);
             } else {
-                expect(datePickerComponent.currentMonth).toBe(currentMonth - 1);
-                expect(datePickerComponent.currentYear).toBe(currentYear);
+                expect(datePickerComponent.currentMonth()).toBe(currentMonth - 1);
+                expect(datePickerComponent.currentYear()).toBe(currentYear);
             }
         });
 
@@ -1246,7 +1242,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             expect(testComponent.selectedDate).toEqual(testDate);
-            expect(datePickerComponent.value).toEqual(testDate);
+            expect(datePickerComponent.value()).toEqual(testDate);
         });
 
         it('should handle multiple date selection', async () => {
@@ -1258,8 +1254,8 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
 
             // Verify that selectionMode is set correctly
-            expect(datePickerComponent.selectionMode).toBe('multiple');
-            expect(datePickerComponent.inline).toBe(true);
+            expect(datePickerComponent.selectionMode()).toBe('multiple');
+            expect(datePickerComponent.inline()).toBe(true);
         });
 
         it('should handle range date selection', async () => {
@@ -1271,8 +1267,8 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
 
             // Verify that selectionMode is set correctly
-            expect(datePickerComponent.selectionMode).toBe('range');
-            expect(datePickerComponent.inline).toBe(true);
+            expect(datePickerComponent.selectionMode()).toBe('range');
+            expect(datePickerComponent.inline()).toBe(true);
         });
 
         it('should switch to month view when month clicked', async () => {
@@ -1288,7 +1284,7 @@ describe('DatePicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(datePickerComponent.currentView).toBe('month');
+            expect(datePickerComponent.currentView()).toBe('month');
         });
 
         it('should switch to year view when year clicked', async () => {
@@ -1304,7 +1300,7 @@ describe('DatePicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(datePickerComponent.currentView).toBe('year');
+            expect(datePickerComponent.currentView()).toBe('year');
         });
 
         it('should handle time picker hour increment', async () => {
@@ -1315,7 +1311,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            const initialHour = datePickerComponent.currentHour;
+            const initialHour = datePickerComponent.currentHour();
 
             const mockEvent = { preventDefault: vi.fn() };
             datePickerComponent.incrementHour(mockEvent);
@@ -1323,9 +1319,9 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             if (initialHour < 23) {
-                expect(datePickerComponent.currentHour).toBe(initialHour + 1);
+                expect(datePickerComponent.currentHour()).toBe(initialHour + 1);
             } else {
-                expect(datePickerComponent.currentHour).toBe(0);
+                expect(datePickerComponent.currentHour()).toBe(0);
             }
         });
 
@@ -1337,7 +1333,7 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            const initialMinute = datePickerComponent.currentMinute;
+            const initialMinute = datePickerComponent.currentMinute();
 
             const mockEvent = { preventDefault: vi.fn() };
             datePickerComponent.incrementMinute(mockEvent);
@@ -1345,9 +1341,9 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             if (initialMinute < 59) {
-                expect(datePickerComponent.currentMinute).toBe(initialMinute + 1);
+                expect(datePickerComponent.currentMinute()).toBe(initialMinute + 1);
             } else {
-                expect(datePickerComponent.currentMinute).toBe(0);
+                expect(datePickerComponent.currentMinute()).toBe(0);
             }
         });
 
@@ -1375,7 +1371,7 @@ describe('DatePicker', () => {
 
             // Test that keyboard navigation properties are available
             expect(typeof datePickerComponent.onContainerButtonKeydown).toBe('function');
-            expect(datePickerComponent.inline).toBe(true);
+            expect(datePickerComponent.inline()).toBe(true);
         });
 
         it('should handle disabled dates', async () => {
@@ -1388,8 +1384,8 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
 
             // Test that disabled dates array is properly set
-            expect(datePickerComponent.disabledDates).toContain(disabledDate);
-            expect(Array.isArray(datePickerComponent.disabledDates)).toBe(true);
+            expect(datePickerComponent.disabledDates()).toContain(disabledDate);
+            expect(Array.isArray(datePickerComponent.disabledDates())).toBe(true);
         });
 
         it('should handle min/max date restrictions', async () => {
@@ -1922,7 +1918,7 @@ describe('DatePicker', () => {
             const ptFixture = TestBed.createComponent(DatePicker);
             ptFixture.componentRef.setInput('pt', {
                 root: (options: any) => ({
-                    class: options.instance.inline ? 'inline-calendar' : 'popup-calendar'
+                    class: options.instance.inline() ? 'inline-calendar' : 'popup-calendar'
                 })
             });
             ptFixture.componentRef.setInput('inline', true);
@@ -2100,7 +2096,6 @@ describe('DatePicker', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [DatePicker, SharedModule],
     template: `
         <p-datepicker>
@@ -2124,5 +2119,937 @@ describe('DatePicker Signal Query API', () => {
 
         expect(instance.buttonBarTemplate()).toBeDefined();
         expect(instance.inputfieldViewChild()).toBeDefined();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Signal inputs
+// ---------------------------------------------------------------------------
+
+@Component({
+    imports: [DatePicker, FormsModule],
+    template: `
+        <p-datepicker
+            class="custom-picker"
+            [ngModel]="value()"
+            [inline]="true"
+            [dateFormat]="dateFormat()"
+            [hourFormat]="hourFormat()"
+            [showTime]="showTime()"
+            [minDate]="minDate()"
+            [firstDayOfWeek]="firstDayOfWeek()"
+            [view]="view()"
+            [defaultDate]="defaultDate()"
+            [numberOfMonths]="numberOfMonths()"
+            [responsiveOptions]="responsiveOptions()"
+        />
+    `
+})
+class DatePickerSignalInputsHostComponent {
+    value = signal<Date | null>(new Date(2026, 0, 15, 14, 30));
+    dateFormat = signal('dd/mm/yy');
+    hourFormat = signal('24');
+    showTime = signal(false);
+    minDate = signal<Date | null>(null);
+    firstDayOfWeek = signal(0);
+    view = signal<'date' | 'month' | 'year'>('date');
+    defaultDate = signal<Date | null>(null);
+    numberOfMonths = signal(1);
+    responsiveOptions = signal<{ breakpoint: string; numMonths: number }[]>([]);
+}
+
+@Component({
+    imports: [DatePicker],
+    template: `<p-datepicker [inline]="true" view="month" />`
+})
+class DatePickerUnboundInputsHostComponent {}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [formControl]="control()" [dateFormat]="dateFormat()" />`
+})
+class DatePickerReplacedControlHostComponent {
+    control = signal(new FormControl<Date | null>(new Date(2026, 0, 15)));
+    dateFormat = signal('dd/mm/yy');
+}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [formControl]="control" [selectionMode]="selectionMode()" [showTime]="false" />`
+})
+class DatePickerRangeWithoutTimeHostComponent {
+    selectionMode = signal<'range' | 'multiple'>('range');
+    control = new FormControl<Date[] | null>([new Date(2026, 0, 10, 9, 15), new Date(2026, 0, 20, 18, 45)]);
+}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [formControl]="control()" [inline]="true" [defaultDate]="defaultDate()" [selectionMode]="selectionMode()" />`
+})
+class DatePickerDefaultDateControlHostComponent {
+    control = signal(new FormControl<Date | Date[] | null>(new Date(2026, 0, 15)));
+    defaultDate = signal<Date | null>(null);
+    selectionMode = signal<'single' | 'multiple'>('single');
+}
+
+describe('DatePicker signal inputs', () => {
+    let fixture: ComponentFixture<DatePickerSignalInputsHostComponent>;
+    let host: DatePickerSignalInputsHostComponent;
+    let datePicker: DatePicker;
+
+    const inputValue = () => datePicker.inputFieldValue();
+    const day = (dayOfMonth: number) =>
+        datePicker
+            .months()[0]
+            .dates!.flat()
+            .find((date) => date.day === dayOfMonth && !date.otherMonth)!;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerSignalInputsHostComponent, DatePickerUnboundInputsHostComponent, DatePickerReplacedControlHostComponent, DatePickerRangeWithoutTimeHostComponent, DatePickerDefaultDateControlHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(DatePickerSignalInputsHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        datePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+    });
+
+    it('should render the host and keep a native class next to the root classes', () => {
+        const element: HTMLElement = fixture.debugElement.query(By.directive(DatePicker)).nativeElement;
+
+        expect(datePicker).toBeInstanceOf(DatePicker);
+        expect(element.classList.contains('custom-picker')).toBe(true);
+        expect(element.classList.contains('p-datepicker')).toBe(true);
+    });
+
+    it('should format the value again when dateFormat changes', async () => {
+        expect(inputValue()).toBe('15/01/2026');
+
+        host.dateFormat.set('yy-mm-dd');
+        await fixture.whenStable();
+
+        expect(inputValue()).toBe('2026-01-15');
+    });
+
+    it('should format the value again when showTime and hourFormat change', async () => {
+        host.showTime.set(true);
+        await fixture.whenStable();
+
+        expect(inputValue()).toBe('15/01/2026 14:30');
+        expect(datePicker.currentHour()).toBe(14);
+
+        host.hourFormat.set('12');
+        await fixture.whenStable();
+
+        expect(inputValue()).toBe('15/01/2026 02:30 PM');
+
+        host.showTime.set(false);
+        await fixture.whenStable();
+
+        expect(inputValue()).toBe('15/01/2026');
+    });
+
+    it('should rebuild the months when minDate changes', async () => {
+        expect(day(10).selectable).toBe(true);
+
+        host.minDate.set(new Date(2026, 0, 12));
+        await fixture.whenStable();
+
+        expect(day(10).selectable).toBe(false);
+        expect(day(12).selectable).toBe(true);
+    });
+
+    it('should rebuild the week days when firstDayOfWeek changes', async () => {
+        const sundayFirst = datePicker.weekDays()!;
+
+        host.firstDayOfWeek.set(1);
+        await fixture.whenStable();
+
+        expect(datePicker.weekDays()).toEqual([...sundayFirst.slice(1), sundayFirst[0]]);
+    });
+
+    it('should reset the current view when view changes', async () => {
+        expect(datePicker.currentView()).toBe('date');
+
+        datePicker.setCurrentView('year');
+        expect(datePicker.currentView()).toBe('year');
+
+        host.view.set('month');
+        await fixture.whenStable();
+
+        expect(datePicker.currentView()).toBe('month');
+
+        datePicker.setCurrentView('year');
+        datePicker.onOverlayHide();
+
+        expect(datePicker.currentView()).toBe('month');
+    });
+
+    it('should move the calendar when defaultDate changes while the value is blank', async () => {
+        host.value.set(null);
+        await fixture.whenStable();
+
+        host.defaultDate.set(new Date(2031, 6, 4));
+        await fixture.whenStable();
+
+        expect(datePicker.currentMonth()).toBe(6);
+        expect(datePicker.currentYear()).toBe(2031);
+        expect(datePicker.months()[0].month).toBe(6);
+    });
+
+    it('should keep the calendar on a non-blank value when defaultDate changes', async () => {
+        host.defaultDate.set(new Date(2031, 6, 4));
+        await fixture.whenStable();
+
+        expect(datePicker.currentMonth()).toBe(0);
+        expect(datePicker.currentYear()).toBe(2026);
+        expect(datePicker.months()[0].month).toBe(0);
+    });
+
+    it('should recreate the responsive style when numberOfMonths or responsiveOptions change', async () => {
+        expect(datePicker.responsiveStyleElement()).toBeFalsy();
+
+        host.responsiveOptions.set([{ breakpoint: '960px', numMonths: 1 }]);
+        host.numberOfMonths.set(2);
+        await fixture.whenStable();
+
+        const first = datePicker.responsiveStyleElement()!;
+        expect(first.innerHTML).toContain('max-width: 960px');
+        expect(first.innerHTML).toContain(datePicker.attributeSelector);
+
+        host.responsiveOptions.set([{ breakpoint: '640px', numMonths: 1 }]);
+        await fixture.whenStable();
+
+        const second = datePicker.responsiveStyleElement()!;
+        expect(second).not.toBe(first);
+        expect(first.isConnected).toBe(false);
+        expect(second.innerHTML).toContain('max-width: 640px');
+    });
+
+    it('should not run the input side effects on creation for inputs that are not bound', async () => {
+        const unboundFixture = TestBed.createComponent(DatePickerUnboundInputsHostComponent);
+        await unboundFixture.whenStable();
+        const unbound: DatePicker = unboundFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(unbound).toBeInstanceOf(DatePicker);
+        expect(unbound.currentView()).toBe('month');
+        expect(unbound.months()).toBeUndefined();
+        // the week days are built in onInit() for every view
+        expect(unbound.weekDays()?.length).toBe(7);
+        expect(unbound.inputFieldValue()).toBeNull();
+        expect(unbound.modelValue()).toBeUndefined();
+
+        unboundFixture.destroy();
+    });
+
+    it('should stop listening to the document and the window once the listeners are unbound', () => {
+        const hideSpy = vi.spyOn(datePicker, 'hideOverlay').mockImplementation(() => {});
+
+        datePicker.bindDocumentClickListener();
+        datePicker.bindDocumentResizeListener();
+        datePicker.overlayVisible.set(true);
+
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        window.dispatchEvent(new Event('resize'));
+        expect(hideSpy).toHaveBeenCalledTimes(2);
+
+        datePicker.unbindDocumentClickListener();
+        datePicker.unbindDocumentResizeListener();
+        hideSpy.mockClear();
+
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        window.dispatchEvent(new Event('resize'));
+
+        expect(hideSpy).not.toHaveBeenCalled();
+        expect(datePicker.documentClickListener()).toBeNull();
+        expect(datePicker.documentResizeListener()).toBeNull();
+    });
+
+    it('should keep the value of a form control that is replaced together with dateFormat', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerReplacedControlHostComponent);
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.inputFieldValue()).toBe('15/01/2026');
+
+        const next = new FormControl<Date | null>(new Date(2027, 2, 9));
+        controlFixture.componentInstance.control.set(next);
+        controlFixture.componentInstance.dateFormat.set('yy-mm-dd');
+        await controlFixture.whenStable();
+
+        expect(picker.inputFieldValue()).toBe('2027-03-09');
+        expect(next.value).toEqual(new Date(2027, 2, 9));
+        expect(next.dirty).toBe(false);
+
+        controlFixture.destroy();
+    });
+
+    it('should render a range value of a reactive control with showTime bound to false', async () => {
+        const rangeFixture = TestBed.createComponent(DatePickerRangeWithoutTimeHostComponent);
+        await rangeFixture.whenStable();
+        const picker: DatePicker = rangeFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.inputFieldValue()).toBe('01/10/2026 - 01/20/2026');
+        expect(picker.pm()).toBe(true);
+
+        rangeFixture.destroy();
+    });
+
+    it('should render a multiple value of a reactive control with showTime bound to false', async () => {
+        const multipleFixture = TestBed.createComponent(DatePickerRangeWithoutTimeHostComponent);
+        multipleFixture.componentInstance.selectionMode.set('multiple');
+        await multipleFixture.whenStable();
+        const picker: DatePicker = multipleFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.inputFieldValue()).toBe('01/10/2026, 01/20/2026');
+        // two dates in multiple mode are not a range: the time comes from the last date (18:45), the one the time editor edits
+        expect(picker.pm()).toBe(true);
+
+        multipleFixture.destroy();
+    });
+
+    it('should build the week days of a month picker that switches to the date view', async () => {
+        const unboundFixture = TestBed.createComponent(DatePickerUnboundInputsHostComponent);
+        await unboundFixture.whenStable();
+        const picker: DatePicker = unboundFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        expect(picker.weekDays()?.length).toBe(7);
+
+        picker.currentView.set('date');
+        picker.updateUI();
+        await unboundFixture.whenStable();
+
+        const headings = unboundFixture.nativeElement.querySelectorAll('th[scope="col"]');
+        expect(headings.length).toBe(7);
+        expect(headings[0].textContent.trim()).not.toBe('');
+
+        unboundFixture.destroy();
+    });
+
+    it('should keep the calendar on the value when the control and defaultDate change together', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        controlFixture.componentInstance.control.set(new FormControl<Date | null>(new Date(2027, 5, 9)));
+        controlFixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await controlFixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(5);
+        expect(picker.currentYear()).toBe(2027);
+
+        controlFixture.destroy();
+    });
+
+    it('should move the calendar to a new defaultDate while the value is blank', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
+        controlFixture.componentInstance.control.set(new FormControl<Date | null>(null));
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        controlFixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await controlFixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(10);
+        expect(picker.currentYear()).toBe(2030);
+
+        controlFixture.destroy();
+    });
+
+    it('should move the calendar to a new defaultDate while a multiple selection is empty', async () => {
+        const controlFixture = TestBed.createComponent(DatePickerDefaultDateControlHostComponent);
+        controlFixture.componentInstance.selectionMode.set('multiple');
+        controlFixture.componentInstance.control.set(new FormControl<Date | Date[] | null>([]));
+        await controlFixture.whenStable();
+        const picker: DatePicker = controlFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        controlFixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await controlFixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(10);
+        expect(picker.currentYear()).toBe(2030);
+
+        controlFixture.destroy();
+    });
+});
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [inline]="true" selectionMode="multiple" hourFormat="24" [formControl]="control" [showTime]="showTime()" />`
+})
+class DatePickerMultipleTimeHostComponent {
+    control = new FormControl<Date[] | null>([new Date(2026, 0, 10, 9, 15), new Date(2026, 0, 20, 18, 45)]);
+    showTime = signal(false);
+}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker selectionMode="multiple" hourFormat="24" [showTime]="true" [formControl]="control" [defaultDate]="defaultDate()" />`
+})
+class DatePickerMultiplePopupHostComponent {
+    control = new FormControl<Date[] | null>([new Date(2026, 0, 5, 8, 0), new Date(2026, 0, 12, 10, 0), new Date(2026, 0, 19, 21, 30)]);
+    defaultDate = signal<Date | null>(null);
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker selectionMode="range" hourFormat="24" [showTime]="true" [formControl]="control" [defaultDate]="defaultDate" />`
+})
+class DatePickerRangeNullPopupHostComponent {
+    control = new FormControl<Date[] | null>(null);
+    defaultDate = new Date(2030, 10, 1, 9, 15);
+}
+
+@Component({
+    imports: [DatePicker],
+    template: `<p-datepicker [inline]="true" [defaultDate]="defaultDate" [minDate]="minDate()" [view]="view()" />`
+})
+class DatePickerMinDateViewHostComponent {
+    defaultDate = new Date(2026, 0, 1);
+    minDate = signal<Date | null>(null);
+    view = signal<'date' | 'month' | 'year'>('date');
+}
+
+@Component({
+    imports: [DatePicker],
+    template: `<p-datepicker [inline]="true" [view]="view()" />`
+})
+class DatePickerViewSwitchHostComponent {
+    view = signal<'date' | 'month' | 'year'>('month');
+}
+
+describe('DatePicker time editor and day bounds', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerMultipleTimeHostComponent, DatePickerMultiplePopupHostComponent, DatePickerRangeNullPopupHostComponent, DatePickerMinDateViewHostComponent, DatePickerViewSwitchHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const pickerOf = (fixture: ComponentFixture<unknown>): DatePicker => fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+    it('should edit the time of the last date of a multiple selection, starting from that date', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultipleTimeHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        fixture.componentInstance.showTime.set(true);
+        await fixture.whenStable();
+        expect(picker.currentHour()).toBe(18);
+        expect(picker.currentMinute()).toBe(45);
+
+        picker.incrementMinute(new Event('click'));
+        picker.updateTime();
+        await fixture.whenStable();
+
+        const [first, last] = fixture.componentInstance.control.value!;
+        expect([first.getHours(), first.getMinutes()]).toEqual([9, 15]);
+        expect([last.getHours(), last.getMinutes()]).toEqual([18, 46]);
+
+        fixture.destroy();
+    });
+
+    it('should show the time of the last date of a multiple selection when the popup opens', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        expect(picker.currentHour()).toBe(21);
+        expect(picker.currentMinute()).toBe(30);
+
+        fixture.destroy();
+    });
+
+    it('should open the popup on defaultDate for an empty multiple selection', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue([]);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        expect(picker.currentMonth()).toBe(10);
+        expect(picker.currentYear()).toBe(2030);
+
+        fixture.destroy();
+    });
+
+    it('should commit the first time edit of an empty multiple selection to defaultDate, the date the popup shows', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue([]);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1, 9, 15));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+        expect([picker.currentMonth(), picker.currentHour(), picker.currentMinute()]).toEqual([10, 9, 15]);
+
+        picker.incrementMinute(new Event('click'));
+        picker.updateTime();
+        await fixture.whenStable();
+
+        const committed = fixture.componentInstance.control.value!;
+        expect(committed.length).toBe(1);
+        expect([committed[0].getFullYear(), committed[0].getMonth(), committed[0].getDate(), committed[0].getHours(), committed[0].getMinutes()]).toEqual([2030, 10, 1, 9, 16]);
+
+        fixture.destroy();
+    });
+
+    it('should commit the first time edit of a null multiple value to defaultDate as one date', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue(null);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1, 9, 15));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+        expect([picker.currentMonth(), picker.currentHour(), picker.currentMinute()]).toEqual([10, 9, 15]);
+
+        picker.incrementHour(new Event('click'));
+        picker.updateTime();
+        await fixture.whenStable();
+
+        const committed = fixture.componentInstance.control.value!;
+        expect(committed.length).toBe(1);
+        expect([committed[0].getFullYear(), committed[0].getMonth(), committed[0].getDate(), committed[0].getHours(), committed[0].getMinutes()]).toEqual([2030, 10, 1, 10, 15]);
+
+        fixture.destroy();
+    });
+
+    it('should commit the first time edit of a null range value to defaultDate as the start date', async () => {
+        const fixture = TestBed.createComponent(DatePickerRangeNullPopupHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+        expect([picker.currentMonth(), picker.currentHour(), picker.currentMinute()]).toEqual([10, 9, 15]);
+
+        picker.incrementHour(new Event('click'));
+        picker.updateTime();
+        await fixture.whenStable();
+
+        const [start, end] = fixture.componentInstance.control.value!;
+        expect([start.getFullYear(), start.getMonth(), start.getDate(), start.getHours(), start.getMinutes()]).toEqual([2030, 10, 1, 10, 15]);
+        expect(end).toBeNull();
+
+        fixture.destroy();
+    });
+
+    it('should not build the calendar from an invalid last date of a multiple selection', async () => {
+        const fixture = TestBed.createComponent(DatePickerMultiplePopupHostComponent);
+        fixture.componentInstance.control.setValue([new Date(2026, 0, 5), new Date(2026, 0, 12), new Date(NaN)]);
+        fixture.componentInstance.defaultDate.set(new Date(2030, 10, 1));
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        expect([picker.currentMonth(), picker.currentYear()]).toEqual([10, 2030]);
+        expect(picker.months()[0].dates!.length).toBeGreaterThan(0);
+
+        fixture.destroy();
+    });
+
+    it('should build the month grid when the bound view of an inline picker switches to the date view', async () => {
+        const fixture = TestBed.createComponent(DatePickerViewSwitchHostComponent);
+        await fixture.whenStable();
+
+        fixture.componentInstance.view.set('date');
+        await fixture.whenStable();
+
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.querySelectorAll('th[scope="col"]').length).toBe(7);
+        expect(element.querySelectorAll('.p-datepicker-calendar td').length).toBeGreaterThan(0);
+
+        fixture.destroy();
+    });
+
+    it('should disable the days before a minDate set together with the year view, once the date view is back', async () => {
+        const fixture = TestBed.createComponent(DatePickerMinDateViewHostComponent);
+        await fixture.whenStable();
+        const picker = pickerOf(fixture);
+
+        fixture.componentInstance.minDate.set(new Date(2026, 0, 12));
+        fixture.componentInstance.view.set('year');
+        await fixture.whenStable();
+        fixture.componentInstance.view.set('date');
+        await fixture.whenStable();
+
+        const dayCell = (dayOfMonth: number) =>
+            picker
+                .months()[0]
+                .dates!.flat()
+                .find((date) => date.day === dayOfMonth && !date.otherMonth)!;
+        expect(picker.currentMonth()).toBe(0);
+        expect(dayCell(10).selectable).toBe(false);
+        expect(dayCell(12).selectable).toBe(true);
+
+        fixture.destroy();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, FormsModule],
+    template: `<p-datepicker [(ngModel)]="value" />`
+})
+class DatePickerMonthNavigateHostComponent {
+    value: Date | null = new Date(2026, 0, 31);
+}
+
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [selectionMode]="mode" [formControl]="control" />`
+})
+class DatePickerOpenMonthHostComponent {
+    mode: 'range' | 'multiple' = 'range';
+    control = new FormControl<(Date | null)[] | null>(null);
+}
+
+describe('DatePicker month shown when the popup opens', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerOpenMonthHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const openOn = async (mode: 'range' | 'multiple', value: (Date | null)[]) => {
+        const fixture = TestBed.createComponent(DatePickerOpenMonthHostComponent);
+        fixture.componentInstance.mode = mode;
+        fixture.componentInstance.control.setValue(value);
+        await fixture.whenStable();
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        picker.showOverlay();
+        await fixture.whenStable();
+
+        const shown = [picker.currentMonth(), picker.currentYear()];
+        fixture.destroy();
+        return shown;
+    };
+
+    it('should open on the start of a range whose end is not picked yet', async () => {
+        expect(await openOn('range', [new Date(2031, 4, 10), null])).toEqual([4, 2031]);
+    });
+
+    it('should open on the last date of a multiple selection', async () => {
+        expect(await openOn('multiple', [new Date(2031, 0, 5), new Date(2031, 2, 12), new Date(2031, 4, 19)])).toEqual([4, 2031]);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, FormsModule],
+    template: `<p-datepicker #picker [(ngModel)]="value" (onMonthChange)="picker.hideOverlay()" />`
+})
+class DatePickerHideOnMonthChangeHostComponent {
+    value: Date | null = new Date(2026, 0, 31);
+}
+
+describe('DatePicker focus after a month change', () => {
+    const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerMonthNavigateHostComponent, DatePickerHideOnMonthChangeHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const open = async (host: typeof DatePickerMonthNavigateHostComponent | typeof DatePickerHideOnMonthChangeHostComponent = DatePickerMonthNavigateHostComponent) => {
+        const fixture = TestBed.createComponent<unknown>(host);
+        await fixture.whenStable();
+        fixture.debugElement.query(By.css('input')).nativeElement.click();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await tick(50);
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        return { fixture, picker };
+    };
+
+    const settle = async (fixture: ComponentFixture<unknown>) => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await tick(50);
+    };
+
+    const tabbableDays = (picker: DatePicker) => picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length;
+
+    afterEach(() => {
+        document.querySelectorAll('.p-datepicker-panel').forEach((panel) => panel.remove());
+    });
+
+    it('should move the focus to the next month when ArrowDown leaves the last row', async () => {
+        const { fixture, picker } = await open();
+        const content: HTMLElement = picker.contentViewChild()!.nativeElement;
+        const selected = content.querySelector<HTMLElement>('.p-datepicker-day-selected')!;
+
+        selected.focus();
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown' });
+        Object.defineProperty(event, 'keyCode', { get: () => 40 });
+        Object.defineProperty(event, 'which', { get: () => 40 });
+        selected.dispatchEvent(event);
+        await settle(fixture);
+
+        expect(picker.currentMonth()).toBe(1);
+        expect((document.activeElement as HTMLElement).closest('.p-datepicker-calendar')).not.toBeNull();
+        expect(picker.isMonthNavigate()).toBe(false);
+    });
+
+    it('should leave one tabbable day and clear the navigation flag after the next-month button', async () => {
+        const { fixture, picker } = await open();
+
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.currentMonth()).toBe(1);
+        expect(tabbableDays(picker)).toBe(1);
+        expect(picker.isMonthNavigate()).toBe(false);
+    });
+
+    it('should clear the navigation flag after moving to the next year in the month view', async () => {
+        const { fixture, picker } = await open();
+
+        picker.currentView.set('month');
+        await settle(fixture);
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.currentYear()).toBe(2027);
+        expect(picker.isMonthNavigate()).toBe(false);
+    });
+
+    it('should keep the focus on December after ArrowLeft on January in the month view', async () => {
+        const { fixture, picker } = await open();
+
+        picker.currentView.set('month');
+        await settle(fixture);
+        const january = picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-month')[0] as HTMLElement;
+        january.focus();
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft' });
+        Object.defineProperty(event, 'keyCode', { get: () => 37 });
+        Object.defineProperty(event, 'which', { get: () => 37 });
+        january.dispatchEvent(event);
+        await settle(fixture);
+
+        const months = Array.from(picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-month')) as HTMLElement[];
+        expect(picker.currentYear()).toBe(2025);
+        expect(document.activeElement).toBe(months[11]);
+        expect(months.filter((month) => month.tabIndex === 0)).toEqual([months[11]]);
+    });
+
+    it('should not move the focus into the popup when an onMonthChange listener closes it', async () => {
+        const { fixture, picker } = await open(DatePickerHideOnMonthChangeHostComponent);
+
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.overlayVisible()).toBe(false);
+        expect((document.activeElement as HTMLElement).closest('.p-datepicker-panel')).toBeNull();
+    });
+
+    it('should clear the navigation state when an onMonthChange listener closes the popup', async () => {
+        const { fixture, picker } = await open(DatePickerHideOnMonthChangeHostComponent);
+        const input: HTMLInputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+        await settle(fixture);
+
+        expect(picker.navigationState()).toBeNull();
+        expect(picker._focusKey()).toBeNull();
+
+        input.blur();
+        await settle(fixture);
+        input.click();
+        await settle(fixture);
+
+        expect(picker.overlayVisible()).toBe(true);
+        expect((document.activeElement as HTMLElement).classList.contains('p-datepicker-next-button')).toBe(false);
+    });
+
+    it('should leave one tab stop in the new view after every view switch', async () => {
+        const { fixture, picker } = await open();
+        const content = () => picker.contentViewChild()!.nativeElement as HTMLElement;
+        const tabStops = (selector: string) => content().querySelectorAll(`${selector}[tabindex="0"]`).length;
+
+        expect(tabStops('.p-datepicker-calendar td span')).toBe(1);
+
+        (content().querySelector('.p-datepicker-select-month') as HTMLElement).click();
+        await settle(fixture);
+        expect(picker.currentView()).toBe('month');
+        expect(tabStops('.p-datepicker-month')).toBe(1);
+
+        (content().querySelector('.p-datepicker-select-year') as HTMLElement).click();
+        await settle(fixture);
+        expect(picker.currentView()).toBe('year');
+        expect(tabStops('.p-datepicker-year')).toBe(1);
+
+        (content().querySelectorAll('.p-datepicker-year')[3] as HTMLElement).click();
+        await settle(fixture);
+        expect(picker.currentView()).toBe('month');
+        expect(tabStops('.p-datepicker-month')).toBe(1);
+
+        (content().querySelectorAll('.p-datepicker-month')[4] as HTMLElement).click();
+        await settle(fixture);
+        expect(picker.currentView()).toBe('date');
+        expect(tabStops('.p-datepicker-calendar td span')).toBe(1);
+    });
+
+    it('should focus December after ArrowLeft on January once the month view is opened from the title', async () => {
+        const { fixture, picker } = await open();
+
+        (picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-select-month') as HTMLElement).click();
+        await settle(fixture);
+        const january = picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-month')[0] as HTMLElement;
+        january.focus();
+        expect(document.activeElement).toBe(january);
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft' });
+        Object.defineProperty(event, 'keyCode', { get: () => 37 });
+        Object.defineProperty(event, 'which', { get: () => 37 });
+        january.dispatchEvent(event);
+        await settle(fixture);
+
+        const months = Array.from(picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-month')) as HTMLElement[];
+        expect(picker.currentYear()).toBe(2025);
+        expect(document.activeElement).toBe(months[11]);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, FormsModule],
+    template: `<p-datepicker [(ngModel)]="value" selectionMode="multiple" [showButtonBar]="true" />`
+})
+class DatePickerTodayButtonHostComponent {
+    value: Date[] | null = [new Date(2025, 5, 15)];
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, FormsModule],
+    template: `<button type="button" class="external-forward" (click)="picker.navForward($event)">external forward</button><p-datepicker #picker [(ngModel)]="value" [inline]="true" />`
+})
+class DatePickerInlineExternalNavHostComponent {
+    value: Date | null = new Date(2026, 0, 15);
+}
+
+describe('DatePicker focus after the grid is re-created', () => {
+    const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [DatePickerTodayButtonHostComponent, DatePickerInlineExternalNavHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    const settle = async (fixture: ComponentFixture<unknown>) => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await tick(50);
+    };
+
+    afterEach(() => {
+        document.querySelectorAll('.p-datepicker-panel').forEach((panel) => panel.remove());
+    });
+
+    it('should leave one tab stop, on today, after the Today button re-creates the grid of an open popup', async () => {
+        const fixture = TestBed.createComponent(DatePickerTodayButtonHostComponent);
+        await fixture.whenStable();
+        fixture.debugElement.query(By.css('input')).nativeElement.click();
+        await settle(fixture);
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        const content = () => picker.contentViewChild()!.nativeElement as HTMLElement;
+        const tabStops = () => Array.from(content().querySelectorAll<HTMLElement>('.p-datepicker-calendar td span[tabindex="0"]'));
+
+        expect(tabStops().length).toBe(1);
+
+        const todayButton = Array.from(content().querySelectorAll<HTMLElement>('.p-datepicker-buttonbar button')).find((button) => /today/i.test(button.textContent ?? ''))!;
+        todayButton.click();
+        await settle(fixture);
+
+        expect(picker.overlayVisible()).toBe(true);
+        expect(content().querySelector('td.p-datepicker-today')).not.toBeNull();
+        expect(tabStops().length).toBe(1);
+        expect(tabStops()[0].closest('td')!.classList.contains('p-datepicker-today')).toBe(true);
+        expect(document.activeElement).toBe(tabStops()[0]);
+
+        fixture.destroy();
+    });
+
+    it('should keep the focus outside an inline picker that is moved to the next month from code', async () => {
+        const fixture = TestBed.createComponent(DatePickerInlineExternalNavHostComponent);
+        await fixture.whenStable();
+        await settle(fixture);
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('.external-forward');
+
+        button.focus();
+        button.click();
+        await settle(fixture);
+
+        expect(picker.currentMonth()).toBe(1);
+        expect(picker.isMonthNavigate()).toBe(false);
+        expect(picker.navigationState()).toBeNull();
+        expect(document.activeElement).toBe(button);
+
+        fixture.destroy();
+    });
+
+    it('should keep the focus on the next button of an inline picker after a button navigation', async () => {
+        const fixture = TestBed.createComponent(DatePickerInlineExternalNavHostComponent);
+        await fixture.whenStable();
+        await settle(fixture);
+        const picker: DatePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        const next = picker.contentViewChild()!.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement;
+
+        next.focus();
+        next.click();
+        await settle(fixture);
+
+        expect(picker.currentMonth()).toBe(1);
+        expect(picker.navigationState()).toBeNull();
+        expect((document.activeElement as HTMLElement).classList.contains('p-datepicker-next-button')).toBe(true);
+
+        fixture.destroy();
+    });
+});
+
+describe('DatePicker server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [DatePicker], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(DatePicker);
+
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('datepicker');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });

@@ -46,3 +46,5 @@
 - **Changed**: the internal state members `panels`, `dragging`, `size`, `gutterElement`, `startPos`, `prevPanelElement`, `nextPanelElement`, `prevPanelSize`, `nextPanelSize`, `prevPanelIndex`, `timer`, `prevSize` and the `mouseMoveListener`/`mouseUpListener`/`touchMoveListener`/`touchEndListener` handles are now signals; `horizontal`, `isStateful`, `gutterStyle` and `dataP` are now `computed()` (call syntax unchanged for the first three, `dataP` → `dataP()`). The `onAfterContentInit`, `onAfterViewInit` and `onAfterViewChecked` methods were removed; panels are derived from the content queries, and panel sizes are applied after render whenever the panels, `panelSizes` or `gutterSize` change (panels added later are now sized too).
 
   Reads on a `Splitter` instance (`.dragging` → `.dragging()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
+
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

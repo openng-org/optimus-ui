@@ -97,9 +97,9 @@ export class Terminal extends BaseComponent<TerminalPassThrough> implements OnDe
                 });
             }
         });
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
+        afterEveryRender(() => {
             if (this.commandProcessed()) {
                 this.container.scrollTop = this.container.scrollHeight;
                 this.commandProcessed.set(false);

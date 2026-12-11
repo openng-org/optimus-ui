@@ -1,7 +1,9 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
+import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, MEMBER_NAME_CALLS } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
+import { isSkippedTemplate } from '../../utils/template-tags';
 
 /**
  * Inputs removed in this version, scoped per-selector: `showTransformOptions`/
@@ -25,24 +27,77 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * show/hide animation is driven by `motionOptions` as well.
  * `transitionOptions` on Accordion was deprecated and never read: its toggle animation is driven by
  * `motionOptions` too. Like on Fieldset, its programmatic usages are not reported as leftovers.
+ * `showTransitionOptions`/`hideTransitionOptions` on Popover were deprecated and never read: its
+ * show/hide animation is driven by `motionOptions` as well.
+ * `showTransitionOptions`/`hideTransitionOptions` on Image were deprecated and never read: its
+ * preview animation is driven by `motionOptions` and `maskMotionOptions`.
+ * `showTransitionOptions`/`hideTransitionOptions` on AutoComplete were deprecated and never read: its
+ * overlay animation is driven by `motionOptions` as well.
+ * `showTransitionOptions`/`hideTransitionOptions` on SplitButton were deprecated and never read: its
+ * menu animation is driven by `motionOptions` as well.
+ * `showTransitionOptions`/`hideTransitionOptions` on Password were deprecated and never read: its
+ * overlay animation is driven by `motionOptions` as well.
+ *
+ * `transitionOptions` on Panel was deprecated and never read, for the same reason, and is not
+ * reported as a leftover either.
+ *
+ * `transitionOptions` on Drawer was deprecated and never read, for the same reason, and is not
+ * reported as a leftover either.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` on DatePicker were deprecated and never read: its
+ * show/hide animation is driven by `motionOptions` as well.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` on Menu were deprecated and never read: its
+ * popup animation is driven by `motionOptions` as well.
+ *
+ * `removeStyleClass` on FileUpload was declared but never read: it was never applied to any element.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` are still inputs on ConfirmPopup, ColorPicker and
+ * TieredMenu and options of `OverlayOptions`, so, like `transitionOptions`, their programmatic
+ * usages are not reported as leftovers: a selector-agnostic search cannot tell a dead usage from a
+ * live one, and the advice to delete it would break the live ones.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
-    { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-toastItem', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-message', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions'] },
+    { selector: 'p-toast', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-toastItem', names: ['showTransformOptions', 'hideTransformOptions'] },
+    { selector: 'p-toastItem', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-message', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-togglebutton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggleButton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggle-button', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-fieldset', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-meterGroupLabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
     { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
-    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false }
+    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-autocomplete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-autoComplete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-auto-complete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-splitbutton', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-splitButton', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-split-button', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-panel', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-drawer', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-fileupload', names: ['removeStyleClass'] },
+    { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
+
+/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()`, a spy or reflection. */
+const LEFTOVER_OPTIONS: LeftoverOptions = {
+    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, { name: 'twoWayBinding', argument: 0 }, ...MEMBER_NAME_CALLS]
+};
 
 /**
  * Removes usages of inputs that stopped doing anything before being deleted from
@@ -54,19 +109,47 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * and inputId, declared but never read; Fieldset's transitionOptions; ScrollTop's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; MeterGroupLabel's
  * labelPosition, min and max, bound but never read; Galleria's
- * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Accordion's
- * transitionOptions, deprecated and never read.
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Accordion's
+ * transitionOptions, deprecated and never read; Popover's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Image's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; AutoComplete's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; SplitButton's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Password's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Drawer's
+ * transitionOptions, deprecated and never read; DatePicker's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; Menu's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; and FileUpload's
+ * removeStyleClass, declared but never read.
  *
- * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
- * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
- * instance) are reported for manual review instead of being rewritten automatically.
+ * For the groups that report leftovers — Toast/ToastItem's showTransformOptions/hideTransformOptions
+ * and FileUpload's removeStyleClass — programmatic reads/writes of the same property name elsewhere
+ * (e.g. on a `@ViewChild`-queried instance, through `x.name`, `x['name']` or `const { name } = x`),
+ * and `setInput('name', ...)`, `inputBinding('name', ...)`, `twoWayBinding('name', ...)`,
+ * `spyOn(x, 'name')` and `Reflect.get(x, 'name')` calls, are reported for manual review instead of
+ * being rewritten automatically. The other names are still inputs on other components, so their
+ * groups set `reportLeftovers: false` and their programmatic usages are not reported.
+ *
+ * An inline component `template` that is not a plain string literal (a constant reference, a
+ * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
+ * scanned, so it is reported for manual review instead. So is a template that Angular can't parse: it doesn't
+ * compile, and it is left unchanged.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
         let filesChanged = 0;
         let attrsRemoved = 0;
         const leftovers: string[] = [];
+        const leftoverNames = new Set<string>();
+        const unscannedTemplates: string[] = [];
+        const skippedTemplates: string[] = [];
+        const isSkipped = (template: string): boolean =>
+            isSkippedTemplate(
+                template,
+                REMOVED_INPUT_GROUPS.map((group) => group.selector),
+                REMOVED_INPUT_GROUPS.flatMap((group) => group.names)
+            );
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -84,6 +167,9 @@ export default function (): Rule {
                     attrsRemoved += result.removed.length;
                     context.logger.info(`${path}: removed ${result.removed.join(', ')} binding(s)`);
                 }
+                if (isSkipped(original)) {
+                    skippedTemplates.push(path);
+                }
             } else if (path.endsWith('.ts') || path.endsWith('.mts')) {
                 const original = tree.read(path)?.toString();
                 if (original === undefined) {
@@ -99,25 +185,52 @@ export default function (): Rule {
                     context.logger.info(`${path}: removed ${result.removed.join(', ')} binding(s) from inline template`);
                 }
                 const allNames = Array.from(new Set(REMOVED_INPUT_GROUPS.filter((group) => group.reportLeftovers !== false).flatMap((group) => group.names)));
-                const lines = findLeftoversInTypeScript(path, text, allNames);
+                const lines = findLeftoversInTypeScript(path, text, allNames, LEFTOVER_OPTIONS);
                 for (const line of lines) {
                     leftovers.push(`${path}:${line}`);
+                }
+                if (lines.length > 0) {
+                    for (const name of allNames) {
+                        if (findLeftoversInTypeScript(path, text, [name], LEFTOVER_OPTIONS).length > 0) {
+                            leftoverNames.add(name);
+                        }
+                    }
+                }
+                for (const line of findNonLiteralComponentTemplates(path, text)) {
+                    unscannedTemplates.push(`${path}:${line}`);
+                }
+                for (const line of findComponentTemplateLiterals(path, text, isSkipped)) {
+                    skippedTemplates.push(`${path}:${line}`);
                 }
             }
         });
 
         if (attrsRemoved > 0) {
             context.logger.info(`Removed ${attrsRemoved} dead input template binding(s) across ${filesChanged} file(s) — they had already stopped doing anything.`);
-        } else {
+        } else if (unscannedTemplates.length === 0 && skippedTemplates.length === 0) {
             context.logger.info('No bindings for the removed inputs were found to remove.');
         }
 
         if (leftovers.length > 0) {
-            context.logger.warn(
-                `Found ${leftovers.length} reference(s) to the removed showTransformOptions/hideTransformOptions/showTransitionOptions/hideTransitionOptions inputs that need manual review — these had already stopped doing anything and can likely be deleted:`
-            );
+            context.logger.warn(`Found ${leftovers.length} line(s) with references to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
+            }
+        }
+
+        if (unscannedTemplates.length > 0) {
+            context.logger.warn(`Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings of the removed inputs and delete them:`);
+            for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
+            }
+        }
+
+        if (skippedTemplates.length > 0) {
+            context.logger.warn(
+                `Found ${skippedTemplates.length} template(s) that could not be scanned because Angular's template parser reports an error in them — fix the error, then check them manually for bindings of the removed inputs and delete them:`
+            );
+            for (const template of skippedTemplates) {
+                context.logger.warn(`  ${template}`);
             }
         }
 

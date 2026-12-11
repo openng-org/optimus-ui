@@ -74,6 +74,7 @@
     "peerDependencies": {
         "@angular/cdk": "catalog:angular22",
         "@angular/common": "catalog:angular22",
+        "@angular/compiler": "catalog:angular22",
         "@angular/core": "catalog:angular22",
         "@angular/forms": "catalog:angular22",
         "@angular/platform-browser": "catalog:angular22",

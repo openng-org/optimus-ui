@@ -1,6 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-    afterEveryRender,
     afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -107,9 +106,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
     }
     /**
      * Index of the first item.
@@ -588,9 +585,7 @@ export class GalleriaContent extends BaseComponent<GalleriaPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.getPTOptions('root'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.getPTOptions('root'));
     }
 
     shouldRenderFooter = computed(() => {
@@ -824,9 +819,7 @@ export class GalleriaItem extends BaseComponent<GalleriaPassThrough> {
             });
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('itemsContainer'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('itemsContainer'));
     }
 
     readonly id = input<string | undefined>();
@@ -1085,9 +1078,7 @@ export class GalleriaThumbnails extends BaseComponent<GalleriaPassThrough> {
             this.calculatePosition();
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('thumbnails'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('thumbnails'));
     }
 
     readonly containerId = input<string | undefined>();

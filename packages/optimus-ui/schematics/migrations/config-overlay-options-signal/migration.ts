@@ -1,4 +1,5 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
+import { findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { findConfigPropertyLeftoversInHtml, findConfigPropertyLeftoversInTypeScript, rewriteConfigPropertyToSignal } from '../../utils/config-signal';
 import { SKIP_DIRS } from '../../utils/package-json';
 
@@ -17,7 +18,9 @@ const TARGET = { className: 'Optimus', property: 'overlayOptions' } as const;
  * the same file (typed as `Optimus`, or initialized with `inject(Optimus)`). Accesses on a
  * receiver that only looks like a config object, writes that have no `.set()` equivalent
  * (compound assignments, nested member writes, `delete`), and template bindings that read the
- * property are reported for manual review instead.
+ * property are reported for manual review instead. Inline component templates that are not a
+ * plain string literal cannot be scanned for such reads and are reported separately, in every
+ * file: the template can reach the service through an inherited member or an aliased re-export.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
@@ -25,6 +28,7 @@ export default function (): Rule {
         let writes = 0;
         let reads = 0;
         const leftovers: string[] = [];
+        const unscannedTemplates: string[] = [];
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -52,8 +56,13 @@ export default function (): Rule {
                 reads += result.reads;
                 context.logger.info(`${path}: rewrote ${result.writes} write(s) and ${result.reads} read(s) of Optimus.overlayOptions`);
             }
-            for (const line of [...result.leftovers, ...findConfigPropertyLeftoversInTypeScript(path, original, TARGET.property)]) {
+            for (const line of [...result.leftovers, ...findConfigPropertyLeftoversInTypeScript(path, result.text, TARGET.property)]) {
                 leftovers.push(`${path}:${line}`);
+            }
+            // Every file is checked: a template can reach the service through a member inherited from a
+            // base class in another file, or through an alias or re-export that never names `Optimus`.
+            for (const line of findNonLiteralComponentTemplates(path, result.text)) {
+                unscannedTemplates.push(`${path}:${line}`);
             }
         });
 
@@ -67,6 +76,15 @@ export default function (): Rule {
             context.logger.warn(`Found ${leftovers.length} overlayOptions access(es) that need manual review — if the receiver is the Optimus config service, write it with .set(value)/.update(fn) and read it with a () call:`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
+            }
+        }
+
+        if (unscannedTemplates.length > 0) {
+            context.logger.warn(
+                `Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings that read overlayOptions from the Optimus config service and read it with a () call:`
+            );
+            for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
             }
         }
 

@@ -1,6 +1,8 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
+import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
 import { rewriteStyleClassInHtml, rewriteStyleClassInTypeScript } from '../../utils/styleclass';
+import { isSkippedTemplate } from '../../utils/template-tags';
 
 /**
  * Selectors whose `styleClass`/`[styleClass]` input was dropped in favor of binding the native
@@ -49,7 +51,39 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-scrollpanel',
     'p-inputnumber',
     'p-inputNumber',
-    'p-input-number'
+    'p-input-number',
+    'p-slider',
+    'p-image',
+    'p-autocomplete',
+    'p-autoComplete',
+    'p-auto-complete',
+    'p-inplace',
+    'p-splitbutton',
+    'p-splitButton',
+    'p-split-button',
+    'p-paginator',
+    'p-carousel',
+    'p-password',
+    'p-knob',
+    'p-badge',
+    'p-panel',
+    'p-multiselect',
+    'p-multiSelect',
+    'p-multi-select',
+    'p-dataview',
+    'p-dataView',
+    'p-data-view',
+    'p-tree',
+    'p-table',
+    'p-datepicker',
+    'p-datePicker',
+    'p-date-picker',
+    'p-blockUI',
+    'p-blockui',
+    'p-block-ui',
+    'p-select',
+    'p-menubar',
+    'p-editor'
 ];
 
 /**
@@ -63,12 +97,20 @@ export const MIGRATED_SELECTORS: readonly string[] = [
  * automatically — e.g. `[styleClass]` alongside an existing `[class]` expression) is left
  * unrewritten and reported for manual review, since combining two arbitrary expressions isn't safe
  * to do automatically.
+ *
+ * An inline component `template` that is not a plain string literal (a constant reference, a
+ * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
+ * scanned, so it is reported for manual review instead. So is a template that Angular can't parse: it doesn't
+ * compile, and it is left unchanged.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
         let filesChanged = 0;
         let attrsRewritten = 0;
         const conflicts: string[] = [];
+        const unscannedTemplates: string[] = [];
+        const skippedTemplates: string[] = [];
+        const isSkipped = (template: string): boolean => isSkippedTemplate(template, MIGRATED_SELECTORS, ['styleClass']);
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -89,6 +131,9 @@ export default function (): Rule {
                 for (const line of result.conflictLines) {
                     conflicts.push(`${path}:${line}`);
                 }
+                if (isSkipped(original)) {
+                    skippedTemplates.push(path);
+                }
             } else if (path.endsWith('.ts') || path.endsWith('.mts')) {
                 const original = tree.read(path)?.toString();
                 if (original === undefined) {
@@ -104,12 +149,18 @@ export default function (): Rule {
                 for (const line of result.conflictLines) {
                     conflicts.push(`${path}:${line}`);
                 }
+                for (const line of findNonLiteralComponentTemplates(path, result.text)) {
+                    unscannedTemplates.push(`${path}:${line}`);
+                }
+                for (const line of findComponentTemplateLiterals(path, result.text, isSkipped)) {
+                    skippedTemplates.push(`${path}:${line}`);
+                }
             }
         });
 
         if (attrsRewritten > 0) {
             context.logger.info(`Rewrote ${attrsRewritten} styleClass usage(s) to class across ${filesChanged} file(s).`);
-        } else {
+        } else if (unscannedTemplates.length === 0 && skippedTemplates.length === 0) {
             context.logger.info('No usages of styleClass on the migrated selectors were found to rewrite.');
         }
 
@@ -117,6 +168,24 @@ export default function (): Rule {
             context.logger.warn(`Found ${conflicts.length} styleClass usage(s) that need manual review — the same element already binds class/[class] in a way that could not be merged automatically:`);
             for (const conflict of conflicts) {
                 context.logger.warn(`  ${conflict}`);
+            }
+        }
+
+        if (unscannedTemplates.length > 0) {
+            context.logger.warn(
+                `Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for styleClass/[styleClass] on the migrated selectors and replace it with class/[class]:`
+            );
+            for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
+            }
+        }
+
+        if (skippedTemplates.length > 0) {
+            context.logger.warn(
+                `Found ${skippedTemplates.length} template(s) that could not be scanned because Angular's template parser reports an error in them — fix the error, then check them manually for styleClass/[styleClass] on the migrated selectors and replace it with class/[class]:`
+            );
+            for (const template of skippedTemplates) {
+                context.logger.warn(`  ${template}`);
             }
         }
 

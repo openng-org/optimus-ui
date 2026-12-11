@@ -1209,6 +1209,21 @@ describe('Tag', () => {
         });
 
         describe('Case 4: Use variables from instance', () => {
+            it('should remove a root pt attribute that a function-form pt no longer returns', () => {
+                fixture.componentRef.setInput('value', 'Test Value');
+                fixture.componentRef.setInput('pt', {
+                    root: ({ instance }: any) => (instance?.value() ? { 'data-x': instance.value() } : {})
+                });
+                fixture.detectChanges();
+
+                expect(tagElement.nativeElement.getAttribute('data-x')).toBe('Test Value');
+
+                fixture.componentRef.setInput('value', undefined);
+                fixture.detectChanges();
+
+                expect(tagElement.nativeElement.hasAttribute('data-x')).toBe(false);
+            });
+
             it('should access value property from instance in pt', () => {
                 fixture.componentRef.setInput('value', 'Test Value');
                 fixture.detectChanges();
@@ -1451,5 +1466,28 @@ describe('Tag', () => {
                 expect(hookCalled).toBe(true);
             });
         });
+    });
+});
+
+describe('Tag server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [Tag], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Tag);
+
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_ROOT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('tag');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_ROOT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
