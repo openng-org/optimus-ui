@@ -109,6 +109,34 @@ describe('remove-dead-outputs', () => {
             expect(combined).not.toContain('/src/app/x.component.ts:11');
         });
 
+        it('reports object destructuring and spies of a removed output', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { Overlay } from '@openng/optimus-ui/overlay';\n\n` +
+                `export function check(overlay: Overlay) {\n` +
+                `    const { onAnimationStart } = overlay;\n` +
+                `    vi.spyOn(overlay, 'onAnimationDone');\n` +
+                `    vi.spyOn(overlay, 'onShow');\n` +
+                `    return onAnimationStart;\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/check.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/check.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('/src/app/check.ts:4');
+            expect(combined).toContain('/src/app/check.ts:5');
+            expect(combined).not.toContain('/src/app/check.ts:6');
+            expect(combined).not.toContain('/src/app/check.ts:7');
+        });
+
         it('reports a leftover for an OverlayOptions.onAnimationStart config callback', async () => {
             const runner = createMigrationRunner();
             const content = `export const overlayOptions = {\n    onAnimationStart: (e: unknown) => console.log(e),\n    onShow: () => {}\n};\n`;

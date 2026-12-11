@@ -89,13 +89,25 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
     return { text: applyEdits(text, edits), changed: true, removed };
 }
 
+/** A function or method that takes a member name as a string, and the index of that argument. */
+export interface NameArgumentCall {
+    name: string;
+    argument: number;
+}
+
+/** Calls that name a member of the object they are given: `spyOn(obj, 'name')`, `vi.spyOn(obj, 'name')`, `spyOnProperty(obj, 'name')`. */
+export const SPY_CALLS: readonly NameArgumentCall[] = [
+    { name: 'spyOn', argument: 1 },
+    { name: 'spyOnProperty', argument: 1 }
+];
+
 export interface LeftoverOptions {
     /**
-     * Names of functions and methods that take a member name as their first argument (`setInput`,
-     * `inputBinding`, `outputBinding`): a call with one of the removed names as a string literal
-     * there is reported too.
+     * Functions and methods that take a member name as a string (`setInput`, `inputBinding`,
+     * `outputBinding`, `spyOn`): a call with one of the removed names as a string literal in that
+     * argument is reported too.
      */
-    nameArgumentCalls?: readonly string[];
+    nameArgumentCalls?: readonly NameArgumentCall[];
 }
 
 /**
@@ -103,15 +115,17 @@ export interface LeftoverOptions {
  * rewrite automatically: TypeScript property access (e.g. `.subscribe(...)`/`.emit(...)` on a
  * queried/injected component instance), element access with a string-literal key (`x['name']`),
  * object-literal properties of the same name, including string-literal computed keys (config
- * callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`), and calls listed in
- * `options.nameArgumentCalls` whose first argument is the name as a string literal. A key or
- * argument that is not a literal (`x[key]`) cannot be resolved statically and is not reported.
+ * callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`), object
+ * destructuring of the name (`const { name } = x`, `const { name: alias } = x`, also in
+ * parameters), and calls listed in `options.nameArgumentCalls` that pass the name as a string
+ * literal in the listed argument. A key or argument that is not a literal (`x[key]`) cannot be
+ * resolved statically and is not reported.
  * Returns the 1-based line number of each reference found.
  */
 export function findLeftoversInTypeScript(fileName: string, text: string, names: readonly string[], options: LeftoverOptions = {}): number[] {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const targetNames = new Set(names);
-    const callNames = new Set(options.nameArgumentCalls ?? []);
+    const nameArgumentCalls = options.nameArgumentCalls ?? [];
     const lines: number[] = [];
 
     const record = (node: ts.Node): void => {
@@ -125,7 +139,9 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
             record(node);
         } else if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && isTargetPropertyName(node.name, targetNames)) {
             record(node);
-        } else if (ts.isCallExpression(node) && callNames.has(calleeName(node.expression)) && node.arguments.length > 0 && isTargetNameLiteral(node.arguments[0], targetNames)) {
+        } else if (ts.isBindingElement(node) && isTargetBindingElement(node, targetNames)) {
+            record(node);
+        } else if (ts.isCallExpression(node) && passesTargetName(node, nameArgumentCalls, targetNames)) {
             record(node);
         }
         ts.forEachChild(node, visit);
@@ -153,6 +169,24 @@ function isTargetPropertyName(name: ts.PropertyName, targetNames: ReadonlySet<st
 /** Whether `node` is a string literal (or a template literal without substitutions) naming one of `targetNames`. */
 function isTargetNameLiteral(node: ts.Expression, targetNames: ReadonlySet<string>): boolean {
     return ts.isStringLiteralLike(node) && targetNames.has(node.text);
+}
+
+/**
+ * Whether `element` destructures one of `targetNames` from an object: `{ name }`, `{ name: alias }`,
+ * `{ 'name': alias }`, `{ ['name']: alias }`. Rest elements and array destructuring name no member.
+ */
+function isTargetBindingElement(element: ts.BindingElement, targetNames: ReadonlySet<string>): boolean {
+    if (!ts.isObjectBindingPattern(element.parent) || element.dotDotDotToken !== undefined) {
+        return false;
+    }
+    const name = element.propertyName ?? element.name;
+    return !ts.isObjectBindingPattern(name) && !ts.isArrayBindingPattern(name) && isTargetPropertyName(name, targetNames);
+}
+
+/** Whether `call` is one of `calls` with one of `targetNames` as a string literal in the listed argument. */
+function passesTargetName(call: ts.CallExpression, calls: readonly NameArgumentCall[], targetNames: ReadonlySet<string>): boolean {
+    const name = calleeName(call.expression);
+    return calls.some((entry) => entry.name === name && call.arguments.length > entry.argument && isTargetNameLiteral(call.arguments[entry.argument], targetNames));
 }
 
 /** The name a call is made through: `setInput` for `ref.setInput(...)`, `inputBinding` for `inputBinding(...)`. */

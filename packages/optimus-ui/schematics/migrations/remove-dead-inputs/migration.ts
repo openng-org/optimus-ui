@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript, type LeftoverOptions } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, SPY_CALLS } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
@@ -87,8 +87,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
 
-/** A removed input can also be named as a string in `ComponentRef.setInput()` and `inputBinding()`. */
-const LEFTOVER_OPTIONS: LeftoverOptions = { nameArgumentCalls: ['setInput', 'inputBinding'] };
+/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()` and a spy. */
+const LEFTOVER_OPTIONS: LeftoverOptions = {
+    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, ...SPY_CALLS]
+};
 
 /**
  * Removes usages of inputs that stopped doing anything before being deleted from
@@ -115,8 +117,8 @@ const LEFTOVER_OPTIONS: LeftoverOptions = { nameArgumentCalls: ['setInput', 'inp
  * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
- * instance, through `x.name` or `x['name']`), and `setInput('name', ...)`/`inputBinding('name', ...)`
- * calls, are reported for manual review instead of being rewritten automatically.
+ * instance, through `x.name`, `x['name']` or `const { name } = x`), and `setInput('name', ...)`,
+ * `inputBinding('name', ...)` and `spyOn(x, 'name')` calls, are reported for manual review instead of being rewritten automatically.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be

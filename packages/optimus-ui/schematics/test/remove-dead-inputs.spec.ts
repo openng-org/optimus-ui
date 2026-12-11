@@ -456,6 +456,44 @@ export class XComponent {
         expect(combined).not.toContain('/src/app/x.component.ts:15');
     });
 
+    it('reports object destructuring and spies of a removed input, but not array destructuring or rest elements', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(fileUpload: FileUpload, values: string[]) {\n` +
+            `    const { removeStyleClass } = fileUpload;\n` +
+            `    const { removeStyleClass: cls, 'removeStyleClass': quoted } = fileUpload;\n` +
+            `    const { options: { removeStyleClass: nested } } = { options: fileUpload };\n` +
+            `    spyOn(fileUpload, 'removeStyleClass');\n` +
+            `    vi.spyOn(fileUpload, 'removeStyleClass');\n` +
+            `    jasmine.createSpy('removeStyleClass');\n` +
+            `    const [first] = values;\n` +
+            `    const { ...rest } = fileUpload;\n` +
+            `    return [removeStyleClass, cls, quoted, nested, first, rest];\n` +
+            `}\n\n` +
+            `export function fromParameter({ removeStyleClass }: FileUpload = {} as FileUpload) {\n` +
+            `    return removeStyleClass;\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [4, 5, 6, 7, 8, 15]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [9, 10, 11, 12, 16]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
     it('reports a non-literal inline component template for manual review, without modifying the file', async () => {
         const runner = createMigrationRunner();
         const content =
