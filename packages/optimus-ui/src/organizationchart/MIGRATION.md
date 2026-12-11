@@ -67,7 +67,7 @@
     <table pOrganizationChartNode [node]="node"></table>
     ```
 
-    `OrganizationChartNode` is an internal building block that is rarely used directly, so this is not covered by an automated codemod: delete the bindings.
+    The `remove-dead-inputs` migration (`ng update`) deletes the `root`, `first` and `last` bindings from tags that carry `pOrganizationChartNode`. Programmatic usages are not reported, since these names are too common elsewhere: delete them by hand.
 
 - **Changed**: `value`, `selectionMode`, `collapsible` and `preserveSpace` on `OrganizationChart` and `node` and `collapsible` on `OrganizationChartNode` are now signal inputs, and `templateMap` and `_togglerIconTemplate` on `OrganizationChart` are now `computed()`s. `root`, `leaf` and `colspan` stay getters, because they read `TreeNode` data that can be mutated in place. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and they can no longer be assigned.
 
@@ -87,4 +87,8 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `ngAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from the class, as was `onDestroy()` on `OrganizationChartNode`.
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
+- **Changed**: the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. `ngAfterViewChecked()` and `onAfterContentInit()` were removed from `OrganizationChart`, and `onDestroy()` from `OrganizationChartNode`.
+
+- **Changed**: `OrganizationChart` and `OrganizationChartNode` no longer redeclare `cd`; `chart.cd` and `node.cd` still resolve to the `ChangeDetectorRef` inherited from `BaseComponent`.

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { afterEveryRender, booleanAttribute, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, inject, input, model, NgModule, TemplateRef, ViewEncapsulation, contentChildren, contentChild, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, NgModule, TemplateRef, ViewEncapsulation, contentChildren, contentChild, output } from '@angular/core';
 import { isAttributeEquals } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule, TreeNode } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -81,8 +81,6 @@ import { OrganizationChartStyle } from './style/organizationchartstyle';
     providers: [OrganizationChartStyle, { provide: PARENT_INSTANCE, useExisting: OrganizationChartNode }]
 })
 export class OrganizationChartNode extends BaseComponent {
-    cd = inject(ChangeDetectorRef);
-
     readonly node = input<TreeNode<any> | undefined>(undefined);
 
     readonly collapsible = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
@@ -170,7 +168,6 @@ export class OrganizationChartNode extends BaseComponent {
 })
 export class OrganizationChart extends BaseComponent<OrganizationChartPassThrough> {
     el = inject(ElementRef);
-    cd = inject(ChangeDetectorRef);
 
     componentName = 'OrganizationChart';
 
@@ -261,9 +258,7 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     get root(): TreeNode<any> | null {
