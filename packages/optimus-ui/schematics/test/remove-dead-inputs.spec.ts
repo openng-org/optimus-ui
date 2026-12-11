@@ -213,6 +213,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-menu #menu [model]="items" [popup]="true"></p-menu>\n<p-menubar [model]="items" showTransitionOptions=".3s"></p-menubar>\n`);
     });
 
+    it('removes removeStyleClass from p-fileupload and its alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-fileupload name="demo[]" removeStyleClass="my-remove" [multiple]="true"></p-fileupload>\n<p-fileUpload [removeStyleClass]="cls" url="/api/upload" />\n<p-fileupload cancelStyleClass="my-cancel"></p-fileupload>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-fileupload name="demo[]" [multiple]="true"></p-fileupload>\n<p-fileUpload url="/api/upload" />\n<p-fileupload cancelStyleClass="my-cancel"></p-fileupload>\n`);
+    });
+
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

@@ -356,7 +356,7 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
             const files = this.files();
 
             untracked(() => {
-                if (files !== undefined) {
+                if (files != null) {
                     this.setFiles(files);
                 }
             });

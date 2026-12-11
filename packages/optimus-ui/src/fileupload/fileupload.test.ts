@@ -26,6 +26,17 @@ describe('FileUpload', () => {
     });
 
     describe('files input and file list state', () => {
+        it('should keep the selection when the files input is bound to null', async () => {
+            const selected = new File(['a'], 'a.txt', { type: 'text/plain' });
+            component._files.set([selected]);
+
+            fixture.componentRef.setInput('files', null);
+            expect(() => fixture.detectChanges()).not.toThrow();
+            await fixture.whenStable();
+
+            expect(component._files()).toEqual([selected]);
+        });
+
         it('should validate the bound files and keep only the valid ones', async () => {
             const valid = new File(['a'], 'a.txt', { type: 'text/plain' });
             const invalid = new File(['b'], 'b.png', { type: 'image/png' });

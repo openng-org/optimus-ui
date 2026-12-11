@@ -65,7 +65,7 @@
 
     **After**
 
-    Remove the `removeStyleClass` binding; style the remove button through `pt` instead. This is a straight attribute removal and is a good candidate for an automated codemod.
+    Remove the `removeStyleClass` binding; style the remove button through `pt` instead. Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-fileupload`. Programmatic reads or writes of `removeStyleClass` are reported for manual review instead of being rewritten.
 
 - **Removed**: the `focus` field and the `onFocus()`/`onBlur()` methods (dead — `focus` was only ever written, never read), and the IE11 workaround `isIE11()`, `clearIEInput()` and `duplicateIEEvent` (dead — IE11 is not supported by Angular). The `dragHighlight` field was removed as well (dead — it was set on drag over but never read or reset); the highlight is still reflected by the `p-fileupload-highlight` class and the `data-p-highlight` attribute of the content element.
 
