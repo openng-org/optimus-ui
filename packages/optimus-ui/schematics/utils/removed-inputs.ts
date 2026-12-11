@@ -2,10 +2,10 @@ import * as ts from 'typescript';
 
 import { isDirectComponentTemplateProperty } from './component-decorator';
 import { literalSourceEdits } from './string-literal';
-import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
+import { applyEdits, type Edit, findOpeningTags, matchesSelector, type OpeningTag, removeAttributeEdit } from './template-tags';
 
 export interface SelectorInputRemoval {
-    /** The element selector these input names should be removed from, e.g. 'p-toast'. */
+    /** The element selector (`p-toast`) or attribute selector (`[pOrganizationChartNode]`) these input names should be removed from. */
     selector: string;
     /** Dead input names to remove from that selector's opening tags. */
     names: readonly string[];
@@ -71,8 +71,14 @@ function findDeadInputEdits(html: string, groups: readonly SelectorInputRemoval[
         namesBySelector.set(group.selector, names);
     }
     for (const tag of findOpeningTags(html)) {
-        const names = namesBySelector.get(tag.name);
-        if (!names) {
+        // a Set, so a name listed for two selectors the same tag matches is removed once
+        const names = new Set<string>();
+        for (const [selector, selectorNames] of namesBySelector) {
+            if (matchesSelector(tag, selector)) {
+                selectorNames.forEach((name) => names.add(name));
+            }
+        }
+        if (names.size === 0) {
             continue;
         }
         const result = removeAttributesFromTag(html, tag, [...names]);
