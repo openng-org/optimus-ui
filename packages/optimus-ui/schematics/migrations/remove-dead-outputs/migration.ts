@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript, removeBindings, removeBindingsInTypeScript } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions, removeBindings, removeBindingsInTypeScript } from '../../utils/removed-outputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
 /**
@@ -40,6 +40,9 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
     }
 ];
 
+/** A removed output can also be named as a string in `outputBinding()`. */
+const LEFTOVER_OPTIONS: LeftoverOptions = { nameArgumentCalls: ['outputBinding'] };
+
 /**
  * Removes outputs (and their template bindings) that stopped doing anything before being deleted
  * from @openng/optimus-ui in this version:
@@ -53,7 +56,8 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
  *
  * `(name)="..."` template bindings and their canonical form `on-name="..."` are removed from
  * the elements matching each group's `selectors` automatically — safe to delete outright, since the handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
- * and (for Overlay) `OverlayOptions` config-callback properties of the same name are reported for
+ * (through `x.name` or `x['name']`), `outputBinding('name', ...)` calls and (for Overlay)
+ * `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
@@ -123,7 +127,7 @@ export default function (): Rule {
                     filesChanged++;
                 }
                 for (const group of REMOVED_OUTPUT_GROUPS) {
-                    const lines = findLeftoversInTypeScript(path, text, group.names);
+                    const lines = findLeftoversInTypeScript(path, text, group.names, LEFTOVER_OPTIONS);
                     if (lines.length === 0) {
                         continue;
                     }

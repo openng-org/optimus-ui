@@ -89,16 +89,29 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
     return { text: applyEdits(text, edits), changed: true, removed };
 }
 
+export interface LeftoverOptions {
+    /**
+     * Names of functions and methods that take a member name as their first argument (`setInput`,
+     * `inputBinding`, `outputBinding`): a call with one of the removed names as a string literal
+     * there is reported too.
+     */
+    nameArgumentCalls?: readonly string[];
+}
+
 /**
- * Finds references to the given (removed) output names that a binding-removal pass does not
+ * Finds references to the given (removed) input/output names that a binding-removal pass does not
  * rewrite automatically: TypeScript property access (e.g. `.subscribe(...)`/`.emit(...)` on a
- * queried/injected component instance) and object-literal properties of the same name (config
- * callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`). Returns the
- * 1-based line number of each reference found.
+ * queried/injected component instance), element access with a string-literal key (`x['name']`),
+ * object-literal properties of the same name, including string-literal computed keys (config
+ * callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`), and calls listed in
+ * `options.nameArgumentCalls` whose first argument is the name as a string literal. A key or
+ * argument that is not a literal (`x[key]`) cannot be resolved statically and is not reported.
+ * Returns the 1-based line number of each reference found.
  */
-export function findLeftoversInTypeScript(fileName: string, text: string, names: readonly string[]): number[] {
+export function findLeftoversInTypeScript(fileName: string, text: string, names: readonly string[], options: LeftoverOptions = {}): number[] {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const targetNames = new Set(names);
+    const callNames = new Set(options.nameArgumentCalls ?? []);
     const lines: number[] = [];
 
     const record = (node: ts.Node): void => {
@@ -108,7 +121,11 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
     const visit = (node: ts.Node): void => {
         if (ts.isPropertyAccessExpression(node) && targetNames.has(node.name.text)) {
             record(node);
+        } else if (ts.isElementAccessExpression(node) && isTargetNameLiteral(node.argumentExpression, targetNames)) {
+            record(node);
         } else if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && isTargetPropertyName(node.name, targetNames)) {
+            record(node);
+        } else if (ts.isCallExpression(node) && callNames.has(calleeName(node.expression)) && node.arguments.length > 0 && isTargetNameLiteral(node.arguments[0], targetNames)) {
             record(node);
         }
         ts.forEachChild(node, visit);
@@ -127,5 +144,24 @@ function matchesSelector(tag: OpeningTag, selector: string): boolean {
 }
 
 function isTargetPropertyName(name: ts.PropertyName, targetNames: ReadonlySet<string>): boolean {
+    if (ts.isComputedPropertyName(name)) {
+        return isTargetNameLiteral(name.expression, targetNames);
+    }
     return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && targetNames.has(name.text);
+}
+
+/** Whether `node` is a string literal (or a template literal without substitutions) naming one of `targetNames`. */
+function isTargetNameLiteral(node: ts.Expression, targetNames: ReadonlySet<string>): boolean {
+    return ts.isStringLiteralLike(node) && targetNames.has(node.text);
+}
+
+/** The name a call is made through: `setInput` for `ref.setInput(...)`, `inputBinding` for `inputBinding(...)`. */
+function calleeName(callee: ts.LeftHandSideExpression): string {
+    if (ts.isIdentifier(callee)) {
+        return callee.text;
+    }
+    if (ts.isPropertyAccessExpression(callee)) {
+        return callee.name.text;
+    }
+    return '';
 }

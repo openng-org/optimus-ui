@@ -78,6 +78,37 @@ describe('remove-dead-outputs', () => {
             expect(combined).toContain('/src/app/x.component.ts:9');
         });
 
+        it('reports string-literal element accesses and outputBinding() calls, without modifying the file', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { Component, outputBinding, ViewChild } from '@angular/core';\n` +
+                `import { Overlay } from '@openng/optimus-ui/overlay';\n\n` +
+                `@Component({ selector: 'app-x', template: '' })\n` +
+                `export class XComponent {\n` +
+                `    @ViewChild(Overlay) overlay!: Overlay;\n\n` +
+                `    ngAfterViewInit() {\n` +
+                `        this.overlay['onAnimationStart'].subscribe((e) => console.log(e));\n` +
+                `        const bindings = [outputBinding('onAnimationDone', () => {})];\n` +
+                `        console.log(bindings);\n` +
+                `    }\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/x.component.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('/src/app/x.component.ts:9');
+            expect(combined).toContain('/src/app/x.component.ts:10');
+            expect(combined).not.toContain('/src/app/x.component.ts:11');
+        });
+
         it('reports a leftover for an OverlayOptions.onAnimationStart config callback', async () => {
             const runner = createMigrationRunner();
             const content = `export const overlayOptions = {\n    onAnimationStart: (e: unknown) => console.log(e),\n    onShow: () => {}\n};\n`;

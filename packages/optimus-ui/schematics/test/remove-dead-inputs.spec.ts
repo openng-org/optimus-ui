@@ -418,6 +418,44 @@ export class XComponent {
         expect(combined).toContain('/src/app/x.component.ts:9');
     });
 
+    it('reports string-literal element accesses, computed keys and setInput()/inputBinding() calls, but not computed keys it cannot resolve', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component, inputBinding, signal, ViewChild } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `@Component({ selector: 'app-x', template: '' })\n` +
+            `export class XComponent {\n` +
+            `    @ViewChild(FileUpload) fileUpload!: FileUpload;\n\n` +
+            `    run(ref: any, key: string) {\n` +
+            `        console.log(this.fileUpload['removeStyleClass']);\n` +
+            `        console.log(this.fileUpload[\`removeStyleClass\`]);\n` +
+            `        ref.setInput('removeStyleClass', 'x');\n` +
+            `        const bindings = [inputBinding('removeStyleClass', signal('x'))];\n` +
+            `        const props = { ['removeStyleClass']: 'x' };\n` +
+            `        console.log(this.fileUpload[key], bindings, props);\n` +
+            `        ref.setInput('styleClass', 'x');\n` +
+            `    }\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/x.component.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('Found 5 reference(s) to the removed removeStyleClass inputs');
+        for (const line of [9, 10, 11, 12, 13]) {
+            expect(combined).toContain(`/src/app/x.component.ts:${line}`);
+        }
+        expect(combined).not.toContain('/src/app/x.component.ts:14');
+        expect(combined).not.toContain('/src/app/x.component.ts:15');
+    });
+
     it('reports a non-literal inline component template for manual review, without modifying the file', async () => {
         const runner = createMigrationRunner();
         const content =

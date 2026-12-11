@@ -1,7 +1,7 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
 import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
-import { findLeftoversInTypeScript } from '../../utils/removed-outputs';
+import { findLeftoversInTypeScript, type LeftoverOptions } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
 import { isSkippedTemplate } from '../../utils/template-tags';
 
@@ -87,6 +87,9 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
 
+/** A removed input can also be named as a string in `ComponentRef.setInput()` and `inputBinding()`. */
+const LEFTOVER_OPTIONS: LeftoverOptions = { nameArgumentCalls: ['setInput', 'inputBinding'] };
+
 /**
  * Removes usages of inputs that stopped doing anything before being deleted from
  * @openng/optimus-ui in this version: Toast/ToastItem's showTransformOptions, hideTransformOptions,
@@ -112,7 +115,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
- * instance) are reported for manual review instead of being rewritten automatically.
+ * instance, through `x.name` or `x['name']`), and `setInput('name', ...)`/`inputBinding('name', ...)`
+ * calls, are reported for manual review instead of being rewritten automatically.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
@@ -168,13 +172,13 @@ export default function (): Rule {
                     context.logger.info(`${path}: removed ${result.removed.join(', ')} binding(s) from inline template`);
                 }
                 const allNames = Array.from(new Set(REMOVED_INPUT_GROUPS.filter((group) => group.reportLeftovers !== false).flatMap((group) => group.names)));
-                const lines = findLeftoversInTypeScript(path, text, allNames);
+                const lines = findLeftoversInTypeScript(path, text, allNames, LEFTOVER_OPTIONS);
                 for (const line of lines) {
                     leftovers.push(`${path}:${line}`);
                 }
                 if (lines.length > 0) {
                     for (const name of allNames) {
-                        if (findLeftoversInTypeScript(path, text, [name]).length > 0) {
+                        if (findLeftoversInTypeScript(path, text, [name], LEFTOVER_OPTIONS).length > 0) {
                             leftoverNames.add(name);
                         }
                     }
