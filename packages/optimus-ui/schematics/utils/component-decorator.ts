@@ -211,6 +211,27 @@ export function findNonLiteralComponentTemplates(fileName: string, text: string)
     return lines;
 }
 
+/**
+ * Finds the inline `template` string literals that the template-rewriting migrations scan (a direct member of the
+ * metadata of a `@Component(...)` decorator, see `isDirectComponentTemplateProperty`) whose decoded value matches
+ * `predicate`. Returns the 1-based line on which each matching `template` member starts.
+ */
+export function findComponentTemplateLiterals(fileName: string, text: string, predicate: (template: string) => boolean): number[] {
+    if (!text.includes('Component')) {
+        return [];
+    }
+    const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
+    const lines: number[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isPropertyAssignment(node) && isDirectComponentTemplateProperty(node) && ts.isStringLiteralLike(node.initializer) && predicate(node.initializer.text)) {
+            lines.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+    return lines;
+}
+
 function isUnscannableTemplateMember(member: ts.ObjectLiteralElementLike): boolean {
     if (!ts.isPropertyAssignment(member) && !ts.isShorthandPropertyAssignment(member)) {
         return false;

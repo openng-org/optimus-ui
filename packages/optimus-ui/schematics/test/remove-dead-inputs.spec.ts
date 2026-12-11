@@ -544,15 +544,29 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-message showTransitionOptions=".1s"></p-message> -->\n<p-toast></p-toast>\n`);
     });
 
-    it('leaves a template that Angular cannot parse unchanged', async () => {
+    it('leaves a template that Angular cannot parse unchanged and reports it', async () => {
         // the unclosed @if block is a template error
         const html = `@if (a) {\n<p-toast showTransitionOptions=".3s"></p-toast>\n`;
         const runner = createMigrationRunner();
+        const infos: string[] = [];
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'info') {
+                infos.push(entry.message);
+            } else if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
         const tree = createAppTree({
             '/src/app/app.html': html
         });
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(html);
+        expect(warnings).toEqual([
+            "Found 1 template(s) that could not be scanned because Angular's template parser reports an error in them — fix the error, then check them manually for bindings of the removed inputs and delete them:",
+            '  /src/app/app.html'
+        ]);
+        expect(infos.join('\n')).not.toContain('No bindings for the removed inputs were found to remove.');
     });
 
     it('leaves a commented-out dead input between the attributes of a listed tag alone', async () => {

@@ -41,22 +41,38 @@ export interface Edit extends Span {
  *
  * All offsets index into `html`. A template Angular can't parse (an unterminated tag, an unquoted value with a `/`,
  * an unclosed block) doesn't compile, and the parser's recovery would only guess at its tags and attributes, so no
- * tags are returned for it and the migrations leave it unchanged.
+ * tags are returned for it and the migrations leave it unchanged. They report it instead (see `isSkippedTemplate`).
  */
 export function findOpeningTags(html: string): OpeningTag[] {
-    const { rootNodes, errors } = new HtmlParser().parse(html, '', {
-        // ICU cases can contain tags
-        tokenizeExpansionForms: true,
-        tokenizeBlocks: true,
-        // keep `\r\n`, so offsets match the template text
-        preserveLineEndings: true
-    });
+    const { rootNodes, errors } = parseTemplate(html);
     if (errors.length > 0) {
         return [];
     }
     const collector = new OpeningTagCollector(html);
     visitAll(collector, rootNodes);
     return collector.tags;
+}
+
+/**
+ * Whether `html` is a template that the migrations leave unchanged because Angular can't parse it (see
+ * `findOpeningTags`), while it mentions one of `selectors` and one of `names`, so it may hold a tag a migration would
+ * otherwise rewrite. Such a template is reported for manual review. The mentions are plain text matches, so a template
+ * that can't hold such a tag (most plain HTML pages) isn't reported. An attribute selector (`[pMenubarSub]`) is
+ * matched by its name.
+ */
+export function isSkippedTemplate(html: string, selectors: readonly string[], names: readonly string[]): boolean {
+    const mentionsAny = (words: readonly string[]): boolean => words.some((word) => html.includes(word));
+    return mentionsAny(selectors.map((selector) => selector.replace(/^\[(.*)\]$/, '$1'))) && mentionsAny(names) && parseTemplate(html).errors.length > 0;
+}
+
+function parseTemplate(html: string): ReturnType<HtmlParser['parse']> {
+    return new HtmlParser().parse(html, '', {
+        // ICU cases can contain tags
+        tokenizeExpansionForms: true,
+        tokenizeBlocks: true,
+        // keep `\r\n`, so offsets match the template text
+        preserveLineEndings: true
+    });
 }
 
 class OpeningTagCollector extends RecursiveVisitor {

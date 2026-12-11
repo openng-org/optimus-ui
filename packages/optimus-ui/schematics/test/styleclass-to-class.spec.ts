@@ -1879,17 +1879,27 @@ export class SeveralComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-message styleClass="old"></p-message> -->\n<p-toast class="live"></p-toast>\n`);
     });
 
-    it('leaves a template that Angular cannot parse unchanged', async () => {
+    it('leaves a template that Angular cannot parse unchanged and reports it', async () => {
         // Angular ends an unquoted value at the `/`, so the first tag is never terminated
         const html = `<p-toast styleClass=w-1/2></p-toast>\n<p-message styleClass="m"></p-message>\n`;
-        const runner = createMigrationRunner();
-        const tree = createAppTree({
+        const component = `import { Component } from '@angular/core';\n@Component({\n    selector: 'app-root',\n    template: '<p-toast styleClass=w-1/2></p-toast>'\n})\nexport class AppComponent {}\n`;
+        const { read, warnings } = await runWithWarnings({
             '/src/app/app.html': html,
-            '/src/app/app.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-root', template: '<p-toast styleClass=w-1/2></p-toast>' })\nexport class AppComponent {}\n`
+            '/src/app/app.component.ts': component
         });
-        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
-        expect(result.readContent('/src/app/app.html')).toBe(html);
-        expect(result.readContent('/src/app/app.component.ts')).toContain(`template: '<p-toast styleClass=w-1/2></p-toast>'`);
+        expect(read('/src/app/app.html')).toBe(html);
+        expect(read('/src/app/app.component.ts')).toBe(component);
+        expect(warnings).toContain("Found 2 template(s) that could not be scanned because Angular's template parser reports an error in them");
+        expect(warnings).toContain('  /src/app/app.html');
+        expect(warnings).toContain('  /src/app/app.component.ts:4');
+    });
+
+    it('does not report a template that Angular cannot parse when it does not mention styleClass', async () => {
+        const { warnings } = await runWithWarnings({
+            '/src/app/app.html': `<p-toast class=w-1/2></p-toast>\n`,
+            '/src/index.html': `<div styleClass=w-1/2></div>\n`
+        });
+        expect(warnings).toBe('');
     });
 
     it('leaves a commented-out styleClass between the attributes of a listed tag alone', async () => {

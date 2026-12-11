@@ -1,8 +1,9 @@
 import { Rule, SchematicContext, Tree } from '@angular-devkit/schematics';
-import { findNonLiteralComponentTemplates } from '../../utils/component-decorator';
+import { findComponentTemplateLiterals, findNonLiteralComponentTemplates } from '../../utils/component-decorator';
 import { SKIP_DIRS } from '../../utils/package-json';
 import { findLeftoversInTypeScript } from '../../utils/removed-outputs';
 import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemoval } from '../../utils/removed-inputs';
+import { isSkippedTemplate } from '../../utils/template-tags';
 
 /**
  * Inputs removed in this version, scoped per-selector: `showTransformOptions`/
@@ -105,7 +106,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
- * scanned, so it is reported for manual review instead.
+ * scanned, so it is reported for manual review instead. So is a template that Angular can't parse: it doesn't
+ * compile, and it is left unchanged.
  */
 export default function (): Rule {
     return (tree: Tree, context: SchematicContext) => {
@@ -113,6 +115,13 @@ export default function (): Rule {
         let attrsRemoved = 0;
         const leftovers: string[] = [];
         const unscannedTemplates: string[] = [];
+        const skippedTemplates: string[] = [];
+        const isSkipped = (template: string): boolean =>
+            isSkippedTemplate(
+                template,
+                REMOVED_INPUT_GROUPS.map((group) => group.selector),
+                REMOVED_INPUT_GROUPS.flatMap((group) => group.names)
+            );
 
         tree.visit((path) => {
             if (SKIP_DIRS.test(path)) {
@@ -129,6 +138,9 @@ export default function (): Rule {
                     filesChanged++;
                     attrsRemoved += result.removed.length;
                     context.logger.info(`${path}: removed ${result.removed.join(', ')} binding(s)`);
+                }
+                if (isSkipped(original)) {
+                    skippedTemplates.push(path);
                 }
             } else if (path.endsWith('.ts') || path.endsWith('.mts')) {
                 const original = tree.read(path)?.toString();
@@ -152,12 +164,15 @@ export default function (): Rule {
                 for (const line of findNonLiteralComponentTemplates(path, text)) {
                     unscannedTemplates.push(`${path}:${line}`);
                 }
+                for (const line of findComponentTemplateLiterals(path, text, isSkipped)) {
+                    skippedTemplates.push(`${path}:${line}`);
+                }
             }
         });
 
         if (attrsRemoved > 0) {
             context.logger.info(`Removed ${attrsRemoved} dead input template binding(s) across ${filesChanged} file(s) — they had already stopped doing anything.`);
-        } else if (unscannedTemplates.length === 0) {
+        } else if (unscannedTemplates.length === 0 && skippedTemplates.length === 0) {
             context.logger.info('No bindings for the removed inputs were found to remove.');
         }
 
@@ -173,6 +188,15 @@ export default function (): Rule {
         if (unscannedTemplates.length > 0) {
             context.logger.warn(`Found ${unscannedTemplates.length} inline component template(s) that could not be scanned because they are not a plain string literal — check them manually for bindings of the removed inputs and delete them:`);
             for (const template of unscannedTemplates) {
+                context.logger.warn(`  ${template}`);
+            }
+        }
+
+        if (skippedTemplates.length > 0) {
+            context.logger.warn(
+                `Found ${skippedTemplates.length} template(s) that could not be scanned because Angular's template parser reports an error in them — fix the error, then check them manually for bindings of the removed inputs and delete them:`
+            );
+            for (const template of skippedTemplates) {
                 context.logger.warn(`  ${template}`);
             }
         }
