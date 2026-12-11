@@ -709,14 +709,15 @@ export class ThemeSwitcher {
             colorScheme: {
               light: {
                 primary: {
-                  color: '{primary.600}',
+                  // Cyan, the docs default, uses darker steps so white text on it keeps AA contrast.
+                  color: color.name === 'cyan' ? '{primary.700}' : '{primary.600}',
                   contrastColor: '#ffffff',
-                  hoverColor: '{primary.700}',
-                  activeColor: '{primary.800}',
+                  hoverColor: color.name === 'cyan' ? '{primary.800}' : '{primary.700}',
+                  activeColor: color.name === 'cyan' ? '{primary.900}' : '{primary.800}',
                 },
                 highlight: {
-                  background: '{primary.600}',
-                  focusBackground: '{primary.700}',
+                  background: color.name === 'cyan' ? '{primary.700}' : '{primary.600}',
+                  focusBackground: color.name === 'cyan' ? '{primary.800}' : '{primary.700}',
                   color: '#ffffff',
                   focusColor: '#ffffff',
                 },
@@ -745,10 +746,11 @@ export class ThemeSwitcher {
             colorScheme: {
               light: {
                 primary: {
-                  color: '{primary.500}',
+                  // Cyan, the docs default, uses darker steps so white text on it keeps AA contrast.
+                  color: color.name === 'cyan' ? '{primary.700}' : '{primary.500}',
                   contrastColor: '#ffffff',
-                  hoverColor: '{primary.400}',
-                  activeColor: '{primary.300}',
+                  hoverColor: color.name === 'cyan' ? '{primary.800}' : '{primary.400}',
+                  activeColor: color.name === 'cyan' ? '{primary.900}' : '{primary.300}',
                 },
                 highlight: {
                   background:
