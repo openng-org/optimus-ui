@@ -94,9 +94,9 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
 
-/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()` and a spy. */
+/** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()` and a spy. */
 const LEFTOVER_OPTIONS: LeftoverOptions = {
-    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, ...SPY_CALLS]
+    nameArgumentCalls: [{ name: 'setInput', argument: 0 }, { name: 'inputBinding', argument: 0 }, { name: 'twoWayBinding', argument: 0 }, ...SPY_CALLS]
 };
 
 /**
@@ -125,7 +125,7 @@ const LEFTOVER_OPTIONS: LeftoverOptions = {
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance, through `x.name`, `x['name']` or `const { name } = x`), and `setInput('name', ...)`,
- * `inputBinding('name', ...)` and `spyOn(x, 'name')` calls, are reported for manual review instead of being rewritten automatically.
+ * `inputBinding('name', ...)`, `twoWayBinding('name', ...)` and `spyOn(x, 'name')` calls, are reported for manual review instead of being rewritten automatically.
  *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be

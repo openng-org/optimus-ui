@@ -95,10 +95,17 @@ export interface NameArgumentCall {
     argument: number;
 }
 
-/** Calls that name a member of the object they are given: `spyOn(obj, 'name')`, `vi.spyOn(obj, 'name')`, `spyOnProperty(obj, 'name')`. */
+/**
+ * Calls that name a member of the object they are given: `spyOn(obj, 'name')`, `vi.spyOn(obj, 'name')`,
+ * `spyOnProperty(obj, 'name')`, `sinon.stub(obj, 'name')`, `sinon.spy(obj, 'name')`,
+ * `jest.replaceProperty(obj, 'name', value)`.
+ */
 export const SPY_CALLS: readonly NameArgumentCall[] = [
     { name: 'spyOn', argument: 1 },
-    { name: 'spyOnProperty', argument: 1 }
+    { name: 'spyOnProperty', argument: 1 },
+    { name: 'stub', argument: 1 },
+    { name: 'spy', argument: 1 },
+    { name: 'replaceProperty', argument: 1 }
 ];
 
 export interface LeftoverOptions {
@@ -206,13 +213,24 @@ function targetNameArgument(call: ts.CallExpression, calls: readonly NameArgumen
     return entry === undefined ? undefined : call.arguments[entry.argument];
 }
 
-/** The name a call is made through: `setInput` for `ref.setInput(...)`, `inputBinding` for `inputBinding(...)`. */
-function calleeName(callee: ts.LeftHandSideExpression): string {
+/**
+ * The name a call is made through: `setInput` for `ref.setInput(...)`, `ref['setInput'](...)` and
+ * `(ref.setInput)(...)`, `spyOn` for `spyOn(...)` and `(0, spyOn)(...)`.
+ */
+function calleeName(callee: ts.Expression): string {
+    callee = skipOuterExpressions(callee);
+    if (ts.isBinaryExpression(callee) && callee.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+        return calleeName(callee.right);
+    }
     if (ts.isIdentifier(callee)) {
         return callee.text;
     }
     if (ts.isPropertyAccessExpression(callee)) {
         return callee.name.text;
+    }
+    if (ts.isElementAccessExpression(callee)) {
+        const key = skipOuterExpressions(callee.argumentExpression);
+        return ts.isStringLiteralLike(key) ? key.text : '';
     }
     return '';
 }

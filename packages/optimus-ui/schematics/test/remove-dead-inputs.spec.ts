@@ -524,6 +524,40 @@ export class XComponent {
         }
     });
 
+    it('reports twoWayBinding(), more spy helpers and calls through a bracket or comma callee', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef, signal, twoWayBinding } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(ref: ComponentRef<FileUpload>, fileUpload: FileUpload) {\n` +
+            `    const bindings = [twoWayBinding('removeStyleClass', signal('x'))];\n` +
+            `    sinon.stub(fileUpload, 'removeStyleClass');\n` +
+            `    sinon.spy(fileUpload, 'removeStyleClass');\n` +
+            `    jest.replaceProperty(fileUpload, 'removeStyleClass', 'x');\n` +
+            `    ref['setInput']('removeStyleClass', 'x');\n` +
+            `    (0, spyOn)(fileUpload, 'removeStyleClass');\n` +
+            `    (ref.setInput)('removeStyleClass', 'x');\n` +
+            `    sinon.spy(() => 'removeStyleClass');\n` +
+            `    return bindings;\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [5, 6, 7, 8, 9, 10, 11]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        expect(combined).not.toContain('/src/app/check.ts:12');
+    });
+
     it('does not report showTransitionOptions/hideTransitionOptions, since they are still live on other components', async () => {
         const runner = createMigrationRunner();
         const content =
