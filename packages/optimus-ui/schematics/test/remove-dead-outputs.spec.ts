@@ -159,10 +159,42 @@ describe('remove-dead-outputs', () => {
             const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
             expect(result.readContent('/src/app/check.ts')).toBe(content);
             const combined = warnings.join('\n');
-            expect(combined).toContain('Found 2 reference(s)');
+            expect(combined).toContain('Found 2 line(s) with references');
             expect(combined).toContain('/src/app/check.ts:5');
             expect(combined).not.toContain('/src/app/check.ts:6');
             expect(combined.split('/src/app/check.ts:7').length - 1).toBe(1);
+        });
+
+        it('reports the line of the removed name inside a call chain split over several lines', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { ComponentFixture } from '@angular/core/testing';\n` +
+                `import { By } from '@angular/platform-browser';\n\n` +
+                `export function check(fixture: ComponentFixture<unknown>) {\n` +
+                `    fixture.debugElement\n` +
+                `        .query(By.css('p-overlay'))\n` +
+                `        .triggerEventHandler('onAnimationStart', {});\n` +
+                `    fixture.componentInstance\n` +
+                `        .overlay\n` +
+                `        .onAnimationDone.subscribe();\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/check.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/check.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('/src/app/check.ts:7');
+            expect(combined).toContain('/src/app/check.ts:10');
+            for (const line of [5, 6, 8, 9]) {
+                expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+            }
         });
 
         it('reports a leftover for an OverlayOptions.onAnimationStart config callback', async () => {

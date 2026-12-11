@@ -121,7 +121,8 @@ export interface LeftoverOptions {
  * literal in the listed argument. A literal key or argument is also recognized when wrapped in a
  * type assertion, parentheses or a non-null assertion (`'name' as never`). A key or argument that
  * is not a literal (`x[key]`) cannot be resolved statically and is not reported.
- * Returns the 1-based line numbers that hold a reference, each line once, in ascending order.
+ * Returns the 1-based line numbers that hold a reference — the line of the name itself, also inside
+ * a call chain split over several lines — each line once, in ascending order.
  */
 export function findLeftoversInTypeScript(fileName: string, text: string, names: readonly string[], options: LeftoverOptions = {}): number[] {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
@@ -135,15 +136,18 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
 
     const visit = (node: ts.Node): void => {
         if (ts.isPropertyAccessExpression(node) && targetNames.has(node.name.text)) {
-            record(node);
+            record(node.name);
         } else if (ts.isElementAccessExpression(node) && isTargetNameLiteral(node.argumentExpression, targetNames)) {
-            record(node);
+            record(node.argumentExpression);
         } else if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && isTargetPropertyName(node.name, targetNames)) {
-            record(node);
+            record(node.name);
         } else if (ts.isBindingElement(node) && isTargetBindingElement(node, targetNames)) {
-            record(node);
-        } else if (ts.isCallExpression(node) && passesTargetName(node, nameArgumentCalls, targetNames)) {
-            record(node);
+            record(node.propertyName ?? node.name);
+        } else if (ts.isCallExpression(node)) {
+            const argument = targetNameArgument(node, nameArgumentCalls, targetNames);
+            if (argument !== undefined) {
+                record(argument);
+            }
         }
         ts.forEachChild(node, visit);
     };
@@ -195,10 +199,11 @@ function isTargetBindingElement(element: ts.BindingElement, targetNames: Readonl
     return !ts.isObjectBindingPattern(name) && !ts.isArrayBindingPattern(name) && isTargetPropertyName(name, targetNames);
 }
 
-/** Whether `call` is one of `calls` with one of `targetNames` as a string literal in the listed argument. */
-function passesTargetName(call: ts.CallExpression, calls: readonly NameArgumentCall[], targetNames: ReadonlySet<string>): boolean {
+/** The argument of `call` that names one of `targetNames` as a string literal, if `call` is one of `calls`. */
+function targetNameArgument(call: ts.CallExpression, calls: readonly NameArgumentCall[], targetNames: ReadonlySet<string>): ts.Expression | undefined {
     const name = calleeName(call.expression);
-    return calls.some((entry) => entry.name === name && call.arguments.length > entry.argument && isTargetNameLiteral(call.arguments[entry.argument], targetNames));
+    const entry = calls.find((candidate) => candidate.name === name && call.arguments.length > candidate.argument && isTargetNameLiteral(call.arguments[candidate.argument], targetNames));
+    return entry === undefined ? undefined : call.arguments[entry.argument];
 }
 
 /** The name a call is made through: `setInput` for `ref.setInput(...)`, `inputBinding` for `inputBinding(...)`. */

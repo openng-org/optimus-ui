@@ -21,7 +21,7 @@ interface RemovedOutputGroup {
      * live outputs elsewhere.
      */
     selectors: readonly string[];
-    /** Appended after "Found N reference(s) to ..." when reporting leftovers for this group. */
+    /** Appended after "Found N line(s) with references to ..." when reporting leftovers for this group. */
     leftoverGuidance: string;
 }
 
@@ -160,7 +160,7 @@ export default function (): Rule {
             if (!leftovers || leftovers.length === 0) {
                 continue;
             }
-            context.logger.warn(`Found ${leftovers.length} reference(s) to ${group.label} that need manual review. ${group.leftoverGuidance}`);
+            context.logger.warn(`Found ${leftovers.length} line(s) with references to ${group.label} that need manual review. ${group.leftoverGuidance}`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }

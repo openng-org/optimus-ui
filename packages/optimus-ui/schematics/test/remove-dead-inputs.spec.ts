@@ -448,7 +448,7 @@ export class XComponent {
         const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(result.readContent('/src/app/x.component.ts')).toBe(content);
         const combined = warnings.join('\n');
-        expect(combined).toContain('Found 5 reference(s) to the removed removeStyleClass inputs');
+        expect(combined).toContain('Found 5 line(s) with references to the removed removeStyleClass inputs');
         for (const line of [9, 10, 11, 12, 13]) {
             expect(combined).toContain(`/src/app/x.component.ts:${line}`);
         }
@@ -490,7 +490,7 @@ export class XComponent {
             expect(combined).toContain(`/src/app/check.ts:${line}`);
         }
         expect(combined.split('/src/app/check.ts:5').length - 1).toBe(1);
-        expect(combined).toContain('Found 6 reference(s)');
+        expect(combined).toContain('Found 6 line(s) with references');
         for (const line of [9, 10, 11, 12, 16]) {
             expect(combined).not.toContain(`/src/app/check.ts:${line}`);
         }
@@ -522,6 +522,35 @@ export class XComponent {
         for (const line of [5, 6, 7, 8]) {
             expect(combined).toContain(`/src/app/check.ts:${line}`);
         }
+    });
+
+    it('does not report showTransitionOptions/hideTransitionOptions, since they are still live on other components', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef, SimpleChanges } from '@angular/core';\n` +
+            `import { ConfirmPopup } from '@openng/optimus-ui/confirmpopup';\n` +
+            `import { Toast } from '@openng/optimus-ui/toast';\n\n` +
+            `export function check(ref: ComponentRef<ConfirmPopup>, changes: SimpleChanges, toast: Toast) {\n` +
+            `    ref.setInput('showTransitionOptions', '150ms');\n` +
+            `    console.log(changes['hideTransitionOptions'], toast.showTransitionOptions);\n` +
+            `    console.log(toast.showTransformOptions);\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        expect(combined).toContain('Found 1 line(s) with references to the removed showTransformOptions inputs');
+        expect(combined).toContain('/src/app/check.ts:8');
+        expect(combined).not.toContain('/src/app/check.ts:6');
+        expect(combined).not.toContain('/src/app/check.ts:7');
     });
 
     it('reports a non-literal inline component template for manual review, without modifying the file', async () => {

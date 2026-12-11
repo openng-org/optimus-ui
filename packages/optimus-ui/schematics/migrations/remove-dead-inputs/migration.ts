@@ -51,38 +51,45 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  * popup animation is driven by `motionOptions` as well.
  *
  * `removeStyleClass` on FileUpload was declared but never read: it was never applied to any element.
+ *
+ * `showTransitionOptions`/`hideTransitionOptions` are still inputs on ConfirmPopup, ColorPicker and
+ * TieredMenu and options of `OverlayOptions`, so, like `transitionOptions`, their programmatic
+ * usages are not reported as leftovers: a selector-agnostic search cannot tell a dead usage from a
+ * live one, and the advice to delete it would break the live ones.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
-    { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-toastItem', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-message', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions'] },
+    { selector: 'p-toast', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-toastItem', names: ['showTransformOptions', 'hideTransformOptions'] },
+    { selector: 'p-toastItem', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-message', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-togglebutton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggleButton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggle-button', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-fieldset', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-meterGroupLabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
     { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
-    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-autocomplete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-autoComplete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-auto-complete', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-splitbutton', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-splitButton', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-split-button', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-autocomplete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-autoComplete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-auto-complete', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-splitbutton', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-splitButton', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-split-button', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-password', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-panel', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-drawer', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-datepicker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-datePicker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-date-picker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: 'p-menu', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-fileupload', names: ['removeStyleClass'] },
     { selector: 'p-fileUpload', names: ['removeStyleClass'] }
 ];
@@ -201,7 +208,7 @@ export default function (): Rule {
         }
 
         if (leftovers.length > 0) {
-            context.logger.warn(`Found ${leftovers.length} reference(s) to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
+            context.logger.warn(`Found ${leftovers.length} line(s) with references to the removed ${Array.from(leftoverNames).join('/')} inputs that need manual review — these had already stopped doing anything and can likely be deleted:`);
             for (const leftover of leftovers) {
                 context.logger.warn(`  ${leftover}`);
             }
