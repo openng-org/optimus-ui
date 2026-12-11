@@ -22,14 +22,15 @@ const classes = {
         }
     ],
     loadingIcon: 'p-button-loading-icon',
+    // ButtonDirective resolves label and icon against buttonProps in _label and _icon; Button has neither
     icon: ({ instance }) => [
         'p-button-icon',
         {
-            [`p-button-icon-${instance.iconPos() || instance.buttonProps()?.iconPos}`]: instance.label() || instance.buttonProps()?.label,
-            'p-button-icon-left': ((instance.iconPos() === 'left' || instance.buttonProps()?.iconPos === 'left') && instance.label()) || instance.buttonProps()?.label,
-            'p-button-icon-right': ((instance.iconPos() === 'right' || instance.buttonProps()?.iconPos === 'right') && instance.label()) || instance.buttonProps()?.label,
-            'p-button-icon-top': ((instance.iconPos() === 'top' || instance.buttonProps()?.iconPos === 'top') && instance.label()) || instance.buttonProps()?.label,
-            'p-button-icon-bottom': ((instance.iconPos() === 'bottom' || instance.buttonProps()?.iconPos === 'bottom') && instance.label()) || instance.buttonProps()?.label
+            [`p-button-icon-${instance.iconPos() || instance.buttonProps()?.iconPos}`]: (instance._label ?? instance.label)() || instance.buttonProps()?.label,
+            'p-button-icon-left': ((instance.iconPos() === 'left' || instance.buttonProps()?.iconPos === 'left') && (instance._label ?? instance.label)()) || instance.buttonProps()?.label,
+            'p-button-icon-right': ((instance.iconPos() === 'right' || instance.buttonProps()?.iconPos === 'right') && (instance._label ?? instance.label)()) || instance.buttonProps()?.label,
+            'p-button-icon-top': ((instance.iconPos() === 'top' || instance.buttonProps()?.iconPos === 'top') && (instance._label ?? instance.label)()) || instance.buttonProps()?.label,
+            'p-button-icon-bottom': ((instance.iconPos() === 'bottom' || instance.buttonProps()?.iconPos === 'bottom') && (instance._label ?? instance.label)()) || instance.buttonProps()?.label
         },
         (instance._icon ?? instance.icon)(),
         instance.buttonProps()?.icon

@@ -1773,3 +1773,29 @@ describe('Button server-side rendering', () => {
         expect(button.querySelector('[pButtonLabel]')?.getAttribute('data-ssr')).toBe('label');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ButtonDirective],
+    template: `<button pButton label="Save" icon="pi pi-check" [buttonProps]="{ label: '' }"></button>`
+})
+class TestButtonDirectiveEmptyPropsLabelComponent {}
+
+describe('ButtonDirective icon classes', () => {
+    it('should not add an icon position class when buttonProps clears the label', async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [TestButtonDirectiveEmptyPropsLabelComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestButtonDirectiveEmptyPropsLabelComponent);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const button: HTMLElement = fixture.debugElement.query(By.css('button')).nativeElement;
+        const icon = button.querySelector('[data-pc-section="buttonicon"]');
+
+        expect(button.querySelector('[data-pc-section="buttonlabel"]')).toBeNull();
+        expect(icon?.classList.contains('pi-check')).toBe(true);
+        expect(icon?.classList.contains('p-button-icon-left')).toBe(false);
+    });
+});
