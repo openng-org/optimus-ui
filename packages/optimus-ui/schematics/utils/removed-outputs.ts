@@ -118,18 +118,19 @@ export interface LeftoverOptions {
  * callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`), object
  * destructuring of the name (`const { name } = x`, `const { name: alias } = x`, also in
  * parameters), and calls listed in `options.nameArgumentCalls` that pass the name as a string
- * literal in the listed argument. A key or argument that is not a literal (`x[key]`) cannot be
- * resolved statically and is not reported.
- * Returns the 1-based line number of each reference found.
+ * literal in the listed argument. A literal key or argument is also recognized when wrapped in a
+ * type assertion, parentheses or a non-null assertion (`'name' as never`). A key or argument that
+ * is not a literal (`x[key]`) cannot be resolved statically and is not reported.
+ * Returns the 1-based line numbers that hold a reference, each line once, in ascending order.
  */
 export function findLeftoversInTypeScript(fileName: string, text: string, names: readonly string[], options: LeftoverOptions = {}): number[] {
     const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
     const targetNames = new Set(names);
     const nameArgumentCalls = options.nameArgumentCalls ?? [];
-    const lines: number[] = [];
+    const lines = new Set<number>();
 
     const record = (node: ts.Node): void => {
-        lines.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+        lines.add(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
     };
 
     const visit = (node: ts.Node): void => {
@@ -147,7 +148,7 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
         ts.forEachChild(node, visit);
     };
     visit(sourceFile);
-    return lines;
+    return Array.from(lines).sort((a, b) => a - b);
 }
 
 /** Whether `tag` matches an element selector (`p-overlay`) or an attribute selector (`[pMenubarSub]`). */
@@ -166,9 +167,20 @@ function isTargetPropertyName(name: ts.PropertyName, targetNames: ReadonlySet<st
     return (ts.isIdentifier(name) || ts.isStringLiteral(name)) && targetNames.has(name.text);
 }
 
-/** Whether `node` is a string literal (or a template literal without substitutions) naming one of `targetNames`. */
+/**
+ * Whether `node` is a string literal (or a template literal without substitutions) naming one of
+ * `targetNames`, also behind `as`, `<T>`, `satisfies`, `!` or parentheses (`'name' as never`).
+ */
 function isTargetNameLiteral(node: ts.Expression, targetNames: ReadonlySet<string>): boolean {
-    return ts.isStringLiteralLike(node) && targetNames.has(node.text);
+    const literal = skipOuterExpressions(node);
+    return ts.isStringLiteralLike(literal) && targetNames.has(literal.text);
+}
+
+function skipOuterExpressions(node: ts.Expression): ts.Expression {
+    while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) {
+        node = node.expression;
+    }
+    return node;
 }
 
 /**

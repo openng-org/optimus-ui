@@ -489,8 +489,38 @@ export class XComponent {
         for (const line of [4, 5, 6, 7, 8, 15]) {
             expect(combined).toContain(`/src/app/check.ts:${line}`);
         }
+        expect(combined.split('/src/app/check.ts:5').length - 1).toBe(1);
+        expect(combined).toContain('Found 6 reference(s)');
         for (const line of [9, 10, 11, 12, 16]) {
             expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
+    it('reports a removed input name behind a type assertion', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { ComponentRef } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(ref: ComponentRef<FileUpload>, fileUpload: FileUpload) {\n` +
+            `    ref.setInput('removeStyleClass' as any, 'x');\n` +
+            `    jest.spyOn(fileUpload, 'removeStyleClass' as never);\n` +
+            `    console.log(fileUpload[<keyof FileUpload>('removeStyleClass')]);\n` +
+            `    console.log(fileUpload['removeStyleClass' satisfies string]!);\n` +
+            `}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [5, 6, 7, 8]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
         }
     });
 

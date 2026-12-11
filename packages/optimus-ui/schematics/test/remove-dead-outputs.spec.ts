@@ -137,6 +137,34 @@ describe('remove-dead-outputs', () => {
             expect(combined).not.toContain('/src/app/check.ts:7');
         });
 
+        it('reports triggerEventHandler() calls and lists a line with several references once', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { DebugElement } from '@angular/core';\n` +
+                `import { Overlay } from '@openng/optimus-ui/overlay';\n\n` +
+                `export function check(overlayDe: DebugElement, overlay: Overlay) {\n` +
+                `    overlayDe.triggerEventHandler('onAnimationStart', {});\n` +
+                `    overlayDe.triggerEventHandler('click', {});\n` +
+                `    overlay['onAnimationDone'] = overlay.onAnimationDone;\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/check.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/check.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            expect(combined).toContain('Found 2 reference(s)');
+            expect(combined).toContain('/src/app/check.ts:5');
+            expect(combined).not.toContain('/src/app/check.ts:6');
+            expect(combined.split('/src/app/check.ts:7').length - 1).toBe(1);
+        });
+
         it('reports a leftover for an OverlayOptions.onAnimationStart config callback', async () => {
             const runner = createMigrationRunner();
             const content = `export const overlayOptions = {\n    onAnimationStart: (e: unknown) => console.log(e),\n    onShow: () => {}\n};\n`;

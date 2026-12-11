@@ -40,8 +40,10 @@ const REMOVED_OUTPUT_GROUPS: readonly RemovedOutputGroup[] = [
     }
 ];
 
-/** A removed output can also be named as a string in `outputBinding()` and a spy. */
-const LEFTOVER_OPTIONS: LeftoverOptions = { nameArgumentCalls: [{ name: 'outputBinding', argument: 0 }, ...SPY_CALLS] };
+/** A removed output can also be named as a string in `outputBinding()`, `DebugElement.triggerEventHandler()` and a spy. */
+const LEFTOVER_OPTIONS: LeftoverOptions = {
+    nameArgumentCalls: [{ name: 'outputBinding', argument: 0 }, { name: 'triggerEventHandler', argument: 0 }, ...SPY_CALLS]
+};
 
 /**
  * Removes outputs (and their template bindings) that stopped doing anything before being deleted
@@ -56,8 +58,8 @@ const LEFTOVER_OPTIONS: LeftoverOptions = { nameArgumentCalls: [{ name: 'outputB
  *
  * `(name)="..."` template bindings and their canonical form `on-name="..."` are removed from
  * the elements matching each group's `selectors` automatically — safe to delete outright, since the handlers they called were already dead code. Programmatic `.subscribe()`/`.emit()` call sites
- * (through `x.name`, `x['name']` or `const { name } = x`), `outputBinding('name', ...)` and
- * `spyOn(x, 'name')` calls and (for Overlay)
+ * (through `x.name`, `x['name']` or `const { name } = x`), `outputBinding('name', ...)`,
+ * `triggerEventHandler('name', ...)` and `spyOn(x, 'name')` calls and (for Overlay)
  * `OverlayOptions` config-callback properties of the same name are reported for
  * manual review instead of being rewritten automatically — see each group's `leftoverGuidance`.
  *
