@@ -544,6 +544,17 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-message showTransitionOptions=".1s"></p-message> -->\n<p-toast></p-toast>\n`);
     });
 
+    it('leaves a template that Angular cannot parse unchanged', async () => {
+        // the unclosed @if block is a template error
+        const html = `@if (a) {\n<p-toast showTransitionOptions=".3s"></p-toast>\n`;
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': html
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(html);
+    });
+
     it('leaves a commented-out dead input between the attributes of a listed tag alone', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

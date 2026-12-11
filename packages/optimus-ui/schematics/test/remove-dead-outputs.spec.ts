@@ -214,6 +214,17 @@ describe('remove-dead-outputs', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-overlay (onAnimationStart)="a()"></p-overlay> -->\n<p-overlay></p-overlay>\n`);
     });
 
+    it('leaves a template that Angular cannot parse unchanged', async () => {
+        // the opening tag is never terminated
+        const html = `<p-overlay (onAnimationStart)="a()"\n<p-overlay (onAnimationDone)="b()"></p-overlay>\n`;
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': html
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(html);
+    });
+
     it('leaves binding-like text inside another attribute value alone', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
