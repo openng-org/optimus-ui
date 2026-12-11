@@ -2,7 +2,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { glob } from 'glob';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -1318,7 +1317,7 @@ async function main() {
         const componentPath = path.join(DOCS_DIR, componentDir);
 
         // Get all *doc.ts files in this component directory
-        const docFiles = glob.sync('**/*doc.ts', { cwd: componentPath });
+        const docFiles = fs.globSync('**/*doc.ts', { cwd: componentPath });
 
         // Files that are documentation, not demos
         const SKIP_FILES = ['accessibilitydoc', 'styledoc', 'methodsdoc', 'eventsdoc', 'themedoc', 'propsdoc', 'importdoc'];
