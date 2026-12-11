@@ -56,7 +56,7 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Removed**: the `contentStyleClass` accessor (read or write the `_contentStyleClass` signal; it is still filled from `options.contentStyleClass`), the `_options` property (the backing field of the `options` input; read `options()`), the `$pcScroller` property (dead — nothing in the library read it; the private `SCROLLER_INSTANCE` token was removed with it), and the `onChanges()`, `onAfterContentInit()` and `onAfterViewChecked()` hooks. The reactions of `onChanges()` now run in one `effect()` per change detection pass, the `pTemplate` templates are resolved by `computed()`s, and the host pass-through attributes and the deferred initialization run from `afterEveryRender()`.
+- **Removed**: the `contentStyleClass` accessor (read or write the `_contentStyleClass` signal; it is still filled from `options.contentStyleClass`), the `_options` property (the backing field of the `options` input; read `options()`), the `$pcScroller` property (dead — nothing in the library read it; the private `SCROLLER_INSTANCE` token was removed with it), and the `onChanges()` and `onAfterContentInit()` hooks. The reactions of `onChanges()` now run in one `effect()` per change detection pass, the `pTemplate` templates are resolved by `computed()`s, and the deferred initialization runs from `afterEveryRender()`. The host pass-through attributes are still set in `onAfterViewChecked()`, so they stay in the server-rendered markup.
 
     **Before**
 

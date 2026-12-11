@@ -211,7 +211,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
      * Determines how many additional elements to add to the DOM outside of the view. According to the scrolls made up and down, extra items are added in a certain algorithm in the form of multiples of this number. Default value is half the number of items shown in the view.
      * @group Props
      */
-    readonly numToleratedItems = input<any>(undefined);
+    readonly numToleratedItems = input<number | undefined>(undefined);
     /**
      * Defines whether the data is loaded.
      * @group Props
@@ -226,7 +226,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
      * Function to optimize the dom operations by delegating to ngForTrackBy, default algoritm checks for object identity.
      * @group Props
      */
-    readonly trackBy = input<any>(undefined);
+    readonly trackBy = input<Function | undefined>(undefined);
     /**
      * Defines whether to use the scroller feature. The properties of scroller component can be used like an object in it.
      * @group Props
@@ -543,7 +543,6 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         });
 
         afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
             if (!this.initialized()) {
                 this.viewInit();
             }
@@ -584,6 +583,11 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     onInit() {
         this.setInitialState();
+    }
+
+    onAfterViewChecked() {
+        // Not in `afterEveryRender`: render hooks never run on the server, and the host attributes belong in the SSR markup
+        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
     }
 
     onAfterViewInit() {
