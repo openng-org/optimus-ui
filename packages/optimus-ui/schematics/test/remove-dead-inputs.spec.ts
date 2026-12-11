@@ -222,6 +222,24 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-fileupload name="demo[]" [multiple]="true"></p-fileupload>\n<p-fileUpload url="/api/upload" />\n<p-fileupload cancelStyleClass="my-cancel"></p-fileupload>\n`);
     });
 
+    it('removes root/first/last only from tags carrying the pOrganizationChartNode attribute selector', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<table pOrganizationChartNode [node]="node" [root]="true" first last="false" [collapsible]="true"></table>\n<table pOrganizationChartNode bind-first="isFirst" [node]="child"></table>\n<my-list [root]="true" first last></my-list>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<table pOrganizationChartNode [node]="node" [collapsible]="true"></table>\n<table pOrganizationChartNode [node]="child"></table>\n<my-list [root]="true" first last></my-list>\n`);
+    });
+
+    it('removes root/first/last from a pOrganizationChartNode tag in an inline component template', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-root', template: '<table pOrganizationChartNode [node]="node" [root]="true"></table>' })\nexport class AppComponent {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.component.ts')).toContain(`template: '<table pOrganizationChartNode [node]="node"></table>'`);
+    });
+
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

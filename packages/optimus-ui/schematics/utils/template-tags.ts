@@ -53,6 +53,15 @@ export function findOpeningTags(html: string): OpeningTag[] {
     return collector.tags;
 }
 
+/** Whether `tag` matches an element selector (`p-overlay`) or an attribute selector (`[pMenubarSub]`). */
+export function matchesSelector(tag: OpeningTag, selector: string): boolean {
+    if (!selector.startsWith('[')) {
+        return tag.name === selector;
+    }
+    const name = selector.slice(1, -1);
+    return tag.attributes.some((attribute) => attribute.name === name || attribute.name === `[${name}]` || attribute.name === `bind-${name}`);
+}
+
 /**
  * Whether `html` is a template that the migrations leave unchanged because Angular can't parse it (see
  * `findOpeningTags`), while it mentions one of `selectors` and one of `names`, so it may hold a tag a migration would

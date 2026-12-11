@@ -2,7 +2,7 @@ import * as ts from 'typescript';
 
 import { isDirectComponentTemplateProperty } from './component-decorator';
 import { literalSourceEdits } from './string-literal';
-import { applyEdits, type Edit, findOpeningTags, type OpeningTag, removeAttributeEdit } from './template-tags';
+import { applyEdits, type Edit, findOpeningTags, matchesSelector, removeAttributeEdit } from './template-tags';
 
 export interface RemovalResult {
     text: string;
@@ -201,15 +201,6 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
     };
     visit(sourceFile);
     return Array.from(lines).sort((a, b) => a - b);
-}
-
-/** Whether `tag` matches an element selector (`p-overlay`) or an attribute selector (`[pMenubarSub]`). */
-function matchesSelector(tag: OpeningTag, selector: string): boolean {
-    if (!selector.startsWith('[')) {
-        return tag.name === selector;
-    }
-    const name = selector.slice(1, -1);
-    return tag.attributes.some((attribute) => attribute.name === name || attribute.name === `[${name}]` || attribute.name === `bind-${name}`);
 }
 
 /** The node naming one of `targetNames` in a property name: the identifier, the string literal, or the literal of a computed key. */
