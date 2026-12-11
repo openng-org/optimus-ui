@@ -638,6 +638,45 @@ export class XComponent {
         }
     });
 
+    it('reports sandbox replacements, qualified reflection, own-property checks and inputs metadata entries', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `import { Component } from '@angular/core';\n` +
+            `import { FileUpload } from '@openng/optimus-ui/fileupload';\n\n` +
+            `export function check(fileUpload: FileUpload, sandbox: sinon.SinonSandbox, text: string) {\n` +
+            `    sandbox.replace(fileUpload, 'removeStyleClass', 'x');\n` +
+            `    sandbox.replaceGetter(fileUpload, 'removeStyleClass', () => 'x');\n` +
+            `    globalThis.Reflect.get(fileUpload, 'removeStyleClass');\n` +
+            `    window.Object.defineProperty(fileUpload, 'removeStyleClass', { value: 'x' });\n` +
+            `    Object.hasOwn(fileUpload, 'removeStyleClass');\n` +
+            `    fileUpload.hasOwnProperty('removeStyleClass');\n` +
+            `    Object.prototype.hasOwnProperty.call(fileUpload, 'removeStyleClass');\n` +
+            `    text.replace(text, 'removeStyleClass');\n` +
+            `    globalThis.cache.get(text, 'removeStyleClass');\n` +
+            `    Object.prototype.hasOwnProperty.call('removeStyleClass', text);\n` +
+            `}\n\n` +
+            `@Component({ selector: 'app-upload', template: '', inputs: ['removeStyleClass: upload'] })\n` +
+            `export class UploadComponent {}\n`;
+        const tree = createAppTree({ '/src/app/check.ts': content });
+
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/check.ts')).toBe(content);
+        const combined = warnings.join('\n');
+        for (const line of [5, 6, 7, 8, 9, 10, 11, 17]) {
+            expect(combined).toContain(`/src/app/check.ts:${line}`);
+        }
+        for (const line of [12, 13, 14]) {
+            expect(combined).not.toContain(`/src/app/check.ts:${line}`);
+        }
+    });
+
     it('does not report showTransitionOptions/hideTransitionOptions, since they are still live on other components', async () => {
         const runner = createMigrationRunner();
         const content =

@@ -216,6 +216,42 @@ describe('remove-dead-outputs', () => {
             expect(result.readContent('/src/app/options.ts')).toBe(content);
             expect(warnings.join('\n')).toContain('/src/app/options.ts:2');
         });
+
+        it('reports outputs metadata entries and mock fields, but not handler fields', async () => {
+            const runner = createMigrationRunner();
+            const content =
+                `import { Directive, EventEmitter } from '@angular/core';\n\n` +
+                `@Directive({\n` +
+                `    selector: '[appFade]',\n` +
+                `    outputs: ['onAnimationStart', 'onAnimationDone: fadeDone', 'other'],\n` +
+                `    hostDirectives: [{ directive: Wrapper, outputs: [\n` +
+                `        'onAnimationDone'\n` +
+                `    ] }]\n` +
+                `})\n` +
+                `export class FadeDirective {\n` +
+                `    onAnimationStart = new EventEmitter<void>();\n` +
+                `    onAnimationDone = (event: AnimationEvent) => console.log(event);\n` +
+                `    other = function () {};\n` +
+                `}\n`;
+            const tree = createAppTree({ '/src/app/fade.ts': content });
+
+            const warnings: string[] = [];
+            runner.logger.subscribe((entry) => {
+                if (entry.level === 'warn') {
+                    warnings.push(entry.message);
+                }
+            });
+
+            const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+            expect(result.readContent('/src/app/fade.ts')).toBe(content);
+            const combined = warnings.join('\n');
+            for (const line of [5, 7, 11]) {
+                expect(combined).toContain(`/src/app/fade.ts:${line}`);
+            }
+            for (const line of [6, 12, 13]) {
+                expect(combined).not.toContain(`/src/app/fade.ts:${line}`);
+            }
+        });
     });
 
     describe('MenubarSub menuFocus/menuBlur/menuKeydown', () => {

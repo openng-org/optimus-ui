@@ -93,15 +93,22 @@ export function removeBindingsInTypeScript(fileName: string, text: string, names
 export interface NameArgumentCall {
     name: string;
     argument: number;
-    /** When set, only calls made on this object match: `Reflect.get(...)`, not any `get(...)`. */
+    /**
+     * When set, only calls made on this object match: `Reflect.get(...)` and
+     * `globalThis.Reflect.get(...)`, not any `get(...)`.
+     */
     receiver?: string;
+    /** When set, only calls with at least this many arguments match: `sandbox.replace(x, 'name', v)`, not `text.replace(a, b)`. */
+    minArguments?: number;
 }
 
 /**
  * Calls that name a member of the object they are given, in spies and stubs (`spyOn(obj, 'name')`,
- * `vi.spyOn`/`jest.spyOn`, `spyOnProperty`, `sinon.stub`/`sinon.spy`/`sinon.replace`,
- * `jest.replaceProperty`) and in reflection (`Reflect.get/set/has/deleteProperty/defineProperty/
- * getOwnPropertyDescriptor`, `Object.defineProperty/getOwnPropertyDescriptor`).
+ * `vi.spyOn`/`jest.spyOn`, `spyOnProperty`, `stub`/`spy`/`replace`/`replaceGetter`/`replaceSetter`
+ * on sinon or a sinon sandbox, `jest.replaceProperty`), in reflection
+ * (`Reflect.get/set/has/deleteProperty/defineProperty/getOwnPropertyDescriptor`,
+ * `Object.defineProperty/getOwnPropertyDescriptor`) and in own-property checks (`Object.hasOwn`,
+ * `x.hasOwnProperty('name')`, also through `.call`).
  */
 export const MEMBER_NAME_CALLS: readonly NameArgumentCall[] = [
     { name: 'spyOn', argument: 1 },
@@ -109,10 +116,16 @@ export const MEMBER_NAME_CALLS: readonly NameArgumentCall[] = [
     { name: 'stub', argument: 1 },
     { name: 'spy', argument: 1 },
     { name: 'replaceProperty', argument: 1 },
-    { name: 'replace', argument: 1, receiver: 'sinon' },
+    { name: 'replace', argument: 1, minArguments: 3 },
+    { name: 'replaceGetter', argument: 1 },
+    { name: 'replaceSetter', argument: 1 },
     ...['get', 'set', 'has', 'deleteProperty', 'defineProperty', 'getOwnPropertyDescriptor'].map((name) => ({ name, argument: 1, receiver: 'Reflect' })),
-    ...['defineProperty', 'getOwnPropertyDescriptor'].map((name) => ({ name, argument: 1, receiver: 'Object' }))
+    ...['defineProperty', 'getOwnPropertyDescriptor', 'hasOwn'].map((name) => ({ name, argument: 1, receiver: 'Object' })),
+    { name: 'hasOwnProperty', argument: 0 }
 ];
+
+/** Object-literal keys whose string-array value lists input or output names: `inputs`/`outputs` in `@Component`/`@Directive` and `hostDirectives` entries. */
+const METADATA_NAME_LISTS = new Set(['inputs', 'outputs']);
 
 export interface LeftoverOptions {
     /**
@@ -131,9 +144,12 @@ export interface LeftoverOptions {
  * computed keys (config callbacks that mirrored the output, e.g. `OverlayOptions.onAnimationStart`),
  * class fields of the same name (e.g. on a mock), object destructuring of the name
  * (`const { name } = x`, `const { name: alias } = x`, also in parameters), `'name' in x`, the
- * method names of `createSpyObj(..., ['name'])`, and calls listed in `options.nameArgumentCalls`
- * that pass the name as a string literal in the listed argument. Class methods and accessors are
- * not reported: apps commonly name their own event handlers after an output. A literal key or
+ * method names of `createSpyObj(..., ['name'])`, the entries of an `inputs`/`outputs` string array
+ * (`'name'` and `'name: alias'`, in `@Component`/`@Directive` metadata and `hostDirectives`), and
+ * calls listed in `options.nameArgumentCalls` that pass the name as a string literal in the listed
+ * argument, also through `fn.call(thisArg, ...)`. Class methods and accessors, and class fields
+ * holding a function, are not reported: apps commonly name their own event handlers after an
+ * output. A literal key or
  * argument is also recognized when wrapped in a type assertion, parentheses or a non-null
  * assertion (`'name' as never`). A key or argument that is not a literal (`x[key]`) cannot be
  * resolved statically and is not reported.
@@ -157,7 +173,12 @@ export function findLeftoversInTypeScript(fileName: string, text: string, names:
             record(targetNames.has(node.name.text) ? node.name : undefined);
         } else if (ts.isElementAccessExpression(node)) {
             record(targetNameLiteral(node.argumentExpression, targetNames));
-        } else if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || ts.isPropertyDeclaration(node)) {
+        } else if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+            record(targetPropertyName(node.name, targetNames));
+            if (ts.isPropertyAssignment(node) && isMetadataNameList(node)) {
+                (skipOuterExpressions(node.initializer) as ts.ArrayLiteralExpression).elements.forEach((element) => record(targetMetadataEntry(element, targetNames)));
+            }
+        } else if (ts.isPropertyDeclaration(node) && !isFunctionValue(node.initializer)) {
             record(targetPropertyName(node.name, targetNames));
         } else if ((ts.isMethodDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) && ts.isObjectLiteralExpression(node.parent)) {
             record(targetPropertyName(node.name, targetNames));
@@ -228,12 +249,32 @@ function targetBindingElementName(element: ts.BindingElement, targetNames: Reado
     return ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name) ? undefined : targetPropertyName(name, targetNames);
 }
 
+/** Whether `property` is an `inputs`/`outputs` key whose value is an array literal. */
+function isMetadataNameList(property: ts.PropertyAssignment): boolean {
+    return (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) && METADATA_NAME_LISTS.has(property.name.text) && ts.isArrayLiteralExpression(skipOuterExpressions(property.initializer));
+}
+
+/** The string literal of an `inputs`/`outputs` entry that names one of `targetNames`: `'name'` or `'name: alias'`. */
+function targetMetadataEntry(element: ts.Expression, targetNames: ReadonlySet<string>): ts.StringLiteralLike | undefined {
+    const literal = skipOuterExpressions(element);
+    return ts.isStringLiteralLike(literal) && targetNames.has(literal.text.split(':')[0].trim()) ? literal : undefined;
+}
+
+/** Whether a class field holds a function (`onDone = () => {...}`), the field form of a handler method. */
+function isFunctionValue(initializer: ts.Expression | undefined): boolean {
+    if (initializer === undefined) {
+        return false;
+    }
+    const value = skipOuterExpressions(initializer);
+    return ts.isArrowFunction(value) || ts.isFunctionExpression(value);
+}
+
 /** The string literal in `call` that names one of `targetNames`, if `call` is one of `calls`. */
 function targetNameArgument(call: ts.CallExpression, calls: readonly NameArgumentCall[], targetNames: ReadonlySet<string>): ts.StringLiteralLike | undefined {
-    const { name, receiver } = callee(call.expression);
+    const { name, receiver, argumentList } = calledFunction(call);
     for (const entry of calls) {
-        if (entry.name === name && (entry.receiver === undefined || entry.receiver === receiver) && call.arguments.length > entry.argument) {
-            const literal = targetNameLiteral(call.arguments[entry.argument], targetNames);
+        if (entry.name === name && (entry.receiver === undefined || entry.receiver === receiver) && argumentList.length > entry.argument && argumentList.length >= (entry.minArguments ?? 0)) {
+            const literal = targetNameLiteral(argumentList[entry.argument], targetNames);
             if (literal !== undefined) {
                 return literal;
             }
@@ -243,9 +284,23 @@ function targetNameArgument(call: ts.CallExpression, calls: readonly NameArgumen
 }
 
 /**
- * The name a call is made through, and the identifier it is called on, if any: `setInput` on `ref`
- * for `ref.setInput(...)`, `ref['setInput'](...)` and `(ref.setInput)(...)`; `spyOn` for
- * `spyOn(...)` and `(0, spyOn)(...)`.
+ * The function `call` calls and the arguments it passes to it, seeing through `fn.call(thisArg, ...)`:
+ * `hasOwnProperty` with `(x, 'name')` minus `x` for `Object.prototype.hasOwnProperty.call(x, 'name')`.
+ */
+function calledFunction(call: ts.CallExpression): { name: string; receiver?: string; argumentList: readonly ts.Expression[] } {
+    const expression = skipOuterExpressions(call.expression);
+    const target = callee(expression);
+    if (target.name === 'call' && (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression))) {
+        return { ...callee(expression.expression), argumentList: call.arguments.slice(1) };
+    }
+    return { ...target, argumentList: call.arguments };
+}
+
+/**
+ * The name a call is made through, and the name of the object it is called on, if any: `setInput`
+ * on `ref` for `ref.setInput(...)`, `ref['setInput'](...)` and `(ref.setInput)(...)`; `get` on
+ * `Reflect` for `Reflect.get(...)` and `globalThis.Reflect.get(...)`; `spyOn` for `spyOn(...)` and
+ * `(0, spyOn)(...)`.
  */
 function callee(expression: ts.Expression): { name: string; receiver?: string } {
     expression = skipOuterExpressions(expression);
@@ -265,5 +320,8 @@ function callee(expression: ts.Expression): { name: string; receiver?: string } 
         return { name };
     }
     const object = skipOuterExpressions(expression.expression);
-    return { name, receiver: ts.isIdentifier(object) ? object.text : undefined };
+    if (ts.isIdentifier(object)) {
+        return { name, receiver: object.text };
+    }
+    return { name, receiver: ts.isPropertyAccessExpression(object) ? object.name.text : undefined };
 }
