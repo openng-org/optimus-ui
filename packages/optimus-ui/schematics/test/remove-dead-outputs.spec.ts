@@ -214,15 +214,29 @@ describe('remove-dead-outputs', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- <p-overlay (onAnimationStart)="a()"></p-overlay> -->\n<p-overlay></p-overlay>\n`);
     });
 
-    it('leaves a template that Angular cannot parse unchanged', async () => {
+    it('leaves a template that Angular cannot parse unchanged and reports it', async () => {
         // the opening tag is never terminated
         const html = `<p-overlay (onAnimationStart)="a()"\n<p-overlay (onAnimationDone)="b()"></p-overlay>\n`;
+        const component = `import { Component } from '@angular/core';\n@Component({ selector: 'x', template: '<ul pMenubarSub (menuFocus)="f()"' })\nexport class X {}\n`;
         const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
         const tree = createAppTree({
-            '/src/app/app.html': html
+            '/src/app/app.html': html,
+            '/src/app/x.component.ts': component
         });
         const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(html);
+        expect(result.readContent('/src/app/x.component.ts')).toBe(component);
+        expect(warnings).toEqual([
+            "Found 2 template(s) that could not be scanned because Angular's template parser reports an error in them — fix the error, then check them manually for bindings of the removed outputs and delete them:",
+            '  /src/app/app.html',
+            '  /src/app/x.component.ts:2'
+        ]);
     });
 
     it('leaves binding-like text inside another attribute value alone', async () => {
