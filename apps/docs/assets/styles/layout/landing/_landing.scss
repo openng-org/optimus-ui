@@ -68,6 +68,12 @@ $lp-mono: var(--mono-font-family);
         width: 300px;
         margin: 0;
         transform: translateX(-100%);
+        // Hidden while closed so its links stay out of the tab order. Visibility switches after the
+        // slide-out finishes, and at once when the drawer opens.
+        visibility: hidden;
+        transition:
+            transform 0.2s,
+            visibility 0s linear 0.2s;
         background-color: var(--mobile-menu-background);
         backdrop-filter: blur(20px);
 
@@ -81,6 +87,10 @@ $lp-mono: var(--mono-font-family);
 
         &.active {
             transform: translateX(0);
+            visibility: visible;
+            transition:
+                transform 0.2s,
+                visibility 0s;
         }
     }
 

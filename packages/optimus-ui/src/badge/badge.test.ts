@@ -157,6 +157,17 @@ class TestAvatarDirectiveBadgeComponent {}
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true,
+    imports: [BadgeModule, Avatar],
+    selector: 'test-empty-avatar-directive-badge',
+    template: `<p-avatar pBadge value="4" [badgeDisabled]="disabled" />`
+})
+class TestEmptyAvatarDirectiveBadgeComponent {
+    disabled = false;
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
     imports: [BadgeModule, Button],
     selector: 'test-button-component-directive-badge',
     template: `<p-button label="Inbox" pBadge value="2" />`
@@ -568,6 +579,25 @@ describe('Badge', () => {
                 expect(host.classList.contains('p-overlay-badge')).toBe(true);
                 expect(badge?.textContent?.trim()).toBe('4');
                 expect(badge?.classList.contains('p-badge-danger')).toBe(true);
+            });
+
+            it('should keep one badge on a host with no element children when toggling disabled', async () => {
+                const fixture = TestBed.createComponent(TestEmptyAvatarDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const host: HTMLElement = fixture.nativeElement.querySelector('p-avatar');
+                expect(host.querySelectorAll('.p-badge').length).toBe(1);
+
+                fixture.componentInstance.disabled = true;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                expect(host.querySelectorAll('.p-badge').length).toBe(0);
+
+                fixture.componentInstance.disabled = false;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                expect(host.querySelectorAll(':scope > .p-badge').length).toBe(1);
+                expect(host.querySelectorAll('.p-badge').length).toBe(1);
             });
 
             it('should attach the badge to the root element of a component whose host wraps it', async () => {
