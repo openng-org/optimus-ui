@@ -193,9 +193,11 @@ export class ButtonDirective extends BaseComponent {
         effect(() => {
             const unstyled = this.$unstyled();
 
-            if (untracked(() => this.initialized()) && unstyled) {
-                this.setStyleClass();
-            }
+            untracked(() => {
+                if (this.initialized() && unstyled) {
+                    this.setStyleClass();
+                }
+            });
         });
 
         effect(() => {

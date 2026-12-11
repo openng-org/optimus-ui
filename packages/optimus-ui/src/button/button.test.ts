@@ -1799,3 +1799,38 @@ describe('ButtonDirective icon classes', () => {
         expect(icon?.classList.contains('p-button-icon-left')).toBe(false);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ButtonDirective],
+    template: `<button pButton label="Save" [pButtonUnstyled]="unstyled" [severity]="severity"></button>`
+})
+class TestUnstyledButtonDirectiveComponent {
+    unstyled: boolean | undefined;
+    severity: string | undefined = 'success';
+}
+
+describe('ButtonDirective unstyled', () => {
+    it('should not refresh the classes from the unstyled effect when another input changes after unstyled turned on', async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [TestUnstyledButtonDirectiveComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestUnstyledButtonDirectiveComponent);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        fixture.componentInstance.unstyled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const directive = fixture.debugElement.query(By.directive(ButtonDirective)).injector.get(ButtonDirective);
+        const setStyleClass = vi.spyOn(directive, 'setStyleClass');
+
+        fixture.componentInstance.severity = 'danger';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(setStyleClass).toHaveBeenCalledTimes(1);
+    });
+});
