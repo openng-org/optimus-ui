@@ -1722,3 +1722,54 @@ describe('ButtonDirective Signal Query API', () => {
         expect((instance as any).labelSignal()).toBeDefined();
     });
 });
+
+@Component({
+    imports: [ButtonDirective, ButtonLabel, ButtonIcon],
+    template: `
+        <button pButton [pButtonPT]="{ root: { class: 'SSR_ROOT_PT', 'data-ssr': 'root' } }">
+            <span pButtonIcon class="pi pi-check" [pButtonIconPT]="{ root: { 'data-ssr': 'icon' } }"></span>
+            <span pButtonLabel [pButtonLabelPT]="{ root: { 'data-ssr': 'label' } }">Save</span>
+        </button>
+    `
+})
+class TestButtonDirectiveSsrComponent {}
+
+describe('Button server-side rendering', () => {
+    beforeEach(() => {
+        (globalThis as any).ngServerMode = true;
+    });
+
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the host PassThrough attributes of p-button on the server', async () => {
+        await TestBed.configureTestingModule({ imports: [Button], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Button);
+
+        fixture.componentRef.setInput('label', 'Save');
+        fixture.componentRef.setInput('pt', { host: { class: 'SSR_HOST_PT', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.classList.contains('SSR_HOST_PT')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+
+    it('should render the root PassThrough attributes of pButton, pButtonIcon and pButtonLabel on the server', async () => {
+        await TestBed.configureTestingModule({ imports: [TestButtonDirectiveSsrComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestButtonDirectiveSsrComponent);
+
+        fixture.detectChanges();
+
+        const button: HTMLElement = fixture.debugElement.query(By.css('button')).nativeElement;
+
+        expect(button.classList.contains('SSR_ROOT_PT')).toBe(true);
+        expect(button.getAttribute('data-ssr')).toBe('root');
+        expect(button.querySelector('[pButtonIcon]')?.getAttribute('data-ssr')).toBe('icon');
+        expect(button.querySelector('[pButtonLabel]')?.getAttribute('data-ssr')).toBe('label');
+    });
+});

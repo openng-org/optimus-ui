@@ -34,7 +34,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: the host pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from the class.
+- **Changed (breaking)**: the host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking). The `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. The `onAfterViewChecked()` and `onAfterContentInit()` hooks were removed from the class.
 
 ## Breaking change: `ButtonDirective`
 
@@ -76,10 +76,10 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`. `onAfterViewInit()` is kept, because it also applies the button classes during server rendering.
+- **Changed (breaking)**: the root pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking). `onAfterViewChecked()` was removed; `onAfterViewInit()` is kept, because it also applies the button classes during server rendering.
 
 ## Breaking change: `ButtonLabel` and `ButtonIcon`
 
 - **Removed**: `$pcButtonLabel` and `$pcButtonIcon` properties (dead — nothing in the library read them; they only exposed a parent directive injected through the private `BUTTON_LABEL_INSTANCE` and `BUTTON_ICON_INSTANCE` tokens, which were removed with them). There is no replacement: delete the usage.
 
-- **Changed**: the pass-through attributes of both directives are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, which was removed from both classes.
+- **Changed (breaking)**: the root/host pass-through attributes of both directives are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking). `onAfterViewChecked()` was removed from both classes.

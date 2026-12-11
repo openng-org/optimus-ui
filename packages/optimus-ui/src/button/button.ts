@@ -15,7 +15,6 @@ import {
     ViewEncapsulation,
     contentChildren,
     output,
-    afterEveryRender,
     linkedSignal,
     signal,
     untracked
@@ -87,9 +86,7 @@ export class ButtonLabel extends BaseComponent {
             this.pButtonLabelUnstyled() && this.directiveUnstyled.set(this.pButtonLabelUnstyled());
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 }
 
@@ -137,9 +134,7 @@ export class ButtonIcon extends BaseComponent {
             this.pButtonUnstyled() && this.directiveUnstyled.set(this.pButtonUnstyled());
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 }
 /**
@@ -247,9 +242,7 @@ export class ButtonDirective extends BaseComponent {
             });
         });
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('root'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('root'));
     }
 
     /**
@@ -636,9 +629,7 @@ export class Button extends BaseComponent<ButtonPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
     }
 
     /**
