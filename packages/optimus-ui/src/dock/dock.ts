@@ -439,16 +439,17 @@ export class Dock extends BaseComponent<DockPassThrough> {
             this.query = query;
             this.queryMatches.set(query.matches);
 
-            this.matchMediaListener = this.renderer.listen(query, 'change', () => {
+            this.matchMediaListener = () => {
                 this.queryMatches.set(query.matches);
                 this.mobileActive.set(false);
-            });
+            };
+
+            this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
         }
     }
 
     unbindMatchMediaListener() {
         if (this.matchMediaListener) {
-            // matchMediaListener holds the unlisten function returned by renderer.listen.
             this.matchMediaListener();
             this.matchMediaListener = null;
             this.query = null;
