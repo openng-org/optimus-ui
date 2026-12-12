@@ -580,7 +580,6 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
 
     _processedItems: any[];
 
-    // the model the processed items were last built from
     private processedModel: MegaMenuItem[] | undefined | null = null;
 
     private generatedId = uuid('pn_id_');
@@ -614,8 +613,6 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     get processedItems() {
         const model = this.model();
 
-        // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
-        // array are picked up. A populated result is kept: the list tracks its items by identity.
         if (this.processedModel !== model || !this._processedItems?.length) {
             this.processedModel = model;
             this._processedItems = this.createProcessedItems(model || []);
@@ -624,7 +621,6 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         return this._processedItems;
     }
 
-    // a method, not a computed(): the id comes from the menu item, which callers may change in place
     focusedItemId() {
         const focusedItem = this.focusedItemInfo();
         return focusedItem?.item && focusedItem.item?.id ? focusedItem.item.id : isNotEmpty(focusedItem.key) ? `${this.$id()}_${focusedItem.key}` : null;
@@ -634,7 +630,6 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         super();
         effect(() => {
             const activeItem = this.activeItem();
-            // the listener fields are signals; reading them here would re-run the effect when `toggle()` binds one
             untracked(() => {
                 if (isNotEmpty(activeItem)) {
                     this.bindOutsideClickListener();
