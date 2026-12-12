@@ -291,7 +291,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
     }
 
     removeOption(option: any): void {
-        this.value.set(this.value().filter((val: any) => !equals(val, this.getOptionValue(option), this.dataKey())));
+        this.value.set(this.value().filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey() || undefined)));
     }
 
     isSelected(option: any) {
@@ -301,7 +301,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
         if (this.multiple()) {
             if (this.value() && Array.isArray(this.value())) {
                 for (let val of this.value()) {
-                    if (equals(val, optionValue, this.dataKey())) {
+                    if (equals(val, optionValue, this.equalityKey() || undefined)) {
                         selected = true;
                         break;
                     }
