@@ -1,24 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-    afterEveryRender,
-    booleanAttribute,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    forwardRef,
-    inject,
-    input,
-    linkedSignal,
-    NgModule,
-    numberAttribute,
-    signal,
-    TemplateRef,
-    ViewEncapsulation,
-    contentChild,
-    contentChildren,
-    effect,
-    output
-} from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, linkedSignal, NgModule, numberAttribute, signal, TemplateRef, ViewEncapsulation, contentChild, contentChildren, effect, output } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { equals, resolveFieldData } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -212,9 +193,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         // read on every change, so a change is not lost while no option reads it
         effect(() => this.$allowEmpty());
