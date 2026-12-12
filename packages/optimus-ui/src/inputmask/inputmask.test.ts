@@ -94,6 +94,16 @@ class TestFormInputMaskComponent {
     unmask: boolean = false;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-inputmask [mask]="mask" [formControl]="control"> </p-inputmask> `
+})
+class TestFormControlInputMaskComponent {
+    control = new FormControl<string | null>('12-34');
+    mask: string = '99-99';
+}
+
 // Comprehensive template test component with clearicon ContentChild projection
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -143,7 +153,7 @@ describe('InputMask', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [InputMask, InputMaskModule, FormsModule, ReactiveFormsModule, CommonModule, SharedModule],
-            declarations: [TestBasicInputMaskComponent, TestFormInputMaskComponent, TestTemplateInputMaskComponent, TestMultipleInputMaskComponent],
+            declarations: [TestBasicInputMaskComponent, TestFormInputMaskComponent, TestFormControlInputMaskComponent, TestTemplateInputMaskComponent, TestMultipleInputMaskComponent],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
 
@@ -976,6 +986,68 @@ describe('InputMask', () => {
             expect(fixture.nativeElement.querySelector('input').value).toBe('');
             expect(onModelChange).toHaveBeenCalledTimes(1);
             expect(onModelChange).toHaveBeenCalledWith('');
+        });
+
+        it('should keep the value of a form control bound together with the new mask', async () => {
+            const hostFixture = TestBed.createComponent(TestFormControlInputMaskComponent);
+            await hostFixture.whenStable();
+
+            const control = new FormControl<string | null>('123-456');
+            hostFixture.componentInstance.control = control;
+            hostFixture.componentInstance.mask = '999-999';
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            const inputMask: InputMask = hostFixture.debugElement.query(By.directive(InputMask)).componentInstance;
+            expect(inputMask.buffer().join('')).toBe('123-456');
+            expect(hostFixture.nativeElement.querySelector('input').value).toBe('123-456');
+            expect(control.value).toBe('123-456');
+        });
+
+        it('should clear the form control when only the mask changes', async () => {
+            const hostFixture = TestBed.createComponent(TestFormControlInputMaskComponent);
+            await hostFixture.whenStable();
+
+            hostFixture.componentInstance.mask = '999-999';
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            expect(hostFixture.componentInstance.control.value).toBe('');
+            expect(hostFixture.nativeElement.querySelector('input').value).toBe('');
+        });
+    });
+
+    describe('Buffer updates', () => {
+        it('should refresh a host PT callback that reads the buffer while typing', async () => {
+            fixture.componentRef.setInput('mask', '99');
+            fixture.componentRef.setInput('pt', { host: ({ instance }: any) => ({ 'data-buffer': instance.buffer()?.join('') }) });
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.nativeElement.getAttribute('data-buffer')).toBe('__');
+
+            const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            for (const keyCode of [49, 50]) {
+                input.focus();
+                input.dispatchEvent(new KeyboardEvent('keypress', { keyCode, which: keyCode, bubbles: true, cancelable: true } as KeyboardEventInit));
+            }
+            await fixture.whenStable();
+
+            expect(input.value).toBe('12');
+            expect(fixture.nativeElement.getAttribute('data-buffer')).toBe('12');
+        });
+
+        it('should publish a buffer edit as a new array', () => {
+            fixture.componentRef.setInput('mask', '99');
+            fixture.detectChanges();
+
+            component.buffer.set(['1', '2']);
+            const before = component.buffer();
+            component.clearBuffer(0, 2);
+
+            expect(component.buffer()).not.toBe(before);
+            expect(component.buffer()).toEqual(['_', '_']);
+            expect(before).toEqual(['1', '2']);
         });
     });
 
@@ -1848,6 +1920,40 @@ describe('InputMaskDirective', () => {
 
             // Value should remain with incomplete mask
             expect(directive.autoClear()).toBe(false);
+        });
+    });
+
+    describe('Mask changes', () => {
+        it('should build the mask once when the mask changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+            const initMask = vi.spyOn(directive, 'initMask');
+
+            fixture.componentInstance.mask = '99/99';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(initMask).toHaveBeenCalledTimes(1);
+            expect(directive.buffer().join('')).toBe('__/__');
+            expect(directive.lastRequiredNonMaskPos()).toBe(4);
+        });
+
+        it('should publish a buffer edit as a new array', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+            directive.buffer.set(['1', '2', '/', '3', '4', '/', '5', '6', '7', '8']);
+            const before = directive.buffer();
+            directive.clearBuffer(0, 2);
+
+            expect(directive.buffer()).not.toBe(before);
+            expect(directive.buffer().join('')).toBe('__/34/5678');
+            expect(before.join('')).toBe('12/34/5678');
         });
     });
 

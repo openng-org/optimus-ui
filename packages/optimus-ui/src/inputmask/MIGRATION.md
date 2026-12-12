@@ -1,6 +1,6 @@
 ## Breaking change: `InputMask`
 
-- **Changed**: `mask` is now a signal input and can no longer be assigned from code. Changing the bound mask still rebuilds the buffer, clears the value and notifies the form model, but this now happens during the component's change detection instead of synchronously inside the setter.
+- **Changed**: `mask` is now a signal input and can no longer be assigned from code. Changing the bound mask still rebuilds the buffer, clears the value and notifies the form model, but this now happens during the component's change detection instead of synchronously inside the setter. The one exception is a value that a form directive writes for the new mask in the same change detection, such as a new `[formControl]` bound together with the new mask: that value is kept and shown with the new mask instead of being cleared.
 
     **Before**
 
@@ -38,7 +38,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `type`, `slotChar`, `autoClear`, `showClear`, `style`, `inputId`, `styleClass`, `placeholder`, `tabindex`, `title`, `ariaLabel`, `ariaLabelledBy`, `ariaRequired`, `readonly`, `unmask`, `characterPattern`, `autofocus`, `autocomplete` and `keepBuffer` are now signal inputs, `_clearIconTemplate` is now a `computed()`, and `value`, `defs`, `tests`, `partialPosition`, `firstNonMaskPos`, `lastRequiredNonMaskPos`, `len`, `oldVal`, `buffer`, `defaultBuffer`, `focusText`, `caretTimeoutId`, `androidChrome` and `focused` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned.
+- **Changed**: `type`, `slotChar`, `autoClear`, `showClear`, `style`, `inputId`, `styleClass`, `placeholder`, `tabindex`, `title`, `ariaLabel`, `ariaLabelledBy`, `ariaRequired`, `readonly`, `unmask`, `characterPattern`, `autofocus`, `autocomplete` and `keepBuffer` are now signal inputs, `_clearIconTemplate` is now a `computed()`, and `value`, `defs`, `tests`, `partialPosition`, `firstNonMaskPos`, `lastRequiredNonMaskPos`, `len`, `oldVal`, `buffer`, `defaultBuffer`, `focusText`, `caretTimeoutId`, `androidChrome` and `focused` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. Each edit of `buffer` now publishes a new array instead of changing the current one in place, so a `pt` callback that reads `instance.buffer()` updates while the user types. Code that kept a reference to the array returned by `buffer()` no longer sees later edits: call `buffer()` again.
 
     **Before**
 
@@ -61,6 +61,6 @@
 
 ## Breaking change: `InputMaskDirective`
 
-- **Changed**: `defs`, `tests`, `partialPosition`, `firstNonMaskPos`, `lastRequiredNonMaskPos`, `len`, `oldVal`, `buffer`, `defaultBuffer`, `focusText`, `caretTimeoutId`, `androidChrome` and `focused` are now `signal()`s; reading them from code requires a call. The directive's inputs were already signal inputs and are unchanged.
+- **Changed**: `defs`, `tests`, `partialPosition`, `firstNonMaskPos`, `lastRequiredNonMaskPos`, `len`, `oldVal`, `buffer`, `defaultBuffer`, `focusText`, `caretTimeoutId`, `androidChrome` and `focused` are now `signal()`s; reading them from code requires a call. Each edit of `buffer` publishes a new array instead of changing the current one in place: call `buffer()` again rather than keeping a reference to the array. The directive's inputs were already signal inputs and are unchanged.
 
 - **Removed**: `$pcInputMaskDirective` property (dead — nothing in the library read it; it only exposed a parent `InputMaskDirective` injected through the private `INPUTMASK_DIRECTIVE_INSTANCE` token, which was removed with it). There is no replacement: delete the usage.

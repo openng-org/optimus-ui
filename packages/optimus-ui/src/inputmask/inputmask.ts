@@ -199,7 +199,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
             events.forEach(([event, handler]) => {
                 this.inputElement.addEventListener(event, handler);
-                this._listeners().push(() => this.inputElement.removeEventListener(event, handler));
+                this._listeners.update((listeners) => [...listeners, () => this.inputElement.removeEventListener(event, handler)]);
             });
         }
     }
@@ -218,7 +218,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         let partialPosition = maskValue.length;
         let len = maskValue.length;
         let firstNonMaskPos: Nullable<number> = null;
-        let lastRequiredNonMaskPos = this.lastRequiredNonMaskPos();
+        let lastRequiredNonMaskPos = untracked(this.lastRequiredNonMaskPos);
         const defs = {
             '9': '[0-9]',
             a: this.characterPattern(),
@@ -384,7 +384,9 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 if (this.tests()[p].test(c)) {
                     this.shiftR(p);
 
-                    this.buffer()[p] = c;
+                    const buffer = this.buffer()?.slice();
+                    buffer[p] = c;
+                    this.buffer.set(buffer);
                     this.writeBuffer();
 
                     // Dispatch input event to notify parent components (like DatePicker)
@@ -506,11 +508,13 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
+        const buffer = this.buffer()?.slice();
+
         for (i = begin, j = this.seekNext(end); i < (this.len() as number); i++) {
             if (this.tests()[i]) {
-                if (j < (this.len() as number) && this.tests()[i].test(this.buffer()[j])) {
-                    this.buffer()[i] = this.buffer()[j];
-                    this.buffer()[j] = this.getPlaceholder(j);
+                if (j < (this.len() as number) && this.tests()[i].test(buffer[j])) {
+                    buffer[i] = buffer[j];
+                    buffer[j] = this.getPlaceholder(j);
                 } else {
                     break;
                 }
@@ -518,6 +522,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 j = this.seekNext(j);
             }
         }
+        this.buffer.set(buffer);
         this.writeBuffer();
         this.caret(Math.max(this.firstNonMaskPos() as number, begin));
     }
@@ -525,11 +530,13 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
     shiftR(pos: number) {
         let i, c, j, t;
 
+        const buffer = this.buffer()?.slice();
+
         for (i = pos, c = this.getPlaceholder(pos); i < (this.len() as number); i++) {
             if (this.tests()[i]) {
                 j = this.seekNext(i);
-                t = this.buffer()[i];
-                this.buffer()[i] = c;
+                t = buffer[i];
+                buffer[i] = c;
                 if (j < (this.len() as number) && this.tests()[j].test(t)) {
                     c = t;
                 } else {
@@ -537,6 +544,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 }
             }
         }
+        this.buffer.set(buffer);
     }
 
     handleAndroidInput(e: Event) {
@@ -588,12 +596,14 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     clearBuffer(start: number, end: number) {
         if (!this.keepBuffer()) {
+            const buffer = this.buffer()?.slice();
             let i;
             for (i = start; i < end && i < (this.len() as number); i++) {
                 if (this.tests()[i]) {
-                    this.buffer()[i] = this.getPlaceholder(i);
+                    buffer[i] = this.getPlaceholder(i);
                 }
             }
+            this.buffer.set(buffer);
         }
     }
 
@@ -623,25 +633,28 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         let c;
         let pos;
 
+        const buffer = this.buffer()?.slice();
+        let clearFrom: number | undefined;
+
         for (i = 0, pos = 0; i < (this.len() as number); i++) {
             if (this.tests()[i]) {
-                this.buffer()[i] = this.getPlaceholder(i);
+                buffer[i] = this.getPlaceholder(i);
                 while (pos++ < test.length) {
                     c = test.charAt(pos - 1);
                     if (this.tests()[i].test(c)) {
                         if (!this.keepBuffer()) {
-                            this.buffer()[i] = c;
+                            buffer[i] = c;
                         }
                         lastMatch = i;
                         break;
                     }
                 }
                 if (pos > test.length) {
-                    this.clearBuffer(i + 1, this.len() as number);
+                    clearFrom = i + 1;
                     break;
                 }
             } else {
-                if (this.buffer()[i] === test.charAt(pos)) {
+                if (buffer[i] === test.charAt(pos)) {
                     pos++;
                 }
                 if (i < (this.partialPosition() as number)) {
@@ -649,6 +662,11 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 }
             }
         }
+        this.buffer.set(buffer);
+        if (clearFrom !== undefined) {
+            this.clearBuffer(clearFrom, this.len() as number);
+        }
+
         if (allow) {
             this.writeBuffer();
         } else if (lastMatch + 1 < (this.partialPosition() as number)) {
@@ -763,13 +781,18 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
         let maskInitialized = false;
 
         effect(() => {
-            this.mask();
+            const mask = this.mask();
 
             untracked(() => {
                 if (maskInitialized) {
                     this.initMask();
-                    this.writeValue('');
-                    this.onModelChange(this.value());
+
+                    if (this.writtenValueMask() === mask) {
+                        this.writeValue(this.value());
+                    } else {
+                        this.writeValue('');
+                        this.onModelChange(this.value());
+                    }
                 }
 
                 maskInitialized = true;
@@ -951,6 +974,8 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
 
     focused = signal<Nullable<boolean>>(undefined);
 
+    private writtenValueMask = signal<string | undefined | null>(undefined);
+
     onInit() {
         if (isPlatformBrowser(this.platformId)) {
             let ua = navigator.userAgent;
@@ -1091,11 +1116,13 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
             return;
         }
 
+        const buffer = this.buffer()?.slice();
+
         for (i = begin, j = this.seekNext(end); i < (this.len() as number); i++) {
             if (this.tests()[i]) {
-                if (j < (this.len() as number) && this.tests()[i].test(this.buffer()[j])) {
-                    this.buffer()[i] = this.buffer()[j];
-                    this.buffer()[j] = this.getPlaceholder(j);
+                if (j < (this.len() as number) && this.tests()[i].test(buffer[j])) {
+                    buffer[i] = buffer[j];
+                    buffer[j] = this.getPlaceholder(j);
                 } else {
                     break;
                 }
@@ -1103,6 +1130,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
                 j = this.seekNext(j);
             }
         }
+        this.buffer.set(buffer);
         this.writeBuffer();
         this.caret(Math.max(this.firstNonMaskPos() as number, begin));
     }
@@ -1110,11 +1138,13 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     shiftR(pos: number) {
         let i, c, j, t;
 
+        const buffer = this.buffer()?.slice();
+
         for (i = pos, c = this.getPlaceholder(pos); i < (this.len() as number); i++) {
             if (this.tests()[i]) {
                 j = this.seekNext(i);
-                t = this.buffer()[i];
-                this.buffer()[i] = c;
+                t = buffer[i];
+                buffer[i] = c;
                 if (j < (this.len() as number) && this.tests()[j].test(t)) {
                     c = t;
                 } else {
@@ -1122,6 +1152,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
                 }
             }
         }
+        this.buffer.set(buffer);
     }
 
     handleAndroidInput(e: Event) {
@@ -1252,7 +1283,9 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
                 if (this.tests()[p].test(c)) {
                     this.shiftR(p);
 
-                    this.buffer()[p] = c;
+                    const buffer = this.buffer()?.slice();
+                    buffer[p] = c;
+                    this.buffer.set(buffer);
                     this.writeBuffer();
                     next = this.seekNext(p);
 
@@ -1285,12 +1318,14 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
 
     clearBuffer(start: number, end: number) {
         if (!this.keepBuffer()) {
+            const buffer = this.buffer()?.slice();
             let i;
             for (i = start; i < end && i < (this.len() as number); i++) {
                 if (this.tests()[i]) {
-                    this.buffer()[i] = this.getPlaceholder(i);
+                    buffer[i] = this.getPlaceholder(i);
                 }
             }
+            this.buffer.set(buffer);
         }
     }
 
@@ -1310,25 +1345,28 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
             c,
             pos;
 
+        const buffer = this.buffer()?.slice();
+        let clearFrom: number | undefined;
+
         for (i = 0, pos = 0; i < (this.len() as number); i++) {
             if (this.tests()[i]) {
-                this.buffer()[i] = this.getPlaceholder(i);
+                buffer[i] = this.getPlaceholder(i);
                 while (pos++ < test.length) {
                     c = test.charAt(pos - 1);
                     if (this.tests()[i].test(c)) {
                         if (!this.keepBuffer()) {
-                            this.buffer()[i] = c;
+                            buffer[i] = c;
                         }
                         lastMatch = i;
                         break;
                     }
                 }
                 if (pos > test.length) {
-                    this.clearBuffer(i + 1, this.len() as number);
+                    clearFrom = i + 1;
                     break;
                 }
             } else {
-                if (this.buffer()[i] === test.charAt(pos)) {
+                if (buffer[i] === test.charAt(pos)) {
                     pos++;
                 }
                 if (i < (this.partialPosition() as number)) {
@@ -1336,6 +1374,11 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
                 }
             }
         }
+        this.buffer.set(buffer);
+        if (clearFrom !== undefined) {
+            this.clearBuffer(clearFrom, this.len() as number);
+        }
+
         if (allow) {
             this.writeBuffer();
         } else if (lastMatch + 1 < (this.partialPosition() as number)) {
@@ -1455,6 +1498,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
      * Writes the value to the control.
      */
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
+        this.writtenValueMask.set(untracked(this.mask));
         this.value.set(value);
         setModelValue(this.value());
 
