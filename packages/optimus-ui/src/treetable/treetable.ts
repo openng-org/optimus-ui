@@ -3707,10 +3707,6 @@ export class TTRow extends BaseComponent {
 
     treeTable = inject(TreeTable);
 
-    /**
-     * Kept on the view-checked hook rather than afterEveryRender(): it runs only for rows whose view is checked,
-     * so a large table inside a skipped OnPush subtree does not rebuild every row's pass-through on unrelated renders.
-     */
     onAfterViewChecked(): void {
         this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
     }
