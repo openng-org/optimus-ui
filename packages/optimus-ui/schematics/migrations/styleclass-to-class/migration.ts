@@ -86,7 +86,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-editor',
     'p-organizationchart',
     'p-organizationChart',
-    'p-organization-chart'
+    'p-organization-chart',
+    'p-cascadeselect',
+    'p-cascadeSelect',
+    'p-cascade-select'
 ];
 
 /**
