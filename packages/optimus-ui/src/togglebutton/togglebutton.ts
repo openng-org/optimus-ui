@@ -136,7 +136,7 @@ export class ToggleButton extends BaseEditableHolder<ToggleButtonPassThrough> {
      */
     size = input<'small' | 'large' | undefined>();
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     readonly allowEmpty = input<boolean | undefined>();
