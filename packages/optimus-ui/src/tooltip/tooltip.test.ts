@@ -824,15 +824,19 @@ describe('Tooltip', () => {
             fixture.detectChanges();
             const tooltipDirective = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
 
+            const baseline = ZIndexUtils.getCurrent();
             tooltipDirective.activate();
-            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(0);
+            const container = tooltipDirective.container();
+            expect(ZIndexUtils.get(container)).toBeGreaterThan(0);
+            expect(ZIndexUtils.getCurrent()).not.toBe(baseline);
 
             fixture.componentInstance.tooltipZIndex = '100';
             fixture.componentInstance.tooltipDisabled = true;
             await render(fixture);
 
             expect(tooltipDirective.container()).toBeFalsy();
-            expect(ZIndexUtils.getCurrent()).toBe(0);
+            expect(ZIndexUtils.get(container)).toBe(0);
+            expect(ZIndexUtils.getCurrent()).toBe(baseline);
             expect(tooltipDirective.getOption('tooltipZIndex')).toBe('100');
         });
 
