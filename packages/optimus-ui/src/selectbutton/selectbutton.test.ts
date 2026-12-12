@@ -1542,3 +1542,68 @@ describe('SelectButton server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton, ReactiveFormsModule],
+    template: `<p-selectbutton [options]="options" optionLabel="label" optionValue="value" dataKey="id" [multiple]="true" [formControl]="control" />`
+})
+class TestMultipleOptionValueDataKeyComponent {
+    control = new FormControl<string[] | null>(['one']);
+
+    options = [
+        { label: 'One', value: 'one', id: 1 },
+        { label: 'Two', value: 'two', id: 2 },
+        { label: 'Three', value: 'three', id: 3 }
+    ];
+}
+
+describe('SelectButton multiple selection with optionValue and dataKey', () => {
+    let fixture: ComponentFixture<TestMultipleOptionValueDataKeyComponent>;
+    let selectButton: SelectButton;
+
+    const pressed = () => fixture.debugElement.queryAll(By.css('p-togglebutton')).map((button) => button.nativeElement.getAttribute('aria-pressed'));
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMultipleOptionValueDataKeyComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMultipleOptionValueDataKeyComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        // the toggle buttons receive their ngModel value one change detection later
+        fixture.detectChanges();
+        await fixture.whenStable();
+        selectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+    });
+
+    it('should mark only the selected values as selected', () => {
+        expect(selectButton.isSelected(fixture.componentInstance.options[0])).toBe(true);
+        expect(selectButton.isSelected(fixture.componentInstance.options[1])).toBe(false);
+        expect(pressed()).toEqual(['true', 'false', 'false']);
+    });
+
+    it('should remove only the given option', () => {
+        selectButton.value.set(['one', 'two']);
+
+        selectButton.removeOption(fixture.componentInstance.options[1]);
+
+        expect(selectButton.value()).toEqual(['one']);
+    });
+
+    it('should update the form model when an option is removed', async () => {
+        fixture.componentInstance.control.setValue(['one', 'two']);
+        await fixture.whenStable();
+
+        selectButton.removeOption(fixture.componentInstance.options[1]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.control.value).toEqual(['one']);
+        expect(pressed()).toEqual(['true', 'false', 'false']);
+    });
+});

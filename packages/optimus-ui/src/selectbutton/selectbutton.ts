@@ -84,7 +84,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      */
     readonly optionDisabled = input<string | undefined>(undefined);
     /**
-     * Whether selection can be cleared.
+     * Whether selection can not be cleared.
      * @group Props
      */
     readonly unselectable = input<boolean, unknown>(UNSELECTABLE_DEFAULT, { transform: booleanAttribute });
@@ -100,7 +100,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      */
     readonly multiple = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     readonly allowEmpty = input<boolean, unknown>(ALLOW_EMPTY_DEFAULT, { transform: booleanAttribute });
@@ -291,7 +291,9 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
     }
 
     removeOption(option: any): void {
-        this.value.set(this.value().filter((val: any) => !equals(val, this.getOptionValue(option), this.dataKey())));
+        this.value.set(this.value().filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey() || undefined)));
+        this.writeModelValue(this.value());
+        this.onModelChange(this.value());
     }
 
     isSelected(option: any) {
@@ -301,7 +303,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
         if (this.multiple()) {
             if (this.value() && Array.isArray(this.value())) {
                 for (let val of this.value()) {
-                    if (equals(val, optionValue, this.dataKey())) {
+                    if (equals(val, optionValue, this.equalityKey() || undefined)) {
                         selected = true;
                         break;
                     }
