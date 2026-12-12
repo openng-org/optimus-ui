@@ -84,7 +84,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      */
     readonly optionDisabled = input<string | undefined>(undefined);
     /**
-     * Whether selection can be cleared.
+     * Whether selection can not be cleared.
      * @group Props
      */
     readonly unselectable = input<boolean, unknown>(UNSELECTABLE_DEFAULT, { transform: booleanAttribute });
@@ -100,7 +100,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      */
     readonly multiple = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     readonly allowEmpty = input<boolean, unknown>(ALLOW_EMPTY_DEFAULT, { transform: booleanAttribute });
