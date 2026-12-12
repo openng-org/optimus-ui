@@ -27,7 +27,6 @@
 */
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -759,9 +758,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     constructor() {
         super();
 
-        afterEveryRender(() => {
-            this.bindDirectiveInstance.setAttrs(this.ptms(['root', 'host']));
-        });
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['root', 'host']));
 
         let maskInitialized = false;
 
