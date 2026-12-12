@@ -942,7 +942,7 @@ export class PanelMenuList extends BaseComponent {
                         [attr.aria-labelledby]="getHeaderId(item, i)"
                         [pBind]="ptm('contentContainer')"
                         pMotionName="p-collapsible"
-                        [pMotion]="isItemActive(item)"
+                        [pMotion]="isItemGroup(item) && isItemActive(item)"
                         [pMotionOptions]="computedMotionOptions()"
                     >
                         <div [class]="cx('contentWrapper')" [pBind]="ptm('contentWrapper')">
