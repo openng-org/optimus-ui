@@ -1592,4 +1592,18 @@ describe('SelectButton multiple selection with optionValue and dataKey', () => {
 
         expect(selectButton.value()).toEqual(['one']);
     });
+
+    it('should update the form model when an option is removed', async () => {
+        fixture.componentInstance.control.setValue(['one', 'two']);
+        await fixture.whenStable();
+
+        selectButton.removeOption(fixture.componentInstance.options[1]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.control.value).toEqual(['one']);
+        expect(pressed()).toEqual(['true', 'false', 'false']);
+    });
 });
