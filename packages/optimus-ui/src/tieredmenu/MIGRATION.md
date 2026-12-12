@@ -14,7 +14,7 @@
     <p-tieredmenu #menu [model]="items" [popup]="true"></p-tieredmenu>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-tieredmenu`, `p-tieredMenu` and `p-tiered-menu`. Programmatic reads or writes of these properties are reported for manual review instead of being rewritten.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-tieredmenu`, `p-tieredMenu` and `p-tiered-menu`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported and need a manual check.
 
 - **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the menu and its items is generated as before; read the effective value from `$id()`.
 
@@ -70,7 +70,7 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Changed**: `pt` callbacks that receive `instance` must call the members listed above. The `root` section is also resolved for every sub-list, where `instance` is a `TieredMenuSub` that has no `disabled`, `visible` or `focused`; reading them there used to give `undefined` and a call now throws, so guard the call.
+- **Changed**: `pt` callbacks that receive `instance` must call the members listed above. The `root` section is also resolved for every sub-list, where `instance` is a `TieredMenuSub` that has no `disabled` or `focused`; reading them there used to give `undefined` and a call now throws, so guard the call. `TieredMenuSub` has its own `visible` signal input: on a sub-list, `instance.visible()` is the visibility of that list, not of the menu.
 
     **Before**
 

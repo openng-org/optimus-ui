@@ -638,8 +638,12 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
     _processedItems: any[];
 
-    // the model the processed items were last built from
-    private processedModel: MenuItem[] | undefined | null = null;
+    // A new object for every write of `model`, also when an array that was bound before is bound again after
+    // another one, so the processed items are built again as the `model` setter did.
+    private readonly modelBinding = computed(() => ({ model: this.model() }));
+
+    // the binding the processed items were last built from
+    private processedBinding: { model: MenuItem[] | undefined } | null = null;
 
     private generatedId = uuid('pn_id_');
 
@@ -674,13 +678,13 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     }
 
     get processedItems() {
-        const model = this.model();
+        const binding = this.modelBinding();
 
-        // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
+        // Built again when `model` is written and while the result is still empty, so items pushed into the bound
         // array are picked up. A populated result is kept: the list tracks its items by identity.
-        if (this.processedModel !== model || !this._processedItems?.length) {
-            this.processedModel = model;
-            this._processedItems = this.createProcessedItems(model || []);
+        if (this.processedBinding !== binding || !this._processedItems?.length) {
+            this.processedBinding = binding;
+            this._processedItems = this.createProcessedItems(binding.model || []);
         }
 
         return this._processedItems;
@@ -998,7 +1002,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
     onEscapeKey(event: KeyboardEvent) {
         this.hide(event, true);
-        // `focusedItemId` is a computed(), so the index is replaced instead of being written into the current value
+        // `focusedItemInfo` is a signal, so the index is replaced instead of being written into the current value
         this.setFocusedItemIndex(this.findFirstFocusedItemIndex());
 
         event.preventDefault();

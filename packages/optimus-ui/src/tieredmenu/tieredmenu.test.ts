@@ -373,6 +373,49 @@ describe('TieredMenu', () => {
             expect(instance.processedItems.map((processedItem) => processedItem.item.label)).toEqual(['Replaced', 'Second']);
         });
 
+        it('should build the items again when a changed array is bound again while the popup is closed', async () => {
+            @Component({
+                changeDetection: ChangeDetectionStrategy.Eager,
+                imports: [TieredMenu],
+                template: `<p-tieredmenu [model]="model" [popup]="true" />`
+            })
+            class PopupModelHost {
+                model: MenuItem[] = [{ label: 'Old' }];
+            }
+
+            const hostFixture = TestBed.createComponent(PopupModelHost);
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            const instance = hostFixture.debugElement.query(By.directive(TieredMenu)).componentInstance as TieredMenu;
+            const labels = () => Array.from(document.body.querySelectorAll('.p-tieredmenu-item-label')).map((element) => element.textContent?.trim());
+            const firstModel = hostFixture.componentInstance.model;
+
+            instance.show({ currentTarget: document.body });
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+            expect(labels()).toEqual(['Old']);
+
+            instance.hide();
+            hostFixture.detectChanges();
+            await vi.waitFor(() => expect(instance.render()).toBe(false));
+
+            // while closed, nothing reads the processed items
+            hostFixture.componentInstance.model = [{ label: 'Other' }];
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            firstModel.push({ label: 'Added' });
+            hostFixture.componentInstance.model = firstModel;
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            instance.show({ currentTarget: document.body });
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+            expect(labels()).toEqual(['Old', 'Added']);
+        });
+
         it('should bind autoDisplay property', async () => {
             component.autoDisplay = false;
             fixture.changeDetectorRef.markForCheck();
