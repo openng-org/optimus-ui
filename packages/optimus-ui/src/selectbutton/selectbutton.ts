@@ -104,7 +104,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      */
     @Input() optionDisabled: string | undefined;
     /**
-     * Whether selection can be cleared.
+     * Whether selection can not be cleared.
      * @group Props
      */
     get unselectable(): boolean {
@@ -129,7 +129,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      */
     @Input({ transform: booleanAttribute }) multiple: boolean | undefined;
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) allowEmpty: boolean = true;
