@@ -112,7 +112,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     content = input<string | TemplateRef<HTMLElement> | undefined>(undefined, { alias: 'pTooltip' });
     /**
      * When present, it specifies that the component should be disabled.
-     * @defaultValue false
+     * @defaultValue undefined
      * @group Props
      */
     disabled = input<boolean | undefined>(undefined, { alias: 'tooltipDisabled' });
@@ -241,10 +241,13 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             };
 
             untracked(() => {
-                // Record the snapshot before the side effects below, so a throwing show()/hide() does not make every later run re-apply all changes (matches ngOnChanges, which never retried).
                 const last = previous;
                 previous = current;
                 const changed = (key: string) => (last ? !Object.is(last[key], current[key]) : current[key] !== undefined);
+
+                if (changed('disabled')) {
+                    this.deactivate();
+                }
 
                 if (changed('tooltipPosition')) {
                     this.setOption({ tooltipPosition: current.tooltipPosition });
@@ -295,7 +298,6 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
 
                 if (changed('disabled')) {
-                    this.deactivate();
                     this.setOption({ disabled: current.disabled });
                 }
 
@@ -842,7 +844,6 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     remove() {
-        // Detach from the actual parent: appendTo may already point at a new target for the next container.
         this.container()?.parentElement?.removeChild(this.container());
 
         this.unbindDocumentResizeListener();

@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { nextFrame } from '@openng/optimus-ui-utils';
 import { TooltipOptions } from '@openng/optimus-ui/api';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Tooltip } from './tooltip';
 
 @Component({
@@ -815,6 +816,41 @@ describe('Tooltip', () => {
             expect(tooltipDirective.getOption('appendTo')).toBe(localTarget);
 
             localTarget.remove();
+        });
+
+        it('should clear the auto z-index when tooltipZIndex and tooltipDisabled change together', async () => {
+            const fixture = TestBed.createComponent(TestBasicTooltipComponent);
+            fixture.componentInstance.hideDelay = 0;
+            fixture.detectChanges();
+            const tooltipDirective = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
+
+            tooltipDirective.activate();
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(0);
+
+            fixture.componentInstance.tooltipZIndex = '100';
+            fixture.componentInstance.tooltipDisabled = true;
+            await render(fixture);
+
+            expect(tooltipDirective.container()).toBeFalsy();
+            expect(ZIndexUtils.getCurrent()).toBe(0);
+            expect(tooltipDirective.getOption('tooltipZIndex')).toBe('100');
+        });
+
+        it('should hide with the previous hideDelay when hideDelay and tooltipDisabled change together', async () => {
+            const fixture = TestBed.createComponent(TestBasicTooltipComponent);
+            fixture.componentInstance.hideDelay = 0;
+            fixture.detectChanges();
+            const tooltipDirective = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
+
+            tooltipDirective.activate();
+            expect(tooltipDirective.container()).toBeTruthy();
+
+            fixture.componentInstance.hideDelay = 5000;
+            fixture.componentInstance.tooltipDisabled = true;
+            await render(fixture);
+
+            expect(tooltipDirective.container()).toBeFalsy();
+            expect(tooltipDirective.getOption('hideDelay')).toBe(5000);
         });
 
         it('should bind listeners for the tooltipEvent set before the first render', () => {
