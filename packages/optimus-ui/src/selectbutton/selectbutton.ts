@@ -10,6 +10,10 @@ import { ToggleButton } from '@openng/optimus-ui/togglebutton';
 import { SelectButtonChangeEvent, SelectButtonItemTemplateContext, SelectButtonOptionClickEvent, SelectButtonPassThrough } from '@openng/optimus-ui/types/selectbutton';
 import { SelectButtonStyle } from './style/selectbuttonstyle';
 
+const UNSELECTABLE_DEFAULT = false;
+
+const ALLOW_EMPTY_DEFAULT = true;
+
 export const SELECTBUTTON_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
     useExisting: forwardRef(() => SelectButton),
@@ -83,7 +87,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      * Whether selection can be cleared.
      * @group Props
      */
-    readonly unselectable = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly unselectable = input<boolean, unknown>(UNSELECTABLE_DEFAULT, { transform: booleanAttribute });
 
     /**
      * Index of the element in tabbing order.
@@ -99,12 +103,12 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      * Whether selection can not be cleared.
      * @group Props
      */
-    readonly allowEmpty = input<boolean, unknown>(true, { transform: booleanAttribute });
+    readonly allowEmpty = input<boolean, unknown>(ALLOW_EMPTY_DEFAULT, { transform: booleanAttribute });
 
     private readonly _allowEmpty = linkedSignal<{ unselectable: boolean; allowEmpty: boolean }, boolean>({
         source: () => ({ unselectable: this.unselectable(), allowEmpty: this.allowEmpty() }),
         computation: (source, previous) => {
-            const last = previous ?? { source: { unselectable: false, allowEmpty: true }, value: true };
+            const last = previous ?? { source: { unselectable: UNSELECTABLE_DEFAULT, allowEmpty: ALLOW_EMPTY_DEFAULT }, value: ALLOW_EMPTY_DEFAULT };
 
             if (source.allowEmpty !== last.source.allowEmpty) {
                 return source.allowEmpty;
@@ -200,6 +204,10 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
 
     getAllowEmpty = computed(() => {
         if (this.multiple()) {
+            // a bound unselectable locks every selected option, unless allowEmpty was set to true after it
+            if (this.unselectable() && !this.$allowEmpty()) {
+                return false;
+            }
             return this.$allowEmpty() || this.value()?.length !== 1;
         }
         return this.$allowEmpty();

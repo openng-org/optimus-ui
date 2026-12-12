@@ -1416,23 +1416,65 @@ describe('SelectButton clearing policy and control writes', () => {
         expect(pressed()).toEqual(['false', 'false', 'false']);
     });
 
-    it('should keep the model and the buttons in step in multiple mode with unselectable', async () => {
+    it('should lock every selected option in multiple mode with unselectable', async () => {
         host.multiple.set(true);
         host.control.setValue(['One', 'Two']);
         await fixture.whenStable();
         expect(selectButton.$allowEmpty()).toBe(false);
+        expect(selectButton.getAllowEmpty()).toBe(false);
 
         buttons()[0].click();
         await fixture.whenStable();
 
-        expect(host.control.value).toEqual(['Two']);
-        expect(pressed()).toEqual(['false', 'true', 'false']);
+        expect(host.control.value).toEqual(['One', 'Two']);
+        expect(pressed()).toEqual(['true', 'true', 'false']);
 
+        buttons()[2].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toEqual(['One', 'Two', 'Three']);
+        expect(pressed()).toEqual(['true', 'true', 'true']);
+    });
+
+    it('should keep the multiple mode lock when allowEmpty is changed to false after unselectable', async () => {
+        host.multiple.set(true);
+        host.control.setValue(['One', 'Two']);
+        host.allowEmpty.set(false);
+        await fixture.whenStable();
+        host.allowEmpty.set(true);
+        await fixture.whenStable();
+        host.allowEmpty.set(false);
+        await fixture.whenStable();
+
+        expect(selectButton.$allowEmpty()).toBe(false);
+        buttons()[0].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toEqual(['One', 'Two']);
+        expect(pressed()).toEqual(['true', 'true', 'false']);
+
+        selectButton.onOptionSelect(new Event('click'), 'One', 0);
+        await fixture.whenStable();
+
+        expect(host.control.value).toEqual(['One', 'Two']);
+    });
+
+    it('should deselect in multiple mode when allowEmpty was set to true after unselectable', async () => {
+        host.multiple.set(true);
+        host.control.setValue(['One', 'Two']);
+        host.allowEmpty.set(false);
+        await fixture.whenStable();
+        host.allowEmpty.set(true);
+        await fixture.whenStable();
+
+        expect(selectButton.$allowEmpty()).toBe(true);
+        buttons()[0].click();
+        await fixture.whenStable();
         buttons()[1].click();
         await fixture.whenStable();
 
-        expect(host.control.value).toEqual(['Two']);
-        expect(pressed()).toEqual(['false', 'true', 'false']);
+        expect(host.control.value).toEqual([]);
+        expect(pressed()).toEqual(['false', 'false', 'false']);
     });
 
     it('should deselect down to one option in multiple mode when allowEmpty is false', async () => {
