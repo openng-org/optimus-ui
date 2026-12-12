@@ -29,7 +29,7 @@
 
   Reads on a `SelectButton` instance (`.value` → `.value()`) are a candidate for a `ts-morph` codemod, but the receiver's type must be resolved first, so a plain text search-and-replace is unsafe.
 
-- **Changed**: binding `unselectable` no longer writes to `allowEmpty`. The value the component actually applies is exposed as `$allowEmpty()`: it follows whichever of `unselectable` and `allowEmpty` changed last, as the `unselectable` setter did, and is `allowEmpty` when `unselectable` is not bound. A signal input does not know the order in which bindings are written, so when both change in the same change detection pass `allowEmpty` decides (the result the setter gave when `[allowEmpty]` was bound after `[unselectable]`), and on creation `$allowEmpty()` is `false` when `unselectable` is `true` and `allowEmpty` otherwise.
+- **Changed**: binding `unselectable` no longer writes to `allowEmpty`. The value the component actually applies is exposed as the read-only signal `$allowEmpty()`: it follows whichever of `unselectable` and `allowEmpty` changed last, as the `unselectable` setter did, and is `allowEmpty` when `unselectable` is not bound. A signal input does not know the order in which bindings are written, so when both change in the same change detection pass `allowEmpty` decides (the result the setter gave when `[allowEmpty]` was bound after `[unselectable]`). Creation follows the same rule, counted from the input defaults (`unselectable` is `false`, `allowEmpty` is `true`). A bound `[allowEmpty]="true"` cannot be told apart from the default, so `[unselectable]="true" [allowEmpty]="true"` starts as `false`, where the setter gave `true` when `[allowEmpty]` was bound last.
 
   **Before**
   ```ts
@@ -45,5 +45,6 @@
 
   `allowEmpty()` now only returns the bound input. Code that read `allowEmpty` to know whether the selection can be cleared has to read `$allowEmpty()` instead; this needs manual judgment, so it is not suited to an automated codemod.
 
+- **Changed**: a click on a selected option is refused by the value its toggle button receives (`getAllowEmpty()`, derived from `$allowEmpty()`), no longer by `unselectable` itself. With `unselectable` set to `true`, the button could turn off while the value stayed selected: when `allowEmpty` was set to `true` after it, and in `multiple` mode with more than one option selected. The option is now deselected in both cases.
 - **Changed**: the `pTemplate` item template is resolved by a `computed()` instead of `onAfterContentInit()`, and the root/host pass-through attributes are no longer refreshed from `onAfterViewChecked()`. Both hooks were removed from the class.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).

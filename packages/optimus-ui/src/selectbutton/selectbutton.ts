@@ -101,25 +101,24 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      */
     readonly allowEmpty = input<boolean, unknown>(true, { transform: booleanAttribute });
 
-    $allowEmpty = linkedSignal<{ unselectable: boolean; allowEmpty: boolean }, boolean>({
+    private readonly _allowEmpty = linkedSignal<{ unselectable: boolean; allowEmpty: boolean }, boolean>({
         source: () => ({ unselectable: this.unselectable(), allowEmpty: this.allowEmpty() }),
         computation: (source, previous) => {
-            if (!previous) {
-                return source.unselectable ? false : source.allowEmpty;
-            }
+            const last = previous ?? { source: { unselectable: false, allowEmpty: true }, value: true };
 
-            // when both change in one pass, allowEmpty decides, as when it was bound after [unselectable]
-            if (source.allowEmpty !== previous.source.allowEmpty) {
+            if (source.allowEmpty !== last.source.allowEmpty) {
                 return source.allowEmpty;
             }
 
-            if (source.unselectable !== previous.source.unselectable) {
+            if (source.unselectable !== last.source.unselectable) {
                 return !source.unselectable;
             }
 
-            return previous.value;
+            return last.value;
         }
     });
+
+    readonly $allowEmpty = this._allowEmpty.asReadonly();
     /**
      * Style class of the component.
      * @group Props
@@ -225,7 +224,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
 
         let selected = this.isSelected(option);
 
-        if (selected && this.unselectable()) {
+        if (selected && !this.getAllowEmpty()) {
             return;
         }
 
@@ -236,9 +235,6 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
             if (selected) newValue = this.value().filter((val) => !equals(val, optionValue, this.equalityKey() || undefined));
             else newValue = this.value() ? [...this.value(), optionValue] : [optionValue];
         } else {
-            if (selected && !this.$allowEmpty()) {
-                return;
-            }
             newValue = selected ? null : optionValue;
         }
 

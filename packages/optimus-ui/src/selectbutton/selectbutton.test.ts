@@ -293,7 +293,7 @@ describe('SelectButton', () => {
             expect(selectButtonInstance).toBeTruthy();
             // Test that the component has template processing capability
             expect(selectButtonInstance).toBeTruthy();
-            expect(selectButtonInstance._itemTemplate() !== undefined || selectButtonInstance._itemTemplate() === undefined).toBe(true);
+            expect(selectButtonInstance._itemTemplate()).toBeDefined();
         });
     });
 
@@ -1394,6 +1394,88 @@ describe('SelectButton clearing policy and control writes', () => {
 
         expect(pressed()).toEqual(['true', 'true', 'false']);
         expect(selectButton.getAllowEmpty()).toBe(true);
+    });
+
+    it('should expose $allowEmpty as a read-only signal', () => {
+        expect('set' in selectButton.$allowEmpty).toBe(false);
+        expect('update' in selectButton.$allowEmpty).toBe(false);
+    });
+
+    it('should deselect when allowEmpty was set to true after unselectable', async () => {
+        host.allowEmpty.set(false);
+        await fixture.whenStable();
+        host.allowEmpty.set(true);
+        await fixture.whenStable();
+
+        expect(selectButton.unselectable()).toBe(true);
+        expect(selectButton.$allowEmpty()).toBe(true);
+        buttons()[0].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toBeNull();
+        expect(pressed()).toEqual(['false', 'false', 'false']);
+    });
+
+    it('should keep the model and the buttons in step in multiple mode with unselectable', async () => {
+        host.multiple.set(true);
+        host.control.setValue(['One', 'Two']);
+        await fixture.whenStable();
+        expect(selectButton.$allowEmpty()).toBe(false);
+
+        buttons()[0].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toEqual(['Two']);
+        expect(pressed()).toEqual(['false', 'true', 'false']);
+
+        buttons()[1].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toEqual(['Two']);
+        expect(pressed()).toEqual(['false', 'true', 'false']);
+    });
+
+    it('should deselect down to one option in multiple mode when allowEmpty is false', async () => {
+        host.unselectable.set(false);
+        host.allowEmpty.set(false);
+        host.multiple.set(true);
+        host.control.setValue(['One', 'Two']);
+        await fixture.whenStable();
+
+        buttons()[0].click();
+        await fixture.whenStable();
+
+        expect(host.control.value).toEqual(['Two']);
+        expect(pressed()).toEqual(['false', 'true', 'false']);
+    });
+});
+
+@Component({
+    imports: [SelectButton, ReactiveFormsModule],
+    template: `<p-selectbutton [formControl]="control" [pt]="pt" />`
+})
+class SelectButtonValuePassThroughHostComponent {
+    control = new FormControl<any>(null);
+    pt = { root: ({ instance }: { instance: SelectButton }) => ({ class: instance.value() ? 'HAS_VALUE' : 'NO_VALUE' }) };
+}
+
+describe('SelectButton root PassThrough after a control write', () => {
+    it('should refresh a value-dependent root class without options', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [SelectButtonValuePassThroughHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+        const fixture = TestBed.createComponent(SelectButtonValuePassThroughHostComponent);
+        await fixture.whenStable();
+        const element: HTMLElement = fixture.debugElement.query(By.directive(SelectButton)).nativeElement;
+        expect(element.classList.contains('NO_VALUE')).toBe(true);
+
+        fixture.componentInstance.control.setValue('One');
+        await fixture.whenStable();
+
+        expect(element.classList.contains('HAS_VALUE')).toBe(true);
+        expect(element.classList.contains('NO_VALUE')).toBe(false);
     });
 });
 
