@@ -175,9 +175,6 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-datepicker [(ngModel)]="date"></p-datepicker>\n<p-datePicker [showIcon]="true"></p-datePicker>\n<p-date-picker></p-date-picker>\n<p-select showTransitionOptions="150ms"></p-select>\n`);
     });
 
-    it('removes showTransitionOptions/hideTransitionOptions from p-tieredmenu and its aliases, but not from p-splitbutton', async () => {
-    });
-
     it('removes showTransitionOptions/hideTransitionOptions from p-tieredmenu and its aliases, but not from p-contextmenu', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({
