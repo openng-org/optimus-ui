@@ -14,7 +14,7 @@
     <p-popover></p-popover>
     ```
 
-    Remove the bindings; use `[motionOptions]` to customize the animation. The `remove-dead-inputs` migration (`ng update @openng/optimus-ui`) removes these bindings from `p-popover` automatically. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
+    Remove the bindings; use `[motionOptions]` to customize the animation. The `remove-dead-inputs` migration (`ng update @openng/optimus-ui`) removes these bindings from `p-popover` automatically. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ColorPicker), so programmatic usages are not reported.
 
 - **Removed**: `$pcPopover` property (dead — nothing in the library read it; it only exposed a parent `Popover` injected through the private `POPOVER_INSTANCE` token, which was removed with it) and `willHide` property (dead — never assigned or read).
 
