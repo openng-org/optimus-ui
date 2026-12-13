@@ -592,6 +592,7 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
         // a custom filter template may pass the text itself instead of the keyboard event, or nothing to clear the filter
         const text = typeof event === 'string' ? event : ((event?.target as HTMLInputElement | null)?.value ?? '');
         this.filterValue.set(text.trim().toLocaleLowerCase(this.filterLocale()));
+        this.listViewChild()._filterValue.set(text.trim());
         this.filter();
 
         this.onFilterEvent.emit({

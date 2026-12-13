@@ -2251,15 +2251,21 @@ describe('OrderList filter callback and drag&drop snapshot', () => {
         const events: any[] = [];
         orderList.onFilterEvent.subscribe((event) => events.push(event));
 
+        const rows = () => Array.from(fixture.nativeElement.querySelectorAll('li.p-listbox-option')).map((li: any) => li.textContent?.trim());
+
         orderList.filterOptions()!.filter!('ta');
+        await fixture.whenStable();
 
         expect(orderList.visibleOptions()?.map((item) => item.name)).toEqual(['Beta']);
+        expect(rows()).toEqual(['Beta']);
         expect(events.at(-1)?.originalEvent).toBeUndefined();
 
         expect(() => orderList.filterOptions()!.filter!()).not.toThrow();
+        await fixture.whenStable();
 
         expect(orderList.filterValue()).toBe('');
         expect(orderList.getVisibleOptions()?.map((item) => item.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
+        expect(rows()).toEqual(['Alpha', 'Beta', 'Gamma']);
     });
 
     it('should refresh the drag&drop list when drag&drop is enabled again with an unchanged value', async () => {
