@@ -110,6 +110,9 @@ export const MIGRATED_SELECTORS: readonly string[] = [
  * unrewritten and reported for manual review, since combining two arbitrary expressions isn't safe
  * to do automatically.
  *
+ * A tag inside an `ngNonBindable` element is left unchanged: Angular doesn't compile it, so it isn't the
+ * component and its `styleClass` is an inert attribute that a rewrite would turn into a real `class`.
+ *
  * An inline component `template` that is not a plain string literal (a constant reference, a
  * concatenation, a template literal with substitutions, a shorthand `template` member) cannot be
  * scanned, so it is reported for manual review instead. So is a template that Angular can't parse: it doesn't

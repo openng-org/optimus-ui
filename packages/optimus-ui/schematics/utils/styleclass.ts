@@ -173,7 +173,8 @@ function lineOf(text: string, offset: number): number {
 /**
  * Rewrites `styleClass`/`[styleClass]` into `class`/`[class]` on every opening tag matching one of
  * the given selectors within an HTML fragment (a standalone template file or the body of an inline
- * component template). Reports 1-based line numbers (relative to the rewritten fragment, which a
+ * component template). A tag inside an `ngNonBindable` element is left alone: Angular doesn't compile it, so it
+ * isn't the component and its `styleClass` is an inert attribute. Reports 1-based line numbers (relative to the rewritten fragment, which a
  * rewrite of an earlier tag may have lengthened or shortened) of any tags left unrewritten due to a
  * `class`/`[class]` conflict.
  */
@@ -189,7 +190,7 @@ function scanStyleClassInHtml(html: string, selectors: readonly string[]): HtmlS
 
     const wanted = new Set(selectors);
     for (const tag of findOpeningTags(html)) {
-        if (!wanted.has(tag.name)) {
+        if (tag.insideNonBindable || !wanted.has(tag.name)) {
             continue;
         }
         const result = rewriteTag(html, tag);

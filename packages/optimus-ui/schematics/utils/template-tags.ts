@@ -23,6 +23,12 @@ export interface OpeningTag extends Span {
     attributes: readonly TagAttribute[];
     /** The comments between the tag's attributes (`// …` or `/* … *\/`). */
     comments: readonly Span[];
+    /**
+     * Whether the tag is inside an element that carries `ngNonBindable`. Angular doesn't compile the content of such an
+     * element: a tag there is a plain element, with no component or directive on it, and its attributes are inert. The
+     * element that carries `ngNonBindable` is compiled as usual, so its own tag is not inside.
+     */
+    insideNonBindable: boolean;
 }
 
 /** A replacement of `[start, end)` in the template. */
@@ -86,6 +92,7 @@ function parseTemplate(html: string): ReturnType<HtmlParser['parse']> {
 
 class OpeningTagCollector extends RecursiveVisitor {
     readonly tags: OpeningTag[] = [];
+    private insideNonBindable = false;
 
     constructor(private readonly html: string) {
         super();
@@ -110,9 +117,14 @@ class OpeningTagCollector extends RecursiveVisitor {
                     quote
                 };
             }),
-            comments: (element.comments ?? []).map((comment) => ({ start: comment.sourceSpan.start.offset, end: comment.sourceSpan.end.offset }))
+            comments: (element.comments ?? []).map((comment) => ({ start: comment.sourceSpan.start.offset, end: comment.sourceSpan.end.offset })),
+            insideNonBindable: this.insideNonBindable
         });
+        const outer = this.insideNonBindable;
+        // Angular matches the attribute by its exact name, with or without a value (see `preparseElement`)
+        this.insideNonBindable ||= element.attrs.some((attribute) => attribute.name === 'ngNonBindable');
         super.visitElement(element, context);
+        this.insideNonBindable = outer;
     }
 
     // the base visitor doesn't descend into ICU cases

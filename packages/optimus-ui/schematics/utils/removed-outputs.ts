@@ -21,7 +21,8 @@ export interface RemovalResult {
  * Bindings are found through Angular's template parser (see
  * `findOpeningTags`), so text that only looks like a binding (in another attribute's value, in
  * element text or in a comment) is never removed. The whitespace in front of a removed binding is
- * removed with it, so no gap is left between the surrounding attributes.
+ * removed with it, so no gap is left between the surrounding attributes. A tag inside an `ngNonBindable` element is
+ * left alone: Angular doesn't compile it, so its attributes are inert markup, not event bindings.
  */
 export function removeBindings(html: string, names: readonly string[], selectors: readonly string[]): RemovalResult {
     const { edits, removed } = findBindingEdits(html, names, selectors);
@@ -38,7 +39,8 @@ function findBindingEdits(html: string, names: readonly string[], selectors: rea
     const removed: string[] = [];
     const edits: Edit[] = [];
     for (const tag of findOpeningTags(html)) {
-        if (!selectors.some((selector) => matchesSelector(tag, selector))) {
+        // a tag inside `ngNonBindable` isn't compiled, so its attributes are inert markup, not event bindings
+        if (tag.insideNonBindable || !selectors.some((selector) => matchesSelector(tag, selector))) {
             continue;
         }
         for (const attribute of tag.attributes) {
