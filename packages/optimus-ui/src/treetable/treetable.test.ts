@@ -5698,6 +5698,43 @@ describe('TreeTable review fixes', () => {
         expect(tt._contextMenuSelection()).toBeUndefined();
     });
 
+    it('should keep a single sort() made before the first change detection when sortField is not bound', async () => {
+        const fixture = TestBed.createComponent(TreeTable);
+        const tt = fixture.componentInstance;
+        fixture.componentRef.setInput('value', [{ data: { name: 'b' } }, { data: { name: 'a' } }]);
+
+        tt.sort({ field: 'name' });
+        await fixture.whenStable();
+
+        expect(tt._sortField()).toBe('name');
+        expect(tt.serializedValue()!.map((row: any) => row.node.data.name)).toEqual(['a', 'b']);
+    });
+
+    it('should keep a multiple sort() made before the first change detection when multiSortMeta is not bound', async () => {
+        const fixture = TestBed.createComponent(TreeTable);
+        const tt = fixture.componentInstance;
+        fixture.componentRef.setInput('sortMode', 'multiple');
+        fixture.componentRef.setInput('value', [{ data: { name: 'b' } }, { data: { name: 'a' } }]);
+
+        tt.sort({ field: 'name', originalEvent: new MouseEvent('click') });
+        await fixture.whenStable();
+
+        expect(tt._multiSortMeta()).toEqual([{ field: 'name', order: 1 }]);
+        expect(tt.serializedValue()!.map((row: any) => row.node.data.name)).toEqual(['a', 'b']);
+    });
+
+    it('should keep a selection made before the first change detection when selection is not bound', async () => {
+        const fixture = TestBed.createComponent(TreeTable);
+        const tt = fixture.componentInstance;
+        const node = { data: { name: 'a' } };
+        fixture.componentRef.setInput('value', [node]);
+
+        tt._selection.set(node);
+        await fixture.whenStable();
+
+        expect(tt._selection()).toBe(node);
+    });
+
     it('should emit a bound totalRecords of a lazy table to the service first, not 0', async () => {
         const fixture = TestBed.createComponent(TreeTable);
         const totals: number[] = [];

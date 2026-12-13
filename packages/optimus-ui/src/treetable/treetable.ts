@@ -381,16 +381,22 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             });
         });
 
-        this.onInputWrite('sortField', this.sortField, (sortField, initialized) => {
-            this._sortField.set(sortField);
+        // like the old ngOnChanges(), only for a bound sortField, also for undefined: an unbound one keeps a sort() made before the first change detection
+        this.onInputWrite(
+            'sortField',
+            this.sortField,
+            (sortField, initialized) => {
+                this._sortField.set(sortField);
 
-            //avoid triggering lazy load prior to lazy initialization at onInit
-            if (!this.lazy() || initialized) {
-                if (this.sortMode() === 'single') {
-                    this.sortSingle();
+                //avoid triggering lazy load prior to lazy initialization at onInit
+                if (!this.lazy() || initialized) {
+                    if (this.sortMode() === 'single') {
+                        this.sortSingle();
+                    }
                 }
-            }
-        });
+            },
+            true
+        );
 
         // the old ngOnChanges() sorted for a bound sortOrder at creation, also for the default 1
         this.onInputWrite(
@@ -409,23 +415,35 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             true
         );
 
-        this.onInputWrite('multiSortMeta', this.multiSortMeta, (multiSortMeta) => {
-            this._multiSortMeta.set(multiSortMeta);
+        // like the old ngOnChanges(), only for a bound multiSortMeta: an unbound one keeps a sort() made before the first change detection
+        this.onInputWrite(
+            'multiSortMeta',
+            this.multiSortMeta,
+            (multiSortMeta) => {
+                this._multiSortMeta.set(multiSortMeta);
 
-            if (this.sortMode() === 'multiple') {
-                this.sortMultiple();
-            }
-        });
+                if (this.sortMode() === 'multiple') {
+                    this.sortMultiple();
+                }
+            },
+            true
+        );
 
-        this.onInputWrite('selection', this.selection, (selection) => {
-            this._selection.set(selection);
+        // like the old ngOnChanges(), only for a bound selection: an unbound one keeps a selection made before the first change detection
+        this.onInputWrite(
+            'selection',
+            this.selection,
+            (selection) => {
+                this._selection.set(selection);
 
-            if (!this.preventSelectionSetterPropagation()) {
-                this.updateselectedKeys();
-                this.tableService.onSelectionChange();
-            }
-            this.preventSelectionSetterPropagation.set(false);
-        });
+                if (!this.preventSelectionSetterPropagation()) {
+                    this.updateselectedKeys();
+                    this.tableService.onSelectionChange();
+                }
+                this.preventSelectionSetterPropagation.set(false);
+            },
+            true
+        );
 
         // the old setter only ran for a bound value, also for undefined
         this.onInputWrite('selectionKeys', this.selectionKeys, (selectionKeys) => this.selectionKeysChange.emit(selectionKeys), true);
