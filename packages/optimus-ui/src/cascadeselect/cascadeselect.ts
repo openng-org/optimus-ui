@@ -1111,8 +1111,16 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     updateModel(value, event?) {
+        this.applyModel(value, event, true);
+    }
+
+    private applyModel(value, event: any, notifyControl: boolean) {
         this._value.set(value);
-        this.onModelChange(value);
+
+        if (notifyControl) {
+            this.onModelChange(value);
+        }
+
         this.writeModelValue(value);
 
         if (this.initialized()) {
@@ -1451,19 +1459,15 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         this.optionsResetPending.set(false);
-
-        if (this.controlDetached) {
-            this._value.set(null);
-            this.writeModelValue(null);
-        } else {
-            this.updateModel(null);
-
-            if (this.blurredWhileResetPending) {
-                this.onModelTouched();
-            }
-        }
-
+        const blurred = this.blurredWhileResetPending;
         this.blurredWhileResetPending = false;
+
+        this.applyModel(null, undefined, !this.controlDetached);
+
+        // a change handler may have detached the control in between
+        if (blurred && !this.controlDetached) {
+            this.onModelTouched();
+        }
     }
     query = signal<any>(undefined);
     queryMatches = signal<boolean>(false);
