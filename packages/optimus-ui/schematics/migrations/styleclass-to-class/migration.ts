@@ -92,7 +92,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-panel-menu',
     'p-cascadeselect',
     'p-cascadeSelect',
-    'p-cascade-select'
+    'p-cascade-select',
+    'p-treeTable',
+    'p-treetable',
+    'p-tree-table'
 ];
 
 /**
