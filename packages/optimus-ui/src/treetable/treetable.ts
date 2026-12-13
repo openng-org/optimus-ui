@@ -1,5 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    afterRenderEffect,
     booleanAttribute,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -349,6 +350,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
         // like the old setter, before value: a value bound at the same time sets the count from its length afterwards
         this.onInputWrite('totalRecords', this.totalRecords, (totalRecords) => this._totalRecords.set(totalRecords), true);
+
+        // like the old plain inputs, every write replaces the state that paging or a right click changed, also a write of the value the input already holds; before value, so a page set together with new rows serializes them. rows needs none (its numberAttribute never yields its undefined default), nor filters (filter() changes the bound object in place, so the copy never differs from it)
+        this.onInputWrite('first', this.first, (first) => this._first.set(first));
+        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection) => this._contextMenuSelection.set(contextMenuSelection));
 
         effect(() => {
             const value = this.value();
@@ -2423,7 +2428,7 @@ export class TTBody extends BaseComponent {
                 [scrollHeight]="scrollHeight() !== 'flex' ? undefined : '100%'"
                 [itemSize]="tt.virtualScrollItemSize() || tt.virtualRowHeight()"
                 [lazy]="tt.lazy()"
-                (onLazyLoad)="tt.onLazyItemLoad($event)"
+                (onLazyLoad)="!frozen() && tt.onLazyItemLoad($event)"
                 [options]="tt.virtualScrollOptions()"
                 [pt]="ptm('virtualScroller')"
             >
@@ -2537,6 +2542,32 @@ export class TTScrollableView extends BaseComponent {
     constructor() {
         super();
 
+        // the footer can be rendered after the first render (a late footer template): set it up whenever it appears
+        afterRenderEffect((onCleanup) => {
+            const footer = this.scrollFooterViewChild()?.nativeElement;
+            const footerBox = this.scrollFooterBoxViewChild()?.nativeElement;
+            if (!footer || !footerBox) {
+                return;
+            }
+
+            untracked(() => {
+                if (!this.frozen()) {
+                    if (this.scrollHeight()) {
+                        footerBox.style.paddingRight = calculateScrollbarWidth() + 'px';
+                    }
+
+                    footerBox.style.marginLeft = -1 * (this.getScrollBody()?.scrollLeft ?? 0) + 'px';
+                }
+
+                const unlisten = this.zone.runOutsideAngular(() => this.renderer.listen(footer, 'scroll', this.onFooterScroll.bind(this)));
+                this.footerScrollListener.set(unlisten);
+                onCleanup(() => {
+                    unlisten();
+                    this.footerScrollListener.set(null);
+                });
+            });
+        });
+
         effect(() => {
             const val = this.scrollHeight();
 
@@ -2554,11 +2585,6 @@ export class TTScrollableView extends BaseComponent {
                 if (this.scrollHeight()) {
                     let scrollBarWidth = calculateScrollbarWidth();
                     this.scrollHeaderBoxViewChild().nativeElement.style.paddingRight = scrollBarWidth + 'px';
-
-                    const scrollFooterBoxViewChild = this.scrollFooterBoxViewChild();
-                    if (scrollFooterBoxViewChild && scrollFooterBoxViewChild.nativeElement) {
-                        scrollFooterBoxViewChild.nativeElement.style.paddingRight = scrollBarWidth + 'px';
-                    }
                 }
             } else {
                 const scrollableAlignerViewChild = this.scrollableAlignerViewChild();
@@ -2579,11 +2605,6 @@ export class TTScrollableView extends BaseComponent {
             this.zone.runOutsideAngular(() => {
                 this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderBoxViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
 
-                const scrollFooterViewChild = this.scrollFooterViewChild();
-                if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
-                    this.footerScrollListener.set(this.renderer.listen(scrollFooterViewChild.nativeElement, 'scroll', this.onFooterScroll.bind(this)));
-                }
-
                 if (!this.frozen()) {
                     if (this.tt.virtualScroll()) {
                         this.bodyScrollListener.set(this.renderer.listen((this.scroller()?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this)));
@@ -2602,12 +2623,10 @@ export class TTScrollableView extends BaseComponent {
                 this.headerScrollListener.set(null);
             }
 
-            const scrollFooterViewChild = this.scrollFooterViewChild();
-            if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
-                if (this.footerScrollListener()) {
-                    this.footerScrollListener()?.();
-                    this.footerScrollListener.set(null);
-                }
+            // bound by the footer afterRenderEffect, which removes it again when the footer goes away
+            if (this.footerScrollListener()) {
+                this.footerScrollListener()?.();
+                this.footerScrollListener.set(null);
             }
 
             const scrollBodyViewChild = this.scrollBodyViewChild();

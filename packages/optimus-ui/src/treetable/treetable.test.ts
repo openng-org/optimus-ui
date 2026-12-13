@@ -5330,11 +5330,80 @@ class TreeTableLateCheckboxIconHostComponent {
     nodes: TreeNode[] = [{ data: { name: 'Alpha' } }, { data: { name: 'Beta' } }];
 }
 
+@Component({
+    imports: [TreeTableModule],
+    template: `
+        <div style="width: 300px">
+            <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="100px" [tableStyle]="{ 'min-width': '2000px' }">
+                <ng-template #header let-columns>
+                    <tr>
+                        @for (col of columns; track col.field) {
+                            <th>{{ col.header }}</th>
+                        }
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                    <tr [ttRow]="rowNode">
+                        @for (col of columns; track col.field) {
+                            <td>{{ rowData[col.field] }}</td>
+                        }
+                    </tr>
+                </ng-template>
+                @if (withFooter()) {
+                    <ng-template pTemplate="footer" let-columns>
+                        <tr>
+                            @for (col of columns; track col.field) {
+                                <td>{{ col.header }}</td>
+                            }
+                        </tr>
+                    </ng-template>
+                }
+            </p-treetable>
+        </div>
+    `
+})
+class TreeTableLateFooterHostComponent {
+    withFooter = signal(false);
+    nodes: TreeNode[] = Array.from({ length: 5 }, (_, i) => ({ data: { name: 'Node ' + i, size: i + 'KB' } }));
+    cols = [
+        { field: 'name', header: 'Name' },
+        { field: 'size', header: 'Size' }
+    ];
+}
+
+@Component({
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="100px" frozenWidth="150px" [virtualScroll]="true" [virtualScrollItemSize]="40" [lazy]="true" [totalRecords]="nodes.length" (onLazyLoad)="loads.push($event)">
+            <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                <tr [ttRow]="rowNode" style="height: 40px">
+                    @for (col of columns; track col.field) {
+                        <td>{{ rowData?.[col.field] }}</td>
+                    }
+                </tr>
+            </ng-template>
+            @if (withFrozen()) {
+                <ng-template pTemplate="frozenbody" let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode" style="height: 40px">
+                        <td>{{ rowData?.name }}</td>
+                    </tr>
+                </ng-template>
+            }
+        </p-treetable>
+    `
+})
+class TreeTableLateFrozenLazyHostComponent {
+    withFrozen = signal(false);
+    nodes: TreeNode[] = Array.from({ length: 100 }, (_, i) => ({ data: { name: 'Node ' + i, size: i + 'KB' } }));
+    cols = [{ field: 'size', header: 'Size' }];
+    loads: any[] = [];
+}
+
 describe('TreeTable review fixes', () => {
     beforeEach(() => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent, TreeTableLateCheckboxIconHostComponent],
+            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent, TreeTableLateCheckboxIconHostComponent, TreeTableLateFooterHostComponent, TreeTableLateFrozenLazyHostComponent],
             providers: [provideZonelessChangeDetection()]
         });
     });
@@ -5441,6 +5510,65 @@ describe('TreeTable review fixes', () => {
         expect(bodies.length).toBe(2);
         expect(bodies[1]).toBe(unfrozenBody);
         expect(bodies[0].scrollTop).toBe(offset);
+    });
+
+    it('should start a footer that appears after a horizontal scroll at the scroll position of the body, and follow its scroll', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFooterHostComponent);
+        await fixture.whenStable();
+
+        const body: HTMLElement = fixture.nativeElement.querySelector('[data-pc-section="scrollablebody"]');
+        body.scrollLeft = 200;
+        body.dispatchEvent(new Event('scroll'));
+        await fixture.whenStable();
+        const offset = body.scrollLeft;
+        expect(offset).toBeGreaterThan(0);
+
+        fixture.componentInstance.withFooter.set(true);
+        await fixture.whenStable();
+
+        const footerBox: HTMLElement = fixture.nativeElement.querySelector('[data-pc-section="scrollablefooterbox"]');
+        expect(footerBox).not.toBeNull();
+        expect(footerBox.style.marginLeft).toBe(-offset + 'px');
+        expect(footerBox.style.paddingRight).not.toBe('');
+
+        const footer: HTMLElement = fixture.nativeElement.querySelector('[data-pc-section="scrollablefooter"]');
+        footer.scrollLeft = 100;
+        footer.dispatchEvent(new Event('scroll'));
+        expect(footer.scrollLeft).toBeGreaterThan(0);
+        expect(body.scrollLeft).toBe(footer.scrollLeft);
+    });
+
+    it('should not send a lazy-load request from a frozen body that appears after a scroll', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFrozenLazyHostComponent);
+        await fixture.whenStable();
+        // the virtual scroller sizes its content after a timeout
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const unfrozenBody: HTMLElement = fixture.nativeElement.querySelector('[data-pc-name="virtualscroller"]');
+        unfrozenBody.scrollTop = 1600;
+        unfrozenBody.dispatchEvent(new Event('scroll'));
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(fixture.componentInstance.loads.some((load) => load.first > 0)).toBe(true);
+        fixture.componentInstance.loads = [];
+
+        fixture.componentInstance.withFrozen.set(true);
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        expect(fixture.nativeElement.querySelectorAll('[data-pc-name="virtualscroller"]').length).toBe(2);
+        expect(fixture.componentInstance.loads.filter((load) => load.first === 0)).toEqual([]);
+    });
+
+    it('should emit a bound totalRecords of a lazy table to the service first, not 0', async () => {
+        const fixture = TestBed.createComponent(TreeTable);
+        const totals: number[] = [];
+        fixture.debugElement.injector.get(TreeTableService).totalRecordsSource$.subscribe((total) => totals.push(total));
+        fixture.componentRef.setInput('lazy', true);
+        fixture.componentRef.setInput('totalRecords', 40);
+        await fixture.whenStable();
+
+        expect(totals).toEqual([40]);
     });
 
     it('should show row and header checkbox icon templates that appear after the first render', async () => {
@@ -5626,6 +5754,32 @@ describe('TreeTable setInput() of the value an input already holds, after the fi
         await flush();
 
         expect(tt._totalRecords()).toBe(0);
+    });
+
+    it('should go back to the first page for the first first 0, before new rows set at the same time are serialized', async () => {
+        fixture.componentRef.setInput('paginator', true);
+        fixture.componentRef.setInput('rows', 2);
+        await flush();
+        tt.onPageChange({ first: 2, rows: 2 } as any);
+        await flush();
+        expect(tt._first()).toBe(2);
+
+        fixture.componentRef.setInput('first', 0);
+        fixture.componentRef.setInput('value', [{ data: { name: 'w' } }, { data: { name: 'x' } }, { data: { name: 'y' } }, { data: { name: 'z' } }]);
+        await flush();
+
+        expect(tt._first()).toBe(0);
+        expect(tt.serializedValue()!.map((row: any) => row.node.data.name)).toEqual(['w', 'x']);
+    });
+
+    it('should clear a context menu selection made in the table for the first contextMenuSelection undefined', async () => {
+        tt._contextMenuSelection.set(tt.value()![0]);
+        await flush();
+
+        fixture.componentRef.setInput('contextMenuSelection', undefined);
+        await flush();
+
+        expect(tt._contextMenuSelection()).toBeUndefined();
     });
 
     it('should emit selectionKeysChange and log the virtualRowHeight deprecation once per write', async () => {

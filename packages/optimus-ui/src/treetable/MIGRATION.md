@@ -121,6 +121,6 @@
 
 The side effects of the old input setters and of `ngOnChanges` now run in effects, after `ngOnInit` and once per change detection pass. `onChanges()` stays and records which inputs are bound at creation, because a signal input alone cannot tell "not bound" from "bound to the default value": a `[sortOrder]` bound to `1` still sorts at creation, a `[selectionKeys]` bound to `undefined` still emits `selectionKeysChange(undefined)`, and a `[virtualRowHeight]` bound to `28` still logs the deprecation notice, while unbound inputs do none of it, as before.
 
-`TreeTableService.totalRecordsSource$` now emits when change detection reaches the `TreeTable`, not inside the assignment, and it emits once per changed value. The initial `0` is emitted too.
+`TreeTableService.totalRecordsSource$` now emits when change detection reaches the `TreeTable`, not inside the assignment. It publishes the count the effect reads at that point, so writes between two change detection passes are merged into one emission. The first emission is the count at the first pass: the bound `totalRecords`, or `0` when it is not bound; on a table that is not lazy, a `value` bound at creation then follows with its length when that differs.
 
 A programmatic call that changes the state (`onPageChange()`, `sort()`, `filter()`) now refreshes the view of an `OnPush` host on its own, because the state it writes is read as signals.
