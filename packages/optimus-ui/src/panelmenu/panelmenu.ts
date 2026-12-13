@@ -22,7 +22,7 @@ import {
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { MotionOptions } from '@openng/optimus-ui-motion';
-import { equals, findLast, findSingle, focus, getAttribute, isEmpty, isNotEmpty, isPrintableCharacter, resolve, uuid } from '@openng/optimus-ui-utils';
+import { findLast, findSingle, focus, getAttribute, isEmpty, isNotEmpty, isPrintableCharacter, resolve, uuid } from '@openng/optimus-ui-utils';
 import { MenuItem, PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
@@ -37,7 +37,7 @@ import { PanelMenuStyle } from './style/panelmenustyle';
     selector: 'ul[pPanelMenuSub]',
     imports: [CommonModule, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     template: `
-        @for (processedItem of items(); track processedItem; let index = $index) {
+        @for (processedItem of items(); track processedItem.key; let index = $index) {
             @if (processedItem.separator) {
                 <li [class]="cn(cx('separator'), getItemProp(processedItem, 'styleClass'))" role="separator" [pBind]="ptm('separator')"></li>
             }
@@ -835,11 +835,11 @@ export class PanelMenuList extends BaseComponent {
                         [tabindex]="0"
                         role="button"
                         [tooltipOptions]="getItemProp(item, 'tooltipOptions')"
-                        [attr.aria-expanded]="isItemActive(item)"
+                        [attr.aria-expanded]="isItemGroup(item) ? !!isItemActive(item) : undefined"
                         [attr.aria-label]="getItemProp(item, 'label')"
-                        [attr.aria-controls]="getContentId(item, i)"
+                        [attr.aria-controls]="isItemGroup(item) ? getContentId(item, i) : undefined"
                         [attr.aria-disabled]="isItemDisabled(item)"
-                        [attr.data-p-highlight]="isItemActive(item)"
+                        [attr.data-p-highlight]="isItemGroup(item) && !!isItemActive(item)"
                         [attr.data-p-disabled]="isItemDisabled(item)"
                         [pBind]="getPTOptions('header', item, i)"
                         (click)="onHeaderClick($event, item, i)"
@@ -1086,7 +1086,7 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
      * @group Method
      */
     collapseAll() {
-        for (let item of this.model()!) {
+        for (let item of this.model() ?? []) {
             if (item.expanded) {
                 item.expanded = false;
             }
@@ -1097,7 +1097,8 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
 
     changeActiveItem(event, item, index?: number, selfActive = false) {
         if (!this.isItemDisabled(item)) {
-            const activeItem = selfActive ? item : this.activeItem && equals(item, this.activeItem) ? null : item;
+            const currentActiveItem = this.activeItem();
+            const activeItem = selfActive ? item : currentActiveItem === item ? null : item;
             this.activeItem.set(activeItem);
         }
     }

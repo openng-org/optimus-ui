@@ -72,6 +72,36 @@
 
 - **Changed (breaking)**: the root/host and rootList/submenu pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
+- **Changed (breaking)**: an item template now replaces the whole content of a root header, including for items with a `routerLink`, as it already did for sub-items. Before, a header with a `routerLink` rendered the template and the default router link next to it, so the label appeared twice. The default link is no longer rendered, so the header does not navigate by itself and no longer gets the `p-panelmenu-item-link-active` class: render the link inside the template if you need it.
+
+    **Before**
+
+    ```html
+    <p-panelmenu [model]="[{ label: 'Home', routerLink: '/home' }]">
+        <ng-template #item let-item>{{ item.label }}</ng-template>
+    </p-panelmenu>
+    ```
+
+    **After**
+
+    ```html
+    <p-panelmenu [model]="[{ label: 'Home', routerLink: '/home' }]">
+        <ng-template #item let-item>
+            <a [routerLink]="item.routerLink" routerLinkActive="p-panelmenu-item-link-active" tabindex="-1">{{ item.label }}</a>
+        </ng-template>
+    </p-panelmenu>
+    ```
+
+    The header is the focusable element, so give the link `tabindex="-1"` to avoid a second Tab stop. Enter and Space on a focused header toggle it and do not follow a link from the template, as they did with the default link: a mouse click still navigates.
+
+    This depends on the template's content, so it is not suited to an automated codemod.
+
+- **Fixed**: an item template declared with `pTemplate="item"` is now rendered in the root headers too. Before, such a header rendered neither the template nor its default content, unless the item had a `routerLink`, which still rendered the default link.
+
+- **Fixed**: clicking a root item without `items` no longer opens an empty content area. Its header no longer has `aria-expanded` and `aria-controls` (a header with `items` keeps them), and ArrowDown/ArrowUp move focus to the next or previous header instead of into the hidden content area. A header with `items` now always has `aria-expanded`: `"false"` while it is collapsed, also when its model item has no `expanded` key. Before, the attribute was missing until the panel was first expanded.
+
+- **Fixed**: clicking the same header twice in a row now clears the active item; `collapseAll()` no longer throws when no `model` is bound.
+
 ## Breaking change: `PanelMenuList`
 
 - **Changed**: `panelId`, `items`, `itemTemplate`, `parentExpanded`, `root`, `tabindex` and `activeItem` are now signal inputs; `focusedItemId` is a method (`focusedItemId()`); `focused`, `searchValue` and `searchTimeout` are `signal()`s; and `processedItems` is a `linkedSignal()` that is rebuilt from `items` whenever an input of the list changes, as `onChanges()` did. `onChanges()` was removed.

@@ -389,7 +389,6 @@ describe('PanelMenu', () => {
 
     describe('Panel Expansion and Collapse', () => {
         it('should expand panel on header click', async () => {
-            // Set transition options to prevent animation errors
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
@@ -403,7 +402,6 @@ describe('PanelMenu', () => {
         });
 
         it('should collapse expanded panel on header click', async () => {
-            // Set transition options to prevent animation errors
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -419,7 +417,6 @@ describe('PanelMenu', () => {
         });
 
         it('should collapse other panels in single mode', async () => {
-            // Set transition options to prevent animation errors
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -1216,7 +1213,7 @@ describe('PanelMenu', () => {
 
     describe('Public Methods', () => {
         it('should collapse all panels with collapseAll method', async () => {
-            // Set transition options and expand multiple panels
+            // Expand multiple panels
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -1669,5 +1666,68 @@ describe('PanelMenu root item without children', () => {
         await clickHeader(1);
 
         expect(getComputedStyle(contentContainers()[1]).display).not.toBe('none');
+    });
+
+    it('should not mark the header of the clicked item as expanded', async () => {
+        await clickHeader(0);
+
+        expect(headers()[0].nativeElement.hasAttribute('aria-expanded')).toBe(false);
+        expect(headers()[0].nativeElement.hasAttribute('aria-controls')).toBe(false);
+        expect(headers()[1].nativeElement.getAttribute('aria-controls')).toBe(contentContainers()[1].id);
+        expect(headers()[1].nativeElement.getAttribute('aria-expanded')).toBe('false');
+        expect(headers()[0].nativeElement.getAttribute('data-p-highlight')).not.toBe('true');
+    });
+
+    it('should move focus to the next header on ArrowDown after the item is clicked', async () => {
+        await clickHeader(0);
+        const [first, second] = headers().map((header) => header.nativeElement as HTMLElement);
+
+        first.focus();
+        first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', key: 'ArrowDown', bubbles: true, cancelable: true }));
+
+        expect(document.activeElement).toBe(second);
+    });
+
+    it('should move focus to the previous header on ArrowUp after the item is clicked', async () => {
+        await clickHeader(0);
+        const [first, second] = headers().map((header) => header.nativeElement as HTMLElement);
+
+        second.focus();
+        second.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
+
+        expect(document.activeElement).toBe(first);
+    });
+
+    it('should clear the active item when the active header is clicked again', async () => {
+        const panelMenu = fixture.debugElement.query(By.directive(PanelMenu)).componentInstance as PanelMenu;
+
+        await clickHeader(1);
+        expect(panelMenu.activeItem()).toBe(fixture.componentInstance.model[1]);
+
+        await clickHeader(1);
+        expect(panelMenu.activeItem()).toBeNull();
+    });
+
+    it('should not take a different item with the same content for the active item', () => {
+        const panelMenu = fixture.debugElement.query(By.directive(PanelMenu)).componentInstance as PanelMenu;
+        const first: MenuItem = { label: 'Docs', expanded: true, items: [{ label: 'x' }] };
+        const second: MenuItem = { label: 'Docs', expanded: true, items: [{ label: 'x' }] };
+
+        panelMenu.changeActiveItem(new MouseEvent('click'), first);
+        panelMenu.changeActiveItem(new MouseEvent('click'), second);
+
+        expect(panelMenu.activeItem()).toBe(second);
+    });
+
+    it('should not throw from collapseAll when no model is bound', async () => {
+        const panelMenu = fixture.debugElement.query(By.directive(PanelMenu)).componentInstance as PanelMenu;
+
+        fixture.componentInstance.model = undefined as unknown as MenuItem[];
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(panelMenu.model()).toBeUndefined();
+        expect(() => panelMenu.collapseAll()).not.toThrow();
     });
 });
