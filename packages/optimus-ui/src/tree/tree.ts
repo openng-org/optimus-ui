@@ -1294,7 +1294,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
 
         templates.forEach((item) => {
             if (!['checkboxicon', 'empty', 'filter', 'filtericon', 'footer', 'header', 'loader', 'loadingicon', 'togglericon'].includes(item.getType())) {
-                templateMap[<any>item.name] = item.template;
+                templateMap[item.name()!] = item.template;
             }
         });
 

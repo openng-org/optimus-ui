@@ -639,7 +639,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     _valueTemplate = computed<TemplateRef<TreeSelectValueTemplateContext> | undefined>(
         () =>
             this.templates()
-                .filter((item) => item.getType() === 'value' || !item.name)
+                .filter((item) => item.getType() === 'value' || !item.name())
                 .at(-1)?.template
     );
 
@@ -681,8 +681,8 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
         const templateMap: any = {};
 
         templates.forEach((item) => {
-            if (item.name && !['clearicon', 'closeicon', 'dropdownicon', 'empty', 'filtericon', 'footer', 'header', 'itemcheckboxicon', 'itemloadingicon', 'itemtogglericon', 'triggericon', 'value'].includes(item.getType())) {
-                templateMap[item.name] = item.template;
+            if (item.name() && !['clearicon', 'closeicon', 'dropdownicon', 'empty', 'filtericon', 'footer', 'header', 'itemcheckboxicon', 'itemloadingicon', 'itemtogglericon', 'triggericon', 'value'].includes(item.getType())) {
+                templateMap[item.name()!] = item.template;
             }
         });
 

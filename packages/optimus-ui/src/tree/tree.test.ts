@@ -3430,3 +3430,32 @@ describe('Tree server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    imports: [Tree, SharedModule],
+    template: `
+        <p-tree [value]="nodes">
+            <ng-template pTemplate="url" let-node
+                ><a data-testid="url-node" [href]="node.data">{{ node.label }}</a></ng-template
+            >
+        </p-tree>
+    `
+})
+class TreeNamedPTemplateHostComponent {
+    nodes: TreeNode[] = [{ key: 'docs', label: 'Docs', type: 'url', data: 'https://example.com/docs' }];
+}
+
+describe('Tree named pTemplate', () => {
+    it('should map a named pTemplate by its name and render it for nodes of that type', async () => {
+        await TestBed.configureTestingModule({ imports: [TreeNamedPTemplateHostComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TreeNamedPTemplateHostComponent);
+        await fixture.whenStable();
+
+        const tree: Tree = fixture.debugElement.query(By.directive(Tree)).componentInstance;
+
+        expect(Object.keys(tree.$templateMap())).toEqual(['url']);
+        expect(tree.getTemplateForNode(fixture.componentInstance.nodes[0])).toBe(tree.$templateMap()['url']);
+        expect(fixture.nativeElement.querySelector('[data-testid="url-node"]')?.textContent).toBe('Docs');
+    });
+});

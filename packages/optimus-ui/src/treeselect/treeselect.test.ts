@@ -1987,3 +1987,39 @@ describe('TreeSelect server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    imports: [TreeSelectModule, SharedModule, ReactiveFormsModule],
+    template: `
+        <p-treeselect [formControl]="control" [options]="options">
+            <ng-template pTemplate let-value
+                ><span data-testid="bare-value">{{ value?.label }}</span></ng-template
+            >
+        </p-treeselect>
+    `
+})
+class TreeSelectBarePTemplateHostComponent {
+    control = new FormControl<TreeNode | null>(null);
+    options = signalInputNodes();
+}
+
+describe('TreeSelect bare pTemplate', () => {
+    it('should use a pTemplate without a name as the value template and leave it out of the node template map', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TreeSelectBarePTemplateHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        const fixture = TestBed.createComponent(TreeSelectBarePTemplateHostComponent);
+        fixture.componentInstance.control.setValue(fixture.componentInstance.options[1]);
+        await fixture.whenStable();
+
+        const instance: TreeSelect = fixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+
+        expect(instance._valueTemplate()).toBeTruthy();
+        expect(instance.templateMap()).toEqual({});
+        expect(fixture.nativeElement.querySelector('[data-testid="bare-value"]')?.textContent).toBe('Group B');
+
+        fixture.destroy();
+    });
+});

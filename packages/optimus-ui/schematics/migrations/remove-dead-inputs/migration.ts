@@ -65,6 +65,10 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  * `showTransitionOptions`/`hideTransitionOptions` on ConfirmPopup were deprecated and never read: its
  * show/hide animation is driven by `motionOptions` as well.
  *
+ * `type` on PrimeTemplate was declared but never read. The template is an attribute directive (`[pTemplate]`),
+ * so it is removed only from tags that carry it. The name is far too common elsewhere for its programmatic
+ * usages to be reported as leftovers.
+ *
  * `showTransitionOptions`/`hideTransitionOptions` are still inputs on ColorPicker and
  * options of `OverlayOptions`, so, like `transitionOptions`, their programmatic
  * usages are not reported as leftovers: a selector-agnostic search cannot tell a dead usage from a
@@ -112,7 +116,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-panelmenu', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-panelMenu', names: ['transitionOptions'], reportLeftovers: false },
     { selector: 'p-panel-menu', names: ['transitionOptions'], reportLeftovers: false },
-    { selector: 'p-confirmpopup', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false }
+    { selector: 'p-confirmpopup', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
+    { selector: '[pTemplate]', names: ['type'], reportLeftovers: false }
 ];
 
 /** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()`, a spy or reflection. */
