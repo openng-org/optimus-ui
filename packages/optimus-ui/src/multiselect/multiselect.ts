@@ -440,7 +440,7 @@ export class MultiSelectItem extends BaseComponent {
                                     @if (!emptyFilterTemplate() && !_emptyFilterTemplate() && !emptyTemplate() && !_emptyTemplate()) {
                                         {{ emptyFilterMessageLabel }}
                                     } @else {
-                                        <ng-container *ngTemplateOutlet="emptyFilterTemplate() || _emptyFilterTemplate() || emptyTemplate() || _emptyFilterTemplate()"></ng-container>
+                                        <ng-container *ngTemplateOutlet="emptyFilterTemplate() || _emptyFilterTemplate() || emptyTemplate() || _emptyTemplate()"></ng-container>
                                     }
                                 </li>
                                 <li *ngIf="!hasFilter() && isEmpty()" [pBind]="ptm('emptyMessage')" [class]="cx('emptyMessage')" [ngStyle]="{ height: scrollerOptions.itemSize + 'px' }" role="option">
@@ -2192,10 +2192,10 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         return this.cn({
             placeholder: this.label() === this.placeholder(),
             clearable: this.showClear(),
-            disabled: this.disabled,
+            disabled: this.$disabled(),
             [this.size() as string]: this.size(),
             'has-chip': this.display() === 'chip' && this.value() && this.value().length && (this.maxSelectedLabels() ? this.value().length <= this.maxSelectedLabels()! : true),
-            empty: !this.placeholder() && !this.$filled
+            empty: !this.placeholder() && !this.$filled()
         });
     }
 
