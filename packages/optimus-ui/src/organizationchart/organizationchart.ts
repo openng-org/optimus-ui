@@ -362,11 +362,13 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
                     this.onNodeSelect.emit({ originalEvent: event, node: node });
                 }
             } else if (this.selectionMode === 'multiple') {
+                const selection = this.toSelectionArray(this.selection);
+
                 if (selected) {
-                    this.selection = this.selection.filter((val: any, i: number) => i != index);
+                    this.selection = selection.filter((val: any, i: number) => i != index);
                     this.onNodeUnselect.emit({ originalEvent: event, node: node });
                 } else {
-                    this.selection = [...(this.selection || []), node];
+                    this.selection = [...selection, node];
                     this.onNodeSelect.emit({ originalEvent: event, node: node });
                 }
             }
@@ -383,8 +385,10 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
             if (this.selectionMode === 'single') {
                 index = this.selection == node ? 0 : -1;
             } else if (this.selectionMode === 'multiple') {
-                for (let i = 0; i < this.selection.length; i++) {
-                    if (this.selection[i] == node) {
+                const selection = this.toSelectionArray(this.selection);
+
+                for (let i = 0; i < selection.length; i++) {
+                    if (selection[i] == node) {
                         index = i;
                         break;
                     }
@@ -397,6 +401,10 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
 
     isSelected(node: TreeNode) {
         return this.findIndexInSelection(node) != -1;
+    }
+
+    private toSelectionArray(selection: any): TreeNode[] {
+        return Array.isArray(selection) ? selection : selection ? [selection] : [];
     }
 }
 
