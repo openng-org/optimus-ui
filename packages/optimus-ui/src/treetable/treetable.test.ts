@@ -5348,6 +5348,19 @@ describe('TreeTable review fixes', () => {
         expect(fixture.nativeElement.querySelectorAll('.p-paginator-page').length).toBe(8);
     });
 
+    it('should not let a write into the default value of one unbound TreeTable reach another', async () => {
+        const first = TestBed.createComponent(TreeTableUnboundValueHostComponent);
+        const second = TestBed.createComponent(TreeTableUnboundValueHostComponent);
+        await first.whenStable();
+        await second.whenStable();
+        const firstTable: TreeTable = first.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const secondTable: TreeTable = second.debugElement.query(By.directive(TreeTable)).componentInstance;
+
+        expect(() => firstTable.value()!.push({ data: { name: 'Leaked' } })).toThrow(TypeError);
+        expect(secondTable.value()).toEqual([]);
+        expect(secondTable.isEmpty()).toBe(true);
+    });
+
     it('should forward a paginator icon template that appears after the first render to both paginators', async () => {
         const fixture = TestBed.createComponent(TreeTableUnboundValueHostComponent);
         await fixture.whenStable();

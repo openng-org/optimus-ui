@@ -123,8 +123,8 @@ export class TreeTableService {
     }
 }
 
-/** Default of the TreeTable `value` input; compared by identity to tell an unbound `value` from a bound empty array. */
-const UNBOUND_VALUE: TreeNode<any>[] = [];
+/** Default of the TreeTable `value` input; compared by identity to tell an unbound `value` from a bound empty array. Frozen because every unbound TreeTable shares it. */
+const UNBOUND_VALUE = Object.freeze([]) as unknown as TreeNode<any>[];
 
 /**
  * TreeTable is used to display hierarchical data in tabular format.
