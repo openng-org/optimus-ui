@@ -5412,11 +5412,21 @@ class TreeTableLateFrozenLazyHostComponent {
     options: any = undefined;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TreeTableModule],
+    template: `<p-treetable [value]="nodes()" [paginator]="true" [rows]="rows()"></p-treetable>`
+})
+class TreeTableRowsBindingHostComponent {
+    rows = signal<number | string>('2');
+    nodes = signal<TreeNode[]>(Array.from({ length: 8 }, (_, i) => ({ data: { name: 'a' + i } })));
+}
+
 describe('TreeTable review fixes', () => {
     beforeEach(() => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent, TreeTableLateCheckboxIconHostComponent, TreeTableLateFooterHostComponent, TreeTableLateFrozenLazyHostComponent],
+            imports: [TreeTableUnboundValueHostComponent, TreeTableLateFrozenBodyHostComponent, TreeTableLateCheckboxIconHostComponent, TreeTableLateFooterHostComponent, TreeTableLateFrozenLazyHostComponent, TreeTableRowsBindingHostComponent],
             providers: [provideZonelessChangeDetection()]
         });
     });
@@ -5646,6 +5656,29 @@ describe('TreeTable review fixes', () => {
         expect(tt.scrollableFrozenViewChild()!.virtualScrollerOptions()!.onScrollIndexChange).toBeUndefined();
         expect(tt.scrollableViewChild()!.virtualScrollerOptions()!.onScrollIndexChange).toBeDefined();
     });
+
+    // a rows write alone does not serialize the page again, as with the former plain input; new rows are set together here
+    for (const [from, to] of [
+        ['2', 2],
+        [2, '2']
+    ] as const) {
+        it(`should take a rows binding that changes from ${JSON.stringify(from)} to ${JSON.stringify(to)} over the rows chosen in the paginator`, async () => {
+            const fixture = TestBed.createComponent(TreeTableRowsBindingHostComponent);
+            fixture.componentInstance.rows.set(from);
+            await fixture.whenStable();
+            const tt: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+            tt.onPageChange({ first: 0, rows: 4 } as any);
+            await fixture.whenStable();
+            expect(tt._rows()).toBe(4);
+
+            fixture.componentInstance.rows.set(to);
+            fixture.componentInstance.nodes.set(Array.from({ length: 8 }, (_, i) => ({ data: { name: 'b' + i } })));
+            await fixture.whenStable();
+
+            expect(tt._rows()).toBe(2);
+            expect(tt.serializedValue()!.map((row: any) => row.node.data.name)).toEqual(['b0', 'b1']);
+        });
+    }
 
     it('should keep a reset() made before the first change detection', async () => {
         const fixture = TestBed.createComponent(TreeTable);
