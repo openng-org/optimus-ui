@@ -5374,7 +5374,19 @@ class TreeTableLateFooterHostComponent {
 @Component({
     imports: [TreeTableModule],
     template: `
-        <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="100px" frozenWidth="150px" [virtualScroll]="true" [virtualScrollItemSize]="40" [lazy]="true" [totalRecords]="nodes.length" (onLazyLoad)="loads.push($event)">
+        <p-treetable
+            [value]="nodes"
+            [columns]="cols"
+            [scrollable]="true"
+            scrollHeight="100px"
+            frozenWidth="150px"
+            [virtualScroll]="true"
+            [virtualScrollItemSize]="40"
+            [lazy]="true"
+            [totalRecords]="nodes.length"
+            [virtualScrollOptions]="options"
+            (onLazyLoad)="loads.push($event)"
+        >
             <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
                 <tr [ttRow]="rowNode" style="height: 40px">
                     @for (col of columns; track col.field) {
@@ -5397,6 +5409,7 @@ class TreeTableLateFrozenLazyHostComponent {
     nodes: TreeNode[] = Array.from({ length: 100 }, (_, i) => ({ data: { name: 'Node ' + i, size: i + 'KB' } }));
     cols = [{ field: 'size', header: 'Size' }];
     loads: any[] = [];
+    options: any = undefined;
 }
 
 describe('TreeTable review fixes', () => {
@@ -5558,6 +5571,98 @@ describe('TreeTable review fixes', () => {
 
         expect(fixture.nativeElement.querySelectorAll('[data-pc-name="virtualscroller"]').length).toBe(2);
         expect(fixture.componentInstance.loads.filter((load) => load.first === 0)).toEqual([]);
+    });
+
+    it('should not call an onLazyLoad of virtualScrollOptions from a frozen body that appears after a scroll', async () => {
+        const optionLoads: any[] = [];
+        const fixture = TestBed.createComponent(TreeTableLateFrozenLazyHostComponent);
+        fixture.componentInstance.options = { onLazyLoad: (event: any) => optionLoads.push(event) };
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const unfrozenBody: HTMLElement = fixture.nativeElement.querySelector('[data-pc-name="virtualscroller"]');
+        unfrozenBody.scrollTop = 1600;
+        unfrozenBody.dispatchEvent(new Event('scroll'));
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(optionLoads.some((load) => load.first > 0)).toBe(true);
+        optionLoads.length = 0;
+
+        fixture.componentInstance.withFrozen.set(true);
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        expect(fixture.nativeElement.querySelectorAll('[data-pc-name="virtualscroller"]').length).toBe(2);
+        expect(optionLoads.filter((load) => load.first === 0)).toEqual([]);
+    });
+
+    it('should not throw for a header or footer scroll of a virtual scroll table', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFrozenLazyHostComponent);
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const view: TTScrollableView = fixture.debugElement.query(By.directive(TTScrollableView)).componentInstance;
+        expect(() => view.onHeaderScroll()).not.toThrow();
+        expect(() => view.onFooterScroll()).not.toThrow();
+        // the body did not move, so no body scroll event clears the flag: setting it would swallow the next body scroll
+        expect(view.preventBodyScrollPropagation()).toBeFalsy();
+    });
+
+    it('should move the body with a header scroll, and swallow only the body scroll event that this move fires', async () => {
+        const fixture = TestBed.createComponent(TreeTableLateFooterHostComponent);
+        await fixture.whenStable();
+
+        const view: TTScrollableView = fixture.debugElement.query(By.directive(TTScrollableView)).componentInstance;
+        const body = view.getScrollBody()!;
+        const header: HTMLElement = view.scrollHeaderViewChild().nativeElement;
+        header.scrollLeft = 100;
+        view.onHeaderScroll();
+        expect(body.scrollLeft).toBe(header.scrollLeft);
+        expect(view.preventBodyScrollPropagation()).toBe(true);
+
+        view.preventBodyScrollPropagation.set(false);
+        view.onHeaderScroll();
+        expect(view.preventBodyScrollPropagation()).toBe(false);
+    });
+
+    it('should not call the scroll callbacks of virtualScrollOptions from the frozen scroller', async () => {
+        const scrollTargets: EventTarget[] = [];
+        const fixture = TestBed.createComponent(TreeTableLateFrozenLazyHostComponent);
+        fixture.componentInstance.withFrozen.set(true);
+        fixture.componentInstance.options = { onScroll: (event: any) => scrollTargets.push(event.originalEvent.target), onScrollIndexChange: () => {} };
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const tt: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const unfrozenBody = tt.scrollableViewChild()!.getScrollBody()!;
+        const frozenBody = tt.scrollableFrozenViewChild()!.getScrollBody()!;
+        unfrozenBody.scrollTop = 800;
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(frozenBody.scrollTop).toBe(unfrozenBody.scrollTop);
+        expect(scrollTargets).toContain(unfrozenBody);
+        expect(scrollTargets).not.toContain(frozenBody);
+        expect(tt.scrollableFrozenViewChild()!.virtualScrollerOptions()!.onScrollIndexChange).toBeUndefined();
+        expect(tt.scrollableViewChild()!.virtualScrollerOptions()!.onScrollIndexChange).toBeDefined();
+    });
+
+    it('should keep a reset() made before the first change detection', async () => {
+        const fixture = TestBed.createComponent(TreeTable);
+        const tt = fixture.componentInstance;
+        const filters = { name: { value: 'a', matchMode: 'contains' } };
+        fixture.componentRef.setInput('value', [{ data: { name: 'a' } }, { data: { name: 'b' } }]);
+        fixture.componentRef.setInput('filters', filters);
+        fixture.componentRef.setInput('first', 2);
+        fixture.componentRef.setInput('contextMenuSelection', 'row');
+
+        tt.reset();
+        tt._contextMenuSelection.set(undefined);
+        await fixture.whenStable();
+
+        expect(tt._filters()).toEqual({});
+        expect(tt._first()).toBe(0);
+        expect(tt._contextMenuSelection()).toBeUndefined();
     });
 
     it('should emit a bound totalRecords of a lazy table to the service first, not 0', async () => {
@@ -5770,6 +5875,18 @@ describe('TreeTable setInput() of the value an input already holds, after the fi
 
         expect(tt._first()).toBe(0);
         expect(tt.serializedValue()!.map((row: any) => row.node.data.name)).toEqual(['w', 'x']);
+    });
+
+    it('should restore the filters after reset() for the first filters write of the object the input already holds', async () => {
+        const filters = tt.filters();
+        tt.reset();
+        await flush();
+        expect(tt._filters()).not.toBe(filters);
+
+        fixture.componentRef.setInput('filters', filters);
+        await flush();
+
+        expect(tt._filters()).toBe(filters);
     });
 
     it('should clear a context menu selection made in the table for the first contextMenuSelection undefined', async () => {

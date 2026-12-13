@@ -351,9 +351,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         // like the old setter, before value: a value bound at the same time sets the count from its length afterwards
         this.onInputWrite('totalRecords', this.totalRecords, (totalRecords) => this._totalRecords.set(totalRecords), true);
 
-        // like the old plain inputs, every write replaces the state that paging or a right click changed, also a write of the value the input already holds; before value, so a page set together with new rows serializes them. rows needs none (its numberAttribute never yields its undefined default), nor filters (filter() changes the bound object in place, so the copy never differs from it)
-        this.onInputWrite('first', this.first, (first) => this._first.set(first));
-        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection) => this._contextMenuSelection.set(contextMenuSelection));
+        // like the old plain inputs, every write replaces the state that paging or a right click changed, also a write of the value the input already holds; before value, so a page set together with new rows serializes them. rows needs none (its numberAttribute never yields its undefined default). filters needs it too: filter() changes the bound object in place, but reset() replaces the copy with a new object. The first run is skipped: the linkedSignal already holds the first value, and a reset() before the first change detection must stay
+        this.onInputWrite('first', this.first, (first, initialized) => initialized && this._first.set(first));
+        this.onInputWrite('filters', this.filters, (filters, initialized) => initialized && this._filters.set(filters));
+        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection, initialized) => initialized && this._contextMenuSelection.set(contextMenuSelection));
 
         effect(() => {
             const value = this.value();
@@ -2429,7 +2430,7 @@ export class TTBody extends BaseComponent {
                 [itemSize]="tt.virtualScrollItemSize() || tt.virtualRowHeight()"
                 [lazy]="tt.lazy()"
                 (onLazyLoad)="!frozen() && tt.onLazyItemLoad($event)"
-                [options]="tt.virtualScrollOptions()"
+                [options]="virtualScrollerOptions()"
                 [pt]="ptm('virtualScroller')"
             >
                 <ng-template #content let-items let-scrollerOptions="options">
@@ -2538,6 +2539,21 @@ export class TTScrollableView extends BaseComponent {
     _componentStyle = inject(TreeTableStyle);
 
     scrollHeight = input<string | undefined | null>(undefined);
+
+    /**
+     * The options of this view's scroller. The frozen scroller follows the unfrozen one and loads no rows, so its
+     * copy drops the callbacks: the scroller calls a callback of its options instead of emitting its output, and
+     * the unfrozen scroller already calls each of them once per scroll.
+     */
+    virtualScrollerOptions = computed<ScrollerOptions | undefined>(() => {
+        const options = this.tt.virtualScrollOptions();
+        if (!this.frozen() || !options || (!options.onLazyLoad && !options.onScroll && !options.onScrollIndexChange)) {
+            return options;
+        }
+
+        const { onLazyLoad, onScroll, onScrollIndexChange, ...rest } = options;
+        return rest;
+    });
 
     constructor() {
         super();
@@ -2650,23 +2666,38 @@ export class TTScrollableView extends BaseComponent {
     onHeaderScroll() {
         const scrollLeft = this.scrollHeaderViewChild().nativeElement.scrollLeft;
 
-        (this.scrollBodyViewChild() as ElementRef).nativeElement.scrollLeft = scrollLeft;
-
         const scrollFooterViewChild = this.scrollFooterViewChild();
         if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
             scrollFooterViewChild.nativeElement.scrollLeft = scrollLeft;
         }
 
-        this.preventBodyScrollPropagation.set(true);
+        this.followHorizontalScroll(scrollLeft);
     }
 
     onFooterScroll() {
         const scrollLeft = this.scrollFooterViewChild()?.nativeElement.scrollLeft;
-        (this.scrollBodyViewChild() as ElementRef).nativeElement.scrollLeft = scrollLeft;
 
         this.scrollHeaderViewChild().nativeElement.scrollLeft = scrollLeft;
 
-        this.preventBodyScrollPropagation.set(true);
+        this.followHorizontalScroll(scrollLeft);
+    }
+
+    /**
+     * Scrolls the body to the scrollLeft of the header or footer. Only a body that actually moved fires the scroll
+     * event that clears preventBodyScrollPropagation, so the flag is set only then: set without a move, it would
+     * swallow the next scroll of the body.
+     */
+    private followHorizontalScroll(scrollLeft: number) {
+        const body = this.getScrollBody();
+        if (!body) {
+            return;
+        }
+
+        const previousScrollLeft = body.scrollLeft;
+        body.scrollLeft = scrollLeft;
+        if (body.scrollLeft !== previousScrollLeft) {
+            this.preventBodyScrollPropagation.set(true);
+        }
     }
 
     onBodyScroll(event: any) {
