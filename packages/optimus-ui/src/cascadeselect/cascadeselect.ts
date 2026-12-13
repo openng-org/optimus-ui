@@ -85,7 +85,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                     @if (isOptionGroup(processedOption)) {
                         <span [class]="cx('groupIcon')" [pBind]="getPTOptions(processedOption, i, 'groupIcon')">
                             @if (!groupicon()) {
-                                <svg data-p-icon="angle-right" [pBind]="getPTOptions(processedOption, index, 'groupIcon')" />
+                                <svg data-p-icon="angle-right" [pBind]="getPTOptions(processedOption, i, 'groupIcon')" />
                             }
                             <ng-template *ngTemplateOutlet="groupicon()"></ng-template>
                         </span>
@@ -108,6 +108,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                         (onFocusEnterChange)="onFocusEnterChange.emit($event)"
                         [optionGroupLabel]="optionGroupLabel()"
                         [optionGroupChildren]="optionGroupChildren()"
+                        [optionDisabled]="optionDisabled()"
                         [dirty]="dirty()"
                         [optionTemplate]="optionTemplate()"
                         [groupicon]="groupicon()"
@@ -312,7 +313,7 @@ export class CascadeSelectSub extends BaseComponent {
                 }
                 @if (!loadingIconTemplate() && !_loadingIconTemplate()) {
                     @if (loadingIcon()) {
-                        <span [class]="cn(cx('loadingIcon'), loadingIcon() + 'pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
+                        <span [class]="cn(cx('loadingIcon'), loadingIcon() + ' pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
                     }
                     @if (!loadingIcon()) {
                         <span [class]="cn(cx('loadingIcon'), loadingIcon() + ' pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
@@ -354,6 +355,7 @@ export class CascadeSelectSub extends BaseComponent {
                     <div [class]="cx('listContainer')" [pBind]="ptm('listContainer')">
                         <ul
                             pCascadeSelectSub
+                            [attr.id]="$id() + '_tree'"
                             [class]="cx('list')"
                             [options]="processedOptions()"
                             [selectId]="$id()"
@@ -881,7 +883,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onInputBlur(event: FocusEvent) {
         this.focused.set(false);
-        this.focusedOptionInfo.set({ indeX: -1, level: 0, parentKey: '' });
+        this.focusedOptionInfo.set({ index: -1, level: 0, parentKey: '' });
         this.searchValue.set('');
         this.onModelTouched();
         this.onBlur.emit(event);
@@ -997,6 +999,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     onArrowLeftKey(event) {
         if (this.overlayVisible()) {
             const processedOption = this.visibleOptions()[this.focusedOptionInfo().index];
+
+            if (!processedOption) {
+                event.preventDefault();
+
+                return;
+            }
+
             const parentOption = this.activeOptionPath().find((p) => p.key === processedOption.parentKey);
             const matched = this.focusedOptionInfo().parentKey === '' || (parentOption && parentOption.key === this.focusedOptionInfo().parentKey);
             const root = isEmpty(processedOption.parent);
@@ -1415,8 +1424,14 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
             untracked(() => {
                 if (this.optionsResetPending()) {
-                    this.optionsResetPending.set(false);
-                    this.updateModel(null);
+                    // `NgModel` writes a changed `ngModel` binding in a microtask it queued earlier in this update:
+                    // run the reset after it, so that the written value can cancel it as well
+                    queueMicrotask(() => {
+                        if (this.optionsResetPending()) {
+                            this.optionsResetPending.set(false);
+                            this.updateModel(null);
+                        }
+                    });
                 }
             });
         });
@@ -1425,6 +1440,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     private optionsResetPending = signal<boolean>(false);
+
+    // set when a form directive connects a control, which happens during change detection; cleared once the view has been checked
+    private controlConnected = false;
+
+    // set by a written value until the next `registerOnChange()`, to tell a connected control from a detached one
+    private controlValueWritten = false;
     query = signal<any>(undefined);
     queryMatches = signal<boolean>(false);
     mobileActive = signal<boolean>(false);
@@ -1500,11 +1521,18 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     // A new `options` array resets the model. The change hook only notes it, because it is the one place that runs
     // before a form directive on the same element connects a control: a value written by such a control afterwards
-    // cancels the reset (see `writeControlValue()`), otherwise the effect in the constructor applies it.
+    // cancels the reset (see `writeControlValue()`), otherwise the effect in the constructor applies it. The effect
+    // applies it in a microtask, so that a changed `ngModel` binding, which `NgModel` writes in a microtask, cancels it too.
     onChanges(changes: SimpleChanges): void {
-        if (changes.options) {
+        // a control connected earlier in the same update, e.g. by a replaced parent `[formGroup]`, keeps its value as well
+        if (changes.options && !this.controlConnected) {
             this.optionsResetPending.set(true);
         }
+    }
+
+    onAfterViewChecked() {
+        this.controlConnected = false;
+        this.controlValueWritten = false;
     }
 
     onInit() {
@@ -1563,12 +1591,28 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
         // a control connected in the same update as new options brings its own value: keep it
         this.optionsResetPending.set(false);
+        this.controlValueWritten = true;
         this._value.set(value);
         setModelValue(value);
         this.cd.markForCheck();
     }
 
+    registerOnChange(fn: Function) {
+        super.registerOnChange(fn);
+
+        // Angular writes the control value right before it registers a new control; a detached control
+        // (`cleanUpControl()`) registers a no-op without a write and must not count as connected
+        if (this.controlValueWritten) {
+            this.controlConnected = true;
+        }
+
+        this.controlValueWritten = false;
+    }
+
     onDestroy() {
+        // a reset queued for new options must not reach a destroyed component
+        this.optionsResetPending.set(false);
+
         if (this.matchMediaListener()) {
             this.unbindMatchMediaListener();
         }

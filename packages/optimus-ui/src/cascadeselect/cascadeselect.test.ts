@@ -2401,3 +2401,244 @@ describe('CascadeSelect server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('CascadeSelect form values written together with new options', () => {
+    const city = mockCountries[0].states[0].cities[0];
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+    });
+
+    it('should keep an ngModel value that changes together with the options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, FormsModule],
+            template: `<p-cascadeselect [(ngModel)]="value" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" placeholder="Pick" />`
+        })
+        class NgModelHost {
+            value: any = null;
+            options: any[] = [];
+        }
+
+        const fixture = TestBed.createComponent(NgModelHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        fixture.componentInstance.options = mockCountries;
+        fixture.componentInstance.value = city;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const label = (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+        expect(fixture.componentInstance.value).toBe(city);
+        expect(instance.modelValue()).toBe(city);
+        expect(label).toBe('Sydney');
+    });
+
+    it('should still reset an ngModel value when only the options change', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, FormsModule],
+            template: `<p-cascadeselect [(ngModel)]="value" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" placeholder="Pick" />`
+        })
+        class NgModelHost {
+            value: any = city;
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(NgModelHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const label = (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(label).toBe('Pick');
+    });
+
+    it('should keep the value of a parent form group that is replaced together with the options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />
+                </form>
+            `
+        })
+        class FormGroupHost {
+            form = new FormGroup({ city: new FormControl<any>(null) });
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(FormGroupHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const nextForm = new FormGroup({ city: new FormControl<any>(city) });
+        fixture.componentInstance.form = nextForm;
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        expect(nextForm.value.city).toBe(city);
+        expect(nextForm.dirty).toBe(false);
+        expect(instance.modelValue()).toBe(city);
+    });
+
+    it('should still reset the model when a control is detached together with new options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule],
+            template: `<p-cascadeselect [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class DetachHost {
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(DetachHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        instance.writeValue(city);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(instance.modelValue()).toBe(city);
+
+        // Angular's cleanUpControl() registers a callback without writing a value
+        const detached = vi.fn();
+        instance.registerOnChange(detached);
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(instance.modelValue()).toBeNull();
+        expect(detached).toHaveBeenCalledWith(null);
+    });
+});
+
+describe('CascadeSelect overlay and keyboard details', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule, FormsModule],
+        template: `
+            <p-cascadeselect [(ngModel)]="value" [options]="options" optionLabel="cname" optionGroupLabel="name" optionDisabled="disabled" [optionGroupChildren]="['states', 'cities']" [loading]="loading" [loadingIcon]="loadingIcon" [pt]="pt" />
+        `
+    })
+    class DetailsHost {
+        value: any = null;
+        options: any[] = [
+            {
+                name: 'Australia',
+                states: [
+                    {
+                        name: 'New South Wales',
+                        cities: [{ cname: 'Sydney' }, { cname: 'Newcastle', disabled: true }]
+                    }
+                ]
+            },
+            {
+                name: 'Canada',
+                states: [{ name: 'Quebec', cities: [{ cname: 'Montreal' }] }]
+            }
+        ];
+        loading = false;
+        loadingIcon: string | undefined;
+        pt: any = { groupIcon: ({ context }) => ({ 'data-group-index': String(context?.index) }) };
+    }
+
+    let fixture: ComponentFixture<DetailsHost>;
+    let cascadeSelect: CascadeSelect;
+    let input: HTMLInputElement;
+
+    const create = async (configure?: (host: DetailsHost) => void) => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(DetailsHost);
+        configure?.(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        cascadeSelect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
+        input = fixture.nativeElement.querySelector('input[role="combobox"]');
+    };
+
+    const open = async () => {
+        cascadeSelect.show();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    afterEach(async () => {
+        if (cascadeSelect?.overlayVisible()) {
+            cascadeSelect.hide();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        }
+    });
+
+    it('should not throw on ArrowLeft when no option is focused', async () => {
+        await create();
+        await open();
+        expect(cascadeSelect.focusedOptionInfo().index).toBe(-1);
+
+        const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', cancelable: true });
+        expect(() => cascadeSelect.onInputKeyDown(event)).not.toThrow();
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('should mark disabled options in nested lists', async () => {
+        await create((host) => (host.value = host.options[0].states[0].cities[0]));
+        await open();
+
+        const newcastle = Array.from(document.querySelectorAll<HTMLElement>('li[role="treeitem"]')).find((li) => li.getAttribute('aria-label') === 'Newcastle');
+        const sydney = Array.from(document.querySelectorAll<HTMLElement>('li[role="treeitem"]')).find((li) => li.getAttribute('aria-label') === 'Sydney');
+        expect(newcastle).toBeDefined();
+        expect(newcastle!.classList.contains('p-disabled')).toBe(true);
+        expect(sydney!.classList.contains('p-disabled')).toBe(false);
+    });
+
+    it('should point aria-controls at the rendered tree', async () => {
+        await create();
+        await open();
+
+        const controls = input.getAttribute('aria-controls');
+        expect(controls).toBe(`${cascadeSelect.$id()}_tree`);
+        expect(document.getElementById(controls!)?.getAttribute('role')).toBe('tree');
+    });
+
+    it('should keep the spin class apart from a custom loading icon', async () => {
+        await create((host) => {
+            host.loading = true;
+            host.loadingIcon = 'pi pi-cog';
+        });
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('pi-cog')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
+    });
+
+    it('should reset the focused option index on blur', async () => {
+        await create();
+        input.dispatchEvent(new FocusEvent('focus'));
+        cascadeSelect.focusedOptionInfo.set({ index: 1, level: 0, parentKey: '' });
+
+        input.dispatchEvent(new FocusEvent('blur'));
+
+        expect(cascadeSelect.focusedOptionInfo().index).toBe(-1);
+        expect(cascadeSelect.focusedOptionId).toBeNull();
+    });
+
+    it('should pass the option index to the pass-through options of the default group icon', async () => {
+        await create();
+        await open();
+
+        const rootItems = Array.from(document.querySelectorAll<HTMLElement>('ul[role="tree"] > li[role="treeitem"]'));
+        const icon = rootItems[1].querySelector('svg[data-p-icon="angle-right"]');
+        expect(icon?.getAttribute('data-group-index')).toBe('1');
+    });
+});
