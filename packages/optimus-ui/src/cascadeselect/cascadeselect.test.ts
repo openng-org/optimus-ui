@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -66,7 +66,7 @@ const mockCountries = [
             [placeholder]="placeholder"
             [disabled]="disabled"
             [style]="style"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [panelStyle]="panelStyle"
             [panelStyleClass]="panelStyleClass"
             [showClear]="showClear"
@@ -414,11 +414,11 @@ describe('CascadeSelect', () => {
         });
 
         it('should have default values', async () => {
-            expect(component.placeholder).toBeUndefined();
+            expect(component.placeholder()).toBeUndefined();
             expect(component.$disabled()).toBe(false);
-            expect(component.showClear).toBe(false);
-            expect(component.loading).toBe(false);
-            expect(component.tabindex).toBe(0);
+            expect(component.showClear()).toBe(false);
+            expect(component.loading()).toBe(false);
+            expect(component.tabindex()).toBe(0);
         });
 
         it('should have value accessor provider', async () => {
@@ -453,7 +453,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.options.every((item: any) => typeof item === 'string')).toBe(true);
+            expect(cascadeSelectInstance.options().every((item: any) => typeof item === 'string')).toBe(true);
         });
 
         it('should work with number array', async () => {
@@ -462,7 +462,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.options.every((item: any) => typeof item === 'number')).toBe(true);
+            expect(cascadeSelectInstance.options().every((item: any) => typeof item === 'number')).toBe(true);
         });
 
         it('should work with object array', async () => {
@@ -472,8 +472,8 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.options.every((item: any) => typeof item === 'object')).toBe(true);
-            expect(cascadeSelectInstance.optionLabel).toBe('name');
+            expect(cascadeSelectInstance.options().every((item: any) => typeof item === 'object')).toBe(true);
+            expect(cascadeSelectInstance.optionLabel()).toBe('name');
         });
 
         it('should work with getters and setters', async () => {
@@ -607,7 +607,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.optionLabel).toBe('name');
+            expect(cascadeSelectInstance.optionLabel()).toBe('name');
         });
 
         it('should work with optionLabel as function', async () => {
@@ -617,7 +617,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(typeof cascadeSelectInstance.optionLabel).toBe('function');
+            expect(typeof cascadeSelectInstance.optionLabel()).toBe('function');
         });
 
         it('should work with optionValue as string', async () => {
@@ -627,7 +627,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.optionValue).toBe('code');
+            expect(cascadeSelectInstance.optionValue()).toBe('code');
         });
 
         it('should work with optionValue as function', async () => {
@@ -637,7 +637,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(typeof cascadeSelectInstance.optionValue).toBe('function');
+            expect(typeof cascadeSelectInstance.optionValue()).toBe('function');
         });
 
         it('should work with dynamic updated values', async () => {
@@ -661,7 +661,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.placeholder).toBe('Custom placeholder');
+            expect(cascadeSelectInstance.placeholder()).toBe('Custom placeholder');
         });
 
         it('should work with loading state', async () => {
@@ -670,7 +670,7 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.loading).toBe(true);
+            expect(cascadeSelectInstance.loading()).toBe(true);
         });
 
         it('should work with appendTo', async () => {
@@ -701,8 +701,8 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.panelStyle).toEqual({ background: 'lightgray' });
-            expect(cascadeSelectInstance.panelStyleClass).toBe('custom-panel');
+            expect(cascadeSelectInstance.panelStyle()).toEqual({ background: 'lightgray' });
+            expect(cascadeSelectInstance.panelStyleClass()).toBe('custom-panel');
         });
     });
 
@@ -753,8 +753,6 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            // Ensure showClear is set on the component instance and modelValue has a value
-            cascadeSelectInstance.showClear = true;
             cascadeSelectInstance.writeValue(mockCountries[0].states[0].cities[0]); // Set value via ControlValueAccessor
             await testFixture.whenStable();
 
@@ -772,7 +770,7 @@ describe('CascadeSelect', () => {
 
         it('should handle ContentChild templates', async () => {
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.ngAfterContentInit).toBeDefined();
+            expect(cascadeSelectInstance.templates()).toBeDefined();
         });
 
         it('should handle PrimeTemplate with context parameters', async () => {
@@ -987,8 +985,8 @@ describe('CascadeSelect', () => {
             await testFixture.whenStable();
 
             const cascadeSelectInstance = testFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-            expect(cascadeSelectInstance.loading).toBe(true);
-            expect(cascadeSelectInstance.loadingIcon).toBe('pi pi-spin pi-cog');
+            expect(cascadeSelectInstance.loading()).toBe(true);
+            expect(cascadeSelectInstance.loadingIcon()).toBe('pi pi-spin pi-cog');
         });
 
         it('should handle large datasets efficiently', async () => {
@@ -1108,7 +1106,7 @@ describe('CascadeSelect', () => {
             cascadeSelectInstance.writeValue(mockCountries[0].states[0].cities[0]);
             await testFixture.whenStable();
 
-            expect(cascadeSelectInstance.showClear).toBe(true);
+            expect(cascadeSelectInstance.showClear()).toBe(true);
             expect(cascadeSelectInstance.$filled()).toBe(true);
         });
 
@@ -1140,7 +1138,7 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
                 }
             });
 
@@ -1162,13 +1160,13 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
                 }
             });
 
-            it('should set valueTemplate in ngAfterContentInit', async () => {
+            it('should set valueTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
             });
         });
 
@@ -1202,7 +1200,7 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._optionTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._optionTemplate()).toBeTruthy();
                 }
             });
 
@@ -1219,12 +1217,12 @@ describe('CascadeSelect', () => {
                 await pTemplateFixture.whenStable();
 
                 // Verify option template handles level context correctly
-                expect(cascadeSelectInstance._optionTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._optionTemplate()).toBeTruthy();
             });
 
-            it('should set optionTemplate in ngAfterContentInit', async () => {
+            it('should set optionTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._optionTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._optionTemplate()).toBeTruthy();
             });
         });
 
@@ -1241,13 +1239,13 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._headerTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._headerTemplate()).toBeTruthy();
                 }
             });
 
-            it('should set headerTemplate in ngAfterContentInit', async () => {
+            it('should set headerTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._headerTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._headerTemplate()).toBeTruthy();
             });
         });
 
@@ -1264,13 +1262,13 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._footerTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._footerTemplate()).toBeTruthy();
                 }
             });
 
-            it('should set footerTemplate in ngAfterContentInit', async () => {
+            it('should set footerTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._footerTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._footerTemplate()).toBeTruthy();
             });
         });
 
@@ -1283,13 +1281,13 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._triggerIconTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._triggerIconTemplate()).toBeTruthy();
                 }
             });
 
-            it('should set triggerIconTemplate in ngAfterContentInit', async () => {
+            it('should set triggerIconTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._triggerIconTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._triggerIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1306,13 +1304,13 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._loadingIconTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._loadingIconTemplate()).toBeTruthy();
                 }
             });
 
-            it('should set loadingIconTemplate in ngAfterContentInit', async () => {
+            it('should set loadingIconTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._loadingIconTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._loadingIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1331,13 +1329,13 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._groupIconTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._groupIconTemplate()).toBeTruthy();
                 }
             });
 
-            it('should set groupIconTemplate in ngAfterContentInit', async () => {
+            it('should set groupIconTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._groupIconTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._groupIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1355,7 +1353,7 @@ describe('CascadeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._clearIconTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._clearIconTemplate()).toBeTruthy();
                 }
             });
 
@@ -1366,7 +1364,6 @@ describe('CascadeSelect', () => {
                 await pTemplateFixture.whenStable();
 
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                cascadeSelectInstance.showClear = true;
                 cascadeSelectInstance.writeValue(mockCountries[0].states[0].cities[0]); // Set value via ControlValueAccessor
                 await pTemplateFixture.whenStable();
 
@@ -1377,25 +1374,25 @@ describe('CascadeSelect', () => {
                 expect(cascadeSelectInstance.modelValue()).toBeFalsy();
             });
 
-            it('should set clearIconTemplate in ngAfterContentInit', async () => {
+            it('should set clearIconTemplate from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._clearIconTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._clearIconTemplate()).toBeTruthy();
             });
         });
 
         describe('Template Processing Integration', () => {
-            it('should process all pTemplate types in ngAfterContentInit', async () => {
+            it('should process all pTemplate types from a pTemplate', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
 
                 // Verify all templates are set
-                expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._optionTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._headerTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._footerTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._triggerIconTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._loadingIconTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._groupIconTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._clearIconTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._optionTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._headerTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._footerTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._triggerIconTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._loadingIconTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._groupIconTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._clearIconTemplate()).toBeTruthy();
             });
 
             it('should handle context parameters correctly for all templates', async () => {
@@ -1439,27 +1436,27 @@ describe('CascadeSelect', () => {
 
                 // If templates not rendered, at least verify they are loaded
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._headerTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._loadingIconTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._headerTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._loadingIconTemplate()).toBeTruthy();
             });
 
             it('should handle template inheritance and composition', async () => {
                 const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
 
                 // Test that templates are properly composed and don't conflict
-                expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._optionTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._optionTemplate()).toBeTruthy();
 
                 // Verify no template conflicts using internal templates
-                expect(cascadeSelectInstance._valueTemplate).not.toBe(cascadeSelectInstance._optionTemplate);
+                expect(cascadeSelectInstance._valueTemplate()).not.toBe(cascadeSelectInstance._optionTemplate());
 
                 // If ContentChild templates are available, verify they don't conflict
                 if (cascadeSelectInstance.headerTemplate && cascadeSelectInstance.footerTemplate) {
                     expect(cascadeSelectInstance.headerTemplate).not.toBe(cascadeSelectInstance.footerTemplate);
                 } else {
                     // At least verify internal templates are different
-                    expect(cascadeSelectInstance._headerTemplate).not.toBe(cascadeSelectInstance._footerTemplate);
+                    expect(cascadeSelectInstance._headerTemplate()).not.toBe(cascadeSelectInstance._footerTemplate());
                 }
             });
 
@@ -1474,8 +1471,8 @@ describe('CascadeSelect', () => {
 
                 await pTemplateFixture.whenStable();
 
-                expect(cascadeSelectInstance._valueTemplate).toBeTruthy();
-                expect(cascadeSelectInstance._optionTemplate).toBeTruthy();
+                expect(cascadeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(cascadeSelectInstance._optionTemplate()).toBeTruthy();
             });
 
             it('should handle template context data binding correctly', async () => {
@@ -1506,7 +1503,7 @@ describe('CascadeSelect', () => {
                 } else {
                     // Even if not rendered, template should be loaded
                     const cascadeSelectInstance = pTemplateFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
-                    expect(cascadeSelectInstance._headerTemplate).toBeTruthy();
+                    expect(cascadeSelectInstance._headerTemplate()).toBeTruthy();
                 }
             });
         });
@@ -1519,10 +1516,10 @@ describe('CascadeSelect', () => {
         beforeEach(async () => {
             ptFixture = TestBed.createComponent(CascadeSelect);
             ptComponent = ptFixture.componentInstance;
-            ptComponent.options = mockCountries as any;
-            ptComponent.optionLabel = 'cname';
-            ptComponent.optionGroupLabel = 'name';
-            ptComponent.optionGroupChildren = ['states', 'cities'];
+            ptFixture.componentRef.setInput('options', mockCountries as any);
+            ptFixture.componentRef.setInput('optionLabel', 'cname');
+            ptFixture.componentRef.setInput('optionGroupLabel', 'name');
+            ptFixture.componentRef.setInput('optionGroupChildren', ['states', 'cities']);
         });
 
         describe('Case 1: Simple string classes', () => {
@@ -1599,7 +1596,7 @@ describe('CascadeSelect', () => {
             });
 
             it('should apply PT string classes to clearIcon', async () => {
-                ptComponent.showClear = true;
+                ptFixture.componentRef.setInput('showClear', true);
                 ptComponent.writeValue(mockCountries[0].states[0].cities[0]);
                 ptFixture.componentRef.setInput('pt', {
                     clearIcon: 'CLEAR_ICON_CLASS'
@@ -1611,7 +1608,7 @@ describe('CascadeSelect', () => {
                     expect(clearIcon.nativeElement.classList.contains('CLEAR_ICON_CLASS')).toBe(true);
                 } else {
                     // Clear icon not rendered, but test should pass as PT would be applied if it was rendered
-                    expect(ptComponent.showClear).toBe(true);
+                    expect(ptComponent.showClear()).toBe(true);
                 }
             });
 
@@ -1816,13 +1813,13 @@ describe('CascadeSelect', () => {
 
         describe('Case 4: Use variables from instance', () => {
             it('should apply PT using instance properties', async () => {
-                ptComponent.showClear = true;
+                ptFixture.componentRef.setInput('showClear', true);
                 await ptFixture.whenStable(); // Apply showClear first
 
                 ptFixture.componentRef.setInput('pt', {
                     root: ({ instance }) => {
                         return {
-                            class: instance?.showClear ? 'HAS_SHOW_CLEAR' : ''
+                            class: instance?.showClear() ? 'HAS_SHOW_CLEAR' : ''
                         };
                     }
                 });
@@ -1833,13 +1830,13 @@ describe('CascadeSelect', () => {
             });
 
             it('should apply PT with instance-based styling', async () => {
-                ptComponent.placeholder = 'Test';
+                ptFixture.componentRef.setInput('placeholder', 'Test');
                 await ptFixture.whenStable(); // Apply placeholder first
 
                 ptFixture.componentRef.setInput('pt', {
                     label: ({ instance }) => {
                         return {
-                            'data-has-placeholder': instance?.placeholder ? 'true' : 'false'
+                            'data-has-placeholder': instance?.placeholder() ? 'true' : 'false'
                         };
                     }
                 });
@@ -1853,7 +1850,7 @@ describe('CascadeSelect', () => {
                 ptFixture.componentRef.setInput('pt', {
                     root: ({ instance }) => {
                         return {
-                            class: !!instance?.options ? 'HAS_OPTIONS' : ''
+                            class: !!instance?.options() ? 'HAS_OPTIONS' : ''
                         };
                     }
                 });
@@ -1864,13 +1861,13 @@ describe('CascadeSelect', () => {
             });
 
             it('should apply PT based on showClear property', async () => {
-                ptComponent.showClear = true;
+                ptFixture.componentRef.setInput('showClear', true);
                 await ptFixture.whenStable(); // Apply showClear first
 
                 ptFixture.componentRef.setInput('pt', {
                     root: ({ instance }) => {
                         return {
-                            'data-show-clear': instance?.showClear ? 'true' : 'false'
+                            'data-show-clear': instance?.showClear() ? 'true' : 'false'
                         };
                     }
                 });
@@ -1902,14 +1899,14 @@ describe('CascadeSelect', () => {
 
             it('should handle PT event binding with instance access', async () => {
                 let instanceValue: any;
-                ptComponent.placeholder = 'Test Placeholder';
+                ptFixture.componentRef.setInput('placeholder', 'Test Placeholder');
                 await ptFixture.whenStable(); // Apply placeholder first
 
                 ptFixture.componentRef.setInput('pt', {
                     label: ({ instance }) => {
                         return {
                             onclick: () => {
-                                instanceValue = instance?.placeholder;
+                                instanceValue = instance?.placeholder();
                             }
                         };
                     }
@@ -2079,7 +2076,7 @@ describe('CascadeSelect', () => {
                 await new Promise((resolve) => setTimeout(resolve, 0));
 
                 // Verify component is working even if options aren't fully rendered
-                expect(ptComponent.overlayVisible).toBe(true);
+                expect(ptComponent.overlayVisible()).toBe(true);
             });
         });
 
@@ -2129,14 +2126,14 @@ describe('CascadeSelect', () => {
 
             it('should preserve PT when component state changes', async () => {
                 // Set placeholder BEFORE PT binding so instance-based PT function can evaluate correctly
-                ptComponent.placeholder = 'Test Placeholder';
+                ptFixture.componentRef.setInput('placeholder', 'Test Placeholder');
 
                 ptFixture.componentRef.setInput('pt', {
                     root: 'PERSISTENT_PT',
                     label: ({ instance }) => {
                         return {
                             class: {
-                                HAS_PLACEHOLDER: !!instance?.placeholder
+                                HAS_PLACEHOLDER: !!instance?.placeholder()
                             }
                         };
                     }
@@ -2163,7 +2160,6 @@ describe('CascadeSelect', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [CascadeSelect, SharedModule],
     template: `
         <p-cascadeselect [options]="opts">
@@ -2189,5 +2185,634 @@ describe('CascadeSelect Signal Query API', () => {
 
         expect(instance.templates().length).toBeGreaterThan(0);
         expect(instance.panelViewChild()).toBeUndefined();
+    });
+});
+
+describe('CascadeSelect signal inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule, FormsModule, SharedModule],
+        template: `
+            <p-cascadeselect
+                [(ngModel)]="value"
+                [id]="id"
+                [options]="options"
+                optionLabel="cname"
+                optionGroupLabel="name"
+                [optionGroupChildren]="['states', 'cities']"
+                [placeholder]="placeholder"
+                [selectOnFocus]="selectOnFocus"
+                [autoOptionFocus]="autoOptionFocus"
+            >
+                <ng-template pTemplate="optiongroupicon">
+                    <i class="signal-group-icon"></i>
+                </ng-template>
+            </p-cascadeselect>
+        `
+    })
+    class SignalInputsHost {
+        value: any = null;
+        id: string | undefined;
+        options: any[] = mockCountries;
+        placeholder: string | undefined = 'Pick a city';
+        selectOnFocus = false;
+        autoOptionFocus = false;
+    }
+
+    const city = mockCountries[0].states[0].cities[0];
+    let fixture: ComponentFixture<SignalInputsHost>;
+    let host: SignalInputsHost;
+    let cascadeSelect: CascadeSelect;
+
+    const create = async (configure?: (host: SignalInputsHost) => void) => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(SignalInputsHost);
+        host = fixture.componentInstance;
+        configure?.(host);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        cascadeSelect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
+    };
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    it('should keep the initial model and reset it when the options array is replaced', async () => {
+        await create((h) => (h.value = city));
+
+        expect(cascadeSelect).toBeInstanceOf(CascadeSelect);
+        expect(cascadeSelect.modelValue()).toBe(city);
+        expect(cascadeSelect.processedOptions().length).toBe(mockCountries.length);
+
+        await update(() => (host.options = [...mockCountries]));
+
+        expect(cascadeSelect.modelValue()).toBeNull();
+        expect(host.value).toBeNull();
+    });
+
+    it('should keep the initial value of a reactive form control', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `<p-cascadeselect [formControl]="control" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class ReactiveHost {
+            control = new FormControl<any>(city);
+            options: any[] = mockCountries;
+        }
+
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const reactiveFixture = TestBed.createComponent(ReactiveHost);
+        reactiveFixture.detectChanges();
+        await reactiveFixture.whenStable();
+
+        const instance = reactiveFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        expect(instance.modelValue()).toBe(city);
+        expect(reactiveFixture.componentInstance.control.value).toBe(city);
+        expect(reactiveFixture.componentInstance.control.dirty).toBe(false);
+
+        reactiveFixture.componentInstance.options = [...mockCountries];
+        reactiveFixture.changeDetectorRef.markForCheck();
+        await reactiveFixture.whenStable();
+
+        expect(reactiveFixture.componentInstance.control.value).toBeNull();
+    });
+
+    it('should keep the value of a form control that is replaced together with the options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `<p-cascadeselect [formControl]="control" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class ReplacedControlHost {
+            control = new FormControl<any>(null);
+            options: any[] = mockCountries;
+        }
+
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const replacedFixture = TestBed.createComponent(ReplacedControlHost);
+        replacedFixture.detectChanges();
+        await replacedFixture.whenStable();
+
+        const nextControl = new FormControl<any>(city);
+        replacedFixture.componentInstance.control = nextControl;
+        replacedFixture.componentInstance.options = [...mockCountries];
+        replacedFixture.changeDetectorRef.markForCheck();
+        await replacedFixture.whenStable();
+
+        const instance = replacedFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        expect(nextControl.value).toBe(city);
+        expect(nextControl.dirty).toBe(false);
+        expect(instance.modelValue()).toBe(city);
+    });
+
+    it('should not reset the model when another option input changes', async () => {
+        await create((h) => (h.value = city));
+        const processedOptions = cascadeSelect.processedOptions();
+
+        await update(() => (host.placeholder = 'Other'));
+
+        expect(cascadeSelect.modelValue()).toBe(city);
+        expect(cascadeSelect.processedOptions()).toBe(processedOptions);
+    });
+
+    it('should activate the first option on init when selectOnFocus and autoOptionFocus are set', async () => {
+        await create((h) => {
+            h.selectOnFocus = true;
+            h.autoOptionFocus = true;
+        });
+
+        expect(cascadeSelect.activeOptionPath().map((processedOption) => processedOption.option)).toEqual([mockCountries[0]]);
+    });
+
+    it('should render the placeholder and update it', async () => {
+        await create();
+        const label = () => (fixture.debugElement.query(By.css('.p-cascadeselect-label')).nativeElement as HTMLElement).textContent!.trim();
+
+        expect(label()).toBe('Pick a city');
+
+        await update(() => (host.placeholder = 'Choose'));
+        expect(label()).toBe('Choose');
+    });
+
+    it('should use a bound id for the options, and the generated id otherwise', async () => {
+        await create();
+        const generatedId = cascadeSelect.$id();
+        expect(generatedId).toMatch(/^pn_id_/);
+
+        cascadeSelect.show();
+        await update(() => (host.id = 'custom-select'));
+
+        const firstOption = document.querySelector('li[role="treeitem"]') as HTMLElement;
+        expect(firstOption).toBeTruthy();
+        expect(firstOption.id).toBe('custom-select_0');
+        expect(fixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement.getAttribute('aria-controls')).toBe('custom-select_tree');
+    });
+
+    it('should follow model updates with the value handed to the value template', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, SharedModule],
+            template: `
+                <p-cascadeselect [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']">
+                    <ng-template pTemplate="value" let-value>
+                        <span class="rendered-value">{{ value?.cname }}</span>
+                    </ng-template>
+                </p-cascadeselect>
+            `
+        })
+        class ValueTemplateHost {
+            options: any[] = mockCountries;
+        }
+
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const valueFixture = TestBed.createComponent(ValueTemplateHost);
+        valueFixture.detectChanges();
+        await valueFixture.whenStable();
+        const instance = valueFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const rendered = () => (valueFixture.nativeElement.querySelector('.rendered-value') as HTMLElement).textContent!.trim();
+        expect(rendered()).toBe('');
+
+        instance.updateModel(city);
+        valueFixture.changeDetectorRef.markForCheck();
+        await valueFixture.whenStable();
+
+        expect(instance._value()).toBe(city);
+        expect(rendered()).toBe('Sydney');
+    });
+
+    it('should render a pTemplate="optiongroupicon" template for option groups', async () => {
+        await create();
+
+        cascadeSelect.show();
+        await update(() => {});
+
+        expect(document.querySelectorAll('li[role="treeitem"]').length).toBeGreaterThan(0);
+        // one per country at the root level
+        expect(document.querySelectorAll('.signal-group-icon').length).toBe(mockCountries.length);
+
+        // and one per state once a country is opened
+        await update(() => cascadeSelect.activeOptionPath.set([cascadeSelect.processedOptions()[0]]));
+        expect(document.querySelectorAll('.signal-group-icon').length).toBe(mockCountries.length + mockCountries[0].states.length);
+    });
+});
+
+describe('CascadeSelect server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [CascadeSelect], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(CascadeSelect);
+
+        fixture.componentRef.setInput('options', [{ name: 'Australia', code: 'AU', states: [{ name: 'Sydney', code: 'SYD' }] }]);
+        fixture.componentRef.setInput('optionLabel', 'name');
+        fixture.componentRef.setInput('optionGroupChildren', ['states']);
+        fixture.componentRef.setInput('pt', {
+            host: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' }
+        });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+        expect(element.getAttribute('data-pc-name')).toBe('cascadeselect');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
+
+describe('CascadeSelect form values written together with new options', () => {
+    const city = mockCountries[0].states[0].cities[0];
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+    });
+
+    it('should keep an ngModel value that changes together with the options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, FormsModule],
+            template: `<p-cascadeselect [(ngModel)]="value" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" placeholder="Pick" />`
+        })
+        class NgModelHost {
+            value: any = null;
+            options: any[] = [];
+        }
+
+        const fixture = TestBed.createComponent(NgModelHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        fixture.componentInstance.options = mockCountries;
+        fixture.componentInstance.value = city;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const label = (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+        expect(fixture.componentInstance.value).toBe(city);
+        expect(instance.modelValue()).toBe(city);
+        expect(label).toBe('Sydney');
+    });
+
+    it('should still reset an ngModel value when only the options change', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, FormsModule],
+            template: `<p-cascadeselect [(ngModel)]="value" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" placeholder="Pick" />`
+        })
+        class NgModelHost {
+            value: any = city;
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(NgModelHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const label = (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(label).toBe('Pick');
+    });
+
+    it('should keep the value of a parent form group that is replaced together with the options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />
+                </form>
+            `
+        })
+        class FormGroupHost {
+            form = new FormGroup({ city: new FormControl<any>(null) });
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(FormGroupHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const nextForm = new FormGroup({ city: new FormControl<any>(city) });
+        fixture.componentInstance.form = nextForm;
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        expect(nextForm.value.city).toBe(city);
+        expect(nextForm.dirty).toBe(false);
+        expect(instance.modelValue()).toBe(city);
+    });
+
+    it('should reset the model without calling a control detached together with new options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule],
+            template: `<p-cascadeselect [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class DetachHost {
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(DetachHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        instance.writeValue(city);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(instance.modelValue()).toBe(city);
+
+        // Angular's cleanUpControl() registers a no-op that takes no value, without writing a value
+        const detached = vi.fn(() => {});
+        instance.registerOnChange(detached);
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        // the model is reset, but the detached control's no-op (which throws in development mode) is not called
+        expect(instance.modelValue()).toBeNull();
+        expect(detached).not.toHaveBeenCalled();
+    });
+
+    it('should reset the model when options are set to undefined for the first time', async () => {
+        const fixture = TestBed.createComponent(CascadeSelect);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const instance = fixture.componentInstance;
+
+        instance.writeValue(city);
+        await fixture.whenStable();
+        expect(instance.modelValue()).toBe(city);
+
+        fixture.componentRef.setInput('options', undefined);
+        await fixture.whenStable();
+
+        expect(instance.modelValue()).toBeNull();
+    });
+
+    it('should not call a detached control when the options change after an ordinary write', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" (onChange)="changes.push($event.value)" />
+                </form>
+            `
+        })
+        class DetachedControlHost {
+            form = new FormGroup<any>({ city: new FormControl<any>(null) });
+            options: any[] = mockCountries;
+            changes: any[] = [];
+        }
+
+        const fixture = TestBed.createComponent(DetachedControlHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const cityControl = fixture.componentInstance.form.controls['city'];
+        const other = mockCountries[1].states[0].cities[0];
+
+        // an ordinary write, then Angular detaches the control (`cleanUpControl()`), then new options
+        cityControl.setValue(other);
+        fixture.componentInstance.form.removeControl('city');
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(instance.modelValue()).toBeNull();
+        expect(cityControl.value).toBe(other);
+        // the public event still reports the reset
+        expect(fixture.componentInstance.changes).toEqual([null]);
+    });
+
+    it('should not forward a pending blur to a replacement control that a change handler attaches during the reset', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" (onChange)="form.setControl('city', replacement)" />
+                </form>
+            `
+        })
+        class ReplaceOnChangeHost {
+            form = new FormGroup<any>({ city: new FormControl<any>(city, { updateOn: 'blur' }) });
+            replacement = new FormControl<any>(null);
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(ReplaceOnChangeHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        TestBed.inject(ApplicationRef).tick();
+        input.dispatchEvent(new FocusEvent('blur'));
+        // the control is detached before the queued reset runs
+        fixture.componentInstance.form.removeControl('city');
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.form.controls['city']).toBe(fixture.componentInstance.replacement);
+        expect(fixture.componentInstance.replacement.touched).toBe(false);
+    });
+
+    it('should not forward a blur again to a control that a change handler detached during the reset', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" (onChange)="form.removeControl('city')" />
+                </form>
+            `
+        })
+        class DetachOnChangeHost {
+            form = new FormGroup<any>({ city: new FormControl<any>(city, { updateOn: 'blur' }) });
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(DetachOnChangeHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        TestBed.inject(ApplicationRef).tick();
+        input.dispatchEvent(new FocusEvent('blur'));
+        const touched = vi.fn();
+        const forwardTouched = instance.onModelTouched;
+        instance.onModelTouched = () => {
+            touched();
+            forwardTouched();
+        };
+        await fixture.whenStable();
+
+        expect(instance.modelValue()).toBeNull();
+        expect(touched).not.toHaveBeenCalled();
+    });
+
+    it('should forward a blur again when it came while an options reset was pending', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `<p-cascadeselect [formControl]="control" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class BlurHost {
+            control = new FormControl<any>(city, { updateOn: 'blur' });
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(BlurHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        TestBed.inject(ApplicationRef).tick();
+        // the blur reaches the control before the queued reset does
+        input.dispatchEvent(new FocusEvent('blur'));
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.control.value).toBeNull();
+        expect(fixture.componentInstance.control.touched).toBe(true);
+    });
+});
+
+describe('CascadeSelect overlay and keyboard details', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule, FormsModule],
+        template: `
+            <p-cascadeselect [(ngModel)]="value" [options]="options" optionLabel="cname" optionGroupLabel="name" optionDisabled="disabled" [optionGroupChildren]="['states', 'cities']" [loading]="loading" [loadingIcon]="loadingIcon" [pt]="pt" />
+        `
+    })
+    class DetailsHost {
+        value: any = null;
+        options: any[] = [
+            {
+                name: 'Australia',
+                states: [
+                    {
+                        name: 'New South Wales',
+                        cities: [{ cname: 'Sydney' }, { cname: 'Newcastle', disabled: true }]
+                    }
+                ]
+            },
+            {
+                name: 'Canada',
+                states: [{ name: 'Quebec', cities: [{ cname: 'Montreal' }] }]
+            }
+        ];
+        loading = false;
+        loadingIcon: string | undefined;
+        pt: any = { groupIcon: ({ context }) => ({ 'data-group-index': String(context?.index) }) };
+    }
+
+    let fixture: ComponentFixture<DetailsHost>;
+    let cascadeSelect: CascadeSelect;
+    let input: HTMLInputElement;
+
+    const create = async (configure?: (host: DetailsHost) => void) => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(DetailsHost);
+        configure?.(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        cascadeSelect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
+        input = fixture.nativeElement.querySelector('input[role="combobox"]');
+    };
+
+    const open = async () => {
+        cascadeSelect.show();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    afterEach(async () => {
+        if (cascadeSelect?.overlayVisible()) {
+            cascadeSelect.hide();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        }
+    });
+
+    it('should not throw on ArrowLeft when no option is focused', async () => {
+        await create();
+        await open();
+        expect(cascadeSelect.focusedOptionInfo().index).toBe(-1);
+
+        const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', cancelable: true });
+        expect(() => cascadeSelect.onInputKeyDown(event)).not.toThrow();
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('should mark disabled options in nested lists', async () => {
+        await create((host) => (host.value = host.options[0].states[0].cities[0]));
+        await open();
+
+        const newcastle = Array.from(document.querySelectorAll<HTMLElement>('li[role="treeitem"]')).find((li) => li.getAttribute('aria-label') === 'Newcastle');
+        const sydney = Array.from(document.querySelectorAll<HTMLElement>('li[role="treeitem"]')).find((li) => li.getAttribute('aria-label') === 'Sydney');
+        expect(newcastle).toBeDefined();
+        expect(newcastle!.classList.contains('p-disabled')).toBe(true);
+        expect(sydney!.classList.contains('p-disabled')).toBe(false);
+    });
+
+    it('should point aria-controls at the rendered tree', async () => {
+        await create();
+        await open();
+
+        const controls = input.getAttribute('aria-controls');
+        expect(controls).toBe(`${cascadeSelect.$id()}_tree`);
+        expect(document.getElementById(controls!)?.getAttribute('role')).toBe('tree');
+    });
+
+    it('should keep the spin class apart from a custom loading icon', async () => {
+        await create((host) => {
+            host.loading = true;
+            host.loadingIcon = 'pi pi-cog';
+        });
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('pi-cog')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
+    });
+
+    it('should reset the focused option index on blur', async () => {
+        await create();
+        input.dispatchEvent(new FocusEvent('focus'));
+        cascadeSelect.focusedOptionInfo.set({ index: 1, level: 0, parentKey: '' });
+
+        input.dispatchEvent(new FocusEvent('blur'));
+
+        expect(cascadeSelect.focusedOptionInfo().index).toBe(-1);
+        expect(cascadeSelect.focusedOptionId).toBeNull();
+    });
+
+    it('should pass the option index to the pass-through options of the default group icon', async () => {
+        await create();
+        await open();
+
+        const rootItems = Array.from(document.querySelectorAll<HTMLElement>('ul[role="tree"] > li[role="treeitem"]'));
+        const icon = rootItems[1].querySelector('svg[data-p-icon="angle-right"]');
+        expect(icon?.getAttribute('data-group-index')).toBe('1');
     });
 });
