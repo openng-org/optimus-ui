@@ -1185,3 +1185,63 @@ describe('OrganizationChart server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('OrganizationChart selection mode switch', () => {
+    let component: TestBasicOrganizationChartComponent;
+    let fixture: ComponentFixture<TestBasicOrganizationChartComponent>;
+    let organizationChart: OrganizationChart;
+
+    const click = (node: TreeNode) => {
+        const event = new MouseEvent('click');
+        Object.defineProperty(event, 'target', { value: document.createElement('div') });
+        organizationChart.onNodeClick(event, node);
+    };
+
+    const settle = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            declarations: [TestBasicOrganizationChartComponent],
+            imports: [OrganizationChart, OrganizationChartNode],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestBasicOrganizationChartComponent);
+        component = fixture.componentInstance;
+        organizationChart = fixture.debugElement.query(By.directive(OrganizationChart)).componentInstance;
+
+        component.data = [{ label: 'Root', expanded: true, children: [{ label: 'Child 1' }, { label: 'Child 2' }] }];
+        component.selectionMode = 'single';
+        await settle();
+    });
+
+    it('should add a node to the single selection after switching to multiple mode', async () => {
+        const [first, second] = component.data[0].children!;
+        click(first);
+
+        component.selectionMode = 'multiple';
+        await settle();
+
+        expect(organizationChart.isSelected(first)).toBe(true);
+        expect(() => click(second)).not.toThrow();
+        expect(organizationChart.selection()).toEqual([first, second]);
+        expect(component.selectionChangeEvent).toEqual([first, second]);
+    });
+
+    it('should unselect the single selection after switching to multiple mode', async () => {
+        const [first] = component.data[0].children!;
+        click(first);
+
+        component.selectionMode = 'multiple';
+        await settle();
+
+        click(first);
+
+        expect(organizationChart.selection()).toEqual([]);
+        expect(component.nodeUnselectEvent.node).toBe(first);
+    });
+});

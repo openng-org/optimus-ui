@@ -297,10 +297,10 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
                 }
             } else if (this.selectionMode() === 'multiple') {
                 if (selected) {
-                    this.selection.update((selection) => selection.filter((val: any, i: number) => i != index));
+                    this.selection.update((selection) => this.toSelectionArray(selection).filter((val: any, i: number) => i != index));
                     this.onNodeUnselect.emit({ originalEvent: event, node: node });
                 } else {
-                    this.selection.update((selection) => [...(selection || []), node]);
+                    this.selection.update((selection) => [...this.toSelectionArray(selection), node]);
                     this.onNodeSelect.emit({ originalEvent: event, node: node });
                 }
             }
@@ -317,8 +317,10 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
             if (selectionMode === 'single') {
                 index = selection == node ? 0 : -1;
             } else if (selectionMode === 'multiple') {
-                for (let i = 0; i < selection.length; i++) {
-                    if (selection[i] == node) {
+                const items = this.toSelectionArray(selection);
+
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i] == node) {
                         index = i;
                         break;
                     }
@@ -331,6 +333,10 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
 
     isSelected(node: TreeNode) {
         return this.findIndexInSelection(node) != -1;
+    }
+
+    private toSelectionArray(selection: any): TreeNode[] {
+        return Array.isArray(selection) ? selection : selection ? [selection] : [];
     }
 }
 
