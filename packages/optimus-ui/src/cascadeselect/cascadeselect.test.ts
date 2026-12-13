@@ -2599,6 +2599,39 @@ describe('CascadeSelect form values written together with new options', () => {
         expect(fixture.componentInstance.changes).toEqual([null]);
     });
 
+    it('should not forward a pending blur to a replacement control that a change handler attaches during the reset', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" (onChange)="form.setControl('city', replacement)" />
+                </form>
+            `
+        })
+        class ReplaceOnChangeHost {
+            form = new FormGroup<any>({ city: new FormControl<any>(city, { updateOn: 'blur' }) });
+            replacement = new FormControl<any>(null);
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(ReplaceOnChangeHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        TestBed.inject(ApplicationRef).tick();
+        input.dispatchEvent(new FocusEvent('blur'));
+        // the control is detached before the queued reset runs
+        fixture.componentInstance.form.removeControl('city');
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.form.controls['city']).toBe(fixture.componentInstance.replacement);
+        expect(fixture.componentInstance.replacement.touched).toBe(false);
+    });
+
     it('should not forward a blur again to a control that a change handler detached during the reset', async () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,

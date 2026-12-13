@@ -1462,10 +1462,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const blurred = this.blurredWhileResetPending;
         this.blurredWhileResetPending = false;
 
+        const onModelTouched = this.onModelTouched;
         this.applyModel(null, undefined, !this.controlDetached);
 
-        // a change handler may have detached the control in between
-        if (blurred && !this.controlDetached) {
+        // a change handler may have detached the control, or attached a replacement, in between: the blur belongs to the
+        // control that received it
+        if (blurred && !this.controlDetached && this.onModelTouched === onModelTouched) {
             this.onModelTouched();
         }
     }
