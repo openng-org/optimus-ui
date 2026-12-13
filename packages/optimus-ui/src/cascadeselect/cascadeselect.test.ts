@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -2353,11 +2353,35 @@ describe('CascadeSelect signal inputs', () => {
     });
 
     it('should follow model updates with the value handed to the value template', async () => {
-        await create();
-        expect(cascadeSelect._value()).toBeFalsy();
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, SharedModule],
+            template: `
+                <p-cascadeselect [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']">
+                    <ng-template pTemplate="value" let-value>
+                        <span class="rendered-value">{{ value?.cname }}</span>
+                    </ng-template>
+                </p-cascadeselect>
+            `
+        })
+        class ValueTemplateHost {
+            options: any[] = mockCountries;
+        }
 
-        cascadeSelect.updateModel(city);
-        expect(cascadeSelect._value()).toBe(city);
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const valueFixture = TestBed.createComponent(ValueTemplateHost);
+        valueFixture.detectChanges();
+        await valueFixture.whenStable();
+        const instance = valueFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const rendered = () => (valueFixture.nativeElement.querySelector('.rendered-value') as HTMLElement).textContent!.trim();
+        expect(rendered()).toBe('');
+
+        instance.updateModel(city);
+        valueFixture.changeDetectorRef.markForCheck();
+        await valueFixture.whenStable();
+
+        expect(instance._value()).toBe(city);
+        expect(rendered()).toBe('Sydney');
     });
 
     it('should render a pTemplate="optiongroupicon" template for option groups', async () => {
@@ -2491,7 +2515,7 @@ describe('CascadeSelect form values written together with new options', () => {
         expect(instance.modelValue()).toBe(city);
     });
 
-    it('should still reset the model when a control is detached together with new options', async () => {
+    it('should reset the model without calling a control detached together with new options', async () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
             imports: [CascadeSelectModule],
@@ -2511,15 +2535,92 @@ describe('CascadeSelect form values written together with new options', () => {
         await fixture.whenStable();
         expect(instance.modelValue()).toBe(city);
 
-        // Angular's cleanUpControl() registers a callback without writing a value
-        const detached = vi.fn();
+        // Angular's cleanUpControl() registers a no-op that takes no value, without writing a value
+        const detached = vi.fn(() => {});
         instance.registerOnChange(detached);
         fixture.componentInstance.options = [...mockCountries];
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
 
+        // the model is reset, but the detached control's no-op (which throws in development mode) is not called
         expect(instance.modelValue()).toBeNull();
-        expect(detached).toHaveBeenCalledWith(null);
+        expect(detached).not.toHaveBeenCalled();
+    });
+
+    it('should reset the model when options are set to undefined for the first time', async () => {
+        const fixture = TestBed.createComponent(CascadeSelect);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const instance = fixture.componentInstance;
+
+        instance.writeValue(city);
+        await fixture.whenStable();
+        expect(instance.modelValue()).toBe(city);
+
+        fixture.componentRef.setInput('options', undefined);
+        await fixture.whenStable();
+
+        expect(instance.modelValue()).toBeNull();
+    });
+
+    it('should not call a detached control when the options change after an ordinary write', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `
+                <form [formGroup]="form">
+                    <p-cascadeselect formControlName="city" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />
+                </form>
+            `
+        })
+        class DetachedControlHost {
+            form = new FormGroup<any>({ city: new FormControl<any>(null) });
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(DetachedControlHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        const cityControl = fixture.componentInstance.form.controls['city'];
+        const other = mockCountries[1].states[0].cities[0];
+
+        // an ordinary write, then Angular detaches the control (`cleanUpControl()`), then new options
+        cityControl.setValue(other);
+        fixture.componentInstance.form.removeControl('city');
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(instance.modelValue()).toBeNull();
+        expect(cityControl.value).toBe(other);
+    });
+
+    it('should forward a blur again when it came while an options reset was pending', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `<p-cascadeselect [formControl]="control" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class BlurHost {
+            control = new FormControl<any>(city, { updateOn: 'blur' });
+            options: any[] = mockCountries;
+        }
+
+        const fixture = TestBed.createComponent(BlurHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
+
+        fixture.componentInstance.options = [...mockCountries];
+        fixture.changeDetectorRef.markForCheck();
+        TestBed.inject(ApplicationRef).tick();
+        // the blur reaches the control before the queued reset does
+        input.dispatchEvent(new FocusEvent('blur'));
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.control.value).toBeNull();
+        expect(fixture.componentInstance.control.touched).toBe(true);
     });
 });
 

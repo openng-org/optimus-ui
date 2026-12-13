@@ -885,6 +885,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         this.focused.set(false);
         this.focusedOptionInfo.set({ index: -1, level: 0, parentKey: '' });
         this.searchValue.set('');
+        this.blurredWhileResetPending = this.optionsResetPending();
         this.onModelTouched();
         this.onBlur.emit(event);
     }
@@ -1420,20 +1421,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         });
 
         effect(() => {
-            this.options();
-
-            untracked(() => {
-                if (this.optionsResetPending()) {
-                    // `NgModel` writes a changed `ngModel` binding in a microtask it queued earlier in this update:
-                    // run the reset after it, so that the written value can cancel it as well
-                    queueMicrotask(() => {
-                        if (this.optionsResetPending()) {
-                            this.optionsResetPending.set(false);
-                            this.updateModel(null);
-                        }
-                    });
-                }
-            });
+            if (this.optionsResetPending()) {
+                // `NgModel` writes a changed `ngModel` binding in a microtask it queued earlier in this update:
+                // run the reset after it, so that the written value can cancel it as well
+                untracked(() => queueMicrotask(() => this.commitOptionsReset()));
+            }
         });
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
@@ -1446,6 +1438,33 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     // set by a written value until the next `registerOnChange()`, to tell a connected control from a detached one
     private controlValueWritten = false;
+
+    // set while the form directive has detached its control: Angular's no-op callbacks then throw in development mode
+    private controlDetached = false;
+
+    // a blur forwarded while an options reset was pending is forwarded again once the reset has reached the control
+    private blurredWhileResetPending = false;
+
+    private commitOptionsReset() {
+        if (!this.optionsResetPending()) {
+            return;
+        }
+
+        this.optionsResetPending.set(false);
+
+        if (this.controlDetached) {
+            this._value.set(null);
+            this.writeModelValue(null);
+        } else {
+            this.updateModel(null);
+
+            if (this.blurredWhileResetPending) {
+                this.onModelTouched();
+            }
+        }
+
+        this.blurredWhileResetPending = false;
+    }
     query = signal<any>(undefined);
     queryMatches = signal<boolean>(false);
     mobileActive = signal<boolean>(false);
@@ -1591,6 +1610,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
         // a control connected in the same update as new options brings its own value: keep it
         this.optionsResetPending.set(false);
+        this.blurredWhileResetPending = false;
         this.controlValueWritten = true;
         this._value.set(value);
         setModelValue(value);
@@ -1600,9 +1620,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     registerOnChange(fn: Function) {
         super.registerOnChange(fn);
 
-        // Angular writes the control value right before it registers a new control; a detached control
-        // (`cleanUpControl()`) registers a no-op without a write and must not count as connected
-        if (this.controlValueWritten) {
+        // Angular writes the control value right before it registers the callback of a newly connected control, which
+        // takes the new value. A detached control (`cleanUpControl()`) gets a no-op that takes nothing, possibly right
+        // after an ordinary write: it must not count as connected.
+        this.controlDetached = fn.length === 0;
+
+        if (this.controlValueWritten && !this.controlDetached) {
             this.controlConnected = true;
         }
 
