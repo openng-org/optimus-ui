@@ -1141,6 +1141,19 @@ describe('OrderList', () => {
             expect(orderList.visibleOptions()?.[0].name).toBe('Product A');
         });
 
+        it('should filter once when the filter text changes, not again from the value effect', async () => {
+            await fixture.whenStable();
+            const filter = vi.spyOn(orderList, 'filter');
+
+            orderList.onFilterKeyup('product a');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(filter).toHaveBeenCalledTimes(1);
+            expect(orderList.visibleOptions()?.length).toBe(1);
+        });
+
         it('should filter items on keyup event', async () => {
             const filterFixture = TestBed.createComponent(TestFilterOrderListComponent);
             filterFixture.detectChanges();
