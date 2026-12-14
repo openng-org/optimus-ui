@@ -1,4 +1,5 @@
-import fs from 'fs-extra';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readdir, rename } from 'node:fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -29,14 +30,14 @@ export function resolvePath(metaUrl) {
 export function removeBuild(metaUrl) {
     const { OUTPUT_DIR, __root } = resolvePath(metaUrl);
 
-    fs.remove(OUTPUT_DIR);
-    fs.remove(path.resolve(__root, '.angular'));
+    rmSync(OUTPUT_DIR, { recursive: true, force: true });
+    rmSync(path.resolve(__root, '.angular'), { recursive: true, force: true });
 }
 
 export function updatePackageJson(localPackageJson, callback) {
     const { __workspace } = resolvePath();
-    const packageJson = JSON.parse(fs.readFileSync(path.resolve(__workspace, './package.json'), { encoding: 'utf8', flag: 'r' }));
-    const pkg = JSON.parse(fs.readFileSync(localPackageJson, { encoding: 'utf8', flag: 'r' }));
+    const packageJson = JSON.parse(readFileSync(path.resolve(__workspace, './package.json'), { encoding: 'utf8', flag: 'r' }));
+    const pkg = JSON.parse(readFileSync(localPackageJson, { encoding: 'utf8', flag: 'r' }));
 
     pkg.version = packageJson.version;
     pkg.author = packageJson.author;
@@ -48,7 +49,7 @@ export function updatePackageJson(localPackageJson, callback) {
 
     callback?.(pkg);
 
-    fs.writeFileSync(localPackageJson, JSON.stringify(pkg, null, 4) + '\n', { encoding: 'utf8' });
+    writeFileSync(localPackageJson, JSON.stringify(pkg, null, 4) + '\n', { encoding: 'utf8' });
 }
 
 export function createPackageJson_For_NG_Packager(localPackageJson, INPUT_PATH, callback) {
@@ -56,7 +57,7 @@ export function createPackageJson_For_NG_Packager(localPackageJson, INPUT_PATH, 
 
     const pkgPath = path.join(INPUT_PATH, 'package.json');
 
-    fs.copyFileSync(localPackageJson, pkgPath);
+    copyFileSync(localPackageJson, pkgPath);
 
     clearPackageJson(pkgPath, (pkg) => {
         delete pkg?.exports;
@@ -69,7 +70,7 @@ export function createPackageJson_For_NG_Packager(localPackageJson, INPUT_PATH, 
 }
 
 export function clearPackageJson(localPackageJson, callback) {
-    const pkg = JSON.parse(fs.readFileSync(localPackageJson, { encoding: 'utf8', flag: 'r' }));
+    const pkg = JSON.parse(readFileSync(localPackageJson, { encoding: 'utf8', flag: 'r' }));
 
     delete pkg?.scripts;
     delete pkg?.devDependencies;
@@ -78,11 +79,11 @@ export function clearPackageJson(localPackageJson, callback) {
 
     callback?.(pkg);
 
-    fs.writeFileSync(localPackageJson, JSON.stringify(pkg, null, 4) + '\n', { encoding: 'utf8' });
+    writeFileSync(localPackageJson, JSON.stringify(pkg, null, 4) + '\n', { encoding: 'utf8' });
 }
 
 export function copyDependencies(inFolder, outFolder, subFolder) {
-    fs.readdirSync(inFolder, { withFileTypes: true }).forEach((entry) => {
+    readdirSync(inFolder, { withFileTypes: true }).forEach((entry) => {
         const fileName = entry.name;
         const sourcePath = path.join(inFolder, fileName);
         const destPath = path.join(outFolder, fileName);
@@ -94,11 +95,11 @@ export function copyDependencies(inFolder, outFolder, subFolder) {
                 if (subFolder && sourcePath.includes(subFolder)) {
                     const subDestPath = path.join(outFolder, fileName.replace(subFolder, ''));
 
-                    fs.ensureDirSync(path.dirname(subDestPath));
-                    fs.copyFileSync(sourcePath, subDestPath);
+                    mkdirSync(path.dirname(subDestPath), { recursive: true });
+                    copyFileSync(sourcePath, subDestPath);
                 } else {
-                    fs.ensureDirSync(path.dirname(destPath));
-                    fs.copyFileSync(sourcePath, destPath);
+                    mkdirSync(path.dirname(destPath), { recursive: true });
+                    copyFileSync(sourcePath, destPath);
                 }
             }
         }
@@ -106,7 +107,7 @@ export function copyDependencies(inFolder, outFolder, subFolder) {
 }
 
 export async function renameDTSFile(dir, newName, resolver) {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const entries = await readdir(dir, { withFileTypes: true });
 
     for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
@@ -116,7 +117,7 @@ export async function renameDTSFile(dir, newName, resolver) {
         } else if (entry.name.endsWith('.d.ts') && (resolver?.(entry.name, dir) ?? true)) {
             const newFullPath = path.join(dir, `${newName}.d.ts`);
 
-            await fs.rename(fullPath, newFullPath);
+            await rename(fullPath, newFullPath);
         }
     }
 }

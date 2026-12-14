@@ -1,12 +1,11 @@
-import fs from 'fs-extra';
-import { globSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { all as knownProperties } from 'known-css-properties';
 import postcss from 'postcss';
 
 export default function preBuild() {
     // validate CSS in all index.ts files
     globSync('src/**/index.ts').forEach((file) => {
-        const content = fs.readFileSync(file, 'utf8');
+        const content = readFileSync(file, 'utf8');
         const regex = /\/\*css\*\/?\s*`([\s\S]*?)`/g;
         let match;
 
