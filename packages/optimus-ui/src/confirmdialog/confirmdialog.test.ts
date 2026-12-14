@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
+import { Optimus } from '@openng/optimus-ui/config';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { ConfirmDialog } from './confirmdialog';
 
@@ -1124,6 +1125,51 @@ describe('ConfirmDialog', () => {
 
             const styleClass = confirmDialogInstance.getButtonStyleClass('pcAcceptButton', 'acceptButtonStyleClass');
             expect(typeof styleClass).toBe('string');
+        });
+    });
+
+    describe('Button labels', () => {
+        async function open() {
+            component.visible = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+
+        function renderedLabels() {
+            return fixture.debugElement
+                .queryAll(By.directive(Button))
+                .map((button) => button.componentInstance.label())
+                .filter((label: string | undefined) => label !== undefined);
+        }
+
+        afterEach(() => {
+            TestBed.inject(Optimus).setTranslation({ accept: 'Yes', reject: 'No' });
+        });
+
+        it('should fall back to the translation and follow a translation change while open', async () => {
+            component.acceptLabel = undefined;
+            component.rejectLabel = undefined;
+            await open();
+
+            expect(renderedLabels()).toEqual(['No', 'Yes']);
+
+            TestBed.inject(Optimus).setTranslation({ accept: 'Ja', reject: 'Nein' });
+            await fixture.whenStable();
+
+            expect(confirmDialogInstance.acceptButtonLabel()).toBe('Ja');
+            expect(confirmDialogInstance.rejectButtonLabel()).toBe('Nein');
+            expect(renderedLabels()).toEqual(['Nein', 'Ja']);
+        });
+
+        it('should prefer the label inputs over the translation', async () => {
+            component.acceptLabel = 'Delete';
+            component.rejectLabel = 'Keep';
+            await open();
+
+            expect(confirmDialogInstance.acceptButtonLabel()).toBe('Delete');
+            expect(confirmDialogInstance.rejectButtonLabel()).toBe('Keep');
+            expect(renderedLabels()).toEqual(['Keep', 'Delete']);
         });
     });
 

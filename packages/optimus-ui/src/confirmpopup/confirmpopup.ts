@@ -22,6 +22,7 @@ import {
     contentChild,
     contentChildren
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
 import { absolutePosition, addClass, appendChild, findSingle, focus, getOffset, isIOS, isTouchDevice } from '@openng/optimus-ui-utils';
 import { Confirmation, ConfirmationService, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -78,7 +79,7 @@ import { ConfirmPopupStyle } from './style/confirmpopupstyle';
                     <div [pBind]="ptm('footer')" [class]="cx('footer')">
                         <p-button
                             type="button"
-                            [label]="rejectButtonLabel"
+                            [label]="rejectButtonLabel()"
                             (onClick)="onReject()"
                             [pt]="ptm('pcRejectButton')"
                             [class]="cx('pcRejectButton')"
@@ -86,7 +87,7 @@ import { ConfirmPopupStyle } from './style/confirmpopupstyle';
                             [size]="confirmation()?.rejectButtonProps?.size || 'small'"
                             [text]="confirmation()?.rejectButtonProps?.text || false"
                             *ngIf="confirmation()?.rejectVisible !== false"
-                            [attr.aria-label]="rejectButtonLabel"
+                            [attr.aria-label]="rejectButtonLabel()"
                             [buttonProps]="getRejectButtonProps()"
                             [autofocus]="autoFocusReject()"
                             [unstyled]="unstyled()"
@@ -98,14 +99,14 @@ import { ConfirmPopupStyle } from './style/confirmpopupstyle';
                         </p-button>
                         <p-button
                             type="button"
-                            [label]="acceptButtonLabel"
+                            [label]="acceptButtonLabel()"
                             (onClick)="onAccept()"
                             [pt]="ptm('pcAcceptButton')"
                             [class]="cx('pcAcceptButton')"
                             [styleClass]="confirmation()?.acceptButtonStyleClass"
                             [size]="confirmation()?.acceptButtonProps?.size || 'small'"
                             *ngIf="confirmation()?.acceptVisible !== false"
-                            [attr.aria-label]="acceptButtonLabel"
+                            [attr.aria-label]="acceptButtonLabel()"
                             [buttonProps]="getAcceptButtonProps()"
                             [autofocus]="autoFocusAccept()"
                             [unstyled]="unstyled()"
@@ -559,13 +560,11 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
         this.container.set(null);
     }
 
-    get acceptButtonLabel(): string {
-        return this.confirmation()?.acceptLabel || this.confirmation()?.acceptButtonProps?.label || this.config.getTranslation(TranslationKeys.ACCEPT);
-    }
+    private readonly translation = toSignal(this.config.translationObserver, { initialValue: this.config.translation });
 
-    get rejectButtonLabel(): string {
-        return this.confirmation()?.rejectLabel || this.confirmation()?.rejectButtonProps?.label || this.config.getTranslation(TranslationKeys.REJECT);
-    }
+    acceptButtonLabel = computed<string>(() => this.confirmation()?.acceptLabel || this.confirmation()?.acceptButtonProps?.label || this.translation()[TranslationKeys.ACCEPT]);
+
+    rejectButtonLabel = computed<string>(() => this.confirmation()?.rejectLabel || this.confirmation()?.rejectButtonProps?.label || this.translation()[TranslationKeys.REJECT]);
 
     onDestroy() {
         this.restoreAppend();

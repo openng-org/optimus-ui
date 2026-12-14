@@ -3,7 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { ConfirmationService, OverlayService } from '@openng/optimus-ui/api';
-import { ButtonModule } from '@openng/optimus-ui/button';
+import { Button, ButtonModule } from '@openng/optimus-ui/button';
+import { Optimus } from '@openng/optimus-ui/config';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
 import { ConfirmPopup } from './confirmpopup';
 
@@ -1357,6 +1358,52 @@ describe('ConfirmPopup', () => {
         it('should have unbindListeners method', () => {
             expect(confirmPopupInstance.unbindListeners).toBeDefined();
             expect(typeof confirmPopupInstance.unbindListeners).toBe('function');
+        });
+    });
+
+    describe('Button labels', () => {
+        async function open() {
+            fixture.debugElement.query(By.css('.trigger-btn')).nativeElement.click();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        }
+
+        function renderedLabels() {
+            return fixture.debugElement.queryAll(By.directive(Button)).map((button) => button.componentInstance.label());
+        }
+
+        afterEach(() => {
+            TestBed.inject(Optimus).setTranslation({ accept: 'Yes', reject: 'No' });
+        });
+
+        it('should render the translated labels and follow a translation change while open', async () => {
+            await open();
+
+            expect(renderedLabels()).toEqual(['No', 'Yes']);
+
+            TestBed.inject(Optimus).setTranslation({ accept: 'Ja', reject: 'Nein' });
+            await fixture.whenStable();
+
+            expect(confirmPopupInstance.acceptButtonLabel()).toBe('Ja');
+            expect(confirmPopupInstance.rejectButtonLabel()).toBe('Nein');
+            expect(renderedLabels()).toEqual(['Nein', 'Ja']);
+        });
+
+        it('should prefer the confirmation labels over the translation', async () => {
+            confirmationService.confirm({
+                target: fixture.debugElement.query(By.css('.trigger-btn')).nativeElement,
+                message: 'Test',
+                acceptLabel: 'Delete',
+                rejectButtonProps: { label: 'Keep' }
+            });
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(confirmPopupInstance.acceptButtonLabel()).toBe('Delete');
+            expect(confirmPopupInstance.rejectButtonLabel()).toBe('Keep');
+            expect(renderedLabels()).toEqual(['Keep', 'Delete']);
         });
     });
 

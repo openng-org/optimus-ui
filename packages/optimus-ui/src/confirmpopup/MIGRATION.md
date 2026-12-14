@@ -50,5 +50,21 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
+- **Changed**: the `acceptButtonLabel` and `rejectButtonLabel` getters are now `computed()`s, so reading them from code requires a call. They also follow `setTranslation()` now: before, an open popup kept showing the old translated labels.
+
+    **Before**
+
+    ```ts
+    const label = confirmPopup.acceptButtonLabel;
+    ```
+
+    **After**
+
+    ```ts
+    const label = confirmPopup.acceptButtonLabel();
+    ```
+
+    This depends on how each member is used, so it is not suited to an automated codemod.
+
 - **Changed**: the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`, and the host pass-through attributes are no longer refreshed from `onAfterViewChecked()`. Both hooks were removed from the class.
 - **Changed (breaking)**: the host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
