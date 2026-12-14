@@ -296,7 +296,7 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
      * When present, it specifies that the component should be disabled.
      * @group Props
      */
-    disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
+    disabled = input<boolean, unknown>(undefined as any, { transform: booleanAttribute });
 
     /**
      * Function to optimize the dom operations by delegating to ngForTrackBy, default algorithm checks for object identity.
