@@ -66,7 +66,7 @@ const SCROLLER_INSTANCE = new InjectionToken<Scroller>('SCROLLER_INSTANCE');
                 @if (!loaderDisabled && _showLoader && d_loading) {
                     <div [class]="cx('loader')" [pBind]="ptm('loader')">
                         @if (loaderTemplate || _loaderTemplate) {
-                            @for (item of loaderArr; track item; let index = $index) {
+                            @for (item of loaderArr; track $index; let index = $index) {
                                 <ng-container
                                     *ngTemplateOutlet="
                                         loaderTemplate || _loaderTemplate;
