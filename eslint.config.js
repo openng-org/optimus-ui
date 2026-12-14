@@ -1,8 +1,6 @@
 export default {
     root: true,
     ignorePatterns: ['**/dist/**'],
-    plugins: ['prettier'],
-    extends: ['prettier'],
     rules: {
         'padding-line-between-statements': [
             'error',
@@ -25,7 +23,7 @@ export default {
                 project: ['tsconfig.json', 'e2e/tsconfig.json'],
                 createDefaultProgram: true
             },
-            extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended', 'plugin:@angular-eslint/recommended', 'plugin:@angular-eslint/template/process-inline-templates', 'prettier'],
+            extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended', 'plugin:@angular-eslint/recommended', 'plugin:@angular-eslint/template/process-inline-templates'],
             rules: {
                 '@angular-eslint/component-selector': [
                     'error',
@@ -74,7 +72,7 @@ export default {
         },
         {
             files: ['*.html'],
-            extends: ['plugin:@angular-eslint/template/recommended', 'prettier'],
+            extends: ['plugin:@angular-eslint/template/recommended'],
             rules: {}
         },
         {

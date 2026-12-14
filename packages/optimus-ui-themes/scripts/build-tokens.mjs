@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import * as prettier from 'prettier';
+import { format } from 'oxfmt';
 import * as TypeDoc from 'typedoc';
 import { resolvePath } from '../../../scripts/build-helper.mjs';
 
@@ -123,11 +123,14 @@ ${Object.keys(doc)
 export default ${JSON.stringify(doc, null, 4)} as Tokens;
 `;
 
-        prettier.resolveConfig(__dirname).then(async (config) => {
-            const formattedData = await prettier.format(metadata, { ...config, parser: 'typescript' });
+        const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../.oxfmtrc.json'), 'utf8'));
+        const { code, errors } = await format(OUTPUT_FILE, metadata, config);
 
-            fs.writeFileSync(OUTPUT_FILE, formattedData);
-        });
+        if (errors.length) {
+            throw new Error(`Failed to format ${OUTPUT_FILE}: ${errors.map((error) => error.message).join('\n')}`);
+        }
+
+        fs.writeFileSync(OUTPUT_FILE, code);
     }
 }
 
