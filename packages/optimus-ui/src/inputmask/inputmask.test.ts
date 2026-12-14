@@ -1,10 +1,12 @@
 import type { Mock } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { FormsModule, FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { InputMask, InputMaskModule, InputMaskDirective } from './inputmask';
 import { SharedModule } from '@openng/optimus-ui/api';
+import { DatePicker } from '@openng/optimus-ui/datepicker';
 import { CommonModule } from '@angular/common';
 
 // Test Components
@@ -2060,5 +2062,123 @@ describe('InputMaskDirective', () => {
 
             expect(directive.slotChar()).toBe('#');
         });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [DatePicker, InputMaskDirective, ReactiveFormsModule],
+    template: `
+        <input class="clipboard-source" />
+        <p-datepicker pInputMask="99.99.9999" dateFormat="dd.mm.yy" [formControl]="control" />
+        <button type="button">Next field</button>
+    `
+})
+class DirectiveDatePickerTestComponent {
+    control = new FormControl<Date | null>(null);
+}
+
+describe('InputMaskDirective on DatePicker', () => {
+    const MASK_FOCUS_AND_FORMAT_DELAY_MS = 50;
+
+    let fixture: ComponentFixture<DirectiveDatePickerTestComponent>;
+    let dateInput: HTMLInputElement;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [DirectiveDatePickerTestComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(DirectiveDatePickerTestComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        dateInput = fixture.nativeElement.querySelector('p-datepicker input');
+    });
+
+    async function settle() {
+        await new Promise((resolve) => setTimeout(resolve, MASK_FOCUS_AND_FORMAT_DELAY_MS));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    }
+
+    async function focusDateInput() {
+        dateInput.focus();
+        await settle();
+    }
+
+    async function copyToClipboard(text: string) {
+        const clipboardSource: HTMLInputElement = fixture.nativeElement.querySelector('.clipboard-source');
+        clipboardSource.value = text;
+        clipboardSource.focus();
+        clipboardSource.select();
+        await userEvent.copy();
+    }
+
+    async function pasteIntoDateInput(text: string) {
+        await copyToClipboard(text);
+        await focusDateInput();
+        await userEvent.paste();
+        await settle();
+    }
+
+    async function typeIntoDateInput(keys: string) {
+        await focusDateInput();
+        await userEvent.keyboard(keys);
+        await settle();
+    }
+
+    async function leaveDateInputWithTab() {
+        await userEvent.tab();
+        await settle();
+    }
+
+    function expectLeapDay2024(value: Date | null) {
+        expect(value).toBeInstanceOf(Date);
+        expect([value!.getFullYear(), value!.getMonth(), value!.getDate()]).toEqual([2024, 1, 29]);
+    }
+
+    it('should keep a pasted date and pass it to the form control after tabbing out', async () => {
+        await pasteIntoDateInput('29022024');
+        expect(dateInput.value).toBe('29.02.2024');
+
+        await leaveDateInputWithTab();
+
+        expect(dateInput.value).toBe('29.02.2024');
+        expectLeapDay2024(fixture.componentInstance.control.value);
+    });
+
+    it('should keep a typed date and pass it to the form control after tabbing out', async () => {
+        await typeIntoDateInput('29022024');
+        await leaveDateInputWithTab();
+
+        expect(dateInput.value).toBe('29.02.2024');
+        expectLeapDay2024(fixture.componentInstance.control.value);
+    });
+
+    it('should clear the field and the form control when a digit of a typed date is deleted', async () => {
+        await typeIntoDateInput('29022024{Backspace}');
+        await leaveDateInputWithTab();
+
+        expect(dateInput.value).toBe('');
+        expect(fixture.componentInstance.control.value).toBeNull();
+    });
+
+    it('should clear the field and the form control when a typed date does not exist', async () => {
+        await typeIntoDateInput('31022024');
+        await leaveDateInputWithTab();
+
+        expect(dateInput.value).toBe('');
+        expect(fixture.componentInstance.control.value).toBeNull();
+    });
+
+    it('should clear the field and the form control when a pasted date does not exist', async () => {
+        await pasteIntoDateInput('31022024');
+        await leaveDateInputWithTab();
+
+        expect(dateInput.value).toBe('');
+        expect(fixture.componentInstance.control.value).toBeNull();
     });
 });
