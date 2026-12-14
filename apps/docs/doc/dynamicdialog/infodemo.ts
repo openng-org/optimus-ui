@@ -7,9 +7,7 @@ import { DialogService, DynamicDialog, DynamicDialogRef } from '@openng/optimus-
     imports: [ButtonModule],
     template: `
         <div>
-            <p>
-                There are <strong>{{ totalProducts }}</strong> products in total in this list.
-            </p>
+            <p>There are <strong>{{ totalProducts }}</strong> products in total in this list.</p>
             <div class="flex justify-end">
                 <p-button type="button" label="Close" (click)="close()"></p-button>
             </div>

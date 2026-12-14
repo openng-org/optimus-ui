@@ -3876,9 +3876,7 @@ describe('TreeTableCellEditor templates', () => {
                         <td ttEditableColumn [ttEditableColumnField]="'name'">
                             <p-treeTableCellEditor>
                                 <ng-template #input><input class="editor-input" type="text" [value]="rowData.name" /></ng-template>
-                                <ng-template #output
-                                    ><span class="editor-output">{{ rowData.name }}</span></ng-template
-                                >
+                                <ng-template #output><span class="editor-output">{{ rowData.name }}</span></ng-template>
                             </p-treeTableCellEditor>
                         </td>
                     </tr>
@@ -3901,9 +3899,7 @@ describe('TreeTableCellEditor templates', () => {
                         <td ttEditableColumn [ttEditableColumnField]="'name'">
                             <p-treeTableCellEditor>
                                 <ng-template pTemplate="input"><input class="editor-input" type="text" [value]="rowData.name" /></ng-template>
-                                <ng-template pTemplate="output"
-                                    ><span class="editor-output">{{ rowData.name }}</span></ng-template
-                                >
+                                <ng-template pTemplate="output"><span class="editor-output">{{ rowData.name }}</span></ng-template>
                             </p-treeTableCellEditor>
                         </td>
                     </tr>
