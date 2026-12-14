@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, inj
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { ConfirmationService } from '@openng/optimus-ui/api';
+import { Confirmation, ConfirmationService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
 import { Optimus } from '@openng/optimus-ui/config';
 import { Dialog } from '@openng/optimus-ui/dialog';
@@ -1170,6 +1170,25 @@ describe('ConfirmDialog', () => {
             expect(confirmDialogInstance.acceptButtonLabel()).toBe('Delete');
             expect(confirmDialogInstance.rejectButtonLabel()).toBe('Keep');
             expect(renderedLabels()).toEqual(['Keep', 'Delete']);
+        });
+
+        it('should update the labels when the same confirmation is submitted again with new labels', async () => {
+            const confirmationService = fixture.debugElement.injector.get(ConfirmationService);
+            const confirmation: Confirmation = { message: 'Test', acceptLabel: 'Delete A', rejectLabel: 'Keep A' };
+            confirmationService.confirm(confirmation);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            confirmation.acceptLabel = 'Delete B';
+            confirmation.rejectLabel = 'Keep B';
+            confirmationService.confirm(confirmation);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(confirmDialogInstance.acceptButtonLabel()).toBe('Delete B');
+            expect(confirmDialogInstance.rejectButtonLabel()).toBe('Keep B');
+            expect(renderedLabels()).toEqual(['Keep B', 'Delete B']);
         });
     });
 
