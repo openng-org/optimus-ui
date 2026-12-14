@@ -5,7 +5,6 @@ import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: '[data-p-icon="filter"]',
-    standalone: true,
     template: `
         <svg:g [attr.clip-path]="pathId">
             <svg:path

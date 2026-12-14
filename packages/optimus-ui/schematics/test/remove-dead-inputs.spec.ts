@@ -271,6 +271,30 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-confirmpopup key="delete" [autoZIndex]="false"></p-confirmpopup>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
+    it('removes type only from tags carrying the pTemplate attribute selector', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-tree [value]="nodes"><ng-template pTemplate="url" type="custom" let-node><a [href]="node.data">{{ node.label }}</a></ng-template><ng-template pTemplate [type]="kind" let-node>{{ node.label }}</ng-template></p-tree>\n<input type="text" />\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<p-tree [value]="nodes"><ng-template pTemplate="url" let-node><a [href]="node.data">{{ node.label }}</a></ng-template><ng-template pTemplate let-node>{{ node.label }}</ng-template></p-tree>\n<input type="text" />\n`
+        );
+    });
+
+    it('does not report type as a leftover, since the name is too common elsewhere', async () => {
+        const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const tree = createAppTree({ '/src/app/app.component.ts': `const type = this.template.type;\nthis.button.type = 'submit';\n` });
+        await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(warnings.join('\n')).toBe('');
+    });
+
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

@@ -4,7 +4,6 @@ import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: '[data-p-icon="bars"]',
-    standalone: true,
     template: `
         <svg:path
             fill-rule="evenodd"
