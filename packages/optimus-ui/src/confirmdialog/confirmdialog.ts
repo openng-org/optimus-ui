@@ -28,7 +28,7 @@ import { Button } from '@openng/optimus-ui/button';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { Nullable } from '@openng/optimus-ui/ts-helpers';
 import { ConfirmDialogHeadlessTemplateContext, ConfirmDialogMessageTemplateContext, ConfirmDialogPassThrough } from '@openng/optimus-ui/types/confirmdialog';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { ConfirmDialogStyle } from './style/confirmdialogstyle';
 
@@ -105,7 +105,7 @@ import { ConfirmDialogStyle } from './style/confirmdialogstyle';
                     <p-button
                         [pt]="ptm('pcRejectButton')"
                         *ngIf="option('rejectVisible')"
-                        [label]="rejectButtonLabel"
+                        [label]="rejectButtonLabel()"
                         (onClick)="onReject()"
                         [styleClass]="getButtonStyleClass('pcRejectButton', 'rejectButtonStyleClass')"
                         [ariaLabel]="option('rejectButtonProps', 'ariaLabel')"
@@ -121,7 +121,7 @@ import { ConfirmDialogStyle } from './style/confirmdialogstyle';
                     </p-button>
                     <p-button
                         [pt]="ptm('pcAcceptButton')"
-                        [label]="acceptButtonLabel"
+                        [label]="acceptButtonLabel()"
                         (onClick)="onAccept()"
                         [styleClass]="getButtonStyleClass('pcAcceptButton', 'acceptButtonStyleClass')"
                         *ngIf="option('acceptVisible')"
@@ -438,12 +438,6 @@ export class ConfirmDialog extends BaseComponent<ConfirmDialogPassThrough> {
             }
         });
 
-        this.config.translationObserver.pipe(takeUntilDestroyed()).subscribe(() => {
-            if (this._visible()) {
-                this.cd.markForCheck();
-            }
-        });
-
         // what the `visible` setter did after storing a value, for the input and for internal writes alike
         effect(() => {
             const visible = this._visible();
@@ -596,13 +590,11 @@ export class ConfirmDialog extends BaseComponent<ConfirmDialogPassThrough> {
         }
     }
 
-    get acceptButtonLabel(): string {
-        return this.option('acceptLabel') || this.getAcceptButtonProps()?.label || this.config.getTranslation(TranslationKeys.ACCEPT);
-    }
+    private readonly translation = toSignal(this.config.translationObserver, { initialValue: this.config.translation });
 
-    get rejectButtonLabel(): string {
-        return this.option('rejectLabel') || this.getRejectButtonProps()?.label || this.config.getTranslation(TranslationKeys.REJECT);
-    }
+    acceptButtonLabel = computed<string>(() => this.option('acceptLabel') || this.getAcceptButtonProps()?.label || this.translation()[TranslationKeys.ACCEPT]);
+
+    rejectButtonLabel = computed<string>(() => this.option('rejectLabel') || this.getRejectButtonProps()?.label || this.translation()[TranslationKeys.REJECT]);
 
     getAcceptButtonProps() {
         return this.option('acceptButtonProps');

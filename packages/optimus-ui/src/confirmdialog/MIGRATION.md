@@ -38,6 +38,22 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
+- **Changed**: the `acceptButtonLabel` and `rejectButtonLabel` getters are now `computed()`s, so reading them from code requires a call. They read the translations through a signal, so the labels still follow `setTranslation()` without the subscription that marked the dialog for check.
+
+    **Before**
+
+    ```ts
+    const label = confirmDialog.acceptButtonLabel;
+    ```
+
+    **After**
+
+    ```ts
+    const label = confirmDialog.acceptButtonLabel();
+    ```
+
+    This depends on how each member is used, so it is not suited to an automated codemod.
+
 - **Removed**: the `_visible` and `_style` backing fields as plain properties (`_visible` is now the signal described above; read `style()`), the `subscription` and `translationSubscription` properties (the subscriptions now end with the component through `takeUntilDestroyed()`), the `$pcConfirmDialog` property (dead — nothing in the library read it; the private `CONFIRMDIALOG_INSTANCE` token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s and the host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source.
 
 - **Changed (breaking)**: the host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
