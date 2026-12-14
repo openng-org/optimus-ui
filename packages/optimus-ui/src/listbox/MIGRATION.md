@@ -106,7 +106,7 @@
     const workingOptions = listbox._options();
     ```
 
-    `_filterValue()` is `undefined` instead of `null` until a filter value is bound or typed; after `resetFilter()` it is `null` as before. Which of the two a read means depends on the call site, so this needs manual judgment and is not suited to an automated codemod.
+    `_filterValue()` is `undefined` instead of `null` until a filter value is bound or typed; after `resetFilter()` it is `null` as before. Likewise, `options()` and `_options()` are `undefined` instead of `null` while no options are bound. Which of the two a read means depends on the call site, so this needs manual judgment and is not suited to an automated codemod.
 
 - **Changed**: `id` is no longer overwritten with a generated value in `onInit()`. `id()` returns what was bound (possibly `undefined`); the effective id, used for the host `id` attribute and for the ids of the list and its options, is the new `$id()` `computed()`, which also follows later changes of the `id` input.
 
