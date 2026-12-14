@@ -4695,3 +4695,95 @@ describe('Scroller trackBy receiver', () => {
         expect(receivers.every((receiver) => receiver === scroller)).toBe(true);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `<p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [showLoader]="true" [loading]="true"></p-scroller>`
+})
+class TestDefaultLoaderComponent {
+    items = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [showLoader]="true" [loading]="true">
+            <ng-template #loader let-options="options">
+                <div class="ref-loader">{{ options.index }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestRefLoaderComponent {
+    items = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [showLoader]="true" [loading]="true">
+            <ng-template pTemplate="loader" let-options="options">
+                <div class="ptemplate-loader">{{ options.index }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestPTemplateOnlyLoaderComponent {
+    items = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+}
+
+describe('Scroller loader mask and loader track key', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Scroller, SharedModule],
+            providers: [provideZonelessChangeDetection()],
+            declarations: [TestDefaultLoaderComponent, TestRefLoaderComponent, TestPTemplateOnlyLoaderComponent]
+        }).compileComponents();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const render = async <T>(type: new (...args: any[]) => T) => {
+        const fixture = TestBed.createComponent(type);
+        fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const loader = fixture.nativeElement.querySelector('.p-virtualscroller-loader') as HTMLElement;
+        return { fixture, loader };
+    };
+
+    it('should mask the default loader', async () => {
+        const { loader } = await render(TestDefaultLoaderComponent);
+
+        expect(loader).toBeTruthy();
+        expect(loader.classList).toContain('p-virtualscroller-loader-mask');
+    });
+
+    it('should not mask a #loader template', async () => {
+        const { loader } = await render(TestRefLoaderComponent);
+
+        expect(loader.querySelector('.ref-loader')).toBeTruthy();
+        expect(loader.classList).not.toContain('p-virtualscroller-loader-mask');
+    });
+
+    it('should not mask a pTemplate="loader" template', async () => {
+        const { loader } = await render(TestPTemplateOnlyLoaderComponent);
+
+        expect(loader.querySelector('.ptemplate-loader')).toBeTruthy();
+        expect(loader.classList).not.toContain('p-virtualscroller-loader-mask');
+    });
+
+    it('should render one loader per row without duplicate track keys', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        const { loader } = await render(TestRefLoaderComponent);
+
+        expect(loader.querySelectorAll('.ref-loader').length).toBeGreaterThan(1);
+        expect(warn.mock.calls.some((args) => String(args[0]).includes('NG0955'))).toBe(false);
+    });
+});
