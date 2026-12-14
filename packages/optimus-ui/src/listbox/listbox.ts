@@ -356,7 +356,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
 
     componentName = 'Listbox';
 
-    hostName = input<any>('');
+    readonly hostName = input<any>('');
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
@@ -376,243 +376,243 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
      * Unique identifier of the component.
      * @group Props
      */
-    id = input<string | undefined>(undefined);
+    readonly id = input<string | undefined>(undefined);
     /**
      * Text to display when the search is active. Defaults to global value in i18n translation configuration.
      * @group Props
      * @defaultValue '{0} results are available'
      */
-    searchMessage = input<string | undefined>(undefined);
+    readonly searchMessage = input<string | undefined>(undefined);
     /**
      * Text to display when filtering does not return any results. Defaults to global value in i18n translation configuration.
      * @group Props
      * @defaultValue 'No selected item'
      */
-    emptySelectionMessage = input<string | undefined>(undefined);
+    readonly emptySelectionMessage = input<string | undefined>(undefined);
     /**
      * Text to be displayed in hidden accessible field when options are selected. Defaults to global value in i18n translation configuration.
      * @group Props
      * @defaultValue '{0} items selected'
      */
-    selectionMessage = input<string | undefined>(undefined);
+    readonly selectionMessage = input<string | undefined>(undefined);
     /**
      * Whether to focus on the first visible or selected element when the overlay panel is shown.
      * @group Props
      */
-    autoOptionFocus = input<boolean | undefined, unknown>(true, { transform: booleanAttribute });
+    readonly autoOptionFocus = input<boolean | undefined, unknown>(true, { transform: booleanAttribute });
     /**
      * Defines a string that labels the input for accessibility.
      * @group Props
      */
-    ariaLabel = input<string | undefined>(undefined);
+    readonly ariaLabel = input<string | undefined>(undefined);
     /**
      * When enabled, the focused option is selected.
      * @group Props
      */
-    selectOnFocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly selectOnFocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Locale to use in searching. The default locale is the host environment's current locale.
      * @group Props
      */
-    searchLocale = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly searchLocale = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * When enabled, the hovered option will be focused.
      * @group Props
      */
-    focusOnHover = input<boolean | undefined, unknown>(true, { transform: booleanAttribute });
+    readonly focusOnHover = input<boolean | undefined, unknown>(true, { transform: booleanAttribute });
     /**
      * Text to display when filtering.
      * @group Props
      */
-    filterMessage = input<string | undefined>(undefined);
+    readonly filterMessage = input<string | undefined>(undefined);
     /**
      * Fields used when filtering the options, defaults to optionLabel.
      * @group Props
      */
-    filterFields = input<any[] | undefined>(undefined);
+    readonly filterFields = input<any[] | undefined>(undefined);
     /**
      * Defines if data is loaded and interacted with in lazy manner.
      * @group Props
      */
-    lazy = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly lazy = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether the data should be loaded on demand during scroll.
      * @group Props
      */
-    virtualScroll = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly virtualScroll = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Height of an item in the list for VirtualScrolling.
      * @group Props
      */
-    virtualScrollItemSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
+    readonly virtualScrollItemSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
     /**
      * Whether to use the scroller feature. The properties of scroller component can be used like an object in it.
      * @group Props
      */
-    virtualScrollOptions = input<ScrollerOptions | undefined>(undefined);
+    readonly virtualScrollOptions = input<ScrollerOptions | undefined>(undefined);
     /**
      * Height of the viewport in pixels, a scrollbar is defined if height of list exceeds this value.
      * @group Props
      */
-    scrollHeight = input<string>('14rem');
+    readonly scrollHeight = input<string>('14rem');
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    tabindex = input<number | undefined, unknown>(0, { transform: numberAttribute });
+    readonly tabindex = input<number | undefined, unknown>(0, { transform: numberAttribute });
     /**
      * When specified, allows selecting multiple values.
      * @group Props
      */
-    multiple = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly multiple = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Inline style of the list element.
      * @group Props
      */
-    listStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
+    readonly listStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the list element.
      * @group Props
      */
-    listStyleClass = input<string | undefined>(undefined);
+    readonly listStyleClass = input<string | undefined>(undefined);
     /**
      * When present, it specifies that the element value cannot be changed.
      * @group Props
      */
-    readonly = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly readonly = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * When specified, allows selecting items with checkboxes.
      * @group Props
      */
-    checkbox = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly checkbox = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * When specified, displays a filter input at header.
      * @group Props
      */
-    filter = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly filter = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * When filtering is enabled, filterBy decides which field or fields (comma separated) to search against.
      * @group Props
      */
-    filterBy = input<string | undefined>(undefined);
+    readonly filterBy = input<string | undefined>(undefined);
     /**
      * Defines how the items are filtered.
      * @group Props
      */
-    filterMatchMode = input<'contains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals' | 'in' | 'lt' | 'lte' | 'gt' | 'gte' | string>('contains');
+    readonly filterMatchMode = input<'contains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals' | 'in' | 'lt' | 'lte' | 'gt' | 'gte' | string>('contains');
     /**
      * Locale to use in filtering. The default locale is the host environment's current locale.
      * @group Props
      */
-    filterLocale = input<string | undefined>(undefined);
+    readonly filterLocale = input<string | undefined>(undefined);
     /**
      * Defines how multiple items can be selected, when true metaKey needs to be pressed to select or unselect an item and when set to false selection of each item can be toggled individually. On touch enabled devices, metaKeySelection is turned off automatically.
      * @group Props
      */
-    metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * A property to uniquely identify a value in options.
      * @group Props
      */
-    dataKey = input<string | undefined>(undefined);
+    readonly dataKey = input<string | undefined>(undefined);
     /**
      * Whether header checkbox is shown in multiple mode.
      * @group Props
      */
-    showToggleAll = input<boolean, unknown>(true, { transform: booleanAttribute });
+    readonly showToggleAll = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Name of the label field of an option.
      * @group Props
      */
-    optionLabel = input<string | undefined>(undefined);
+    readonly optionLabel = input<string | undefined>(undefined);
     /**
      * Name of the value field of an option.
      * @group Props
      */
-    optionValue = input<string | undefined>(undefined);
+    readonly optionValue = input<string | undefined>(undefined);
     /**
      * Name of the options field of an option group.
      * @group Props
      */
-    optionGroupChildren = input<string | undefined>('items');
+    readonly optionGroupChildren = input<string | undefined>('items');
     /**
      * Name of the label field of an option group.
      * @group Props
      */
-    optionGroupLabel = input<string | undefined>('label');
+    readonly optionGroupLabel = input<string | undefined>('label');
     /**
      * Name of the disabled field of an option or function to determine disabled state.
      * @group Props
      */
-    optionDisabled = input<string | ((item: any) => boolean) | undefined>(undefined);
+    readonly optionDisabled = input<string | ((item: any) => boolean) | undefined>(undefined);
     /**
      * Defines a string that labels the filter input.
      * @group Props
      */
-    ariaFilterLabel = input<string | undefined>(undefined);
+    readonly ariaFilterLabel = input<string | undefined>(undefined);
     /**
      * Defines placeholder of the filter input.
      * @group Props
      */
-    filterPlaceHolder = input<string | undefined>(undefined);
+    readonly filterPlaceHolder = input<string | undefined>(undefined);
     /**
      * Text to display when filtering does not return any results.
      * @group Props
      */
-    emptyFilterMessage = input<string | undefined>(undefined);
+    readonly emptyFilterMessage = input<string | undefined>(undefined);
     /**
      * Text to display when there is no data. Defaults to global value in i18n translation configuration.
      * @group Props
      */
-    emptyMessage = input<string | undefined>(undefined);
+    readonly emptyMessage = input<string | undefined>(undefined);
     /**
      * Whether to display options as grouped when nested options are provided.
      * @group Props
      */
-    group = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly group = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * An array of selectitems to display as the available options.
      * @group Props
      */
-    options = input<any[]>(undefined as any);
+    readonly options = input<any[]>(undefined as any);
     /**
      * When specified, filter displays with this value.
      * @group Props
      */
-    filterValue = input<string>(undefined as any);
+    readonly filterValue = input<string>(undefined as any);
     /**
      * Whether all data is selected.
      * @group Props
      */
-    selectAll = input<boolean | undefined | null>(null);
+    readonly selectAll = input<boolean | undefined | null>(null);
     /**
      * Whether to displays rows with alternating colors.
      * @group Props
      * @defaultValue false
      */
-    striped = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
+    readonly striped = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether the selected option will be add highlight class.
      * @group Props
      * @defaultValue true
      */
-    highlightOnSelect = input<boolean, unknown>(true, { transform: booleanAttribute });
+    readonly highlightOnSelect = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether the selected option will be shown with a check mark.
      * @group Props
      * @defaultValue false
      */
-    checkmark = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly checkmark = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether to enable dragdrop based reordering.
      * @group Props
      */
-    dragdrop = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly dragdrop = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Array to use for CDK drop list data binding. When not provided, uses options array.
      * @group Props
      */
-    dropListData = input<any[] | undefined>(undefined);
+    readonly dropListData = input<any[] | undefined>(undefined);
 
     /**
      * Computed property for stable CDK drop list data reference
@@ -625,7 +625,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
      * @defaultValue undefined
      * @group Props
      */
-    fluid = input(undefined, { transform: booleanAttribute });
+    readonly fluid = input(undefined, { transform: booleanAttribute });
     /**
      * Callback to invoke on value change.
      * @param {ListboxChangeEvent} event - Custom change event.

@@ -200,168 +200,168 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
      * Text for the caption.
      * @group Props
      */
-    header = input<string | undefined>(undefined);
+    readonly header = input<string | undefined>(undefined);
 
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    tabindex = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
+    readonly tabindex = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
     /**
      * Defines a string that labels the input for accessibility.
      * @group Props
      */
-    ariaLabel = input<string | undefined>(undefined);
+    readonly ariaLabel = input<string | undefined>(undefined);
 
     /**
      * Specifies one or more IDs in the DOM that labels the input field.
      * @group Props
      */
-    ariaLabelledBy = input<string | undefined>(undefined);
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
 
     /**
      * Inline style of the list element.
      * @group Props
      */
-    listStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
+    readonly listStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
 
     /**
      * A boolean value that indicates whether the component should be responsive.
      * @group Props
      */
-    responsive = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly responsive = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     /**
      * When specified displays an input field to filter the items on keyup and decides which fields to search against.
      * @group Props
      */
-    filterBy = input<string | undefined>(undefined);
+    readonly filterBy = input<string | undefined>(undefined);
 
     /**
      * Placeholder of the filter input.
      * @group Props
      */
-    filterPlaceholder = input<string | undefined>(undefined);
+    readonly filterPlaceholder = input<string | undefined>(undefined);
 
     /**
      * Locale to use in filtering. The default locale is the host environment's current locale.
      * @group Props
      */
-    filterLocale = input<string | undefined>(undefined);
+    readonly filterLocale = input<string | undefined>(undefined);
 
     /**
      * When true metaKey needs to be pressed to select or unselect an item and when set to false selection of each item can be toggled individually. On touch enabled devices, metaKeySelection is turned off automatically.
      * @group Props
      */
-    metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Whether to enable dragdrop based reordering.
      * @group Props
      */
-    dragdrop = input<boolean, unknown>(false, { transform: booleanAttribute });
+    readonly dragdrop = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Defines the location of the buttons with respect to the list.
      * @group Props
      */
-    controlsPosition = input<'left' | 'right'>('left');
+    readonly controlsPosition = input<'left' | 'right'>('left');
 
     /**
      * Defines a string that labels the filter input.
      * @group Props
      */
-    ariaFilterLabel = input<string | undefined>(undefined);
+    readonly ariaFilterLabel = input<string | undefined>(undefined);
 
     /**
      * Defines how the items are filtered.
      * @group Props
      */
-    filterMatchMode = input<'contains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals' | 'in' | 'lt' | 'lte' | 'gt' | 'gte'>('contains');
+    readonly filterMatchMode = input<'contains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals' | 'in' | 'lt' | 'lte' | 'gt' | 'gte'>('contains');
 
     /**
      * Indicates the width of the screen at which the component should change its behavior.
      * @group Props
      */
-    breakpoint = input<string>('960px');
+    readonly breakpoint = input<string>('960px');
 
     /**
      * Whether to displays rows with alternating colors.
      * @group Props
      */
-    stripedRows = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly stripedRows = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     /**
      * When present, it specifies that the component should be disabled.
      * @group Props
      */
-    disabled = input<boolean, unknown>(undefined as any, { transform: booleanAttribute });
+    readonly disabled = input<boolean, unknown>(undefined as any, { transform: booleanAttribute });
 
     /**
      * Function to optimize the dom operations by delegating to ngForTrackBy, default algorithm checks for object identity.
      * @group Props
      */
-    trackBy = input<Function>((index: number, item: any) => item);
+    readonly trackBy = input<Function>((index: number, item: any) => item);
 
     /**
      * Height of the viewport, a scrollbar is defined if height of list exceeds this value.
      * @group Props
      */
-    scrollHeight = input<string>('14rem');
+    readonly scrollHeight = input<string>('14rem');
 
     /**
      * Whether to focus on the first visible or selected element.
      * @group Props
      */
-    autoOptionFocus = input<boolean, unknown>(true, { transform: booleanAttribute });
+    readonly autoOptionFocus = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Name of the field that uniquely identifies the record in the data.
      * @group Props
      */
-    dataKey = input<string | undefined>(undefined);
+    readonly dataKey = input<string | undefined>(undefined);
     /**
      * A list of values that are currently selected.
      * @group Props
      */
-    selection = input<any[]>(undefined as any);
+    readonly selection = input<any[]>(undefined as any);
 
     /**
      * Array of values to be displayed in the component.
      * It represents the data source for the list of items.
      * @group Props
      */
-    value = input<any[] | undefined>(undefined);
+    readonly value = input<any[] | undefined>(undefined);
 
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
      * @group Props
      */
-    buttonProps = input<ButtonProps>({ severity: 'secondary' });
+    readonly buttonProps = input<ButtonProps>({ severity: 'secondary' });
 
     /**
      * Used to pass all properties of the ButtonProps to the move up button inside the component.
      * @group Props
      */
-    moveUpButtonProps = input<ButtonProps>(undefined as any);
+    readonly moveUpButtonProps = input<ButtonProps>(undefined as any);
 
     /**
      * Used to pass all properties of the ButtonProps to the move top button inside the component.
      * @group Props
      */
-    moveTopButtonProps = input<ButtonProps>(undefined as any);
+    readonly moveTopButtonProps = input<ButtonProps>(undefined as any);
 
     /**
      * Used to pass all properties of the ButtonProps to the move down button inside the component.
      * @group Props
      */
-    moveDownButtonProps = input<ButtonProps>(undefined as any);
+    readonly moveDownButtonProps = input<ButtonProps>(undefined as any);
 
     /**
      * Used to pass all properties of the ButtonProps to the move bottom button inside the component.
      * @group Props
      */
-    moveBottomButtonProps = input<ButtonProps>(undefined as any);
+    readonly moveBottomButtonProps = input<ButtonProps>(undefined as any);
 
     /**
      * Callback to invoke on selection change.
