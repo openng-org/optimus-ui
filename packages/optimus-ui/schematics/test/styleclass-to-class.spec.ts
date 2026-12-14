@@ -197,6 +197,59 @@ export class InlineComponent {}
         expect(result.readContent('/src/app/app.html')).toBe(content);
     });
 
+    it('leaves styleClass alone inside ngNonBindable', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div ngNonBindable>\n    <p-tag value="New" styleClass="highlight"></p-tag>\n</div>\n<p-tag value="Live" styleClass="highlight"></p-tag>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div ngNonBindable>\n    <p-tag value="New" styleClass="highlight"></p-tag>\n</div>\n<p-tag value="Live" class="highlight"></p-tag>\n`);
+    });
+
+    it('leaves styleClass alone at any depth inside ngNonBindable, also in blocks, ICU cases and with a value on ngNonBindable', async () => {
+        const runner = createMigrationRunner();
+        const content =
+            `<section ngNonBindable="">\n` +
+            `    <div><p-toast [styleClass]="cls"></p-toast></div>\n` +
+            `    @if (show) { <p-tag styleClass="a"></p-tag> }\n` +
+            `    <span i18n>{count, plural, =1 {<p-tag styleClass="b"></p-tag>} other {x}}</span>\n` +
+            `</section>\n`;
+        const tree = createAppTree({ '/src/app/app.html': content });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(content);
+    });
+
+    it('rewrites styleClass on the element that carries ngNonBindable, which Angular still compiles', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-tag ngNonBindable styleClass="highlight"><p-tag styleClass="inner"></p-tag></p-tag>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-tag ngNonBindable class="highlight"><p-tag styleClass="inner"></p-tag></p-tag>\n`);
+    });
+
+    it('does not report a conflict inside ngNonBindable', async () => {
+        const html = `<div ngNonBindable><p-toast class="x" [styleClass]="cls"></p-toast></div>\n<p-toast styleClass="y"></p-toast>\n`;
+        const { read, warnings } = await runWithWarnings({ '/src/app/app.html': html });
+        expect(read('/src/app/app.html')).toBe(`<div ngNonBindable><p-toast class="x" [styleClass]="cls"></p-toast></div>\n<p-toast class="y"></p-toast>\n`);
+        expect(warnings).not.toContain('/src/app/app.html');
+    });
+
+    it('leaves styleClass alone inside ngNonBindable in an inline component template', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts':
+                `import { Component } from '@angular/core';\n` +
+                '@Component({\n' +
+                "    selector: 'app-card',\n" +
+                '    template: `<pre ngNonBindable><p-toast styleClass="demo"></p-toast></pre><p-toast styleClass="live"></p-toast>`\n' +
+                '})\n' +
+                `export class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<pre ngNonBindable><p-toast styleClass="demo"></p-toast></pre><p-toast class="live"></p-toast>');
+    });
+
     it('rewrites styleClass inside an inline component template', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

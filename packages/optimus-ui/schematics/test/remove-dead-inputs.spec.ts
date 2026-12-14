@@ -299,6 +299,31 @@ export class XComponent {
         expect(warnings).toEqual([]);
     });
 
+    it('leaves dead inputs alone inside ngNonBindable, but removes them from the element that carries it', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html':
+                `<div ngNonBindable>\n    <p-toast showTransitionOptions="300ms" [life]="3000"></p-toast>\n    @if (show) { <table pOrganizationChartNode [root]="true"></table> }\n</div>\n` +
+                `<p-message ngNonBindable showTransitionOptions="300ms"><p-toast hideTransitionOptions="250ms"></p-toast></p-message>\n` +
+                `<p-toast showTransitionOptions="300ms" [life]="3000"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<div ngNonBindable>\n    <p-toast showTransitionOptions="300ms" [life]="3000"></p-toast>\n    @if (show) { <table pOrganizationChartNode [root]="true"></table> }\n</div>\n` +
+                `<p-message ngNonBindable><p-toast hideTransitionOptions="250ms"></p-toast></p-message>\n` +
+                `<p-toast [life]="3000"></p-toast>\n`
+        );
+    });
+
+    it('leaves dead inputs alone inside ngNonBindable in an inline component template', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.component.ts': `import { Component } from '@angular/core';\n@Component({ selector: 'app-root', template: '<pre ngNonBindable><p-toast showTransitionOptions="300ms"></p-toast></pre><p-toast showTransitionOptions="300ms"></p-toast>' })\nexport class AppComponent {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.component.ts')).toContain(`template: '<pre ngNonBindable><p-toast showTransitionOptions="300ms"></p-toast></pre><p-toast></p-toast>'`);
+    });
+
     it('does not remove a similarly-named attribute on an unrelated selector', async () => {
         const runner = createMigrationRunner();
         const content = `<p-other showTransformOptions="x"></p-other>\n`;

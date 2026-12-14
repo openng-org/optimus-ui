@@ -475,6 +475,37 @@ describe('remove-dead-outputs', () => {
         );
     });
 
+    it('leaves bindings alone inside ngNonBindable, but removes them from the element that carries it', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html':
+                `<div ngNonBindable>\n    <p-overlay (onAnimationStart)="a()"></p-overlay>\n    <ul [pMenubarSub]="items" on-menuKeydown="k()"></ul>\n</div>\n` +
+                `<p-overlay ngNonBindable (onAnimationDone)="b()"><p-overlay (onAnimationStart)="a()"></p-overlay></p-overlay>\n` +
+                `<p-overlay (onAnimationStart)="a()"></p-overlay>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<div ngNonBindable>\n    <p-overlay (onAnimationStart)="a()"></p-overlay>\n    <ul [pMenubarSub]="items" on-menuKeydown="k()"></ul>\n</div>\n` +
+                `<p-overlay ngNonBindable><p-overlay (onAnimationStart)="a()"></p-overlay></p-overlay>\n` +
+                `<p-overlay></p-overlay>\n`
+        );
+    });
+
+    it('leaves bindings alone inside ngNonBindable in an inline component template', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/card.component.ts':
+                `import { Component } from '@angular/core';\n` +
+                '@Component({\n' +
+                "    selector: 'app-card',\n" +
+                '    template: `<pre ngNonBindable><p-overlay (onAnimationDone)="b()"></p-overlay></pre><p-overlay (onAnimationDone)="b()"></p-overlay>`\n' +
+                '})\n' +
+                `export class CardComponent {}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-outputs', {}, tree);
+        expect(result.readContent('/src/app/card.component.ts')).toContain('<pre ngNonBindable><p-overlay (onAnimationDone)="b()"></p-overlay></pre><p-overlay></p-overlay>');
+    });
+
     it('removes bindings only from the elements that lost the outputs', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

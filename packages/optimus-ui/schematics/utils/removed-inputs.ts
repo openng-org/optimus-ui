@@ -52,7 +52,8 @@ function removeAttributesFromTag(html: string, tag: OpeningTag, names: readonly 
 
 /**
  * Removes dead input attribute/property bindings, scoped per-selector, from an HTML fragment (a
- * standalone template file or the body of an inline component template).
+ * standalone template file or the body of an inline component template). A tag inside an `ngNonBindable` element
+ * is left alone: Angular doesn't compile it, so its attributes are inert markup, not inputs.
  */
 export function removeDeadInputsInHtml(html: string, groups: readonly SelectorInputRemoval[]): InputRemovalResult {
     const { edits, removed } = findDeadInputEdits(html, groups);
@@ -71,6 +72,10 @@ function findDeadInputEdits(html: string, groups: readonly SelectorInputRemoval[
         namesBySelector.set(group.selector, names);
     }
     for (const tag of findOpeningTags(html)) {
+        // a tag inside `ngNonBindable` isn't compiled, so its attributes are inert markup, not inputs
+        if (tag.insideNonBindable) {
+            continue;
+        }
         // a Set, so a name listed for two selectors the same tag matches is removed once
         const names = new Set<string>();
         for (const [selector, selectorNames] of namesBySelector) {
