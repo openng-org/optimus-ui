@@ -1170,13 +1170,11 @@ export class PickList extends BaseComponent {
     }
 
     onFilter(event: ListboxFilterEvent, listType: number) {
-        // the Listbox has already trimmed the text; its originalEvent is undefined for a text-only filter
         const query = event.filter ?? '';
         if (listType === this.SOURCE_LIST) this.filterSource(query);
         else if (listType === this.TARGET_LIST) this.filterTarget(query);
     }
 
-    /** The text of a filter call: a string, an input event (custom filter templates may pass either), or nothing. */
     private filterText(value: any): string {
         return (typeof value === 'string' ? value : (value?.target?.value ?? '')).trim();
     }
@@ -1184,7 +1182,6 @@ export class PickList extends BaseComponent {
     filterSource(value?: any) {
         const text = this.filterText(value);
         this.filterValueSource.set(text.toLocaleLowerCase(this.filterLocale()));
-        // the source Listbox shows the rows Move All transfers, also when a custom filter template set the text
         this.listViewSourceChild()._filterValue.set(text);
         this.filter(<any[]>this.source(), this.SOURCE_LIST);
         this.onSourceFilter.emit({ query: this.filterValueSource(), value: this.visibleOptionsSource() });
@@ -1193,7 +1190,6 @@ export class PickList extends BaseComponent {
     filterTarget(value?: any) {
         const text = this.filterText(value);
         this.filterValueTarget.set(text.toLocaleLowerCase(this.filterLocale()));
-        // the target Listbox shows the rows Move All transfers, also when a custom filter template set the text
         this.listViewTargetChild()._filterValue.set(text);
         this.filter(<any[]>this.target(), this.TARGET_LIST);
         this.onTargetFilter.emit({ query: this.filterValueTarget(), value: this.visibleOptionsTarget() });

@@ -370,9 +370,6 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
-    /**
-     * The id input, or a generated id when none is given.
-     */
     $id = computed(() => this.id() || this.generatedId);
 
     /**
@@ -915,10 +912,6 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         this.autoUpdateModel();
     }
 
-    /**
-     * Position, in the new visible options, of the option an index pointed at before the visible options changed.
-     * Returns -1 when that option is no longer visible.
-     */
     private findOptionIndexAfterChange(options: any[], previous?: { source: any[]; value: number }): number {
         const option = previous && previous.value !== -1 ? previous.source?.[previous.value] : undefined;
 
@@ -933,8 +926,6 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         }
 
         return untracked(() => {
-            // an option that is still in the working options is only hidden by the filter: do not move to another
-            // option with the same value; the value lookup is for options that were replaced by new objects
             const workingOptions = this.group() ? this.flatOptions(this._options()) : this._options() || [];
 
             if (workingOptions.includes(option)) {
@@ -1212,7 +1203,6 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     }
 
     onFilterChange(event?: Event | string | null) {
-        // a custom filter template may pass the text itself instead of the input event, or nothing to clear the filter
         const text = typeof event === 'string' ? event : ((event?.target as HTMLInputElement | null)?.value ?? '');
         this._filterValue.set(text.trim());
         this.focusedOptionIndex.set(-1);

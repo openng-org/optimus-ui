@@ -2278,7 +2278,6 @@ describe('Listbox ViewChild and Advanced Scenarios', () => {
                         }
                     })
                 });
-                // the toggle-all checkbox keeps the header rendered while filtering is off
                 ptFixture.componentRef.setInput('multiple', true);
                 ptFixture.componentRef.setInput('checkbox', true);
                 ptFixture.changeDetectorRef.markForCheck();

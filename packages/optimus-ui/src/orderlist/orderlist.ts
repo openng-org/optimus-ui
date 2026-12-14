@@ -172,7 +172,6 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
         let valueChanged = false;
         effect(() => {
             const value = this.value();
-            // re-enabling drag&drop must refresh the snapshot even when value did not change
             const dragdrop = this.dragdrop();
 
             if (!valueChanged) {
@@ -187,7 +186,6 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
                 if (this.filterValue() && this.filterBy()) {
                     this.filter();
                 } else {
-                    // A filter text that is left over after filterBy was cleared has no field to filter by
                     this.filterValue() && this.resetFilter();
 
                     if (dragdrop) {
@@ -589,7 +587,6 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
     }
 
     onFilterKeyup(event?: KeyboardEvent | string | null) {
-        // a custom filter template may pass the text itself instead of the keyboard event, or nothing to clear the filter
         const text = typeof event === 'string' ? event : ((event?.target as HTMLInputElement | null)?.value ?? '');
         this.filterValue.set(text.trim().toLocaleLowerCase(this.filterLocale()));
         this.listViewChild()._filterValue.set(text.trim());
@@ -869,7 +866,6 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
     }
 
     getVisibleOptions() {
-        // visibleOptions is only kept up to date while a filter text or drag&drop needs a separate list
         const visibleOptions = this.filterValue() || this.dragdrop() ? this.visibleOptions() : null;
         const value = this.value();
 
