@@ -14,7 +14,7 @@
     <p-galleria [value]="images" [fullScreen]="true"></p-galleria>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-galleria`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-galleria`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ColorPicker), so programmatic usages are not reported.
 
 - **Removed**: `$pcGalleria` property on `Galleria`, `GalleriaContent` and `GalleriaItemSlot` (dead — nothing in the library read it; on the building blocks it duplicated `galleria`, and on `Galleria` itself it only exposed an enclosing `Galleria`, both injected through the private `GALLERIA_INSTANCE` token, which was removed with it).
 

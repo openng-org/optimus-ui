@@ -14,7 +14,7 @@
     <p-scrolltop></p-scrolltop>
     ```
 
-    Remove the bindings; use `[motionOptions]` to customize the animation. The `remove-dead-inputs` migration (`ng update @openng/optimus-ui`) removes these bindings from `p-scrolltop`, `p-scrollTop` and `p-scroll-top` automatically. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported.
+    Remove the bindings; use `[motionOptions]` to customize the animation. The `remove-dead-inputs` migration (`ng update @openng/optimus-ui`) removes these bindings from `p-scrolltop`, `p-scrollTop` and `p-scroll-top` automatically. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ColorPicker), so programmatic usages are not reported.
 
 - **Removed**: `$pcScrollTop` property (dead — nothing in the library read it; it only exposed a parent `ScrollTop` injected through the private `SCROLLTOP_INSTANCE` token, which was removed with it).
 

@@ -14,7 +14,7 @@
     <p-tieredmenu #menu [model]="items" [popup]="true"></p-tieredmenu>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-tieredmenu`, `p-tieredMenu` and `p-tiered-menu`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ConfirmPopup), so programmatic usages are not reported and need a manual check.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-tieredmenu`, `p-tieredMenu` and `p-tiered-menu`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ColorPicker), so programmatic usages are not reported and need a manual check.
 
 - **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the menu and its items is generated as before; read the effective value from `$id()`.
 
