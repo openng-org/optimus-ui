@@ -169,13 +169,13 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
-        let valueChanged = false;
+        let initialized = false;
         effect(() => {
             const value = this.value();
             const dragdrop = this.dragdrop();
 
-            if (!valueChanged) {
-                valueChanged = true;
+            if (!initialized) {
+                initialized = true;
 
                 if (value === undefined) {
                     return;

@@ -932,7 +932,7 @@ export class PickList extends BaseComponent {
 
     _componentStyle = inject(PickListStyle);
 
-    mediaChangeListener = signal<VoidListener>(null);
+    mediaChangeListener = signal<VoidListener>(undefined);
 
     filterService = inject(FilterService);
 

@@ -2284,7 +2284,7 @@ describe('PickList signal inputs', () => {
         await create();
 
         expect(pickList.media()).toBeUndefined();
-        expect(pickList.mediaChangeListener()).toBeNull();
+        expect(pickList.mediaChangeListener()).toBeUndefined();
     });
 
     it('should watch the breakpoint and swap the transfer icons when the viewport crosses it', async () => {
