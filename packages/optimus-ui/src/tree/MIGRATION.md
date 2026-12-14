@@ -100,3 +100,5 @@
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 - **Changed**: the `drop`, `dragover`, `dragenter` and `dragleave` handlers moved from `@HostListener` decorators to the component's `host` metadata. They are bound to the same events with the same arguments, so nothing changes for templates; only tooling that reads the `@HostListener` decorators from the class is affected.
+
+- **Fixed**: a node template declared with a bare `pTemplate` (no name) is now used as the `default` node template. Before, it was stored under an empty name that no node looked up, so it never rendered.

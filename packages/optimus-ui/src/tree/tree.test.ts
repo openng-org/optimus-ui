@@ -3459,3 +3459,31 @@ describe('Tree named pTemplate', () => {
         expect(fixture.nativeElement.querySelector('[data-testid="url-node"]')?.textContent).toBe('Docs');
     });
 });
+
+@Component({
+    imports: [Tree, SharedModule],
+    template: `
+        <p-tree [value]="nodes">
+            <ng-template pTemplate let-node
+                ><span data-testid="bare-node">{{ node.label }}</span></ng-template
+            >
+        </p-tree>
+    `
+})
+class TreeBarePTemplateHostComponent {
+    nodes: TreeNode[] = [{ key: 'root', label: 'Root' }];
+}
+
+describe('Tree bare pTemplate', () => {
+    it('should use a pTemplate without a name as the default node template', async () => {
+        await TestBed.configureTestingModule({ imports: [TreeBarePTemplateHostComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TreeBarePTemplateHostComponent);
+        await fixture.whenStable();
+
+        const tree: Tree = fixture.debugElement.query(By.directive(Tree)).componentInstance;
+
+        expect(Object.keys(tree.$templateMap())).toEqual(['default']);
+        expect(fixture.nativeElement.querySelector('[data-testid="bare-node"]')?.textContent).toBe('Root');
+    });
+});
