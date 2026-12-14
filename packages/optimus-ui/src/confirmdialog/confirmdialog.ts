@@ -393,7 +393,7 @@ export class ConfirmDialog extends BaseComponent<ConfirmDialogPassThrough> {
 
     _headlessTemplate = computed<TemplateRef<ConfirmDialogHeadlessTemplateContext> | undefined>(() => this.findTemplate((type) => type === 'headless'));
 
-    confirmation = signal<Nullable<Confirmation>>(undefined);
+    confirmation = signal<Nullable<Confirmation>>(undefined, { equal: () => false });
 
     // follows the `visible` input and is written when a confirmation is requested or closed
     _visible = linkedSignal<any>(() => this.visible());

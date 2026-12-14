@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, inj
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { ConfirmationService, OverlayService } from '@openng/optimus-ui/api';
+import { Confirmation, ConfirmationService, OverlayService } from '@openng/optimus-ui/api';
 import { Button, ButtonModule } from '@openng/optimus-ui/button';
 import { Optimus } from '@openng/optimus-ui/config';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
@@ -1404,6 +1404,30 @@ describe('ConfirmPopup', () => {
             expect(confirmPopupInstance.acceptButtonLabel()).toBe('Delete');
             expect(confirmPopupInstance.rejectButtonLabel()).toBe('Keep');
             expect(renderedLabels()).toEqual(['Keep', 'Delete']);
+        });
+
+        it('should update the labels when the same confirmation is submitted again with new labels', async () => {
+            const confirmation: Confirmation = {
+                target: fixture.debugElement.query(By.css('.trigger-btn')).nativeElement,
+                message: 'Test',
+                acceptLabel: 'Delete A',
+                rejectButtonProps: { label: 'Keep A' }
+            };
+            confirmationService.confirm(confirmation);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            confirmation.acceptLabel = 'Delete B';
+            confirmation.rejectButtonProps = { label: 'Keep B' };
+            confirmationService.confirm(confirmation);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(confirmPopupInstance.acceptButtonLabel()).toBe('Delete B');
+            expect(confirmPopupInstance.rejectButtonLabel()).toBe('Keep B');
+            expect(renderedLabels()).toEqual(['Keep B', 'Delete B']);
         });
     });
 

@@ -204,7 +204,7 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
 
     subscription: Subscription;
 
-    confirmation = signal<Nullable<Confirmation>>(undefined);
+    confirmation = signal<Nullable<Confirmation>>(undefined, { equal: () => false });
 
     autoFocusAccept = signal<boolean>(false);
 
