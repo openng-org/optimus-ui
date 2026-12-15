@@ -5,13 +5,14 @@ import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem } from '@openng/optimus-ui/api';
+import { Optimus } from '@openng/optimus-ui/config';
 import { BreadcrumbItemClickEvent } from '@openng/optimus-ui/types/breadcrumb';
 import { Breadcrumb } from './breadcrumb';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: ` <p-breadcrumb [model]="model" [home]="home" [style]="style" [styleClass]="styleClass" [homeAriaLabel]="homeAriaLabel" (onItemClick)="onItemClick($event)"> </p-breadcrumb> `
+    template: ` <p-breadcrumb [model]="model" [home]="home" [style]="style" [styleClass]="styleClass" [homeAriaLabel]="homeAriaLabel" [ariaLabel]="ariaLabel" [ariaLabelledBy]="ariaLabelledBy" (onItemClick)="onItemClick($event)"> </p-breadcrumb> `
 })
 class TestBasicBreadcrumbComponent {
     model: MenuItem[] | undefined = [
@@ -23,6 +24,8 @@ class TestBasicBreadcrumbComponent {
     style: { [key: string]: any } | undefined;
     styleClass: string | undefined;
     homeAriaLabel: string | undefined = 'Home';
+    ariaLabel: string | undefined;
+    ariaLabelledBy: string | undefined;
     clickedItem: BreadcrumbItemClickEvent | undefined;
 
     onItemClick(event: BreadcrumbItemClickEvent) {
@@ -51,7 +54,9 @@ class TestStaticBreadcrumbComponent {
         <p-breadcrumb [model]="model" [home]="home">
             <ng-template #item let-item>
                 <div class="custom-item">
-                    <i [class]="item.icon" *ngIf="item.icon"></i>
+                    @if (item.icon) {
+                        <i [class]="item.icon"></i>
+                    }
                     <span class="custom-label">{{ item.label }}</span>
                 </div>
             </ng-template>
@@ -242,6 +247,8 @@ describe('Breadcrumb', () => {
             expect(freshBreadcrumb.style).toBeUndefined();
             expect(freshBreadcrumb.styleClass).toBeUndefined();
             expect(freshBreadcrumb.homeAriaLabel).toBeUndefined();
+            expect(freshBreadcrumb.ariaLabel).toBeUndefined();
+            expect(freshBreadcrumb.ariaLabelledBy).toBeUndefined();
         });
 
         it('should accept custom values', async () => {
@@ -252,6 +259,8 @@ describe('Breadcrumb', () => {
             component.home = testHome;
             component.styleClass = 'custom-class';
             component.homeAriaLabel = 'Custom Home';
+            component.ariaLabel = 'Main breadcrumb';
+            component.ariaLabelledBy = 'breadcrumb-heading';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -260,6 +269,8 @@ describe('Breadcrumb', () => {
             expect(breadcrumbInstance.home).toBe(testHome);
             expect(breadcrumbInstance.styleClass).toBe('custom-class');
             expect(breadcrumbInstance.homeAriaLabel).toBe('Custom Home');
+            expect(breadcrumbInstance.ariaLabel).toBe('Main breadcrumb');
+            expect(breadcrumbInstance.ariaLabelledBy).toBe('breadcrumb-heading');
         });
 
         it('should initialize templates properties', () => {
@@ -320,12 +331,34 @@ describe('Breadcrumb', () => {
             expect(breadcrumbInstance.homeAriaLabel).toBe('Go to home page');
         });
 
+        it('should bind aria label to the navigation landmark', async () => {
+            component.ariaLabel = 'Primary breadcrumb';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            const nav = fixture.debugElement.query(By.css('nav'));
+            expect(nav.nativeElement.getAttribute('aria-label')).toBe('Primary breadcrumb');
+        });
+
+        it('should bind aria labelledby to the navigation landmark', async () => {
+            component.ariaLabelledBy = 'breadcrumb-title';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            const nav = fixture.debugElement.query(By.css('nav'));
+            expect(nav.nativeElement.getAttribute('aria-labelledby')).toBe('breadcrumb-title');
+        });
+
         it('should handle undefined inputs', async () => {
             component.model = undefined as any;
             component.home = undefined as any;
             component.style = undefined as any;
             component.styleClass = undefined as any;
             component.homeAriaLabel = undefined as any;
+            component.ariaLabel = undefined as any;
+            component.ariaLabelledBy = undefined as any;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -335,6 +368,8 @@ describe('Breadcrumb', () => {
             expect(breadcrumbInstance.style).toBeUndefined();
             expect(breadcrumbInstance.styleClass).toBeUndefined();
             expect(breadcrumbInstance.homeAriaLabel).toBeUndefined();
+            expect(breadcrumbInstance.ariaLabel).toBeUndefined();
+            expect(breadcrumbInstance.ariaLabelledBy).toBeUndefined();
         });
     });
 
@@ -548,6 +583,56 @@ describe('Breadcrumb', () => {
 
             expect(breadcrumbInstance.model?.[0]?.label).toBe('<b>Bold Item</b>');
             expect(breadcrumbInstance.model?.[0]?.escape).toBe(false);
+        });
+    });
+
+    describe('Dynamic Model Changes', () => {
+        const itemElements = (): HTMLElement[] => fixture.debugElement.queryAll(By.css('[data-pc-section="item"]')).map((item) => item.nativeElement);
+
+        it('should keep the item DOM nodes when the model is rebuilt with new objects', async () => {
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            component.model = [{ label: 'Products', url: '/products' }];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const before = itemElements();
+            expect(before.length).toBe(1);
+            warnSpy.mockClear();
+
+            component.model = [{ label: 'Orders', url: '/orders' }];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const after = itemElements();
+            expect(after.length).toBe(1);
+            expect(after[0]).toBe(before[0]);
+            expect(after[0].textContent).toContain('Orders');
+            expect(after[0].querySelector('a')?.getAttribute('href')).toBe('/orders');
+            expect(warnSpy.mock.calls.some((args) => String(args[0]).includes('NG0956'))).toBe(false);
+
+            warnSpy.mockRestore();
+        });
+
+        it('should keep the DOM node of an item with an id when it moves', async () => {
+            component.model = [
+                { id: 'products', label: 'Products', url: '/products' },
+                { id: 'orders', label: 'Orders', url: '/orders' }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const [products, orders] = itemElements();
+
+            component.model = [
+                { id: 'orders', label: 'Orders', url: '/orders' },
+                { id: 'products', label: 'Products', url: '/products' }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const after = itemElements();
+            expect(after[0]).toBe(orders);
+            expect(after[1]).toBe(products);
         });
     });
 
@@ -839,6 +924,59 @@ describe('Breadcrumb', () => {
             }
         });
 
+        it('should label the icon only home link with the default aria.home translation', async () => {
+            component.home = { icon: 'pi pi-home' };
+            component.homeAriaLabel = undefined;
+            fixture.changeDetectorRef.markForCheck();
+
+            await fixture.whenStable();
+
+            fixture.detectChanges();
+
+            const homeLink = fixture.debugElement.query(By.css('[data-pc-section="homeitem"] a'));
+            expect(homeLink.nativeElement.getAttribute('aria-label')).toBe('Home');
+        });
+
+        it('should label the icon only home link with the configured aria.home translation', async () => {
+            TestBed.inject(Optimus).setTranslation({ aria: { home: 'Startseite' } });
+            component.home = { icon: 'pi pi-home' };
+            component.homeAriaLabel = undefined;
+            fixture.changeDetectorRef.markForCheck();
+
+            await fixture.whenStable();
+
+            fixture.detectChanges();
+
+            const homeLink = fixture.debugElement.query(By.css('[data-pc-section="homeitem"] a'));
+            expect(homeLink.nativeElement.getAttribute('aria-label')).toBe('Startseite');
+        });
+
+        it('should prefer homeAriaLabel over the aria.home translation', async () => {
+            component.home = { icon: 'pi pi-home' };
+            component.homeAriaLabel = 'Go to homepage';
+            fixture.changeDetectorRef.markForCheck();
+
+            await fixture.whenStable();
+
+            fixture.detectChanges();
+
+            const homeLink = fixture.debugElement.query(By.css('[data-pc-section="homeitem"] a'));
+            expect(homeLink.nativeElement.getAttribute('aria-label')).toBe('Go to homepage');
+        });
+
+        it('should not override a visible home label with the aria.home translation', async () => {
+            component.home = { icon: 'pi pi-home', label: 'Dashboard' };
+            component.homeAriaLabel = undefined;
+            fixture.changeDetectorRef.markForCheck();
+
+            await fixture.whenStable();
+
+            fixture.detectChanges();
+
+            const homeLink = fixture.debugElement.query(By.css('[data-pc-section="homeitem"] a'));
+            expect(homeLink.nativeElement.hasAttribute('aria-label')).toBe(false);
+        });
+
         it('should handle tabindex for disabled items', async () => {
             component.model = [{ label: 'Disabled Item', disabled: true }];
             fixture.changeDetectorRef.markForCheck();
@@ -885,6 +1023,79 @@ describe('Breadcrumb', () => {
 
             expect(breadcrumbInstance.home?.tooltipOptions?.tooltipLabel).toBe('Home tooltip');
             expect(breadcrumbInstance.model?.[0]?.tooltipOptions?.tooltipLabel).toBe('Item tooltip');
+        });
+
+        it('should mark the last item link with aria-current="page"', async () => {
+            component.home = undefined;
+            component.model = [
+                { label: 'Electronics', url: '/electronics' },
+                { label: 'Laptops', url: '/laptops' }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+
+            await fixture.whenStable();
+
+            fixture.detectChanges();
+
+            const itemLinks = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'));
+
+            expect(itemLinks.length).toBe(2);
+            expect(itemLinks[0].nativeElement.hasAttribute('aria-current')).toBe(false);
+            expect(itemLinks[1].nativeElement.getAttribute('aria-current')).toBe('page');
+        });
+
+        it('should mark the last visible item link with aria-current="page" when trailing items are hidden', async () => {
+            component.home = undefined;
+            component.model = [
+                { label: 'Electronics', url: '/electronics' },
+                { label: 'Laptops', url: '/laptops' },
+                { label: 'Hidden', url: '/hidden', visible: false }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+
+            await fixture.whenStable();
+
+            fixture.detectChanges();
+
+            const itemLinks = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'));
+
+            expect(itemLinks.length).toBe(2);
+            expect(itemLinks[0].nativeElement.hasAttribute('aria-current')).toBe(false);
+            expect(itemLinks[1].nativeElement.getAttribute('aria-current')).toBe('page');
+        });
+
+        it('should mark the last item link with aria-current="page" when items use routerLink', async () => {
+            const routerFixture = TestBed.createComponent(TestRouterBreadcrumbComponent);
+            routerFixture.detectChanges();
+
+            await router.navigate(['/products', 'category']);
+
+            await routerFixture.whenStable();
+
+            routerFixture.detectChanges();
+
+            const itemLinks = routerFixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'));
+            const lastLink = itemLinks[itemLinks.length - 1];
+
+            expect(lastLink.nativeElement.textContent.trim()).toBe('Category');
+            expect(lastLink.nativeElement.getAttribute('aria-current')).toBe('page');
+        });
+
+        it('should not mark a routerLink item as current while it is not the active route', async () => {
+            const routerFixture = TestBed.createComponent(TestRouterBreadcrumbComponent);
+            routerFixture.detectChanges();
+
+            await router.navigate(['/products']);
+
+            await routerFixture.whenStable();
+
+            routerFixture.detectChanges();
+
+            const itemLinks = routerFixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'));
+            const lastLink = itemLinks[itemLinks.length - 1];
+
+            expect(lastLink.nativeElement.textContent.trim()).toBe('Category');
+            expect(lastLink.nativeElement.hasAttribute('aria-current')).toBe(false);
         });
     });
 

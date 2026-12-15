@@ -351,7 +351,7 @@ describe('Panel', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            const toggleButton = testFixture.debugElement.query(By.css('p-button'));
+            const toggleButton = testFixture.debugElement.query(By.css('p-button button'));
             expect(toggleButton.nativeElement.getAttribute('aria-expanded')).toBe((!panelInstance.collapsed).toString());
 
             testComponent.collapsed = true;
@@ -479,15 +479,17 @@ describe('Panel', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            const toggleButton = testFixture.debugElement.query(By.css('p-button'));
+            const toggleButton = testFixture.debugElement.query(By.css('p-button button'));
             const contentContainer = testFixture.debugElement.query(By.css('.p-panel-content-container'));
 
-            expect(toggleButton.nativeElement.getAttribute('role')).toBe('button');
+            expect(toggleButton.nativeElement.tagName.toLowerCase()).toBe('button');
+            expect(toggleButton.nativeElement.getAttribute('role')).toBeNull();
             expect(toggleButton.nativeElement.getAttribute('aria-expanded')).toBeTruthy();
-            expect(toggleButton.nativeElement.getAttribute('aria-controls')).toBeTruthy();
+            expect(toggleButton.nativeElement.getAttribute('aria-controls')).toBe(panelInstance.id + '_content');
             expect(toggleButton.nativeElement.getAttribute('aria-label')).toBe(testComponent.header);
 
             expect(contentContainer.nativeElement.getAttribute('role')).toBe('region');
+            expect(contentContainer.nativeElement.getAttribute('id')).toBe(toggleButton.nativeElement.getAttribute('aria-controls'));
             expect(contentContainer.nativeElement.getAttribute('aria-labelledby')).toBeTruthy();
         });
 
@@ -497,7 +499,7 @@ describe('Panel', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            const toggleButton = testFixture.debugElement.query(By.css('p-button'));
+            const toggleButton = testFixture.debugElement.query(By.css('p-button button'));
             expect(toggleButton.nativeElement.getAttribute('aria-expanded')).toBe((!panelInstance.collapsed).toString());
 
             testComponent.collapsed = true;

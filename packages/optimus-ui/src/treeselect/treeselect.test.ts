@@ -97,9 +97,15 @@ const mockTreeNodes: TreeNode[] = [
             <!-- Value template -->
             <ng-template #value let-value let-placeholder="placeholder">
                 <div class="custom-value" data-testid="template-value">
-                    <span *ngIf="value && !isArray(value)">{{ value.label }} - Custom</span>
-                    <span *ngIf="value && isArray(value)">{{ value.length }} item(s) selected - Custom</span>
-                    <span *ngIf="!value">{{ placeholder }}</span>
+                    @if (value && !isArray(value)) {
+                        <span>{{ value.label }} - Custom</span>
+                    }
+                    @if (value && isArray(value)) {
+                        <span>{{ value.length }} item(s) selected - Custom</span>
+                    }
+                    @if (!value) {
+                        <span>{{ placeholder }}</span>
+                    }
                 </div>
             </ng-template>
 
@@ -156,9 +162,11 @@ const mockTreeNodes: TreeNode[] = [
         </p-treeselect>
 
         <!-- Reactive Forms test -->
-        <form [formGroup]="reactiveForm" *ngIf="showReactiveForm">
-            <p-treeselect formControlName="selectedNodes" [options]="formOptions" [placeholder]="'Select nodes'" (onNodeSelect)="onFormNodeSelect($event)"> </p-treeselect>
-        </form>
+        @if (showReactiveForm) {
+            <form [formGroup]="reactiveForm">
+                <p-treeselect formControlName="selectedNodes" [options]="formOptions" [placeholder]="'Select nodes'" (onNodeSelect)="onFormNodeSelect($event)"> </p-treeselect>
+            </form>
+        }
     `
 })
 class TestTreeSelectComponent {
@@ -338,9 +346,15 @@ class TestTreeSelectComponent {
             <!-- Value template with pTemplate -->
             <ng-template pTemplate="value" let-value let-placeholder="placeholder">
                 <div class="ptemplate-value" [attr.data-testid]="'ptemplate-value'">
-                    <span class="value-text" *ngIf="value && !isArrayValue(value)">{{ value.label }} - pTemplate</span>
-                    <span class="multi-value-text" *ngIf="value && isArrayValue(value)">{{ value.length }} selected - pTemplate</span>
-                    <span class="placeholder-text" *ngIf="!value">{{ placeholder }} (pTemplate)</span>
+                    @if (value && !isArrayValue(value)) {
+                        <span class="value-text">{{ value.label }} - pTemplate</span>
+                    }
+                    @if (value && isArrayValue(value)) {
+                        <span class="multi-value-text">{{ value.length }} selected - pTemplate</span>
+                    }
+                    @if (!value) {
+                        <span class="placeholder-text">{{ placeholder }} (pTemplate)</span>
+                    }
                 </div>
             </ng-template>
 
@@ -1353,6 +1367,109 @@ describe('TreeSelect', () => {
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
             expect(treeSelectInstance.options.length).toBe(2);
+        });
+    });
+
+    describe('Filter Input Auto Focus', () => {
+        // The filter input is rendered by the child p-tree, not by TreeSelect itself - see issue #1647
+        afterEach(() => {
+            testFixture.nativeElement.remove();
+        });
+
+        const openWithFilter = async (filterInputAutoFocus: boolean) => {
+            // focus() only works on elements attached to the document
+            document.body.appendChild(testFixture.nativeElement);
+            testComponent.filter = true;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const treeSelectInstance: TreeSelect = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+            treeSelectInstance.filterInputAutoFocus = filterInputAutoFocus;
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            await testFixture.whenStable();
+
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild?.filterViewChild?.nativeElement;
+            expect(filterInput).toBeTruthy();
+
+            // start from a known focus state, independent of what happened while rendering
+            (document.activeElement as HTMLElement)?.blur();
+            treeSelectInstance.onOverlayBeforeEnter();
+
+            return filterInput;
+        };
+
+        it('should focus the filter input of the tree when the overlay opens', async () => {
+            const filterInput = await openWithFilter(true);
+
+            expect(document.activeElement).toBe(filterInput);
+        });
+
+        it('should not focus the filter input when filterInputAutoFocus is false', async () => {
+            const filterInput = await openWithFilter(false);
+
+            expect(document.activeElement).not.toBe(filterInput);
+        });
+    });
+
+    describe('Filter Reset On Hide', () => {
+        const openAndFilter = async (resetFilterOnHide: boolean) => {
+            testComponent.filter = true;
+            testComponent.resetFilterOnHide = resetFilterOnHide;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const treeSelectInstance: TreeSelect = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            // the filter input is rendered by the child p-tree
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild?.filterViewChild?.nativeElement;
+            expect(filterInput).toBeTruthy();
+            filterInput.value = 'Events';
+            filterInput.dispatchEvent(new Event('input'));
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            expect(treeSelectInstance.treeViewChild?.filteredNodes?.map((node) => node.label)).toEqual(['Events']);
+
+            return { treeSelectInstance, filterInput };
+        };
+
+        const hideAndReopen = async (treeSelectInstance: TreeSelect) => {
+            treeSelectInstance.hide();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+        };
+
+        it('should clear the tree filter text and results on hide when resetFilterOnHide is true', async () => {
+            const { treeSelectInstance } = await openAndFilter(true);
+
+            await hideAndReopen(treeSelectInstance);
+
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild?.filterViewChild?.nativeElement;
+            expect(filterInput.value).toBe('');
+            expect(treeSelectInstance.treeViewChild?.filteredNodes).toBeFalsy();
+            expect(treeSelectInstance.filterValue).toBeNull();
+        });
+
+        it('should keep the filtered nodes on hide when resetFilterOnHide is false', async () => {
+            const { treeSelectInstance } = await openAndFilter(false);
+
+            await hideAndReopen(treeSelectInstance);
+
+            expect(treeSelectInstance.filteredNodes?.map((node) => node.label)).toEqual(['Events']);
         });
     });
 

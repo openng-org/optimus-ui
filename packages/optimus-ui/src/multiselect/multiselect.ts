@@ -83,14 +83,16 @@ export const MULTISELECT_VALUE_ACCESSOR: any = {
     standalone: true,
     imports: [CommonModule, Checkbox, FormsModule, SharedModule],
     template: `
-        <p-checkbox [ngModel]="selected" [binary]="true" [tabindex]="-1" [variant]="variant" [ariaLabel]="label" [pt]="getPTOptions('pcOptionCheckbox')" [unstyled]="unstyled()">
-            <ng-container *ngIf="itemCheckboxIconTemplate">
+        <p-checkbox [ngModel]="selected" [ngModelOptions]="{ standalone: true }" [binary]="true" [tabindex]="-1" [variant]="variant" [ariaLabel]="label" [pt]="getPTOptions('pcOptionCheckbox')" [unstyled]="unstyled()">
+            @if (itemCheckboxIconTemplate) {
                 <ng-template #icon let-klass="class">
                     <ng-template *ngTemplateOutlet="itemCheckboxIconTemplate; context: { checked: selected, class: klass }"></ng-template>
                 </ng-template>
-            </ng-container>
+            }
         </p-checkbox>
-        <span *ngIf="!template">{{ label ?? 'empty' }}</span>
+        @if (!template) {
+            <span>{{ label ?? 'empty' }}</span>
+        }
         <ng-container *ngTemplateOutlet="template; context: { $implicit: option }"></ng-container>
     `,
     encapsulation: ViewEncapsulation.None,
@@ -327,6 +329,7 @@ export class MultiSelectItem extends BaseComponent {
                             <p-checkbox
                                 [pt]="getHeaderCheckboxPTOptions('pcHeaderCheckbox')"
                                 [ngModel]="allSelected()"
+                                [ngModelOptions]="{ standalone: true }"
                                 [ariaLabel]="toggleAllAriaLabel"
                                 [binary]="true"
                                 (onChange)="onToggleAll($event)"
@@ -1204,6 +1207,8 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     itemsWrapper: any;
 
+    virtualScrollResizeObserver: ResizeObserver | null = null;
+
     _displaySelectedLabel: boolean = true;
 
     _maxSelectedLabels: number | null | undefined = 3;
@@ -1826,19 +1831,13 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         }
     }
 
-    onTabKey(event, pressedInInputText = false) {
+    onTabKey(event: KeyboardEvent, pressedInInputText = false) {
         if (!pressedInInputText) {
             if (this.overlayVisible && this.hasFocusableElements()) {
                 focus(event.shiftKey ? this.lastHiddenFocusableElementOnOverlay?.nativeElement : this.firstHiddenFocusableElementOnOverlay?.nativeElement);
 
                 event.preventDefault();
             } else {
-                if (this.focusedOptionIndex() !== -1) {
-                    const option = this.visibleOptions()[this.focusedOptionIndex()];
-
-                    !this.isSelected(option) && this.onOptionSelect({ originalEvent: event, option });
-                }
-
                 this.overlayVisible && this.hide(this.filter);
             }
         }
@@ -2049,7 +2048,11 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     onOverlayBeforeEnter(event: any) {
         this.itemsWrapper = <any>findSingle(this.overlayViewChild?.overlayViewChild?.nativeElement, this.virtualScroll ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="listcontainer"]');
-        this.virtualScroll && this.scroller?.setContentEl(this.itemsViewChild?.nativeElement);
+
+        if (this.virtualScroll) {
+            this.scroller?.setContentEl(this.itemsViewChild?.nativeElement);
+            this.scroller?.viewInit();
+        }
 
         if (this.options && this.options.length) {
             if (this.virtualScroll) {
@@ -2074,10 +2077,43 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             }
         }
 
+        this.bindVirtualScrollResizeObserver();
+
         this.onPanelShow.emit(event);
     }
 
+    /**
+     * The virtual scroller sizes itself after the overlay is aligned, and again when options or scrollHeight
+     * change while it is open. Realign the overlay whenever the panel height changes, so a panel opened above
+     * the trigger keeps its bottom edge on the trigger instead of growing over it.
+     */
+    bindVirtualScrollResizeObserver() {
+        this.unbindVirtualScrollResizeObserver();
+
+        const panelElement = this.overlayViewChild?.overlayViewChild?.nativeElement;
+
+        if (this.virtualScroll && panelElement && typeof ResizeObserver !== 'undefined') {
+            let lastHeight = panelElement.offsetHeight;
+
+            this.virtualScrollResizeObserver = new ResizeObserver(() => {
+                const newHeight = panelElement.offsetHeight;
+
+                if (newHeight !== lastHeight) {
+                    lastHeight = newHeight;
+                    this.overlayViewChild?.alignOverlay();
+                }
+            });
+            this.virtualScrollResizeObserver.observe(panelElement);
+        }
+    }
+
+    unbindVirtualScrollResizeObserver() {
+        this.virtualScrollResizeObserver?.disconnect();
+        this.virtualScrollResizeObserver = null;
+    }
+
     onOverlayAfterLeave(event: any) {
+        this.unbindVirtualScrollResizeObserver();
         this.itemsWrapper = null;
         this.onModelTouched();
         this.onPanelHide.emit(event);
@@ -2090,6 +2126,10 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
         this._filterValue.set(null);
         this._filteredOptions = null;
+    }
+
+    onDestroy() {
+        this.unbindVirtualScrollResizeObserver();
     }
 
     onOverlayHide(event: any) {

@@ -74,7 +74,9 @@ class TestRouterDockComponent {
         <p-dock [model]="model">
             <ng-template #item let-item>
                 <div class="custom-dock-item">
-                    <i [class]="item.icon" *ngIf="item.icon"></i>
+                    @if (item.icon) {
+                        <i [class]="item.icon"></i>
+                    }
                     <span class="custom-label">{{ item.label }}</span>
                 </div>
             </ng-template>
@@ -987,6 +989,24 @@ describe('Dock', () => {
             dockInstance.ngOnDestroy();
 
             expect(dockInstance.unbindMatchMediaListener).toHaveBeenCalled();
+        });
+
+        it('should detach the listener without invoking its change handler', () => {
+            const changeHandler = vi.fn();
+            const unlisten = vi.fn();
+            dockInstance.matchMediaListener = changeHandler;
+            dockInstance.unlistenMatchMedia = unlisten;
+            dockInstance.query = {};
+
+            dockInstance.unbindMatchMediaListener();
+
+            expect(unlisten).toHaveBeenCalledOnce();
+            expect(changeHandler).not.toHaveBeenCalled();
+            expect(dockInstance.matchMediaListener).toBeNull();
+            expect(dockInstance.query).toBeNull();
+
+            dockInstance.unbindMatchMediaListener();
+            expect(unlisten).toHaveBeenCalledOnce();
         });
     });
 

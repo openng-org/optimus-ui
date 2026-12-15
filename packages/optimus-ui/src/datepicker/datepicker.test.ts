@@ -159,8 +159,12 @@ class TestReactiveFormDatePickerComponent {
             <ng-template pTemplate="date" let-date="date">
                 <div class="custom-date" data-testid="date-template">
                     <span class="day">{{ date.day }}</span>
-                    <span class="month" *ngIf="date.month">{{ date.month }}</span>
-                    <span class="year" *ngIf="date.year">{{ date.year }}</span>
+                    @if (date.month) {
+                        <span class="month">{{ date.month }}</span>
+                    }
+                    @if (date.year) {
+                        <span class="year">{{ date.year }}</span>
+                    }
                 </div>
             </ng-template>
 
@@ -251,8 +255,12 @@ class TestPTemplatesDatePickerComponent {
             <ng-template #date let-date="date">
                 <div class="custom-date-ref" data-testid="date-ref-template">
                     <span class="day">{{ date?.day }}</span>
-                    <span class="month" *ngIf="date?.month">{{ date?.month }}</span>
-                    <span class="year" *ngIf="date?.year">{{ date?.year }}</span>
+                    @if (date?.month) {
+                        <span class="month">{{ date?.month }}</span>
+                    }
+                    @if (date?.year) {
+                        <span class="year">{{ date?.year }}</span>
+                    }
                 </div>
             </ng-template>
 
@@ -425,6 +433,25 @@ describe('DatePicker', () => {
             expect(inputElement.nativeElement.getAttribute('placeholder')).toBe('Select a date');
         });
 
+        it('should render popup calendar cells only after the overlay is opened', async () => {
+            const dayClassSpy = vi.spyOn(DatePicker.prototype, 'dayClass');
+            const lazyFixture = TestBed.createComponent(TestDatePickerComponent);
+
+            await lazyFixture.whenStable();
+
+            expect(dayClassSpy).not.toHaveBeenCalled();
+            expect(lazyFixture.debugElement.query(By.css('p-motion'))).toBeNull();
+
+            lazyFixture.debugElement.query(By.css('input')).nativeElement.click();
+            lazyFixture.changeDetectorRef.markForCheck();
+            await lazyFixture.whenStable();
+
+            expect(dayClassSpy).toHaveBeenCalled();
+            expect(lazyFixture.debugElement.query(By.css('p-motion'))).toBeTruthy();
+
+            lazyFixture.destroy();
+        });
+
         it('should open calendar on input click', async () => {
             const inputElement = testFixture.debugElement.query(By.css('input'));
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
@@ -434,6 +461,21 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             expect(datePickerComponent.overlayVisible).toBe(true);
+        });
+
+        it('should keep popup motion mounted until overlay cleanup finishes', async () => {
+            const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
+            datePickerComponent.overlay = document.createElement('div');
+            datePickerComponent.cd.markForCheck();
+            await testFixture.whenStable();
+
+            expect(testFixture.debugElement.query(By.css('p-motion'))).toBeTruthy();
+
+            datePickerComponent.onOverlayHide();
+            datePickerComponent.cd.markForCheck();
+            await testFixture.whenStable();
+
+            expect(testFixture.debugElement.query(By.css('p-motion'))).toBeNull();
         });
 
         it('should handle date selection', async () => {
@@ -446,6 +488,43 @@ describe('DatePicker', () => {
             await testFixture.whenStable();
 
             expect(testComponent.selectedDate).toEqual(testDate);
+        });
+    });
+
+    describe('isYearSelected', () => {
+        it('should return false for an empty date range', () => {
+            component.selectionMode = 'range';
+            component.value = [];
+
+            expect(component.isYearSelected(2026)).toBe(false);
+        });
+
+        it('should return false for a range without a start date', () => {
+            component.selectionMode = 'range';
+            component.value = [undefined, new Date(2026, 11, 31)];
+
+            expect(component.isYearSelected(2026)).toBe(false);
+        });
+
+        it('should return false for an invalid start date', () => {
+            component.selectionMode = 'range';
+            component.value = [new Date(NaN), new Date(2026, 11, 31)];
+
+            expect(component.isYearSelected(2026)).toBe(false);
+        });
+
+        it('should return true for a matching year', () => {
+            component.selectionMode = 'range';
+            component.value = [new Date(2026, 0, 1), new Date(2026, 11, 31)];
+
+            expect(component.isYearSelected(2026)).toBe(true);
+        });
+
+        it('should return false for a non-matching year', () => {
+            component.selectionMode = 'range';
+            component.value = [new Date(2025, 0, 1), new Date(2025, 11, 31)];
+
+            expect(component.isYearSelected(2026)).toBe(false);
         });
     });
 
@@ -565,6 +644,49 @@ describe('DatePicker', () => {
         });
     });
 
+    describe('hideOverlay', () => {
+        it('should focus the input when nothing else is focused', async () => {
+            const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
+            const inputElement = testFixture.debugElement.query(By.css('input')).nativeElement;
+
+            (document.activeElement as HTMLElement)?.blur();
+            datePickerComponent.hideOverlay();
+
+            expect(document.activeElement).toBe(inputElement);
+        });
+
+        it('should focus the input when focus is inside the datepicker overlay', async () => {
+            const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
+            const inputElement = testFixture.debugElement.query(By.css('input')).nativeElement;
+
+            const overlayButton = document.createElement('button');
+            datePickerComponent.overlay = document.createElement('div');
+            datePickerComponent.overlay.appendChild(overlayButton);
+            document.body.appendChild(datePickerComponent.overlay);
+            overlayButton.focus();
+
+            datePickerComponent.hideOverlay();
+
+            expect(document.activeElement).toBe(inputElement);
+
+            datePickerComponent.overlay.remove();
+        });
+
+        it('should not steal focus back when the user already moved focus outside the datepicker', async () => {
+            const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
+
+            const otherInput = document.createElement('input');
+            document.body.appendChild(otherInput);
+            otherInput.focus();
+
+            datePickerComponent.hideOverlay();
+
+            expect(document.activeElement).toBe(otherInput);
+
+            otherInput.remove();
+        });
+    });
+
     describe('Date Selection Modes', () => {
         it('should handle single selection mode', async () => {
             testComponent.selectionMode = 'single';
@@ -620,6 +742,7 @@ describe('DatePicker', () => {
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
             expect(datePickerComponent.inline).toBe(true);
+            expect(testFixture.debugElement.query(By.css('p-motion'))).toBeTruthy();
         });
     });
 
@@ -662,6 +785,107 @@ describe('DatePicker', () => {
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
             expect(datePickerComponent.disabledDays).toEqual(disabledDays);
+        });
+    });
+
+    describe('Time Constraints at minDate', () => {
+        const day = (hours: number, minutes = 0) => new Date(2026, 1, 7, hours, minutes, 0);
+
+        it('should constrain hour to minDate hour 12 instead of 11 (24-hour format)', () => {
+            component.hourFormat = '24';
+            component.minDate = day(12);
+            component.value = day(12);
+
+            expect(component.constrainTime(10, 0, 0, false)).toEqual([12, 0, 0]);
+        });
+
+        it('should constrain hour to minDate hour when one hour before it (24-hour format)', () => {
+            component.hourFormat = '24';
+            component.minDate = day(10);
+            component.value = day(10);
+
+            expect(component.constrainTime(9, 0, 0, false)).toEqual([10, 0, 0]);
+        });
+
+        it('should constrain hour to 12 PM when minDate is at noon (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.minDate = day(12);
+            component.value = day(12);
+
+            expect(component.constrainTime(10, 0, 0, false)).toEqual([12, 0, 0]);
+            expect(component.pm).toBe(true);
+        });
+
+        it('should constrain hour to minDate AM hour when one hour before it (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.minDate = day(10);
+            component.value = day(10);
+
+            expect(component.constrainTime(9, 0, 0, false)).toEqual([10, 0, 0]);
+            expect(component.pm).toBe(false);
+        });
+
+        it('should constrain hour to minDate PM hour when the hour is 12 PM (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.minDate = day(14, 30);
+            component.value = day(14, 30);
+
+            expect(component.constrainTime(12, 0, 0, true)).toEqual([2, 30, 0]);
+            expect(component.pm).toBe(true);
+        });
+
+        it('should constrain hour to minDate AM hour when it is more than one hour before it (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.minDate = day(10, 30);
+            component.value = day(10, 30);
+
+            expect(component.constrainTime(7, 0, 0, false)).toEqual([10, 30, 0]);
+            expect(component.pm).toBe(false);
+        });
+    });
+
+    describe('Time Constraints at maxDate', () => {
+        const day = (hours: number, minutes = 0) => new Date(2030, 10, 1, hours, minutes, 0);
+
+        it('should constrain hour to maxDate hour (24-hour format)', () => {
+            component.hourFormat = '24';
+            component.maxDate = day(14, 30);
+            component.value = day(14, 15);
+
+            expect(component.constrainTime(15, 15, 0, false)).toEqual([14, 30, 0]);
+        });
+
+        it('should constrain hour to maxDate PM hour (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.maxDate = day(14, 30);
+            component.value = day(14, 15);
+
+            expect(component.constrainTime(3, 15, 0, true)).toEqual([2, 30, 0]);
+            expect(component.pm).toBe(true);
+        });
+
+        it('should constrain hour to maxDate AM hour when switching to PM (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.maxDate = day(11, 30);
+            component.value = day(9, 15);
+
+            expect(component.constrainTime(9, 15, 0, true)).toEqual([11, 30, 0]);
+            expect(component.pm).toBe(false);
+        });
+
+        it('should stay on the maxDate day when the hour increment is clamped (12-hour format)', () => {
+            component.hourFormat = '12';
+            component.showTime = true;
+            component.maxDate = day(14, 30);
+            component.value = day(14, 15);
+            component.setCurrentHourPM(14);
+            component.currentMinute = 15;
+            component.currentSecond = 0;
+
+            component.incrementHour({ preventDefault: () => {} });
+            component.updateTime();
+
+            expect(component.value).toEqual(day(14, 30));
         });
     });
 

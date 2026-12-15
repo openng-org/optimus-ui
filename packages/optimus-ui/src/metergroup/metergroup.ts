@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { NgClass, NgStyle, NgTemplateOutlet } from '@angular/common';
 import { AfterContentInit, ChangeDetectionStrategy, Component, ContentChild, ContentChildren, ElementRef, forwardRef, inject, InjectionToken, Input, NgModule, QueryList, TemplateRef, ViewChild, ViewEncapsulation } from '@angular/core';
 import { getOuterHeight } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -13,17 +13,22 @@ const METERGROUP_INSTANCE = new InjectionToken<MeterGroup>('METERGROUP_INSTANCE'
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-meterGroupLabel, p-metergrouplabel',
     standalone: true,
-    imports: [CommonModule, SharedModule, Bind],
+    imports: [NgClass, NgStyle, NgTemplateOutlet, SharedModule, Bind],
     template: `
         <ol [class]="cx('labelList')" [pBind]="ptm('labelList')" [attr.data-p]="dataP">
-            <li *ngFor="let labelItem of value; let index = index; trackBy: parentInstance.trackByFn" [class]="cx('label')" [pBind]="ptm('label')">
-                <ng-container *ngIf="!iconTemplate">
-                    <i *ngIf="labelItem.icon" [class]="labelItem.icon" [ngClass]="cx('labelIcon')" [pBind]="ptm('labelIcon')" [ngStyle]="{ color: labelItem.color }"></i>
-                    <span *ngIf="!labelItem.icon" [class]="cx('labelMarker')" [pBind]="ptm('labelMarker')" [ngStyle]="{ backgroundColor: labelItem.color }"></span>
-                </ng-container>
-                <ng-container *ngTemplateOutlet="iconTemplate; context: { $implicit: labelItem, icon: labelItem.icon }"></ng-container>
-                <span [class]="cx('labelText')" [pBind]="ptm('labelText')">{{ labelItem.label }} ({{ parentInstance.percentValue(labelItem.value) }})</span>
-            </li>
+            @for (labelItem of value; track $index) {
+                <li [class]="cx('label')" [pBind]="ptm('label')">
+                    @if (!iconTemplate) {
+                        @if (labelItem.icon) {
+                            <i [class]="labelItem.icon" [ngClass]="cx('labelIcon')" [pBind]="ptm('labelIcon')" [ngStyle]="{ color: labelItem.color }"></i>
+                        } @else {
+                            <span [class]="cx('labelMarker')" [pBind]="ptm('labelMarker')" [ngStyle]="{ backgroundColor: labelItem.color }"></span>
+                        }
+                    }
+                    <ng-container *ngTemplateOutlet="iconTemplate; context: { $implicit: labelItem, icon: labelItem.icon }"></ng-container>
+                    <span [class]="cx('labelText')" [pBind]="ptm('labelText')">{{ labelItem.label }} ({{ parentInstance.percentValue(labelItem.value) }})</span>
+                </li>
+            }
         </ol>
     `
 })
@@ -57,31 +62,26 @@ export class MeterGroupLabel extends BaseComponent<MeterGroupPassThrough> {
 @Component({
     selector: 'p-meterGroup, p-metergroup, p-meter-group',
     standalone: true,
-    imports: [CommonModule, MeterGroupLabel, SharedModule, Bind],
+    imports: [NgStyle, NgTemplateOutlet, MeterGroupLabel, SharedModule, Bind],
     template: `
+        @let resolvedLabelTemplate = labelTemplate || _labelTemplate;
+        @let resolvedIconTemplate = iconTemplate || _iconTemplate;
+        @let resolvedMeterTemplate = meterTemplate || _meterTemplate;
         @if (labelPosition === 'start') {
-            <p-meterGroupLabel
-                *ngIf="!labelTemplate && !_labelTemplate"
-                [value]="value"
-                [labelPosition]="labelPosition"
-                [labelOrientation]="labelOrientation"
-                [min]="min"
-                [max]="max"
-                [iconTemplate]="iconTemplate || _iconTemplate"
-                [pt]="pt"
-                [unstyled]="unstyled()"
-            />
-            <ng-container *ngTemplateOutlet="labelTemplate || labelTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
+            @if (!resolvedLabelTemplate) {
+                <p-meterGroupLabel [value]="value" [labelPosition]="labelPosition" [labelOrientation]="labelOrientation" [min]="min" [max]="max" [iconTemplate]="resolvedIconTemplate" [pt]="pt" [unstyled]="unstyled()" />
+            }
+            <ng-container *ngTemplateOutlet="resolvedLabelTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
         }
         <ng-container *ngTemplateOutlet="startTemplate || _startTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
         <div [class]="cx('meters')" [pBind]="ptm('meters')" [attr.data-p]="dataP">
-            <ng-container *ngFor="let meterItem of value; let index = index; trackBy: trackByFn">
+            @for (meterItem of value; track $index) {
                 <ng-container
                     *ngTemplateOutlet="
-                        meterTemplate || _meterTemplate;
+                        resolvedMeterTemplate;
                         context: {
                             $implicit: meterItem,
-                            index: index,
+                            index: $index,
                             orientation: this.orientation,
                             class: cx('meter'),
                             size: percentValue(meterItem.value),
@@ -91,25 +91,17 @@ export class MeterGroupLabel extends BaseComponent<MeterGroupPassThrough> {
                     "
                 >
                 </ng-container>
-                <ng-container *ngIf="!meterTemplate && !_meterTemplate && meterItem.value > 0">
+                @if (!resolvedMeterTemplate && meterItem.value > 0) {
                     <span [class]="cx('meter')" [attr.data-p]="dataP" [pBind]="ptm('meter')" [ngStyle]="meterStyle(meterItem)"></span>
-                </ng-container>
-            </ng-container>
+                }
+            }
         </div>
         <ng-container *ngTemplateOutlet="endTemplate || _endTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
         @if (labelPosition === 'end') {
-            <p-meterGroupLabel
-                *ngIf="!labelTemplate && !_labelTemplate"
-                [value]="value"
-                [labelPosition]="labelPosition"
-                [labelOrientation]="labelOrientation"
-                [min]="min"
-                [max]="max"
-                [iconTemplate]="iconTemplate || _iconTemplate"
-                [pt]="pt"
-                [unstyled]="unstyled()"
-            />
-            <ng-container *ngTemplateOutlet="labelTemplate || _labelTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
+            @if (!resolvedLabelTemplate) {
+                <p-meterGroupLabel [value]="value" [labelPosition]="labelPosition" [labelOrientation]="labelOrientation" [min]="min" [max]="max" [iconTemplate]="resolvedIconTemplate" [pt]="pt" [unstyled]="unstyled()" />
+            }
+            <ng-container *ngTemplateOutlet="resolvedLabelTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

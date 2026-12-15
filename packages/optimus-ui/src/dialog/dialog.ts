@@ -44,6 +44,12 @@ import { DialogStyle } from './style/dialogstyle';
 const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
 
 /**
+ * Dialogs that currently block the scroll of the page. The scroll is released when the last one stops blocking it,
+ * which does not depend on when the masks of the other dialogs are removed from the DOM.
+ */
+const scrollBlockers = new Set<Dialog>();
+
+/**
  * Dialog is a container to display content in an overlay window.
  * @group Components
  */
@@ -85,19 +91,19 @@ const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
                         (pMotionOnBeforeLeave)="onBeforeLeave($event)"
                         (pMotionOnAfterLeave)="onAfterLeave($event)"
                         [attr.role]="role"
-                        [attr.aria-labelledby]="ariaLabelledBy"
+                        [attr.aria-labelledby]="computedAriaLabelledBy()"
                         [attr.aria-modal]="true"
                         [attr.data-p]="dataP"
                     >
-                        <ng-container *ngIf="_headlessTemplate || headlessTemplate || headlessT; else notHeadless">
-                            <ng-container *ngTemplateOutlet="_headlessTemplate || headlessTemplate || headlessT"></ng-container>
+                        <ng-container *ngIf="$headlessTemplate(); else notHeadless">
+                            <ng-container *ngTemplateOutlet="$headlessTemplate()"></ng-container>
                         </ng-container>
 
                         <ng-template #notHeadless>
                             <div *ngIf="resizable" [class]="cx('resizeHandle')" [pBind]="ptm('resizeHandle')" [style.z-index]="90" (mousedown)="initResize($event)"></div>
                             <div #titlebar [class]="cx('header')" [pBind]="ptm('header')" (mousedown)="initDrag($event)" *ngIf="showHeader">
-                                <span [id]="ariaLabelledBy" [class]="cx('title')" [pBind]="ptm('title')" *ngIf="!_headerTemplate && !headerTemplate && !headerT">{{ header }}</span>
-                                <ng-container *ngTemplateOutlet="_headerTemplate || headerTemplate || headerT; context: { ariaLabelledBy: ariaLabelledBy }"></ng-container>
+                                <span [id]="headerId()" [class]="cx('title')" [pBind]="ptm('title')" *ngIf="!_headerTemplate && !headerTemplate && !headerT">{{ header() }}</span>
+                                <ng-container *ngTemplateOutlet="_headerTemplate || headerTemplate || headerT; context: { ariaLabelledBy: computedAriaLabelledBy() }"></ng-container>
                                 <div [class]="cx('headerActions')" [pBind]="ptm('headerActions')">
                                     <p-button
                                         [pt]="ptm('pcMaximizeButton')"
@@ -185,7 +191,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
      * Title text of the dialog.
      * @group Props
      */
-    @Input() header: string | undefined;
+    header = input<string | undefined>(undefined);
     /**
      * Enables dragging to change the position using header.
      * @group Props
@@ -414,6 +420,11 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
      */
     @Input() role: string = 'dialog';
     /**
+     * Identifier of the element that labels the dialog. Defaults to the id of the generated header title.
+     * @group Props
+     */
+    ariaLabelledBy = input<string | undefined>(undefined);
+    /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @defaultValue 'self'
      * @group Props
@@ -558,7 +569,19 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
 
     dragging: boolean | undefined;
 
-    ariaLabelledBy: string | null = this.getAriaLabelledBy();
+    headerId = computed<string | null>(() => (this.header() !== null ? this.id + '_header' : null));
+
+    /**
+     * Resolved headless template of any of the supported sources, kept in sync in `onAfterContentChecked`.
+     */
+    $headlessTemplate = signal<TemplateRef<void> | undefined>(undefined);
+
+    /**
+     * Mirror of the `showHeader` input, kept in sync in `onAfterContentChecked`.
+     */
+    $showHeader = signal<boolean>(true);
+
+    computedAriaLabelledBy = computed<string | null>(() => this.ariaLabelledBy() ?? (this.$headlessTemplate() || !this.$showHeader() ? null : this.headerId()));
 
     documentDragListener: VoidListener;
 
@@ -690,8 +713,10 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         });
     }
 
-    getAriaLabelledBy() {
-        return this.header !== null ? uuid('pn_id_') + '_header' : null;
+    onAfterContentChecked() {
+        // the template sources are plain fields, so they are mirrored into signals to keep `computedAriaLabelledBy` in sync
+        this.$headlessTemplate.set(this._headlessTemplate || this.headlessTemplate || this.headlessT);
+        this.$showHeader.set(this.showHeader);
     }
 
     parseDurationToMilliseconds(durationString: string): number | undefined {
@@ -758,6 +783,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
 
         if (this.modal) {
+            scrollBlockers.add(this);
             blockBodyScroll();
         }
     }
@@ -768,10 +794,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
                 this.unbindMaskClickListener();
             }
 
-            // for nested dialogs w/modal
-            const scrollBlockers = document.querySelectorAll('[data-p-scrollblocker-active="true"]');
-
-            if (this.modal && scrollBlockers && scrollBlockers.length == 1) {
+            if (this.modal && this.releaseScrollBlock()) {
                 unblockBodyScroll();
             }
 
@@ -781,13 +804,24 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
     }
 
+    /**
+     * Stops this dialog from blocking the scroll of the page.
+     * @returns Whether the scroll can be released, i.e. no other dialog blocks it, as with nested dialogs.
+     */
+    private releaseScrollBlock(): boolean {
+        scrollBlockers.delete(this);
+
+        return scrollBlockers.size === 0;
+    }
+
     maximize() {
         this.maximized = !this.maximized;
 
         if (!this.modal && !this.blockScroll) {
             if (this.maximized) {
+                scrollBlockers.add(this);
                 blockBodyScroll();
-            } else {
+            } else if (this.releaseScrollBlock()) {
                 unblockBodyScroll();
             }
         }
@@ -1073,8 +1107,12 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
     }
 
     appendContainer() {
-        if (this.$appendTo() !== 'self') {
-            appendChild(this.document.body, this.wrapper as HTMLElement);
+        if (this.$appendTo() && this.$appendTo() !== 'self') {
+            if (this.$appendTo() === 'body') {
+                appendChild(this.document.body, this.wrapper as HTMLElement);
+            } else {
+                appendChild(this.$appendTo(), this.wrapper as HTMLElement);
+            }
         }
     }
 
@@ -1136,9 +1174,14 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         this.unbindGlobalListeners();
         this.dragging = false;
 
+        const scrollBlocked = !this.releaseScrollBlock();
+
         if (this.maximized) {
-            removeClass(this.document.body, 'p-overflow-hidden');
-            this.document.body.style.removeProperty('--scrollbar-width');
+            if (!scrollBlocked) {
+                removeClass(this.document.body, 'p-overflow-hidden');
+                this.document.body.style.removeProperty('--scrollbar-width');
+            }
+
             this.maximized = false;
         }
 
@@ -1146,7 +1189,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.disableModality();
         }
 
-        if (hasClass(this.document.body, 'p-overflow-hidden')) {
+        if (!scrollBlocked && hasClass(this.document.body, 'p-overflow-hidden')) {
             removeClass(this.document.body, 'p-overflow-hidden');
         }
 
@@ -1175,6 +1218,8 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.restoreAppend();
             this.onContainerDestroy();
         }
+
+        scrollBlockers.delete(this);
 
         this.destroyStyle();
     }
