@@ -10,7 +10,7 @@
 [![license](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE.md)
 [![angular](https://img.shields.io/badge/angular-%3E%3D21-black.svg)](https://angular.dev)
 
-[Documentation](https://optimus.openng.org) · [Getting started](https://optimus.openng.org/installation) · [Migrating from PrimeNG](https://optimus.openng.org/migration/primeng) · [Philosophy](https://optimus.openng.org/philosophy) · [FAQ](https://optimus.openng.org/faq)
+[Documentation](https://optimus.openng.org) · [Getting started](https://optimus.openng.org/installation) · [Migrating from PrimeNG](https://v1.optimus.openng.org/migration/primeng) · [Philosophy](https://optimus.openng.org/philosophy) · [FAQ](https://optimus.openng.org/faq)
 
 </div>
 
@@ -25,6 +25,8 @@ Optimus UI is a community fork of PrimeNG v21, the last MIT licensed version, ma
 It is not affiliated with, endorsed by, or sponsored by PrimeTek. The [philosophy page](https://optimus.openng.org/philosophy) sets out what the project commits to and — just as importantly — what it does not do.
 
 ## Quick start
+
+Check which Angular versions each Optimus UI release supports in the [Angular version compatibility table](https://optimus.openng.org/installation#compatibility), then run:
 
 ```bash
 ng add @openng/optimus-ui
@@ -44,14 +46,14 @@ Full setup, including the manual path and icons, is in the [getting started guid
 
 ## Migrating from PrimeNG
 
-`ng add` does not migrate an existing workspace. It sets up new projects only, and when it detects a `primeng` dependency it leaves your code untouched and points you here. Use the `migrate-from-primeng` schematic instead: install the package so the Angular CLI can resolve it, then run the schematic. Packages are swapped, imports are rewritten, and you get a report of anything it could not handle automatically, with file and line numbers.
+`ng add` does not migrate an existing workspace. It sets up new projects only, and when it detects a `primeng` dependency it leaves your code untouched and fails with an error pointing you here rather than reporting success. Use the `migrate-from-primeng` schematic instead: install the package so the Angular CLI can resolve it, then run the schematic. Packages are swapped, imports are rewritten, and you get a report of anything it could not handle automatically, with file and line numbers.
 
 ```bash
-npm install @openng/optimus-ui
-ng generate @openng/optimus-ui:migrate-from-primeng
+npm install @openng/optimus-ui@1
+ng generate @openng/optimus-ui@1:migrate-from-primeng
 ```
 
-See the [migration guide](https://optimus.openng.org/migration/primeng) for prerequisites and the manual cases. If you are on PrimeNG v20 or older, upgrade to v21 first.
+See the [migration guide](https://v1.optimus.openng.org/migration/primeng) for prerequisites and the manual cases. If you are on PrimeNG v20 or older, upgrade to v21 first.
 
 ## Packages
 

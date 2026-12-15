@@ -1,7 +1,7 @@
 {
     "name": "docs",
     "private": true,
-    "version": "2.0.0",
+    "version": "2.2.1",
     "license": "MIT",
     "type": "module",
     "scripts": {
@@ -10,13 +10,16 @@
         "start:ssr": "ng serve --configuration=development-ssr",
         "e2e": "ng e2e",
         "lint": "ng lint",
-        "build": "ng build",
+        "build": "npm run build:deps && npm run build:apidoc && npm run build:democode && npm run build:manifest && npm run build:llm-docs && npm run build:routes && npm run build:sitemap && ng build",
+        "build:deps": "pnpm --filter \"@openng/optimus-ui...\" --filter @openng/optimus-ui-themes build",
         "build:apidoc": "node scripts/build-apidoc.mjs",
         "build:routes": "node scripts/build-routes.mjs",
         "build:sitemap": "node scripts/build-sitemap.mjs",
+        "build:manifest": "node scripts/build-manifest.mjs",
         "build:llm-docs": "node scripts/build-llm-docs.mjs",
         "build:democode": "node scripts/build-demo-code.mjs",
-        "build:docs": "npm run build:apidoc && npm run build:democode && npm run build:llm-docs && npm run build:routes && npm run build:sitemap && npm run test:democode && npm run test:stackblitz",
+        "build:docs": "npm run build:apidoc && npm run build:democode && npm run build:manifest && npm run build:llm-docs && npm run build:routes && npm run build:sitemap && npm run test:democode && npm run test:stackblitz",
+        "test:manifest": "node --test \"scripts/**/*.test.mjs\"",
         "test:democode": "node scripts/test-demo-code.mjs",
         "test:stackblitz": "node scripts/test-stackblitz-e2e.mjs --all"
     },
@@ -26,29 +29,27 @@
     },
     "devDependencies": {
         "@angular/ssr": "catalog:angular22",
-        "@docsearch/css": "^5.0.0",
+        "@docsearch/css": "^5.0.3",
         "@docsearch/js": "^3.3.4",
         "@openng/optimus-ui-themes": "workspace:*",
         "@angular/cdk": "catalog:angular22",
         "@stackblitz/sdk": "1.11.1",
-        "@types/express": "^4.17.17",
-        "@types/jasmine": "~6.0.0",
-        "@types/node": "^26.2.0",
-        "chart.js": "4.5.1",
-        "express": "^4.19.2",
-        "jasmine-core": "~6.3.0",
+        "@types/express": "^5.0.6",
+        "@types/node": "^26.6.12",
+        "chart.js": "4.6.2",
+        "express": "^5.2.1",
         "@openng/icons": "catalog:",
         "@openng/optimus-ui": "workspace:*",
         "prismjs": "^1.29.0",
         "quill": "2.0.3",
         "rxjs": "~7.8.2",
         "tslib": "^2.8.1",
-        "typedoc": "0.28.20"
-    },
-    "dependencies": {
-        "@openng/optimus-ui-tailwindcss": "workspace:*",
+        "typedoc": "0.28.20",
         "autoprefixer": "^10.5.4",
         "postcss": "^8.5.26",
         "tailwindcss": "^3.4.10"
+    },
+    "dependencies": {
+        "@openng/optimus-ui-tailwindcss": "workspace:*"
     }
 }

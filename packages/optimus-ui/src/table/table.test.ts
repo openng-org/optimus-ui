@@ -1,12 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
-import { SharedModule } from '@openng/optimus-ui/api';
+import { SharedModule, SortMeta } from '@openng/optimus-ui/api';
+import { Optimus } from '@openng/optimus-ui/config';
 import { Select } from '@openng/optimus-ui/select';
-import { Table, TableModule, TableService } from './table';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
+import { ColumnFilter, Table, TableModule, TableService } from './table';
 
 describe('Table', () => {
     let component: Table;
@@ -124,6 +126,29 @@ describe('Table', () => {
         changeDetection: ChangeDetectionStrategy.Eager,
         standalone: false,
         template: `
+            <p-table [value]="products" [sortMode]="'multiple'" [multiSortMeta]="multiSortMeta" [groupRowsBy]="'category'">
+                <ng-template #body let-product>
+                    <tr>
+                        <td>{{ product.name }}</td>
+                        <td>{{ product.category }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestGroupedSortingTableComponent {
+        products = [
+            { id: '1001', name: 'Gaming Laptop', price: 1299.99, category: 'Electronics' },
+            { id: '1002', name: 'Wireless Mouse', price: 29.99, category: 'Accessories' },
+            { id: '1003', name: 'Mechanical Keyboard', price: 149.99, category: 'Accessories' }
+        ];
+        multiSortMeta: SortMeta[] = [];
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: false,
+        template: `
             <p-table [value]="products" [globalFilterFields]="['name', 'category']">
                 <ng-template #header>
                     <tr>
@@ -199,6 +224,91 @@ describe('Table', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
         standalone: false,
+        selector: 'test-virtual-scroll-percent-height-table',
+        template: `
+            <div style="height: 480px;">
+                <p-table [value]="products" [scrollable]="true" [virtualScroll]="true" [virtualScrollItemSize]="40" [scrollHeight]="'100%'">
+                    <ng-template #header>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-product>
+                        <tr style="height: 40px">
+                            <td>{{ product.id }}</td>
+                            <td>{{ product.name }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </div>
+        `
+    })
+    class TestVirtualScrollPercentHeightTableComponent {
+        products = Array.from({ length: 1000 }, (_, i) => ({
+            id: i + 1,
+            name: `Product ${i + 1}`
+        }));
+    }
+
+    @Component({
+        standalone: false,
+        selector: 'test-scrollable-non-virtual-table',
+        template: `
+            <p-table [value]="products" [scrollable]="true" [scrollHeight]="'400px'">
+                <ng-template #header>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-product>
+                    <tr>
+                        <td>{{ product.id }}</td>
+                        <td>{{ product.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestScrollableNonVirtualTableComponent {
+        products = Array.from({ length: 20 }, (_, i) => ({
+            id: i + 1,
+            name: `Product ${i + 1}`
+        }));
+    }
+
+    @Component({
+        standalone: false,
+        selector: 'test-virtual-scroll-flex-height-table',
+        template: `
+            <div style="height: 480px;">
+                <p-table [value]="products" [scrollable]="true" [virtualScroll]="true" [virtualScrollItemSize]="40" [scrollHeight]="'flex'">
+                    <ng-template #header>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-product>
+                        <tr style="height: 40px">
+                            <td>{{ product.id }}</td>
+                            <td>{{ product.name }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </div>
+        `
+    })
+    class TestVirtualScrollFlexHeightTableComponent {
+        products = Array.from({ length: 1000 }, (_, i) => ({
+            id: i + 1,
+            name: `Product ${i + 1}`
+        }));
+    }
+
+    @Component({
+        standalone: false,
         template: `
             <p-table [value]="products" [lazy]="true" [totalRecords]="totalRecords" [paginator]="true" [rows]="10" (onLazyLoad)="loadProducts($event)">
                 <ng-template #header>
@@ -269,9 +379,99 @@ describe('Table', () => {
         ];
     }
 
+    @Component({
+        standalone: false,
+        template: `
+            <p-table [value]="products" [resizableColumns]="true" columnResizeMode="expand" [scrollable]="true">
+                <ng-template #header>
+                    <tr>
+                        <th colspan="2">Product</th>
+                        <th>Inventory</th>
+                    </tr>
+                    <tr>
+                        <th pResizableColumn>Name</th>
+                        <th pResizableColumn>Price</th>
+                        <th pResizableColumn>Category</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-product>
+                    <tr>
+                        <td>{{ product.name }}</td>
+                        <td>{{ product.price }}</td>
+                        <td>{{ product.category }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestGroupedResizableHeaderComponent {
+        products = [
+            { id: '1001', name: 'Gaming Laptop', price: 1299.99, category: 'Electronics' },
+            { id: '1002', name: 'Wireless Mouse', price: 29.99, category: 'Accessories' },
+            { id: '1003', name: 'Mechanical Keyboard', price: 149.99, category: 'Accessories' }
+        ];
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: false,
+        template: `
+            <p-table [value]="products" [dataKey]="'id'" [showGridlines]="true" [expandedRowKeys]="expandedRowKeys">
+                <ng-template #header
+                    ><tr>
+                        <th>Name</th>
+                    </tr></ng-template
+                >
+                <ng-template #body let-product
+                    ><tr>
+                        <td>{{ product.name }}</td>
+                    </tr></ng-template
+                >
+                <ng-template #expandedrow let-product
+                    ><tr class="p-datatable-row-expansion">
+                        <td>
+                            <p-table [value]="orders" styleClass="nested-table">
+                                <ng-template #body let-order
+                                    ><tr>
+                                        <td>{{ order.id }}</td>
+                                    </tr></ng-template
+                                >
+                            </p-table>
+                        </td>
+                    </tr></ng-template
+                >
+                <ng-template #footer
+                    ><tr>
+                        <td>Footer</td>
+                    </tr></ng-template
+                >
+            </p-table>
+        `
+    })
+    class TestExpandedRowFooterTableComponent {
+        products = [{ id: '1', name: 'Product' }];
+        expandedRowKeys = { '1': true };
+        orders = [{ id: 7000 }, { id: 7001 }];
+    }
+
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [Table, TestBasicTableComponent, TestSelectionTableComponent, TestSortingTableComponent, TestFilteringTableComponent, TestVirtualScrollTableComponent, TestLazyLoadTableComponent, TestTemplatesTableComponent],
+            declarations: [
+                Table,
+                TestBasicTableComponent,
+                TestSelectionTableComponent,
+                TestSortingTableComponent,
+                TestGroupedSortingTableComponent,
+                TestGroupedResizableHeaderComponent,
+                TestFilteringTableComponent,
+                TestVirtualScrollTableComponent,
+                TestVirtualScrollPercentHeightTableComponent,
+                TestScrollableNonVirtualTableComponent,
+                TestVirtualScrollFlexHeightTableComponent,
+                TestLazyLoadTableComponent,
+                TestTemplatesTableComponent,
+                TestExpandedRowFooterTableComponent
+            ],
             imports: [CommonModule, FormsModule, TableModule, SharedModule, Select],
             providers: [TableService, provideZonelessChangeDetection()]
         }).compileComponents();
@@ -370,6 +570,60 @@ describe('Table', () => {
             const sortableColumns = testFixture.debugElement.queryAll(By.css('[pSortableColumn]'));
             expect(sortableColumns.length).toBe(3);
         });
+
+        describe('Row Grouping With An Empty multiSortMeta', () => {
+            let groupedComponent: TestGroupedSortingTableComponent;
+            let groupedFixture: ComponentFixture<TestGroupedSortingTableComponent>;
+
+            const createGroupedFixture = async () => {
+                groupedFixture = TestBed.createComponent(TestGroupedSortingTableComponent);
+                groupedComponent = groupedFixture.componentInstance;
+                await groupedFixture.whenStable();
+                groupedFixture.detectChanges();
+            };
+
+            it('should not throw when multiSortMeta starts out as an empty array', async () => {
+                await createGroupedFixture();
+            });
+
+            it('should sort by the grouped field when multiSortMeta is empty', async () => {
+                await createGroupedFixture();
+
+                const tableInstance: Table = groupedFixture.debugElement.query(By.css('p-table')).componentInstance;
+
+                expect(tableInstance.multiSortMeta).toEqual([{ field: 'category', order: 1 }]);
+                expect(tableInstance.value.map((product: any) => product.category)).toEqual(['Accessories', 'Accessories', 'Electronics']);
+            });
+
+            it('should keep the grouped field first when multiSortMeta is emptied later', async () => {
+                await createGroupedFixture();
+
+                groupedComponent.multiSortMeta = [];
+                groupedFixture.detectChanges();
+                await groupedFixture.whenStable();
+
+                const tableInstance: Table = groupedFixture.debugElement.query(By.css('p-table')).componentInstance;
+
+                expect(tableInstance.multiSortMeta).toEqual([{ field: 'category', order: 1 }]);
+            });
+        });
+    });
+
+    describe('Column Resize', () => {
+        it('should measure the active resize header row when grouped headers are used', async () => {
+            const testFixture = TestBed.createComponent(TestGroupedResizableHeaderComponent);
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const tableInstance = testFixture.debugElement.query(By.directive(Table)).componentInstance as Table;
+            const actualHeaderCells = testFixture.nativeElement.querySelectorAll('thead tr:last-child th');
+            const allHeaderCells = testFixture.nativeElement.querySelectorAll('thead th');
+
+            (tableInstance as any).resizeColumnElement = actualHeaderCells[1];
+
+            expect(allHeaderCells.length).toBe(5);
+            expect((tableInstance as any)._totalTableWidth().length).toBe(3);
+        });
     });
 
     describe('Filtering Functionality', () => {
@@ -391,6 +645,39 @@ describe('Table', () => {
         it('should render column filters', () => {
             const columnFilters = testFixture.debugElement.queryAll(By.css('p-columnFilter'));
             expect(columnFilters.length).toBe(2);
+        });
+
+        it('should not leave stale ZIndexUtils entries after the filter overlay closes', () => {
+            const columnFilter: ColumnFilter = testFixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
+            const baseZIndex = columnFilter.config.zIndex.overlay;
+            const initialZIndex = ZIndexUtils.getCurrent();
+            const overlays = [document.createElement('div'), document.createElement('div')];
+
+            const openOverlay = (overlay: HTMLDivElement) => {
+                columnFilter.el.nativeElement.appendChild(overlay);
+                columnFilter.onOverlayBeforeEnter({ element: overlay });
+                return ZIndexUtils.get(overlay);
+            };
+
+            try {
+                const firstZIndex = openOverlay(overlays[0]);
+                columnFilter.onOverlayAnimationAfterLeave({ element: overlays[0] });
+                const secondZIndex = openOverlay(overlays[1]);
+                columnFilter.onOverlayAnimationAfterLeave({ element: overlays[1] });
+
+                expect(firstZIndex).toBeGreaterThan(baseZIndex);
+                expect(secondZIndex).toBe(firstZIndex);
+                expect(columnFilter.overlay).toBeNull();
+                expect(overlays[0].style.zIndex).toBe('');
+                expect(overlays[1].style.zIndex).toBe('');
+                expect(ZIndexUtils.getCurrent()).toBe(initialZIndex);
+            } finally {
+                // Keep the shared registry clean even when the regression returns.
+                for (const overlay of overlays) {
+                    ZIndexUtils.clear(overlay);
+                    overlay.remove();
+                }
+            }
         });
     });
 
@@ -417,6 +704,55 @@ describe('Table', () => {
 
         it('should handle large datasets efficiently', () => {
             expect(testComponent.products.length).toBe(10000);
+        });
+
+        it('should apply host and container height for virtual scroll with 100% scrollHeight', async () => {
+            const percentHeightFixture = TestBed.createComponent(TestVirtualScrollPercentHeightTableComponent);
+            await percentHeightFixture.whenStable();
+            percentHeightFixture.detectChanges();
+
+            const tableElement = percentHeightFixture.debugElement.query(By.css('p-table')).nativeElement as HTMLElement;
+            const containerElement = percentHeightFixture.nativeElement.querySelector('.p-datatable-table-container') as HTMLElement;
+            const scrollerElement = percentHeightFixture.nativeElement.querySelector('.p-virtualscroller');
+
+            expect(tableElement.style.height).toBe('100%');
+            expect(containerElement.style.height).toBe('100%');
+            expect(scrollerElement).toBeTruthy();
+            expect(scrollerElement.offsetHeight).toBeGreaterThan(0);
+        });
+
+        it('should apply explicit height for virtual scroll with pixel scrollHeight', () => {
+            const tableElement = testFixture.debugElement.query(By.css('p-table')).nativeElement as HTMLElement;
+            const containerElement = testFixture.nativeElement.querySelector('.p-datatable-table-container') as HTMLElement;
+
+            expect(tableElement.style.height).toBe('400px');
+            expect(containerElement.style.height).toBe('400px');
+        });
+
+        it('should not apply host height when virtualScroll is false', async () => {
+            const nonVirtualFixture = TestBed.createComponent(TestScrollableNonVirtualTableComponent);
+            await nonVirtualFixture.whenStable();
+            nonVirtualFixture.detectChanges();
+
+            const tableElement = nonVirtualFixture.debugElement.query(By.css('p-table')).nativeElement as HTMLElement;
+            const containerElement = nonVirtualFixture.nativeElement.querySelector('.p-datatable-table-container') as HTMLElement;
+
+            expect(tableElement.style.height).toBe('');
+            expect(containerElement.style.maxHeight).toBe('400px');
+        });
+
+        it('should keep flex mode on class-based path without inline height', async () => {
+            const flexFixture = TestBed.createComponent(TestVirtualScrollFlexHeightTableComponent);
+            await flexFixture.whenStable();
+            flexFixture.detectChanges();
+
+            const tableElement = flexFixture.debugElement.query(By.css('p-table')).nativeElement as HTMLElement;
+            const containerElement = flexFixture.nativeElement.querySelector('.p-datatable-table-container') as HTMLElement;
+            const rootElement = flexFixture.nativeElement.querySelector('.p-datatable') as HTMLElement;
+
+            expect(tableElement.style.height).toBe('');
+            expect(containerElement.style.height).toBe('');
+            expect(rootElement.classList.contains('p-datatable-flex-scrollable')).toBe(true);
         });
     });
 
@@ -469,6 +805,32 @@ describe('Table', () => {
         it('should display correct product count in summary', () => {
             const summaryText = testFixture.nativeElement.textContent;
             expect(summaryText).toContain('Total Products: 2');
+        });
+    });
+
+    describe('Row Expansion and Gridlines', () => {
+        it('should keep the bottom border of a table nested in the last expanded row', async () => {
+            const testFixture = TestBed.createComponent(TestExpandedRowFooterTableComponent);
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const nestedLastCell = testFixture.nativeElement.querySelector('.nested-table .p-datatable-tbody > tr:last-child > td');
+
+            expect(nestedLastCell).toBeTruthy();
+            expect(getComputedStyle(nestedLastCell).borderBottomWidth).toBe('1px');
+        });
+
+        it('should draw a single border between the last expanded row and the footer', async () => {
+            const testFixture = TestBed.createComponent(TestExpandedRowFooterTableComponent);
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const expansionCell = testFixture.nativeElement.querySelector('.p-datatable-row-expansion > td');
+            const footerCell = testFixture.nativeElement.querySelector('.p-datatable-tfoot > tr > td');
+
+            expect(parseFloat(getComputedStyle(expansionCell).borderBottomWidth) + parseFloat(getComputedStyle(footerCell).borderTopWidth)).toBe(1);
         });
     });
 
@@ -1466,5 +1828,277 @@ describe('Table', () => {
             // Verify the editing cell has the correct data attribute
             expect(editingCell.querySelector('[data-p-cell-editing="true"]') || editingCell.getAttribute('data-p-cell-editing')).toBeTruthy();
         });
+    });
+    describe('Selection Aria Labels', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            standalone: false,
+            template: `
+                <p-table [value]="products" [(selection)]="selectedProducts" [selectionMode]="'multiple'" [dataKey]="'id'">
+                    <ng-template #header>
+                        <tr>
+                            <th><p-tableHeaderCheckbox [ariaLabel]="headerLabel()"></p-tableHeaderCheckbox></th>
+                            <th>Name</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template #body let-product>
+                        <tr>
+                            <td><p-tableCheckbox [value]="product" [ariaLabel]="rowLabel()"></p-tableCheckbox></td>
+                            <td>{{ product.name }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            `
+        })
+        class TestAriaLabelTableComponent {
+            products = [
+                { id: '1001', name: 'Gaming Laptop' },
+                { id: '1002', name: 'Wireless Mouse' }
+            ];
+            selectedProducts: any[] = [];
+            headerLabel = signal<string | undefined>('select all items');
+            rowLabel = signal<string | undefined>('select item');
+        }
+
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            standalone: false,
+            template: `
+                <p-table [value]="products" [(selection)]="selectedProduct" [selectionMode]="'single'" [dataKey]="'id'">
+                    <ng-template #body let-product>
+                        <tr>
+                            <td><p-tableRadioButton [value]="product" ariaLabel="select item"></p-tableRadioButton></td>
+                            <td>{{ product.name }}</td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            `
+        })
+        class TestAriaLabelRadioTableComponent {
+            products = [
+                { id: '1001', name: 'Gaming Laptop' },
+                { id: '1002', name: 'Wireless Mouse' }
+            ];
+            selectedProduct: any = null;
+        }
+
+        let testFixture: ComponentFixture<TestAriaLabelTableComponent>;
+
+        const ariaLabels = (fixtureRef: ComponentFixture<unknown>, selector: string) => fixtureRef.debugElement.queryAll(By.css(`${selector} input`)).map((input) => input.nativeElement.getAttribute('aria-label'));
+
+        beforeEach(async () => {
+            TestBed.resetTestingModule();
+
+            await TestBed.configureTestingModule({
+                imports: [CommonModule, FormsModule, TableModule, SharedModule],
+                declarations: [TestAriaLabelTableComponent, TestAriaLabelRadioTableComponent],
+                providers: [provideZonelessChangeDetection()]
+            }).compileComponents();
+
+            testFixture = TestBed.createComponent(TestAriaLabelTableComponent);
+            await testFixture.whenStable();
+        });
+
+        it('should apply the ariaLabel input to the header checkbox', () => {
+            expect(ariaLabels(testFixture, 'p-tableHeaderCheckbox')).toEqual(['select all items']);
+        });
+
+        it('should apply the ariaLabel input to the row checkboxes', () => {
+            expect(ariaLabels(testFixture, 'p-tableCheckbox')).toEqual(['select item', 'select item']);
+        });
+
+        it('should apply the ariaLabel input to the row radio buttons', async () => {
+            const radioFixture = TestBed.createComponent(TestAriaLabelRadioTableComponent);
+            await radioFixture.whenStable();
+
+            expect(ariaLabels(radioFixture, 'p-tableRadioButton')).toEqual(['select item', 'select item']);
+        });
+
+        it('should keep the ariaLabel input after a selection change', async () => {
+            testFixture.debugElement.queryAll(By.css('p-tableCheckbox input'))[0].nativeElement.click();
+            await testFixture.whenStable();
+
+            expect(ariaLabels(testFixture, 'p-tableHeaderCheckbox')).toEqual(['select all items']);
+            expect(ariaLabels(testFixture, 'p-tableCheckbox')).toEqual(['select item', 'select item']);
+        });
+
+        it('should react to ariaLabel input changes', async () => {
+            testFixture.componentInstance.headerLabel.set('updated header label');
+            testFixture.componentInstance.rowLabel.set('updated row label');
+            await testFixture.whenStable();
+
+            expect(ariaLabels(testFixture, 'p-tableHeaderCheckbox')).toEqual(['updated header label']);
+            expect(ariaLabels(testFixture, 'p-tableCheckbox')).toEqual(['updated row label', 'updated row label']);
+        });
+
+        it('should fall back to the translated aria labels without an ariaLabel input', async () => {
+            const aria = TestBed.inject(Optimus).translation.aria!;
+
+            testFixture.componentInstance.headerLabel.set(undefined);
+            testFixture.componentInstance.rowLabel.set(undefined);
+            await testFixture.whenStable();
+
+            expect(ariaLabels(testFixture, 'p-tableHeaderCheckbox')).toEqual([aria.unselectAll]);
+            expect(ariaLabels(testFixture, 'p-tableCheckbox')).toEqual([aria.unselectRow, aria.unselectRow]);
+        });
+
+        it('should update the fallback aria label when the selection changes', async () => {
+            const aria = TestBed.inject(Optimus).translation.aria!;
+
+            testFixture.componentInstance.headerLabel.set(undefined);
+            testFixture.componentInstance.rowLabel.set(undefined);
+            await testFixture.whenStable();
+
+            testFixture.debugElement.queryAll(By.css('p-tableCheckbox input'))[0].nativeElement.click();
+            await testFixture.whenStable();
+
+            expect(ariaLabels(testFixture, 'p-tableCheckbox')).toEqual([aria.selectRow, aria.unselectRow]);
+
+            testFixture.debugElement.queryAll(By.css('p-tableCheckbox input'))[0].nativeElement.click();
+            await testFixture.whenStable();
+
+            expect(ariaLabels(testFixture, 'p-tableCheckbox')).toEqual([aria.unselectRow, aria.unselectRow]);
+        });
+    });
+});
+
+describe('Table global filter match modes', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: true,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="customers" [globalFilterFields]="['name', 'country.name', 'representative.name']" [filterDelay]="0">
+                <ng-template #body let-customer>
+                    <tr>
+                        <td class="customer-name">{{ customer.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class GlobalFilterTableComponent {
+        customers = [
+            { name: 'James Butt', country: { name: 'Algeria' }, representative: { name: 'Ioni Bowcher' } },
+            { name: 'Josephine Darakjy', country: { name: 'Egypt' }, representative: { name: 'Amy Elsner' } },
+            { name: 'Art Venere', country: { name: 'Panama' }, representative: { name: 'James Smith' } },
+            { name: 'Lenna Paprocki', country: null, representative: { name: 'Xuxue Feng' } }
+        ];
+    }
+
+    let fixture: ComponentFixture<GlobalFilterTableComponent>;
+    let table: Table;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [GlobalFilterTableComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(GlobalFilterTableComponent);
+        await fixture.whenStable();
+        fixture.detectChanges();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    });
+
+    async function filterGlobal(value: string, matchMode: string): Promise<string[]> {
+        table.filterGlobal(value, matchMode);
+        await new Promise((resolve) => setTimeout(resolve));
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        return Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.customer-name')).map((cell) => cell.textContent!.trim());
+    }
+
+    it('should keep the rows where any field contains the value with contains', async () => {
+        expect(await filterGlobal('James', 'contains')).toEqual(['James Butt', 'Art Venere']);
+    });
+
+    it('should drop the rows where any field contains the value with notContains', async () => {
+        expect(await filterGlobal('James', 'notContains')).toEqual(['Josephine Darakjy', 'Lenna Paprocki']);
+    });
+
+    it('should drop the rows where any field equals the value with notEquals', async () => {
+        expect(await filterGlobal('Egypt', 'notEquals')).toEqual(['James Butt', 'Art Venere', 'Lenna Paprocki']);
+    });
+});
+
+describe('Table empty message with frozen rows', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="value()" [frozenValue]="frozenValue()" [scrollable]="true">
+                <ng-template #header>
+                    <tr>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #frozenbody let-customer>
+                    <tr class="frozen-row">
+                        <td>{{ customer.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-customer>
+                    <tr class="body-row">
+                        <td>{{ customer.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr class="empty-row">
+                        <td>No Results</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenEmptyMessageComponent {
+        value = signal<{ name: string }[]>([]);
+        frozenValue = signal<{ name: string }[] | undefined>([{ name: 'Frozen' }]);
+    }
+
+    let fixture: ComponentFixture<TestFrozenEmptyMessageComponent>;
+
+    const count = (selector: string) => fixture.nativeElement.querySelectorAll(selector).length;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenEmptyMessageComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestFrozenEmptyMessageComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should show the empty message once when there are frozen rows', () => {
+        expect(count('.frozen-row')).toBe(1);
+        expect(count('.empty-row')).toBe(1);
+    });
+
+    it('should show the empty message in the scrollable body, after the frozen rows', () => {
+        const bodies = fixture.nativeElement.querySelectorAll('tbody');
+
+        expect(bodies[0].querySelector('.empty-row')).toBeNull();
+        expect(bodies[1].querySelector('.empty-row')).not.toBeNull();
+    });
+
+    it('should show the empty message once when the frozen rows are empty too', async () => {
+        fixture.componentInstance.frozenValue.set([]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(count('.empty-row')).toBe(1);
+    });
+
+    it('should not show the empty message when there are rows', async () => {
+        fixture.componentInstance.value.set([{ name: 'Row' }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(count('.body-row')).toBe(1);
+        expect(count('.empty-row')).toBe(0);
     });
 });

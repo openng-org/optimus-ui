@@ -1,9 +1,10 @@
-import { globSync } from 'glob';
+import { globSync } from 'node:fs';
 import { defineConfig } from 'tsdown';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-const entry = globSync('src/**/index.ts', { posix: true }).reduce((acc: Record<string, string>, file: string) => {
+const entry = globSync('src/**/index.ts').reduce((acc: Record<string, string>, path: string) => {
+    const file = path.replaceAll('\\', '/');
     const name = file.replace(/^src\//, '').replace(/\.ts$/, '');
 
     acc[name] = file;

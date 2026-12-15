@@ -1,5 +1,5 @@
 import fs from 'fs-extra';
-import { globSync } from 'glob';
+import { globSync } from 'node:fs';
 import { all as knownProperties } from 'known-css-properties';
 import postcss from 'postcss';
 
