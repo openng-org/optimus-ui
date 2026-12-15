@@ -55,7 +55,6 @@
         "build:schematics": "node ./scripts/build-schematics.mjs",
         "test:schematics": "node ./scripts/build-schematics.mjs && vitest run --config vitest.schematics.config.mts",
         "dev:link": "pnpm link --global && npm link",
-        "lint": "ng lint",
         "test:unit": "ng run optimus-ui:test-vitest --watch=false",
         "test:unit:watch": "ng run optimus-ui:test-vitest --watch",
         "test:unit:coverage": "ng run optimus-ui:test-vitest --watch=false --coverage"
