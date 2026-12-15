@@ -1229,13 +1229,16 @@ describe('TreeSelect', () => {
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
             expect(treeSelectInstance.togglerAriaLabel).toBe('Expand node');
+            treeSelectInstance.show();
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
 
             // Verify togglerAriaLabel is passed to the internal Tree component
             const treeComponent = testFixture.debugElement.query(By.directive(Tree));
-            if (treeComponent) {
-                const tree = treeComponent.componentInstance;
-                expect(tree.togglerAriaLabel).toBe('Expand node');
-            }
+            expect(treeComponent).toBeTruthy();
+            const tree = treeComponent.componentInstance;
+            expect(tree.togglerAriaLabel).toBe('Expand node');
         });
 
         it('should handle keyboard navigation', async () => {
