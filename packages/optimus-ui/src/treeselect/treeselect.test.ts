@@ -1243,10 +1243,11 @@ describe('TreeSelect', () => {
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
             expect(treeSelectInstance.togglerAriaLabel).toBe('Expand node');
-            treeSelectInstance.show();
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
+
+            const dropdown = testFixture.debugElement.query(By.css('.p-treeselect-dropdown'));
+            dropdown.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
             testFixture.detectChanges();
+            await testFixture.whenStable();
 
             // Verify togglerAriaLabel is passed to the internal Tree component
             const treeComponent = testFixture.debugElement.query(By.directive(Tree));
