@@ -172,7 +172,6 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                         [itemSize]="itemSize"
                         [level]="level + 1"
                         [loadingMode]="loadingMode"
-                        +
                         [togglerAriaLabel]="togglerAriaLabel"
                         [pt]="pt"
                         [unstyled]="unstyled()"
@@ -845,7 +844,6 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                             [index]="index"
                             [level]="0"
                             [loadingMode]="loadingMode"
-                            +
                             [togglerAriaLabel]="togglerAriaLabel"
                             [pt]="pt"
                             [unstyled]="unstyled()"
