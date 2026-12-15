@@ -1,7 +1,6 @@
-import { includeIgnoreFile } from '@eslint/compat';
 import eslint from '@eslint/js';
 import angular from 'angular-eslint';
-import { defineConfig } from 'eslint/config';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';

@@ -56,7 +56,6 @@
         "@angular/router": "catalog:angular22",
         "@commitlint/cli": "^21.3.0",
         "@commitlint/config-conventional": "^21.3.0",
-        "@eslint/compat": "^2.1.1",
         "@eslint/js": "^10.0.1",
         "@openng/optimus-ui-motion": "workspace:*",
         "@openng/optimus-ui-styled": "workspace:*",
