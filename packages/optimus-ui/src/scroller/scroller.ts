@@ -749,8 +749,14 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         const valid = this.both ? (index as number[]).every((i) => i > -1) : (index as number) > -1;
 
         if (valid) {
+            const element = this.elementViewChild?.nativeElement;
+
+            if (!element) {
+                return;
+            }
+
             const first = this.first;
-            const { scrollTop = 0, scrollLeft = 0 } = this.elementViewChild?.nativeElement ?? {};
+            const { scrollTop = 0, scrollLeft = 0 } = element;
             const { numToleratedItems } = this.calculateNumItems();
             const contentPos = this.getContentPosition();
             const itemSize = this.itemSize;
