@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { createMotion } from '@openng/optimus-ui-motion';
 import { nextFrame } from '@openng/optimus-ui-utils';
+import { Base } from '@openng/optimus-ui/base';
+import { provideOptimus } from '@openng/optimus-ui/config';
 import { Motion } from './motion.component';
-import { applyHiddenStyles, resetStyles } from './motion.utils';
+import { MotionDirective } from './motion.directive';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [Motion],
     template: `
-        <p-motion [visible]="visible()" [appear]="appear()" [hideStrategy]="hideStrategy()">
+        <p-motion [visible]="visible()" [appear]="appear()" [hideStrategy]="hideStrategy()" [pt]="pt()">
             <div class="content">Content</div>
         </p-motion>
     `
@@ -19,6 +21,28 @@ class TestMotionComponent {
     visible = signal(false);
     appear = signal(false);
     hideStrategy = signal<'display' | 'visibility'>('visibility');
+    pt = signal<any>(undefined);
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MotionDirective],
+    template: `<div class="content" [pMotion]="visible()" [pMotionHideStrategy]="hideStrategy()" style="display: flex; max-height: 10rem; overflow: auto">Content</div>`
+})
+class TestMotionDirectiveComponent {
+    visible = signal(false);
+    hideStrategy = signal<'display' | 'visibility'>('display');
+}
+
+const MARKER = 'data-p-motion-hidden';
+
+async function frames(count = 3) {
+    for (let i = 0; i < count; i++) await nextFrame();
+}
+
+function removeMotionCSS() {
+    document.head.querySelector('style[data-optimus-style-id="motion"]')?.remove();
+    Base.clearLoadedStyleNames();
 }
 
 describe('Motion', () => {
@@ -106,69 +130,89 @@ describe('Motion', () => {
         }
     });
 
-    let fixture: ComponentFixture<TestMotionComponent>;
-
-    function setup(options: { visible: boolean; appear?: boolean; platform?: 'browser' | 'server' }) {
+    function setup(options: { visible: boolean; appear?: boolean; hideStrategy?: 'display' | 'visibility'; pt?: any; platform?: 'browser' | 'server'; unstyled?: boolean }) {
         TestBed.configureTestingModule({
             imports: [TestMotionComponent],
-            providers: [provideZonelessChangeDetection(), ...(options.platform ? [{ provide: PLATFORM_ID, useValue: options.platform }] : [])]
+            providers: [provideZonelessChangeDetection(), ...(options.unstyled ? [provideOptimus({ unstyled: true })] : []), ...(options.platform ? [{ provide: PLATFORM_ID, useValue: options.platform }] : [])]
         });
 
-        fixture = TestBed.createComponent(TestMotionComponent);
+        const fixture = TestBed.createComponent(TestMotionComponent);
 
         fixture.componentInstance.visible.set(options.visible);
         fixture.componentInstance.appear.set(options.appear ?? false);
+        fixture.componentInstance.hideStrategy.set(options.hideStrategy ?? 'visibility');
+        fixture.componentInstance.pt.set(options.pt);
         fixture.detectChanges();
 
-        return fixture.nativeElement.querySelector('p-motion') as HTMLElement;
+        return { fixture, el: fixture.nativeElement.querySelector('p-motion') as HTMLElement };
     }
 
-    describe('initial hidden styles', () => {
+    describe('initial hidden state', () => {
         it('should not hide content that starts visible', () => {
-            const el = setup({ visible: true });
+            const { el } = setup({ visible: true });
+
+            expect(el.hasAttribute(MARKER)).toBe(false);
+            expect(getComputedStyle(el).visibility).toBe('visible');
+        });
+
+        it('should hide content that starts hidden', () => {
+            const { el } = setup({ visible: false });
+            const computed = getComputedStyle(el);
+
+            expect(el.getAttribute(MARKER)).toBe('visibility');
+            expect(computed.visibility).toBe('hidden');
+            expect(computed.maxHeight).toBe('0px');
+            expect(computed.overflow).toBe('hidden');
+        });
+
+        it('should hide content that starts hidden with the display strategy', () => {
+            const { el } = setup({ visible: false, hideStrategy: 'display' });
+
+            expect(el.getAttribute(MARKER)).toBe('display');
+            expect(getComputedStyle(el).display).toBe('none');
+        });
+
+        it('should hide visible content in the browser to prepare the appear animation', () => {
+            const { el } = setup({ visible: true, appear: true });
+
+            expect(el.getAttribute(MARKER)).toBe('visibility');
+        });
+
+        it('should hide content that starts hidden on the server', () => {
+            removeMotionCSS();
+
+            const { el } = setup({ visible: false, platform: 'server' });
+
+            expect(el.getAttribute(MARKER)).toBe('visibility');
+            expect(document.head.querySelector('style[data-optimus-style-id="motion"]')).not.toBeNull();
+        });
+
+        it('should not hide visible content on the server even when appear is enabled', () => {
+            const { el } = setup({ visible: true, appear: true, platform: 'server' });
+
+            expect(el.hasAttribute(MARKER)).toBe(false);
+        });
+
+        it('should not write hidden styles inline', () => {
+            const { el } = setup({ visible: false });
 
             expect(el.style.visibility).toBe('');
             expect(el.style.maxHeight).toBe('');
             expect(el.style.overflow).toBe('');
         });
 
-        it('should hide content that starts hidden', () => {
-            const el = setup({ visible: false });
+        it('should load the hiding rules when unstyled', () => {
+            removeMotionCSS();
 
-            expect(el.style.visibility).toBe('hidden');
-            expect(el.style.maxHeight).toBe('0px');
-            expect(el.style.overflow).toBe('hidden');
-        });
+            const { el } = setup({ visible: false, hideStrategy: 'display', unstyled: true });
 
-        it('should hide visible content in the browser to prepare the appear animation', () => {
-            const el = setup({ visible: true, appear: true });
-
-            expect(el.style.visibility).toBe('hidden');
-        });
-
-        it('should mark content hidden on the server', () => {
-            const el = setup({ visible: false, platform: 'server' });
-
-            expect(el.style.visibility).toBe('hidden');
-            expect(el.hasAttribute('data-p-motion-hidden')).toBe(true);
-        });
-
-        it('should not mark content hidden in the browser', () => {
-            const el = setup({ visible: false });
-
-            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
-        });
-
-        it('should not hide visible content on the server even when appear is enabled', () => {
-            const el = setup({ visible: true, appear: true, platform: 'server' });
-
-            expect(el.style.visibility).toBe('');
-            expect(el.style.maxHeight).toBe('');
+            expect(document.head.querySelector('style[data-optimus-style-id="motion"]')).not.toBeNull();
+            expect(getComputedStyle(el).display).toBe('none');
         });
     });
 
     it.each([true, false])('should leave instead of enter when hidden right after the first render (appear: %s)', async (appear) => {
-        const el = setup({ visible: true, appear });
+        const { fixture, el } = setup({ visible: true, appear });
         const motion = fixture.debugElement.query(By.directive(Motion)).componentInstance as Motion;
         const onBeforeEnter = vi.fn();
         const onAfterLeave = vi.fn();
@@ -181,14 +225,14 @@ describe('Motion', () => {
         await expect.poll(() => onAfterLeave).toHaveBeenCalledOnce();
         await expect.poll(() => el.querySelector('.content')).toBeNull();
         expect(onBeforeEnter).not.toHaveBeenCalled();
-        expect(el.style.visibility).toBe('hidden');
+        expect(el.getAttribute(MARKER)).toBe('visibility');
     });
 
     it.each([
         { change: 'opened', start: false, event: 'onBeforeEnter', settled: 'onAfterEnter' },
         { change: 'closed', start: true, event: 'onBeforeLeave', settled: 'onAfterLeave' }
     ] as const)('should emit $event once when $change, changed back and $change again before it started', async ({ start, event, settled }) => {
-        setup({ visible: start });
+        const { fixture } = setup({ visible: start });
         const motion = fixture.debugElement.query(By.directive(Motion)).componentInstance as Motion;
         const onEvent = vi.fn();
         const onSettled = vi.fn();
@@ -206,120 +250,104 @@ describe('Motion', () => {
         expect(onSettled).toHaveBeenCalledOnce();
     });
 
-    describe('hidden styles utils', () => {
-        it('should restore the original inline styles', () => {
-            const el = document.createElement('div');
-            el.style.overflow = 'auto';
-            el.style.maxHeight = '10rem';
+    describe('showing and hiding', () => {
+        it('should show hidden content once it becomes visible', async () => {
+            const { fixture, el } = setup({ visible: false });
 
-            applyHiddenStyles(el, 'visibility');
-            resetStyles(el, 'visibility');
+            fixture.componentInstance.visible.set(true);
+            fixture.detectChanges();
+            await frames();
 
-            expect(el.style.visibility).toBe('');
-            expect(el.style.maxHeight).toBe('10rem');
-            expect(el.style.overflow).toBe('auto');
+            expect(el.hasAttribute(MARKER)).toBe(false);
+            expect(getComputedStyle(el).visibility).toBe('visible');
         });
 
-        it('should not treat hidden styles rendered on the server as the original styles (visibility)', () => {
-            const el = document.createElement('div');
-            el.setAttribute('style', 'visibility: hidden; max-height: 0; overflow: hidden;');
-            el.setAttribute('data-p-motion-hidden', '');
+        it('should hide content again when it leaves', async () => {
+            const { fixture, el } = setup({ visible: true, hideStrategy: 'display' });
+            await frames();
 
-            applyHiddenStyles(el, 'visibility');
-            resetStyles(el, 'visibility');
+            fixture.componentInstance.visible.set(false);
+            fixture.detectChanges();
+            await frames(5);
 
-            expect(el.style.visibility).toBe('');
-            expect(el.style.maxHeight).toBe('');
-            expect(el.style.overflow).toBe('');
-            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
+            expect(el.getAttribute(MARKER)).toBe('display');
         });
+    });
 
-        it('should not treat hidden styles rendered on the server as the original styles (display)', () => {
-            const el = document.createElement('div');
-            el.setAttribute('style', 'display: none;');
-            el.setAttribute('data-p-motion-hidden', '');
+    describe('root styles set through pt', () => {
+        it('should keep a display style set through pt when the content opens', async () => {
+            const { fixture, el } = setup({ visible: false, hideStrategy: 'display', pt: { root: { style: { display: 'none' } } } });
 
-            applyHiddenStyles(el, 'display');
-            resetStyles(el, 'display');
+            expect(el.style.display).toBe('none');
 
-            expect(el.style.display).toBe('');
-        });
+            fixture.componentInstance.visible.set(true);
+            fixture.detectChanges();
+            await frames();
 
-        it('should restore hidden styles defined by the author (display)', () => {
-            const el = document.createElement('div');
-            el.setAttribute('style', 'display: none;');
-
-            applyHiddenStyles(el, 'display');
-            resetStyles(el, 'display');
-
+            expect(el.hasAttribute(MARKER)).toBe(false);
             expect(el.style.display).toBe('none');
         });
 
-        it('should restore hidden styles defined by the author (visibility)', () => {
-            const el = document.createElement('div');
-            el.setAttribute('style', 'visibility: hidden; max-height: 0; overflow: hidden;');
+        it('should keep visibility styles set through pt when the content opens', async () => {
+            const { fixture, el } = setup({ visible: false, hideStrategy: 'visibility', pt: { root: { style: { maxHeight: '10rem', overflow: 'auto' } } } });
 
-            applyHiddenStyles(el, 'visibility');
-            resetStyles(el, 'visibility');
+            fixture.componentInstance.visible.set(true);
+            fixture.detectChanges();
+            await frames();
 
-            expect(el.style.visibility).toBe('hidden');
-            expect(el.style.maxHeight).toBe('0px');
-            expect(el.style.overflow).toBe('hidden');
+            expect(el.hasAttribute(MARKER)).toBe(false);
+            expect(el.style.maxHeight).toBe('10rem');
+            expect(el.style.overflow).toBe('auto');
+            expect(getComputedStyle(el).visibility).toBe('visible');
         });
 
-        it('should clear hidden styles rendered on the server when the element is shown before being hidden in the browser', () => {
-            const el = document.createElement('div');
-            el.setAttribute('style', 'visibility: hidden; max-height: 0; overflow: hidden;');
-            el.setAttribute('data-p-motion-hidden', '{}');
+        it('should hide content that starts hidden even when pt sets a display style', () => {
+            const { el } = setup({ visible: false, hideStrategy: 'display', pt: { root: { style: { display: 'flex' } } } });
 
-            resetStyles(el, 'visibility');
+            expect(el.style.display).toBe('flex');
+            expect(getComputedStyle(el).display).toBe('none');
+        });
+    });
+});
 
-            expect(el.style.visibility).toBe('');
-            expect(el.style.maxHeight).toBe('');
-            expect(el.style.overflow).toBe('');
-            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
+describe('MotionDirective', () => {
+    function setup(options: { visible: boolean; hideStrategy?: 'display' | 'visibility' }) {
+        TestBed.configureTestingModule({
+            imports: [TestMotionDirectiveComponent],
+            providers: [provideZonelessChangeDetection()]
         });
 
-        it('should hand the original styles over from the server to the browser', () => {
-            const server = document.createElement('div');
-            server.style.display = 'inline-flex';
-            applyHiddenStyles(server, 'display', true);
+        const fixture = TestBed.createComponent(TestMotionDirectiveComponent);
 
-            // The browser gets a new element with the markup rendered by the server.
-            const browser = document.createElement('div');
-            browser.setAttribute('style', server.getAttribute('style') as string);
-            browser.setAttribute('data-p-motion-hidden', server.getAttribute('data-p-motion-hidden') as string);
+        fixture.componentInstance.visible.set(options.visible);
+        fixture.componentInstance.hideStrategy.set(options.hideStrategy ?? 'display');
+        fixture.detectChanges();
 
-            expect(browser.style.display).toBe('none');
+        return { fixture, el: fixture.nativeElement.querySelector('.content') as HTMLElement };
+    }
 
-            resetStyles(browser, 'display');
+    it('should load the hiding rules', () => {
+        removeMotionCSS();
 
-            expect(browser.style.display).toBe('inline-flex');
-        });
+        const { el } = setup({ visible: false });
 
-        it('should keep hidden styles defined by the author across server rendering', () => {
-            const server = document.createElement('div');
-            server.style.display = 'none';
-            applyHiddenStyles(server, 'display', true);
+        expect(document.head.querySelector('style[data-optimus-style-id="motion"]')).not.toBeNull();
+        expect(getComputedStyle(el).display).toBe('none');
+    });
 
-            const browser = document.createElement('div');
-            browser.setAttribute('style', server.getAttribute('style') as string);
-            browser.setAttribute('data-p-motion-hidden', server.getAttribute('data-p-motion-hidden') as string);
+    it('should keep the inline styles of the element when it is shown', async () => {
+        const { fixture, el } = setup({ visible: false, hideStrategy: 'visibility' });
 
-            applyHiddenStyles(browser, 'display');
-            resetStyles(browser, 'display');
+        expect(el.getAttribute(MARKER)).toBe('visibility');
+        expect(getComputedStyle(el).visibility).toBe('hidden');
 
-            expect(browser.style.display).toBe('none');
-        });
+        fixture.componentInstance.visible.set(true);
+        fixture.detectChanges();
+        await frames();
 
-        it('should mark the element only when the styles are written on the server', () => {
-            const el = document.createElement('div');
-
-            applyHiddenStyles(el, 'display', true);
-            expect(el.hasAttribute('data-p-motion-hidden')).toBe(true);
-
-            resetStyles(el, 'display');
-            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
-        });
+        expect(el.hasAttribute(MARKER)).toBe(false);
+        expect(el.style.display).toBe('flex');
+        expect(el.style.maxHeight).toBe('10rem');
+        expect(el.style.overflow).toBe('auto');
     });
 });
