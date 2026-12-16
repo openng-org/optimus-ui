@@ -228,6 +228,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         this.partialPosition = maskValue.length;
         this.len = maskValue.length;
         this.firstNonMaskPos = null;
+        this.lastRequiredNonMaskPos = undefined;
         this.defs = {
             '9': '[0-9]',
             a: this.characterPattern(),
@@ -977,6 +978,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
         this.partialPosition = (this.mask as string).length;
         this.len = (this.mask as string).length;
         this.firstNonMaskPos = null;
+        this.lastRequiredNonMaskPos = undefined;
         this.defs = {
             '9': '[0-9]',
             a: this.characterPattern,

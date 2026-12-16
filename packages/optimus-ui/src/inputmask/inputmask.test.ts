@@ -136,6 +136,16 @@ class TestMultipleInputMaskComponent {
     dateValue: string | null = null as any;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [InputMask, FormsModule],
+    template: `<p-inputmask [ngModel]="value" [mask]="mask" />`
+})
+class TestMaskStateInputMaskComponent {
+    value: string | null = null;
+    mask: string = '999';
+}
+
 describe('InputMask', () => {
     let component: InputMask;
     let fixture: ComponentFixture<InputMask>;
@@ -1115,6 +1125,36 @@ describe('InputMask', () => {
         });
     });
 
+    describe('Mask state and cleanup', () => {
+        let testComponent: TestMaskStateInputMaskComponent;
+        let testFixture: ComponentFixture<TestMaskStateInputMaskComponent>;
+        let inputMask: InputMask;
+
+        beforeEach(() => {
+            testFixture = TestBed.createComponent(TestMaskStateInputMaskComponent);
+            testComponent = testFixture.componentInstance;
+            testFixture.detectChanges();
+            inputMask = testFixture.debugElement.query(By.directive(InputMask)).componentInstance;
+        });
+
+        it('should reset lastRequiredNonMaskPos when the new mask has no required slots', async () => {
+            testComponent.mask = '9';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testComponent.mask = '?999';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            expect(inputMask.lastRequiredNonMaskPos).toBeUndefined();
+
+            const completeSpy = vi.spyOn(inputMask.onComplete, 'emit');
+            inputMask.inputViewChild!.nativeElement.focus();
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+
+            expect(completeSpy).not.toHaveBeenCalled();
+        });
+    });
+
     describe('PassThrough (PT) Support', () => {
         describe('Case 1: Simple string classes', () => {
             it('should apply PT with simple string classes to pcInputText', () => {
@@ -2059,6 +2099,28 @@ describe('InputMaskDirective', () => {
             await fixture.whenStable();
 
             expect(directive.slotChar()).toBe('#');
+        });
+    });
+    describe('Mask state and cleanup', () => {
+        it('should reset lastRequiredNonMaskPos when the new mask has no required slots', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '9';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            fixture.componentInstance.mask = '?999';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            expect(directive.lastRequiredNonMaskPos).toBeUndefined();
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+
+            expect(fixture.componentInstance.completeCalled).toBe(false);
         });
     });
 });
