@@ -47,6 +47,7 @@ import {
     Output,
     QueryList,
     TemplateRef,
+    untracked,
     ViewChild,
     ViewEncapsulation
 } from '@angular/core';
@@ -158,6 +159,22 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
     private _inputElement: HTMLInputElement | null = null;
     private _listeners: (() => void)[] = [];
 
+    private pendingTimeouts = new Set<ReturnType<typeof setTimeout>>();
+
+    private defer(callback: () => void, delay: number) {
+        const id = setTimeout(() => {
+            this.pendingTimeouts.delete(id);
+            callback();
+        }, delay);
+        this.pendingTimeouts.add(id);
+    }
+
+    private clearTimeouts() {
+        clearTimeout(this.caretTimeoutId);
+        this.pendingTimeouts.forEach((id) => clearTimeout(id));
+        this.pendingTimeouts.clear();
+    }
+
     private isInputVisible(input: HTMLInputElement): boolean {
         const style = getComputedStyle(input);
         return style.display !== 'none' && style.visibility !== 'hidden';
@@ -183,11 +200,16 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.pInputMaskUnstyled() && this.directiveUnstyled.set(this.pInputMaskUnstyled());
         });
 
+        let previousMask: string | undefined;
         effect(() => {
             const maskValue = this.pInputMask();
             if (maskValue) {
                 this.initMask();
+                if (maskValue === previousMask) {
+                    untracked(() => this.refreshInputValue());
+                }
             }
+            previousMask = maskValue;
         });
 
         if (isPlatformBrowser(this.platformId)) {
@@ -216,6 +238,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     onDestroy() {
         this._listeners.forEach((unlisten) => unlisten());
+        this.clearTimeouts();
     }
 
     initMask() {
@@ -228,6 +251,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         this.partialPosition = maskValue.length;
         this.len = maskValue.length;
         this.firstNonMaskPos = null;
+        this.lastRequiredNonMaskPos = undefined;
         this.defs = {
             '9': '[0-9]',
             a: this.characterPattern(),
@@ -262,6 +286,23 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             }
         }
         this.defaultBuffer = this.buffer.join('');
+    }
+
+    private refreshInputValue() {
+        const valueBefore = this.inputElement.value;
+        if (!valueBefore || (!this.focused && this.autoClear())) {
+            return;
+        }
+
+        if (this.focused) {
+            this.caret(this.checkVal(true));
+        } else {
+            this.checkVal();
+        }
+
+        if (this.inputElement.value !== valueBefore) {
+            this.dispatchInputEvent();
+        }
     }
 
     onInputFocus(event: Event) {
@@ -395,7 +436,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                         const proxy = () => {
                             this.caret(next);
                         };
-                        setTimeout(proxy, 0);
+                        this.defer(proxy, 0);
                     } else {
                         this.caret(next);
                     }
@@ -549,7 +590,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 while (pos.begin < (this.firstNonMaskPos as number) && !this.tests[pos.begin]) pos.begin++;
             }
 
-            setTimeout(() => {
+            this.defer(() => {
                 this.caret(pos.begin, pos.begin);
                 this.onUnmaskedChange.emit(this.getUnmaskedValue());
                 if (this.isCompleted()) {
@@ -560,7 +601,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.checkVal(true);
             while (pos.begin < (this.len as number) && !this.tests[pos.begin]) pos.begin++;
 
-            setTimeout(() => {
+            this.defer(() => {
                 this.caret(pos.begin, pos.begin);
                 this.onUnmaskedChange.emit(this.getUnmaskedValue());
                 if (this.isCompleted()) {
@@ -575,7 +616,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
-        setTimeout(() => {
+        this.defer(() => {
             const pos = this.checkVal(true);
             this.caret(pos);
             this.onUnmaskedChange.emit(this.getUnmaskedValue());
@@ -948,6 +989,22 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
 
     focused: Nullable<boolean>;
 
+    private pendingTimeouts = new Set<ReturnType<typeof setTimeout>>();
+
+    private defer(callback: () => void, delay: number) {
+        const id = setTimeout(() => {
+            this.pendingTimeouts.delete(id);
+            callback();
+        }, delay);
+        this.pendingTimeouts.add(id);
+    }
+
+    private clearTimeouts() {
+        clearTimeout(this.caretTimeoutId);
+        this.pendingTimeouts.forEach((id) => clearTimeout(id));
+        this.pendingTimeouts.clear();
+    }
+
     onInit() {
         if (isPlatformBrowser(this.platformId)) {
             let ua = navigator.userAgent;
@@ -957,6 +1014,10 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     }
 
     _clearIconTemplate: TemplateRef<void> | undefined;
+
+    onDestroy() {
+        this.clearTimeouts();
+    }
 
     onAfterContentInit() {
         this.templates.forEach((item) => {
@@ -977,6 +1038,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
         this.partialPosition = (this.mask as string).length;
         this.len = (this.mask as string).length;
         this.firstNonMaskPos = null;
+        this.lastRequiredNonMaskPos = undefined;
         this.defs = {
             '9': '[0-9]',
             a: this.characterPattern,
@@ -1125,7 +1187,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
                 while (pos.begin < (this.firstNonMaskPos as number) && !this.tests[pos.begin]) pos.begin++;
             }
 
-            setTimeout(() => {
+            this.defer(() => {
                 this.caret(pos.begin, pos.begin);
                 this.updateModel(e);
                 if (this.isCompleted()) {
@@ -1136,7 +1198,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
             this.checkVal(true);
             while (pos.begin < (this.len as number) && !this.tests[pos.begin]) pos.begin++;
 
-            setTimeout(() => {
+            this.defer(() => {
                 this.caret(pos.begin, pos.begin);
                 this.updateModel(e);
                 if (this.isCompleted()) {
@@ -1250,7 +1312,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
                             this.caret(next);
                         };
 
-                        setTimeout(proxy, 0);
+                        this.defer(proxy, 0);
                     } else {
                         this.caret(next);
                     }
@@ -1384,7 +1446,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
             return;
         }
 
-        setTimeout(() => {
+        this.defer(() => {
             var pos = this.checkVal(true);
             this.caret(pos);
             this.updateModel(event);
@@ -1427,6 +1489,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     clear() {
         (this.inputViewChild as ElementRef).nativeElement.value = '';
         this.value = null;
+        this.writeModelValue(this.value);
         this.onModelChange(this.value);
         this.onClear.emit();
     }
