@@ -1401,6 +1401,8 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.pressTimer());
+        clearTimeout(this.searchTimeout());
         this.unbindGlobalListeners();
         this.unbindTriggerEventListener();
         this.unbindMatchMediaListener();

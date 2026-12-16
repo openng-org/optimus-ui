@@ -2014,3 +2014,44 @@ describe('ContextMenu runtime trigger changes', () => {
         contextMenu.hide();
     });
 });
+
+describe('ContextMenu timers on destroy', () => {
+    let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
+    let contextMenu: ContextMenu;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTriggerChangeContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTriggerChangeContextMenuComponent);
+        await fixture.whenStable();
+        contextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should not show the menu when destroyed during the long-press delay', () => {
+        const show = vi.spyOn(contextMenu, 'show');
+
+        contextMenu.onTouchStart(new MouseEvent('touchstart'));
+        fixture.destroy();
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it('should clear the typeahead timeout on destroy', () => {
+        contextMenu.searchItems(new KeyboardEvent('keydown', { key: 'O' }), 'O');
+        const pending = vi.getTimerCount();
+        expect(pending).toBeGreaterThan(0);
+
+        fixture.destroy();
+
+        expect(vi.getTimerCount()).toBe(pending - 1);
+    });
+});
