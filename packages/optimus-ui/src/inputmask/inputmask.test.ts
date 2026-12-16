@@ -1153,6 +1153,24 @@ describe('InputMask', () => {
 
             expect(completeSpy).not.toHaveBeenCalled();
         });
+
+        it('should cancel pending timers on destroy', async () => {
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            input.value = '123';
+            input.dispatchEvent(new Event('input'));
+
+            const caretSpy = vi.spyOn(inputMask, 'caret');
+            const modelChangeSpy = vi.spyOn(inputMask, 'onModelChange');
+            const completeSpy = vi.spyOn(inputMask.onComplete, 'emit');
+
+            testFixture.destroy();
+            await new Promise((resolve) => setTimeout(resolve, 30));
+
+            expect(caretSpy).not.toHaveBeenCalled();
+            expect(modelChangeSpy).not.toHaveBeenCalled();
+            expect(completeSpy).not.toHaveBeenCalled();
+        });
     });
 
     describe('PassThrough (PT) Support', () => {
@@ -2120,6 +2138,30 @@ describe('InputMaskDirective', () => {
             inputEl.focus();
             directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
 
+            expect(fixture.componentInstance.completeCalled).toBe(false);
+        });
+
+        it('should cancel pending timers on destroy', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            inputEl.value = '123';
+            directive.handleInputChange(new Event('input'));
+
+            const caretSpy = vi.spyOn(directive, 'caret');
+            const unmaskedChangeSpy = vi.spyOn(directive.onUnmaskedChange, 'emit');
+
+            fixture.destroy();
+            await new Promise((resolve) => setTimeout(resolve, 30));
+
+            expect(caretSpy).not.toHaveBeenCalled();
+            expect(unmaskedChangeSpy).not.toHaveBeenCalled();
             expect(fixture.componentInstance.completeCalled).toBe(false);
         });
     });
