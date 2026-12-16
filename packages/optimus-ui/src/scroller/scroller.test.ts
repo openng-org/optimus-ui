@@ -4787,3 +4787,77 @@ describe('Scroller loader mask and loader track key', () => {
         expect(warn.mock.calls.some((args) => String(args[0]).includes('NG0955'))).toBe(false);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="itemSize" [options]="options" [loading]="loading" [delay]="delay" scrollHeight="200px" (onScrollIndexChange)="count = count + 1">
+            <ng-template #item let-item>
+                <div style="height: 20px">{{ item }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestScrollerOptionsHostComponent {
+    items = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
+    itemSize = 20;
+    options: any;
+    loading: boolean | undefined;
+    delay = 0;
+    count = 0;
+}
+
+describe('Scroller range flag, options changes and destroy', () => {
+    let fixture: ComponentFixture<TestScrollerOptionsHostComponent>;
+    let host: TestScrollerOptionsHostComponent;
+
+    const wait = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const scroller = () => fixture.debugElement.query(By.directive(Scroller)).componentInstance as Scroller;
+
+    const update = async (changes: Partial<TestScrollerOptionsHostComponent>) => {
+        Object.assign(host, changes);
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await wait();
+    };
+
+    const create = async (changes: Partial<TestScrollerOptionsHostComponent> = {}) => {
+        fixture = TestBed.createComponent(TestScrollerOptionsHostComponent);
+        host = fixture.componentInstance;
+        Object.assign(host, changes);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await wait();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Scroller],
+            providers: [provideZonelessChangeDetection()],
+            declarations: [TestScrollerOptionsHostComponent]
+        }).compileComponents();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('should reset the range flag once a scroll has applied the range of scrollToIndex()', async () => {
+        await create();
+        const element = fixture.nativeElement.querySelector('.p-virtualscroller') as HTMLElement;
+
+        scroller().scrollToIndex(100);
+        await wait();
+
+        expect(host.count).toBe(1);
+
+        element.scrollTop += 1;
+        await wait();
+
+        expect(scroller().isRangeChanged()).toBe(false);
+        expect(host.count).toBe(1);
+    });
+});

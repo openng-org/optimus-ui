@@ -1027,6 +1027,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (isRangeChanged) {
             const newState = { first, last };
 
+            this.isRangeChanged.set(false);
+
             this.setContentPosition(newState);
 
             // When the range moves anywhere other than one page forward (a backward scroll or a
