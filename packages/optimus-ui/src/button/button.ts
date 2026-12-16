@@ -365,7 +365,7 @@ export class ButtonDirective extends BaseComponent {
      * Whether the button is in loading state.
      * @group Props
      */
-    @Input() get loading(): boolean {
+    @Input({ transform: booleanAttribute }) get loading(): boolean {
         return this._loading;
     }
 
