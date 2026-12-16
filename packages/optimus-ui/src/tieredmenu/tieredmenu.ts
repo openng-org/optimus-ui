@@ -1387,6 +1387,14 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             this.unbindOutsideClickListener();
             this.unbindResizeListener();
         }
+
+        const searchTimeout = this.searchTimeout();
+
+        if (searchTimeout) {
+            clearTimeout(searchTimeout);
+            this.searchTimeout.set(null);
+        }
+
         this.unbindMatchMediaListener();
     }
 }
