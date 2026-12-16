@@ -720,6 +720,35 @@ describe('DatePicker', () => {
             expect(datePickerComponent.hourFormat).toBe('12');
         });
 
+        it('should convert the time picker hour when hourFormat changes from 24 to 12 at runtime', async () => {
+            fixture.componentRef.setInput('showTime', true);
+            await fixture.whenStable();
+            component.writeValue(new Date(2026, 1, 7, 15, 30));
+            expect(component.currentHour).toBe(15);
+
+            fixture.componentRef.setInput('hourFormat', '12');
+            await fixture.whenStable();
+
+            expect(component.currentHour).toBe(3);
+            expect(component.pm).toBe(true);
+            expect(component.currentMinute).toBe(30);
+        });
+
+        it('should convert the time picker hour when hourFormat changes from 12 to 24 at runtime', async () => {
+            fixture.componentRef.setInput('showTime', true);
+            fixture.componentRef.setInput('hourFormat', '12');
+            await fixture.whenStable();
+            component.writeValue(new Date(2026, 1, 7, 0, 30));
+            expect(component.currentHour).toBe(12);
+            expect(component.pm).toBe(false);
+
+            fixture.componentRef.setInput('hourFormat', '24');
+            await fixture.whenStable();
+
+            expect(component.currentHour).toBe(0);
+            expect(component.currentMinute).toBe(30);
+        });
+
         it('should handle time steps', async () => {
             testComponent.showTime = true;
             testComponent.stepHour = 2;
