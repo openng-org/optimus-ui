@@ -1162,6 +1162,18 @@ describe('TieredMenu', () => {
                 delete (navigator as any).maxTouchPoints;
             }
         });
+
+        it('should clear the search timer on destroy', () => {
+            tieredMenu.searchItems(new KeyboardEvent('keydown', { key: 'f' }), 'f');
+            const searchTimeout = tieredMenu.searchTimeout;
+            expect(searchTimeout).toBeTruthy();
+            const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+
+            fixture.destroy();
+
+            expect(clearTimeoutSpy).toHaveBeenCalledWith(searchTimeout);
+            expect(tieredMenu.searchTimeout).toBeNull();
+        });
     });
 
     describe('Popup listeners and events', () => {
