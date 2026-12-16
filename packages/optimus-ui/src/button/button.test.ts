@@ -1960,6 +1960,7 @@ describe('Button buttonProps', () => {
         <button pButton label="Save" icon="pi pi-check" [text]="text" [size]="size" [rounded]="rounded" [iconPos]="iconPos" [loading]="loading" [loadingIcon]="loadingIcon"></button>
         <button pButton [buttonProps]="buttonProps"></button>
         <button pButton label="Save" [pButtonUnstyled]="unstyled"></button>
+        <button pButton label="Save" loading></button>
     `
 })
 class TestButtonDirectiveSyncComponent {
@@ -2067,5 +2068,9 @@ describe('ButtonDirective keeps the DOM in sync', () => {
 
         expect(button(3).classList.contains('p-button')).toBe(true);
         expect(button(3).classList.contains('p-component')).toBe(true);
+    });
+
+    it('should show the loading state for a bare loading attribute', () => {
+        expect(button(4).classList.contains('p-button-loading')).toBe(true);
     });
 });
