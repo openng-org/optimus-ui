@@ -187,21 +187,36 @@ export class ButtonDirective extends BaseComponent {
         });
 
         effect(() => {
-            this.pButtonUnstyled() && this.directiveUnstyled.set(this.pButtonUnstyled());
+            this.directiveUnstyled.set(this.pButtonUnstyled() || undefined);
         });
 
         effect(() => {
-            const unstyled = this.$unstyled();
+            this.$unstyled();
 
             untracked(() => {
-                if (this.initialized() && unstyled) {
+                if (this.initialized()) {
                     this.setStyleClass();
+                    this.updateIcon();
                 }
             });
         });
 
+        // the effective values are linked signals, which only see the buttonProps they are read with: read them on
+        // every change so that a buttonProps object nobody read in between is not skipped.
         effect(() => {
-            this.label();
+            this._label();
+            this._icon();
+            this._loading();
+            this._severity();
+            this.text();
+            this.plain();
+            this.raised();
+            this.size();
+            this.outlined();
+            this.rounded();
+            this.iconPos();
+            this.loadingIcon();
+            this.hasFluid();
 
             untracked(() => {
                 if (this.initialized()) {
@@ -210,47 +225,6 @@ export class ButtonDirective extends BaseComponent {
                     this.setStyleClass();
                 }
             });
-        });
-
-        effect(() => {
-            this.icon();
-
-            untracked(() => {
-                if (this.initialized()) {
-                    this.updateIcon();
-                    this.setStyleClass();
-                }
-            });
-        });
-
-        effect(() => {
-            this.loading();
-
-            untracked(() => {
-                if (this.initialized()) {
-                    this.updateIcon();
-                    this.setStyleClass();
-                }
-            });
-        });
-
-        effect(() => {
-            this.severity();
-
-            untracked(() => {
-                if (this.initialized()) {
-                    this.setStyleClass();
-                }
-            });
-        });
-
-        // the effective values are linked signals, which only see the buttonProps they are read with: read them on
-        // every change so that a buttonProps object nobody read in between is not skipped. The DOM is left alone.
-        effect(() => {
-            this._label();
-            this._icon();
-            this._loading();
-            this._severity();
         });
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptm('root'));
@@ -333,6 +307,8 @@ export class ButtonDirective extends BaseComponent {
 
     private _internalClasses: string[] = Object.values(INTERNAL_BUTTON_CLASSES);
 
+    private _styleClasses: string[] = [];
+
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
     isTextButton = computed(() => !!(!this.iconSignal() && this.labelSignal() && this.text()));
@@ -409,7 +385,10 @@ export class ButtonDirective extends BaseComponent {
     </svg>`;
 
     onAfterViewInit() {
-        !this.$unstyled() && addClass(this.htmlElement, this.getStyleClass().join(' '));
+        if (!this.$unstyled()) {
+            this._styleClasses = this.getStyleClass();
+            addClass(this.htmlElement, this._styleClasses.join(' '));
+        }
 
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
@@ -421,7 +400,7 @@ export class ButtonDirective extends BaseComponent {
     getStyleClass(): string[] {
         const styleClass: string[] = [INTERNAL_BUTTON_CLASSES.button, INTERNAL_BUTTON_CLASSES.component];
 
-        if (this._icon() && !this._label() && isEmpty(this.htmlElement.textContent)) {
+        if ((this._icon() && !this._label() && isEmpty(this.htmlElement.textContent)) || this.isIconOnly()) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.iconOnly);
         }
 
@@ -488,8 +467,9 @@ export class ButtonDirective extends BaseComponent {
         const styleClass = this.getStyleClass();
         this.removeExistingSeverityClass();
 
-        this.htmlElement.classList.remove(...this._internalClasses);
+        this.htmlElement.classList.remove(...this._internalClasses, ...this._styleClasses);
         this.htmlElement.classList.add(...styleClass);
+        this._styleClasses = styleClass;
     }
 
     removeExistingSeverityClass() {
