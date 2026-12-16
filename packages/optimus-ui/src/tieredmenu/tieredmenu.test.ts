@@ -1377,6 +1377,41 @@ describe('TieredMenu', () => {
         });
     });
 
+    describe('Popup events', () => {
+        let popupFixture: ComponentFixture<TestPopupTieredMenuComponent>;
+        let popupTieredMenu: TieredMenu;
+
+        // waits for the 0.3s enter/leave animation of the overlay
+        const settle = async () => {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            await popupFixture.whenStable();
+        };
+
+        beforeEach(async () => {
+            popupFixture = TestBed.createComponent(TestPopupTieredMenuComponent);
+            popupFixture.detectChanges();
+            await popupFixture.whenStable();
+            popupTieredMenu = popupFixture.componentInstance.menu();
+        });
+
+        afterEach(() => {
+            popupFixture.destroy();
+        });
+
+        it('should emit onHide once per close', async () => {
+            const hideSpy = vi.spyOn(popupTieredMenu.onHide, 'emit');
+            popupTieredMenu.show({ currentTarget: popupFixture.componentInstance.toggleButton().nativeElement });
+            await settle();
+            expect(popupTieredMenu.visible()).toBe(true);
+
+            popupTieredMenu.hide();
+            await settle();
+
+            expect(popupTieredMenu.visible()).toBe(false);
+            expect(hideSpy).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('PassThrough', () => {
         let ptFixture: ComponentFixture<any>;
 
