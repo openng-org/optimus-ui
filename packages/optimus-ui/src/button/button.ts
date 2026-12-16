@@ -579,7 +579,7 @@ export class ButtonDirective extends BaseComponent {
             [attr.type]="type() || buttonProps()?.type"
             [attr.aria-label]="ariaLabel() || buttonProps()?.ariaLabel"
             [ngStyle]="style() || buttonProps()?.style"
-            [disabled]="disabled() || loading() || buttonProps()?.disabled"
+            [disabled]="disabled() || loading() || buttonProps()?.disabled || buttonProps()?.loading"
             [class]="cn(cx('root'), styleClass(), buttonProps()?.styleClass)"
             (click)="onClick.emit($event)"
             (focus)="onFocus.emit($event)"
@@ -589,7 +589,7 @@ export class ButtonDirective extends BaseComponent {
             [pAutoFocus]="autofocus() || buttonProps()?.autofocus"
             [pBind]="ptm('root')"
             [attr.data-p]="dataP()"
-            [attr.data-p-disabled]="disabled() || loading() || buttonProps()?.disabled"
+            [attr.data-p-disabled]="disabled() || loading() || buttonProps()?.disabled || buttonProps()?.loading"
             [attr.data-p-severity]="severity() || buttonProps()?.severity"
         >
             <ng-content></ng-content>
@@ -856,6 +856,10 @@ export class Button extends BaseComponent<ButtonPassThrough> {
         return this.icon() || this.buttonProps()?.icon || this.iconTemplate() || this._iconTemplate() || this.loadingIcon() || this.loadingIconTemplate() || this._loadingIconTemplate();
     });
 
+    hasLabel = computed(() => this.label() || this.buttonProps()?.label);
+
+    hasBadge = computed(() => this.badge() || this.buttonProps()?.badge);
+
     _contentTemplate = computed<TemplateRef<void> | undefined>(
         () =>
             this.templates()
@@ -878,17 +882,19 @@ export class Button extends BaseComponent<ButtonPassThrough> {
     );
 
     dataP = computed(() => {
+        const iconPos = this.iconPos() || this.buttonProps()?.iconPos;
+
         return this.cn({
             [this.size() as string]: this.size(),
-            'icon-only': this.hasIcon() && !this.label() && !this.badge(),
-            loading: this.loading(),
+            'icon-only': this.hasIcon() && !this.hasLabel() && !this.hasBadge(),
+            loading: this.loading() || this.buttonProps()?.loading,
             fluid: this.hasFluid(),
             rounded: this.rounded(),
             raised: this.raised(),
             outlined: this.outlined() || this.variant() === 'outlined',
             text: this.text() || this.variant() === 'text',
             link: this.link(),
-            vertical: (this.iconPos() === 'top' || this.iconPos() === 'bottom') && this.label()
+            vertical: (iconPos === 'top' || iconPos === 'bottom') && this.hasLabel()
         });
     });
 
@@ -902,7 +908,7 @@ export class Button extends BaseComponent<ButtonPassThrough> {
     dataLabelP = computed(() => {
         return this.cn({
             [this.size() as string]: this.size(),
-            'icon-only': this.hasIcon() && !this.label() && !this.badge()
+            'icon-only': this.hasIcon() && !this.hasLabel() && !this.hasBadge()
         });
     });
 }

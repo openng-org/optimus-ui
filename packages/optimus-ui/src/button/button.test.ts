@@ -1871,3 +1871,83 @@ describe('ButtonDirective buttonProps-only updates', () => {
         expect(directive._label()).toBe('Q');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Button],
+    template: `<p-button [icon]="icon" [iconPos]="iconPos" [loading]="loading" [buttonProps]="buttonProps" />`
+})
+class TestButtonPropsComponent {
+    icon: string | undefined = 'pi pi-check';
+    iconPos: 'left' | 'right' | 'top' | 'bottom' = 'left';
+    loading = false;
+    buttonProps: any = { label: 'Save' };
+}
+
+describe('Button buttonProps', () => {
+    let fixture: ComponentFixture<TestButtonPropsComponent>;
+    let component: TestButtonPropsComponent;
+    const button = (): HTMLButtonElement => fixture.debugElement.query(By.css('button')).nativeElement;
+    const icon = () => button().querySelector('[data-pc-section="icon"]') as HTMLElement;
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [TestButtonPropsComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        fixture = TestBed.createComponent(TestButtonPropsComponent);
+        component = fixture.componentInstance;
+    });
+
+    it('should add only the icon position class of the current iconPos when buttonProps has the label', async () => {
+        await render();
+
+        expect(icon().classList.contains('p-button-icon-left')).toBe(true);
+        expect(icon().classList.contains('p-button-icon-right')).toBe(false);
+        expect(icon().classList.contains('p-button-icon-top')).toBe(false);
+        expect(icon().classList.contains('p-button-icon-bottom')).toBe(false);
+    });
+
+    it('should not add the buttonProps icon next to the icon input', async () => {
+        component.buttonProps = { icon: 'pi pi-times' };
+        await render();
+
+        expect(icon().classList.contains('pi-check')).toBe(true);
+        expect(icon().classList.contains('pi-times')).toBe(false);
+    });
+
+    it('should give the default spinner the loading icon classes only', async () => {
+        component.loading = true;
+        await render();
+
+        const spinner = button().querySelector('svg[data-p-icon="spinner"]') as SVGElement;
+
+        expect(spinner.classList.contains('p-button-loading-icon')).toBe(true);
+        expect(spinner.classList.contains('p-button-icon-left')).toBe(true);
+        expect(spinner.classList.contains('0')).toBe(false);
+        expect(spinner.classList.contains('pi-check')).toBe(false);
+    });
+
+    it('should disable the button while buttonProps.loading is set', async () => {
+        component.buttonProps = { loading: true };
+        await render();
+
+        expect(button().classList.contains('p-button-loading')).toBe(true);
+        expect(button().disabled).toBe(true);
+        expect(button().getAttribute('data-p-disabled')).toBe('true');
+    });
+
+    it('should use the buttonProps label for the vertical and icon-only flags', async () => {
+        component.iconPos = 'top';
+        await render();
+
+        expect(button().classList.contains('p-button-vertical')).toBe(true);
+        expect(button().classList.contains('p-button-icon-only')).toBe(false);
+        expect(button().getAttribute('data-p')).toContain('vertical');
+        expect(button().getAttribute('data-p')).not.toContain('icon-only');
+    });
+});
