@@ -294,7 +294,7 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
 
     activeItemPath = input<any[]>([]);
 
-    @Input() motionOptions: MotionOptions[] | undefined;
+    @Input() motionOptions: MotionOptions | undefined;
 
     @Input({ transform: numberAttribute }) tabindex: number = 0;
 
@@ -710,7 +710,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             if (isNotEmpty(path)) {
                 this.bindOutsideClickListener();
                 this.bindResizeListener();
-            } else {
+            } else if (!(this.popup && this.visible)) {
+                // an open popup keeps its listeners until it is hidden, even with no active item
                 this.unbindOutsideClickListener();
                 this.unbindResizeListener();
             }
@@ -1111,16 +1112,14 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             this.bindScrollListener();
 
             this.scrollInView();
+            focus(this.rootmenu?.sublistViewChild?.nativeElement);
         }
-
-        focus(this.rootmenu?.sublistViewChild?.nativeElement);
     }
 
     onOverlayAfterLeave() {
         this.restoreOverlayAppend();
         this.onOverlayHide();
         this.render.set(false);
-        this.onHide.emit({});
     }
 
     relativeAlign: boolean = false;
@@ -1342,7 +1341,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
     unbindOutsideClickListener() {
         if (this.outsideClickListener) {
-            document.removeEventListener('click', this.outsideClickListener);
+            this.outsideClickListener();
             this.outsideClickListener = null;
         }
     }
@@ -1377,7 +1376,16 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
             this.restoreOverlayAppend();
             this.onOverlayHide();
+        } else {
+            this.unbindOutsideClickListener();
+            this.unbindResizeListener();
         }
+
+        if (this.searchTimeout) {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = null;
+        }
+
         this.unbindMatchMediaListener();
     }
 }
