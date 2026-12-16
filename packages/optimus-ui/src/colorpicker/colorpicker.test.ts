@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } fr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { provideOptimus } from '@openng/optimus-ui/config';
+import { Optimus, provideOptimus } from '@openng/optimus-ui/config';
 import { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPicker } from './colorpicker';
 
@@ -1847,6 +1847,26 @@ describe('ColorPicker signal state', () => {
 
         const preview: HTMLInputElement = fixture.nativeElement.querySelector('input');
         expect(preview.style.backgroundColor).toBe('rgb(0, 255, 0)');
+    });
+
+    it('should follow a translation change in the preview aria-label', async () => {
+        const config = TestBed.inject(Optimus);
+        const aria = config.translation.aria;
+        const fixture = TestBed.createComponent(ColorPicker);
+        await fixture.whenStable();
+
+        const preview: HTMLInputElement = fixture.nativeElement.querySelector('input');
+        expect(preview.getAttribute('aria-label')).toBe(aria?.selectColor);
+
+        try {
+            config.setTranslation({ aria: { ...aria, selectColor: 'Farbe wählen' } });
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.ariaLabel()).toBe('Farbe wählen');
+            expect(preview.getAttribute('aria-label')).toBe('Farbe wählen');
+        } finally {
+            config.setTranslation({ aria });
+        }
     });
 
     it('should toggle the dragging class while the color is dragged', async () => {

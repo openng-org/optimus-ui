@@ -1,4 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, forwardRef, inject, input, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, output } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { OverlayOptions, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -42,7 +43,7 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
                 (focus)="onInputFocus()"
                 [attr.id]="inputId()"
                 [style.backgroundColor]="inputBgColor()"
-                [attr.aria-label]="ariaLabel"
+                [attr.aria-label]="ariaLabel()"
                 [pAutoFocus]="autofocus()"
                 [pBind]="ptm('preview')"
             />
@@ -191,9 +192,9 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
     _componentStyle = inject(ColorPickerStyle);
 
-    get ariaLabel() {
-        return this.config?.getTranslation(TranslationKeys.ARIA)[TranslationKeys.SELECT_COLOR];
-    }
+    private readonly translation = toSignal(this.config.translationObserver, { initialValue: this.config.translation });
+
+    readonly ariaLabel = computed(() => this.translation()[TranslationKeys.ARIA]?.[TranslationKeys.SELECT_COLOR]);
 
     onHueMousedown(event: MouseEvent) {
         if (this.$disabled()) {

@@ -90,5 +90,21 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
+- **Changed**: the `ariaLabel` getter is now a `computed()`, so reading it from code requires a call. It also follows `setTranslation()` now: before, the preview kept the old translated label until something else re-rendered the component.
+
+    **Before**
+
+    ```ts
+    const label = colorPicker.ariaLabel;
+    ```
+
+    **After**
+
+    ```ts
+    const label = colorPicker.ariaLabel();
+    ```
+
+    This depends on how each member is used, so it is not suited to an automated codemod.
+
 - **Changed**: the host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()` instead of `onAfterViewChecked()`, which was removed from the class.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
