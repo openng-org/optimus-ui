@@ -384,6 +384,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     resizeTimeout = signal<any>(undefined);
 
+    initTimeout = signal<any>(undefined);
+
     initialized = signal<boolean>(false);
 
     windowResizeListener = signal<VoidListener>(undefined);
@@ -602,6 +604,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.initTimeout());
+        clearTimeout(this.scrollTimeout());
+        clearTimeout(this.resizeTimeout());
         this.unbindResizeListener();
         this.unbindVisibilityObserver();
 
@@ -633,14 +638,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (!this._disabled()) {
             this.bindResizeListener();
 
+            clearTimeout(this.initTimeout());
+
             // wait for the next tick
-            setTimeout(() => {
+            const initTimeout = setTimeout(() => {
                 this.setSpacerSize();
                 this.setSize();
                 this.calculateOptions();
                 this.calculateAutoSize();
                 this.cd.detectChanges();
             }, 1);
+
+            this.initTimeout.set(initTimeout);
         }
     }
 
