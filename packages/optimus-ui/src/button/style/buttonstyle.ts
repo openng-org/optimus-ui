@@ -2,12 +2,18 @@ import { Injectable } from '@angular/core';
 import { style } from '@openng/optimus-ui-styles/button';
 import { BaseStyle } from '@openng/optimus-ui/base';
 
+const label = (instance) => instance.label || instance.buttonProps?.label;
+
+const iconPos = (instance) => instance.iconPos || instance.buttonProps?.iconPos;
+
+const iconPosClass = (instance) => (iconPos(instance) && label(instance) ? `p-button-icon-${iconPos(instance)}` : undefined);
+
 const classes = {
     root: ({ instance }) => [
         'p-button p-component',
         {
-            'p-button-icon-only': instance.hasIcon && !instance.label && !instance.buttonProps?.label && !instance.badge,
-            'p-button-vertical': (instance.iconPos === 'top' || instance.iconPos === 'bottom') && instance.label,
+            'p-button-icon-only': instance.hasIcon && !label(instance) && !instance.badge && !instance.buttonProps?.badge,
+            'p-button-vertical': (iconPos(instance) === 'top' || iconPos(instance) === 'bottom') && label(instance),
             'p-button-loading': instance.loading || instance.buttonProps?.loading,
             'p-button-link': instance.link || instance.buttonProps?.link,
             [`p-button-${instance.severity || instance.buttonProps?.severity}`]: instance.severity || instance.buttonProps?.severity,
@@ -22,22 +28,8 @@ const classes = {
         }
     ],
     loadingIcon: 'p-button-loading-icon',
-    icon: ({ instance }) => [
-        'p-button-icon',
-        {
-            [`p-button-icon-${instance.iconPos || instance.buttonProps?.iconPos}`]: instance.label || instance.buttonProps?.label,
-            'p-button-icon-left': ((instance.iconPos === 'left' || instance.buttonProps?.iconPos === 'left') && instance.label) || instance.buttonProps?.label,
-            'p-button-icon-right': ((instance.iconPos === 'right' || instance.buttonProps?.iconPos === 'right') && instance.label) || instance.buttonProps?.label,
-            'p-button-icon-top': ((instance.iconPos === 'top' || instance.buttonProps?.iconPos === 'top') && instance.label) || instance.buttonProps?.label,
-            'p-button-icon-bottom': ((instance.iconPos === 'bottom' || instance.buttonProps?.iconPos === 'bottom') && instance.label) || instance.buttonProps?.label
-        },
-        instance.icon,
-        instance.buttonProps?.icon
-    ],
-    spinnerIcon: ({ instance }) =>
-        Object.entries(instance.cx('icon'))
-            .filter(([, value]) => !!value)
-            .reduce((acc, [key]) => acc + ` ${key}`, 'p-button-loading-icon'),
+    icon: ({ instance }) => ['p-button-icon', iconPosClass(instance), instance.icon || instance.buttonProps?.icon],
+    spinnerIcon: ({ instance }) => ['p-button-loading-icon', 'p-button-icon', iconPosClass(instance)],
     label: 'p-button-label'
 };
 
