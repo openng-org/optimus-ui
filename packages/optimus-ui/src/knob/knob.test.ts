@@ -355,6 +355,21 @@ describe('Knob', () => {
 
             expect(mouseUpEvent.preventDefault).toHaveBeenCalled();
         });
+
+        it('should remove both window listeners when the drag ends', () => {
+            const svgElement = fixture.debugElement.query(By.css('svg'));
+
+            svgElement.nativeElement.dispatchEvent(new MouseEvent('mousedown'));
+            window.dispatchEvent(new MouseEvent('mouseup', { cancelable: true }));
+
+            expect(knobInstance.windowMouseMoveListener()).toBeNull();
+            expect(knobInstance.windowMouseUpListener()).toBeNull();
+
+            const laterMouseUp = new MouseEvent('mouseup', { cancelable: true });
+            window.dispatchEvent(laterMouseUp);
+
+            expect(laterMouseUp.defaultPrevented).toBe(false);
+        });
     });
 
     describe('Touch Interaction Tests', () => {

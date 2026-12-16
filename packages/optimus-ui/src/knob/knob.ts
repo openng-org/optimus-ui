@@ -215,13 +215,12 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
         if (!this.$disabled() && !this.readonly()) {
             if (this.windowMouseMoveListener()) {
                 this.windowMouseMoveListener()?.();
-                this.windowMouseUpListener.set(null);
             }
-
             if (this.windowMouseUpListener()) {
                 this.windowMouseUpListener()?.();
-                this.windowMouseMoveListener.set(null);
             }
+            this.windowMouseMoveListener.set(null);
+            this.windowMouseUpListener.set(null);
             event.preventDefault();
         }
     }
