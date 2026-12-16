@@ -331,7 +331,7 @@ export class ButtonDirective extends BaseComponent {
      * Whether the button is in loading state.
      * @group Props
      */
-    readonly loading = input<boolean>(false);
+    readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
