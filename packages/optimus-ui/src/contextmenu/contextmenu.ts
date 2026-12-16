@@ -646,9 +646,9 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     get processedItems() {
         const model = this.model();
 
-        // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
-        // array are picked up. A populated result is kept: the list tracks its items by identity.
-        if (this.processedModel !== model || !this._processedItems?.length) {
+        // Built again when the model is replaced, and while the result is empty but the model is not, so items pushed
+        // into the bound array are picked up. Otherwise the result is kept: the list tracks its items by identity.
+        if (this.processedModel !== model || (!this._processedItems?.length && model?.length)) {
             this.processedModel = model;
             this._processedItems = this.createProcessedItems(model || []);
         }

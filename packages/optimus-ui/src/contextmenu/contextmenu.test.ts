@@ -656,6 +656,35 @@ describe('ContextMenu', () => {
             expect(contextMenuInstance.model()).toBeUndefined();
         });
 
+        it('should return the same processed items on every read with an empty model', async () => {
+            component.model = [];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(contextMenuInstance.processedItems).toBe(contextMenuInstance.processedItems);
+        });
+
+        it('should return the same processed items on every read with an undefined model', async () => {
+            component.model = undefined;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(contextMenuInstance.processedItems).toBe(contextMenuInstance.processedItems);
+        });
+
+        it('should pick up items pushed into an empty bound model', async () => {
+            const model: MenuItem[] = [];
+            component.model = model;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(contextMenuInstance.processedItems.length).toBe(0);
+
+            model.push({ label: 'Pushed' });
+
+            expect(contextMenuInstance.processedItems.length).toBe(1);
+            expect(contextMenuInstance.processedItems[0].item.label).toBe('Pushed');
+        });
+
         it('should handle items with separators', async () => {
             const modelWithSeparator = [{ label: 'Item 1' }, { separator: true }, { label: 'Item 2' }];
 
