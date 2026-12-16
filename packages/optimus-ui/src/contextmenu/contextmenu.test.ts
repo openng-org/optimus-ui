@@ -2055,3 +2055,36 @@ describe('ContextMenu timers on destroy', () => {
         expect(vi.getTimerCount()).toBe(pending - 1);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ContextMenu],
+    template: `<p-contextmenu [model]="model" />`
+})
+class TestNestedContextMenuComponent {
+    model: MenuItem[] = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Document' }] }] }, { label: 'Edit' }];
+}
+
+describe('ContextMenu submenu after-leave handler', () => {
+    it('should keep the root submenu as the after-leave handler when nested submenus are created', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestNestedContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestNestedContextMenuComponent);
+        await fixture.whenStable();
+        const contextMenu: ContextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+
+        contextMenu.show(new MouseEvent('contextmenu', { clientX: 10, clientY: 10 }));
+        await fixture.whenStable();
+
+        const rootSub = contextMenu.rootmenu()!;
+        const onAfterLeave = vi.spyOn(rootSub, 'onAfterLeave');
+
+        contextMenu.handleSubmenuAfterLeave()?.();
+
+        expect(onAfterLeave).toHaveBeenCalledTimes(1);
+        fixture.destroy();
+    });
+});

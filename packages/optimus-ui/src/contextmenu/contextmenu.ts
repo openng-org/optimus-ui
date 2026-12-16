@@ -313,12 +313,12 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
 
     constructor() {
         super();
+    }
 
-        this.contextMenu.handleSubmenuAfterLeave.set(() => {
-            if (this.root()) {
-                this.onAfterLeave();
-            }
-        });
+    onInit() {
+        if (this.root()) {
+            this.contextMenu.handleSubmenuAfterLeave.set(() => this.onAfterLeave());
+        }
     }
 
     getItemProp(processedItem: any, name: string, params: any | null = null): any {
