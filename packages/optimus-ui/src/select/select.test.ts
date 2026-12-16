@@ -4604,3 +4604,79 @@ describe('Select placeholder with options that have no value', () => {
         expect(label).toBe('None');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-select [options]="options" optionLabel="label" optionValue="value" [(ngModel)]="value">
+            <ng-template #selectedItem let-option>
+                <span class="selected-item-label">{{ option.label }}</span>
+            </ng-template>
+        </p-select>
+    `
+})
+class TestSelectedItemSyncComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' }
+    ];
+    value: string | null = 'a';
+}
+
+describe('Select options re-align and stale selected option', () => {
+    let fixture: ComponentFixture<TestSelectedItemSyncComponent>;
+    let component: TestSelectedItemSyncComponent;
+    let select: Select;
+
+    const settle = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Select, FormsModule],
+            providers: [provideZonelessChangeDetection()],
+            declarations: [TestSelectedItemSyncComponent]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestSelectedItemSyncComponent);
+        component = fixture.componentInstance;
+        select = fixture.debugElement.query(By.directive(Select)).componentInstance;
+        fixture.detectChanges();
+        await settle();
+        await settle();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const selectedItemLabel = () => fixture.nativeElement.querySelector('.selected-item-label')?.textContent.trim();
+
+    it('should stop rendering the selected item when the model matches no option', async () => {
+        expect(selectedItemLabel()).toBe('A');
+
+        component.value = 'zzz';
+        await settle();
+        await settle();
+
+        expect(selectedItemLabel()).toBeUndefined();
+    });
+
+    it('should re-align the open overlay when the options change', async () => {
+        select.show();
+        await settle();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        const alignOverlay = vi.spyOn(select.overlayViewChild!, 'alignOverlay');
+
+        component.options = [...component.options, { label: 'C', value: 'c' }];
+        await settle();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(alignOverlay).toHaveBeenCalled();
+    });
+});
