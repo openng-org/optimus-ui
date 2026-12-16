@@ -189,11 +189,16 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.pInputMaskUnstyled() && this.directiveUnstyled.set(this.pInputMaskUnstyled());
         });
 
+        let previousMask: string | undefined;
         effect(() => {
             const maskValue = this.pInputMask();
             if (maskValue) {
                 this.initMask();
+                if (maskValue === previousMask) {
+                    untracked(() => this.refreshInputValue());
+                }
             }
+            previousMask = maskValue;
         });
 
         if (isPlatformBrowser(this.platformId)) {
@@ -278,6 +283,23 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
         this.buffer.set(buffer);
         this.defaultBuffer.set(buffer.join(''));
+    }
+
+    private refreshInputValue() {
+        const valueBefore = this.inputElement.value;
+        if (!valueBefore || (!this.focused() && this.autoClear())) {
+            return;
+        }
+
+        if (this.focused()) {
+            this.caret(this.checkVal(true));
+        } else {
+            this.checkVal();
+        }
+
+        if (this.inputElement.value !== valueBefore) {
+            this.dispatchInputEvent();
+        }
     }
 
     onInputFocus(event: Event) {
