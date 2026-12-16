@@ -337,6 +337,10 @@ describe('Menubar state after init', () => {
         await fixture.whenStable();
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('should close the mobile menu on an outside click after a submenu was opened and closed', async () => {
         (host.querySelector('.p-menubar-button') as HTMLElement).click();
         await fixture.whenStable();
@@ -388,6 +392,19 @@ describe('Menubar state after init', () => {
         await fixture.whenStable();
 
         expect((menubar as any).query().media).toBe('(max-width: 200px)');
+    });
+
+    it('should clear the type-ahead timeout on destroy', () => {
+        vi.useFakeTimers();
+        const rootList = host.querySelector('ul[pMenubarSub]') as HTMLElement;
+
+        rootList.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', bubbles: true }));
+        expect(menubar.searchValue()).toBe('e');
+
+        fixture.destroy();
+        vi.advanceTimersByTime(500);
+
+        expect(menubar.searchValue()).toBe('e');
     });
 });
 
