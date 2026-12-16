@@ -2178,5 +2178,73 @@ describe('InputMaskDirective', () => {
             expect(unmaskedChangeSpy).not.toHaveBeenCalled();
             expect(fixture.componentInstance.completeCalled).toBe(false);
         });
+
+        it('should rewrite the focused input when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            expect(inputEl.value).toBe('12/__/____');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##/####');
+            expect(fixture.componentInstance.value).toBe('12/##/####');
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 51 }));
+            expect(inputEl.value).toBe('12/3#/####');
+        });
+
+        it('should rewrite a kept incomplete value when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputEl.blur();
+            expect(inputEl.value).toBe('12/__/____');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##/####');
+        });
+
+        it('should rewrite the focused input when characterPattern changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 65 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 98 }));
+            expect(inputEl.value).toBe('Ab_');
+
+            fixture.componentInstance.characterPattern = '[A-Z]';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A__');
+            expect(directive.buffer.join('')).toBe('A__');
+        });
     });
 });
