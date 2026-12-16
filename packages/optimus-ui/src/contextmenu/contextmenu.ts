@@ -654,7 +654,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     get processedItems() {
-        if (!this._processedItems || !this._processedItems.length) {
+        if (!this._processedItems || (!this._processedItems.length && this.model?.length)) {
             this._processedItems = this.createProcessedItems(this.model || []);
         }
         return this._processedItems;
