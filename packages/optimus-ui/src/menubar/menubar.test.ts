@@ -356,6 +356,16 @@ describe('Menubar state after init', () => {
 
         expect(menubar.mobileActive).toBe(false);
     });
+
+    it('should render a static id once and point aria-controls at the root list', () => {
+        const withId = host.querySelectorAll('[id="nav"]');
+        const rootList = host.querySelector('ul[pMenubarSub]') as HTMLElement;
+
+        expect(withId.length).toBe(1);
+        expect(withId[0].tagName.toLowerCase()).toBe('p-menubar');
+        expect(host.querySelector('.p-menubar-button')!.getAttribute('aria-controls')).toBe(rootList.id);
+        expect(host.querySelectorAll(`[id="${rootList.id}"]`).length).toBe(1);
+    });
 });
 
 describe('Menubar', () => {
