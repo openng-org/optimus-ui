@@ -1121,7 +1121,6 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         this.restoreOverlayAppend();
         this.onOverlayHide();
         this.render.set(false);
-        this.onHide.emit({});
     }
 
     relativeAlign: boolean = false;

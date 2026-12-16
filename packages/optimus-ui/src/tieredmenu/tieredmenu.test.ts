@@ -1191,6 +1191,17 @@ describe('TieredMenu', () => {
             popupFixture.destroy();
         });
 
+        it('should emit onHide once per close', async () => {
+            const hideSpy = vi.spyOn(popupTieredMenu.onHide, 'emit');
+            await open();
+
+            popupTieredMenu.hide();
+            await settle();
+
+            expect(popupTieredMenu.visible).toBeFalsy();
+            expect(hideSpy).toHaveBeenCalledTimes(1);
+        });
+
         it('should not keep the document click listener of a previous opening', async () => {
             await open();
             popupTieredMenu.hide();
