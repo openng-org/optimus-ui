@@ -928,6 +928,24 @@ describe('TieredMenu', () => {
             expect(tieredMenu.focused).toBe(true);
         });
 
+        it('should not take the focus when an inline menu is rendered', async () => {
+            const input = document.createElement('input');
+            document.body.appendChild(input);
+
+            try {
+                input.focus();
+                const inlineFixture = TestBed.createComponent(TestBasicTieredMenuComponent);
+                inlineFixture.detectChanges();
+                await inlineFixture.whenStable();
+                await new Promise((resolve) => setTimeout(resolve, 100));
+
+                expect(document.activeElement).toBe(input);
+                inlineFixture.destroy();
+            } finally {
+                input.remove();
+            }
+        });
+
         it('should handle blur management', async () => {
             const blurSpy = vi.spyOn(tieredMenu, 'onMenuBlur');
             const menu = fixture.debugElement.query(By.css('ul[role="menu"]'));

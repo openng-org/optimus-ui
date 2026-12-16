@@ -1112,9 +1112,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             this.bindScrollListener();
 
             this.scrollInView();
+            focus(this.rootmenu?.sublistViewChild?.nativeElement);
         }
-
-        focus(this.rootmenu?.sublistViewChild?.nativeElement);
     }
 
     onOverlayAfterLeave() {
