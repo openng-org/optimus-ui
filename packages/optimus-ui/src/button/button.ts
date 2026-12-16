@@ -18,7 +18,9 @@ import {
     numberAttribute,
     Output,
     QueryList,
+    SimpleChanges,
     TemplateRef,
+    untracked,
     ViewEncapsulation
 } from '@angular/core';
 import { addClass, createElement, findSingle, isEmpty } from '@openng/optimus-ui-utils';
@@ -214,16 +216,27 @@ export class ButtonDirective extends BaseComponent {
         });
 
         effect(() => {
-            this.pButtonUnstyled() && this.directiveUnstyled.set(this.pButtonUnstyled());
+            this.directiveUnstyled.set(this.pButtonUnstyled() || undefined);
         });
 
         effect(() => {
-            const unstyled = this.$unstyled();
+            this.$unstyled();
 
-            if (this.initialized && unstyled) {
-                this.setStyleClass();
-            }
+            untracked(() => {
+                if (this.initialized) {
+                    this.setStyleClass();
+                    this.updateIcon();
+                }
+            });
         });
+    }
+
+    onChanges(changes: SimpleChanges): void {
+        if (this.initialized && ['text', 'plain', 'raised', 'size', 'outlined', 'rounded', 'iconPos', 'loadingIcon', 'fluid', 'buttonProps'].some((key) => key in changes)) {
+            this.updateLabel();
+            this.updateIcon();
+            this.setStyleClass();
+        }
     }
 
     /**
@@ -304,6 +317,8 @@ export class ButtonDirective extends BaseComponent {
     }
 
     private _internalClasses: string[] = Object.values(INTERNAL_BUTTON_CLASSES);
+
+    private _styleClasses: string[] = [];
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
@@ -413,7 +428,10 @@ export class ButtonDirective extends BaseComponent {
     </svg>`;
 
     onAfterViewInit() {
-        !this.$unstyled() && addClass(this.htmlElement, this.getStyleClass().join(' '));
+        if (!this.$unstyled()) {
+            this._styleClasses = this.getStyleClass();
+            addClass(this.htmlElement, this._styleClasses.join(' '));
+        }
 
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
@@ -425,7 +443,7 @@ export class ButtonDirective extends BaseComponent {
     getStyleClass(): string[] {
         const styleClass: string[] = [INTERNAL_BUTTON_CLASSES.button, INTERNAL_BUTTON_CLASSES.component];
 
-        if (this.icon && !this.label && isEmpty(this.htmlElement.textContent)) {
+        if ((this.icon && !this.label && isEmpty(this.htmlElement.textContent)) || this.isIconOnly()) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.iconOnly);
         }
 
@@ -492,8 +510,9 @@ export class ButtonDirective extends BaseComponent {
         const styleClass = this.getStyleClass();
         this.removeExistingSeverityClass();
 
-        this.htmlElement.classList.remove(...this._internalClasses);
+        this.htmlElement.classList.remove(...this._internalClasses, ...this._styleClasses);
         this.htmlElement.classList.add(...styleClass);
+        this._styleClasses = styleClass;
     }
 
     removeExistingSeverityClass() {
