@@ -665,7 +665,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return this._hourFormat;
     }
     set hourFormat(value: string) {
+        const hour = this.currentHour != null ? this.convertTo24Hour(this.currentHour, !!this.pm) : null;
         this._hourFormat = value;
+        if (hour != null) {
+            this.setCurrentHourPM(hour);
+        }
         if (this.initialized) {
             this.updateInputfield();
         }
