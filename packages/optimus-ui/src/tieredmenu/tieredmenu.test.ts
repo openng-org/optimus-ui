@@ -1143,6 +1143,59 @@ describe('TieredMenu', () => {
         });
     });
 
+    describe('Popup listeners and events', () => {
+        let popupFixture: ComponentFixture<TestPopupTieredMenuComponent>;
+        let popupTieredMenu: TieredMenu;
+
+        // waits for the 0.3s enter/leave animation of the overlay
+        const settle = async () => {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            await popupFixture.whenStable();
+        };
+
+        const open = async () => {
+            popupTieredMenu.show({ currentTarget: popupFixture.componentInstance.toggleButton.nativeElement });
+            await settle();
+            expect(popupTieredMenu.visible).toBe(true);
+        };
+
+        beforeEach(async () => {
+            popupFixture = TestBed.createComponent(TestPopupTieredMenuComponent);
+            popupFixture.detectChanges();
+            await popupFixture.whenStable();
+            popupTieredMenu = popupFixture.componentInstance.menu;
+        });
+
+        afterEach(() => {
+            popupFixture.destroy();
+        });
+
+        it('should not keep the document click listener of a previous opening', async () => {
+            await open();
+            popupTieredMenu.hide();
+            await settle();
+            await open();
+
+            const hideSpy = vi.spyOn(popupTieredMenu, 'hide');
+            document.body.click();
+
+            expect(hideSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should still close on an outside click after the active item path was cleared', async () => {
+            await open();
+            popupTieredMenu.activeItemPath.set([popupTieredMenu.processedItems[0]]);
+            await popupFixture.whenStable();
+            popupTieredMenu.activeItemPath.set([]);
+            await popupFixture.whenStable();
+
+            document.body.click();
+            await settle();
+
+            expect(popupTieredMenu.visible).toBeFalsy();
+        });
+    });
+
     describe('PassThrough', () => {
         let ptFixture: ComponentFixture<any>;
 
