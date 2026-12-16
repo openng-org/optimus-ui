@@ -22,10 +22,10 @@ import {
     QueryList,
     Renderer2,
     signal,
+    SimpleChanges,
     TemplateRef,
     ViewChild,
-    ViewEncapsulation,
-    ViewRef
+    ViewEncapsulation
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
@@ -684,6 +684,15 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.bindTriggerEventListener();
     }
 
+    onChanges(changes: SimpleChanges) {
+        const triggerChanges = [changes.target, changes.global, changes.triggerEvent].filter(Boolean);
+
+        if (triggerChanges.some((change) => !change.firstChange)) {
+            this.unbindTriggerEventListener();
+            this.bindTriggerEventListener();
+        }
+    }
+
     isMobile() {
         return isIOS() || isAndroid();
     }
@@ -1150,10 +1159,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     onOverlayHide() {
         this.unbindGlobalListeners();
 
-        if (!(this.cd as ViewRef).destroyed) {
-            this.target = null;
-        }
-
         if (this.container && this.autoZIndex) {
             ZIndexUtils.clear(this.container);
         }
@@ -1375,6 +1380,11 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         if (this.triggerEventListener) {
             this.triggerEventListener();
             this.triggerEventListener = null;
+        }
+
+        if (this.touchEndListener) {
+            this.touchEndListener();
+            this.touchEndListener = null;
         }
     }
 

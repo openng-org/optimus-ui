@@ -1707,3 +1707,98 @@ describe('ContextMenu', () => {
         });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ContextMenu],
+    template: `
+        <div #a class="target-a">A</div>
+        <div #b class="target-b">B</div>
+        <p-contextmenu [target]="useB ? b : a" [global]="global" [triggerEvent]="triggerEvent" [model]="model" />
+    `
+})
+class TestTriggerChangeContextMenuComponent {
+    useB = false;
+    global = false;
+    triggerEvent = 'contextmenu';
+    model: MenuItem[] = [{ label: 'One' }];
+}
+
+describe('ContextMenu runtime trigger changes', () => {
+    let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
+    let contextMenu: ContextMenu;
+    let show: ReturnType<typeof vi.spyOn>;
+    let targetA: HTMLElement;
+    let targetB: HTMLElement;
+
+    const fire = (element: HTMLElement | Document, type: string) => element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTriggerChangeContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTriggerChangeContextMenuComponent);
+        await fixture.whenStable();
+
+        contextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+        show = vi.spyOn(contextMenu, 'show').mockImplementation(() => {});
+        targetA = fixture.nativeElement.querySelector('.target-a');
+        targetB = fixture.nativeElement.querySelector('.target-b');
+    });
+
+    async function update(changes: Partial<TestTriggerChangeContextMenuComponent>) {
+        Object.assign(fixture.componentInstance, changes);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    }
+
+    it('should open on the new target after target changes', async () => {
+        await update({ useB: true });
+
+        fire(targetA, 'contextmenu');
+        expect(show).not.toHaveBeenCalled();
+
+        fire(targetB, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should listen for the new trigger event after triggerEvent changes', async () => {
+        await update({ triggerEvent: 'click' });
+
+        fire(targetA, 'contextmenu');
+        expect(show).not.toHaveBeenCalled();
+
+        fire(targetA, 'click');
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should listen on the document after global turns on and stop when it turns off', async () => {
+        await update({ global: true });
+
+        fire(document, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(1);
+
+        await update({ global: false });
+
+        fire(document, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(1);
+
+        fire(targetA, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(2);
+    });
+
+    it('should keep the target after the menu was hidden', async () => {
+        show.mockRestore();
+        fire(targetA, 'contextmenu');
+        contextMenu.hide();
+        contextMenu.onOverlayHide();
+
+        await update({ triggerEvent: 'click' });
+        fire(targetA, 'click');
+
+        expect(contextMenu.visible()).toBe(true);
+        contextMenu.hide();
+    });
+});
