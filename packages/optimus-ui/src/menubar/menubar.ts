@@ -21,6 +21,7 @@ import {
     QueryList,
     Renderer2,
     signal,
+    SimpleChanges,
     TemplateRef,
     ViewChild,
     ViewEncapsulation
@@ -625,6 +626,21 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
             this.hide();
         });
         this.id = this.id || uuid('pn_id_');
+    }
+
+    onChanges(changes: SimpleChanges): void {
+        if (changes.autoHide) {
+            this.menubarService.autoHide = this.autoHide;
+        }
+
+        if (changes.autoHideDelay) {
+            this.menubarService.autoHideDelay = this.autoHideDelay;
+        }
+
+        if (changes.breakpoint && !changes.breakpoint.firstChange) {
+            this.unbindMatchMediaListener();
+            this.bindMatchMediaListener();
+        }
     }
 
     /**
