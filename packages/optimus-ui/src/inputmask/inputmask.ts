@@ -1466,6 +1466,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     clear() {
         (this.inputViewChild as ElementRef).nativeElement.value = '';
         this.value = null;
+        this.writeModelValue(this.value);
         this.onModelChange(this.value);
         this.onClear.emit();
     }
