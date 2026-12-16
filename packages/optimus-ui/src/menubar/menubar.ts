@@ -604,6 +604,22 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
             });
         });
 
+        effect(() => {
+            this.menubarService.autoHide = this.autoHide();
+            this.menubarService.autoHideDelay = this.autoHideDelay();
+        });
+
+        effect(() => {
+            const breakpoint = this.breakpoint();
+
+            untracked(() => {
+                if (this.matchMediaListener() && this.query()?.media !== `(max-width: ${breakpoint})`) {
+                    this.unbindMatchMediaListener();
+                    this.bindMatchMediaListener();
+                }
+            });
+        });
+
         this.menubarService.mouseLeft$.pipe(takeUntilDestroyed()).subscribe(() => {
             this.hide();
         });
@@ -613,8 +629,6 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
     onInit(): void {
         this.bindMatchMediaListener();
-        this.menubarService.autoHide = this.autoHide();
-        this.menubarService.autoHideDelay = this.autoHideDelay();
     }
 
     /**

@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem, SharedModule } from '@openng/optimus-ui/api';
-import { Menubar, MenubarSub } from './menubar';
+import { Menubar, MenubarService, MenubarSub } from './menubar';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 @Component({
@@ -365,6 +365,29 @@ describe('Menubar state after init', () => {
         expect(withId[0].tagName.toLowerCase()).toBe('p-menubar');
         expect(host.querySelector('.p-menubar-button')!.getAttribute('aria-controls')).toBe(rootList.id);
         expect(host.querySelectorAll(`[id="${rootList.id}"]`).length).toBe(1);
+    });
+
+    it('should pass runtime changes of autoHide and autoHideDelay to the service', async () => {
+        const service = fixture.debugElement.query(By.directive(Menubar)).injector.get(MenubarService);
+
+        fixture.componentInstance.autoHide = true;
+        fixture.componentInstance.autoHideDelay = 300;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(menubar.autoHide()).toBe(true);
+        expect(service.autoHide).toBe(true);
+        expect(service.autoHideDelay).toBe(300);
+    });
+
+    it('should rebuild the media query when the breakpoint changes', async () => {
+        expect((menubar as any).query().media).toBe('(max-width: 960px)');
+
+        fixture.componentInstance.bp = '200px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect((menubar as any).query().media).toBe('(max-width: 200px)');
     });
 });
 
