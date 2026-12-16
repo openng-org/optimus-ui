@@ -294,7 +294,7 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
 
     activeItemPath = input<any[]>([]);
 
-    @Input() motionOptions: MotionOptions[] | undefined;
+    @Input() motionOptions: MotionOptions | undefined;
 
     @Input({ transform: numberAttribute }) tabindex: number = 0;
 
