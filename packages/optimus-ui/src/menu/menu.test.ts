@@ -2343,3 +2343,53 @@ describe('Menu popup positioning', () => {
         expect(Math.abs(overlayRect.left - buttonRect.left)).toBeLessThan(1);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menu],
+    template: `
+        <p-menu class="bound" [model]="items" [tabindex]="tabindex" />
+        <p-menu class="static" [model]="items" tabindex="5" />
+        <p-menu class="unbound" [model]="items" />
+    `
+})
+class TestMenuOptionalTabindexComponent {
+    items: MenuItem[] = [{ label: 'New' }, { label: 'Open' }];
+
+    tabindex: number | null | undefined = undefined;
+}
+
+describe('Menu optional tabindex', () => {
+    let fixture: ComponentFixture<TestMenuOptionalTabindexComponent>;
+
+    const list = (selector: string): HTMLElement => fixture.nativeElement.querySelector(`p-menu.${selector} ul[role="menu"]`);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMenuOptionalTabindexComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMenuOptionalTabindexComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should not render a tabindex for a bound undefined or null', async () => {
+        expect(list('bound').hasAttribute('tabindex')).toBe(false);
+
+        fixture.componentInstance.tabindex = null;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('bound').hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('should coerce a numeric string tabindex', () => {
+        expect(list('static').getAttribute('tabindex')).toBe('5');
+    });
+
+    it('should render tabindex 0 when tabindex is not bound', () => {
+        expect(list('unbound').getAttribute('tabindex')).toBe('0');
+    });
+});

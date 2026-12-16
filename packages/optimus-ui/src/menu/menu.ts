@@ -46,6 +46,11 @@ import { MenuStyle } from './style/menustyle';
 
 const MENU_INSTANCE = new InjectionToken<Menu>('MENU_INSTANCE');
 
+const optionalNumberAttribute = (value: unknown): number | undefined => {
+    const result = numberAttribute(value);
+    return isNaN(result) ? undefined : result;
+};
+
 @Pipe({
     name: 'safeHtml',
     standalone: true
@@ -379,7 +384,7 @@ export class Menu extends BaseComponent<MenuPassThrough> {
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
+    @Input({ transform: optionalNumberAttribute }) tabindex: number | undefined = 0;
     /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @defaultValue 'self'
