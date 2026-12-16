@@ -99,18 +99,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
     /**
-     * Transition options of the show animation.
-     * @group Props
-     * @deprecated since v21.0.0, use `motionOptions` instead.
-     */
-    showTransitionOptions = input<string>('.12s cubic-bezier(0, 0, 0.2, 1)');
-    /**
-     * Transition options of the hide animation.
-     * @group Props
-     * @deprecated since v21.0.0, use `motionOptions` instead.
-     */
-    hideTransitionOptions = input<string>('.1s linear');
-    /**
      * Whether to display as an overlay or not.
      * @group Props
      */
@@ -201,8 +189,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     colorDragging: Nullable<boolean>;
 
     hueDragging: Nullable<boolean>;
-
-    overlay: Nullable<HTMLDivElement>;
 
     readonly colorSelectorViewChild = viewChild<ElementRef>('colorSelector');
 

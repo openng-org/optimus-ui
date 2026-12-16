@@ -14,7 +14,7 @@
     <p-confirmpopup key="delete"></p-confirmpopup>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-confirmpopup`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ColorPicker), so programmatic usages are not reported and need a manual check.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-confirmpopup`. `showTransitionOptions`/`hideTransitionOptions` are still options of `OverlayOptions`, so programmatic usages are not reported and need a manual check.
 
 - **Removed**: `$pcConfirmPopup` property (dead — nothing in the library read it; it only exposed a parent `ConfirmPopup` injected through the private `CONFIRMPOPUP_INSTANCE` token, which was removed with it).
 

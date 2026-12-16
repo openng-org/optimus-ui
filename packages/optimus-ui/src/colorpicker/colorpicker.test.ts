@@ -38,8 +38,6 @@ class TestBasicColorPickerComponent {
     tabindex: string = '0';
     inputId: string | undefined;
     autoZIndex: boolean = true;
-    showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
-    hideTransitionOptions: string = '.1s linear';
     autofocus: boolean = false;
     defaultColor: string = 'ff0000';
     appendTo: any = undefined as any;
