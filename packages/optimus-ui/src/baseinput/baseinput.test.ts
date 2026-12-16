@@ -37,7 +37,8 @@ class TestSignalFormBaseInputComponent {
     imports: [AutoComplete, InputNumber],
     template: `
         <p-autocomplete pattern="[A-Z]{2}" />
-        <p-inputnumber [min]="1" [max]="9" />
+        <p-inputnumber class="numeric-bounds" [min]="1" [max]="9" />
+        <p-inputnumber class="string-bounds" min="1" max="9" />
     `
 })
 class TestPlainBaseInputComponent {}
@@ -105,7 +106,14 @@ describe('BaseInput', () => {
         });
 
         it('should keep numeric min and max bounds', () => {
-            const inputNumber = fixture.debugElement.query(By.directive(InputNumber)).componentInstance as InputNumber;
+            const inputNumber = fixture.debugElement.query(By.css('.numeric-bounds')).componentInstance as InputNumber;
+
+            expect(inputNumber.min()).toBe(1);
+            expect(inputNumber.max()).toBe(9);
+        });
+
+        it('should convert numeric string bounds to numbers', () => {
+            const inputNumber = fixture.debugElement.query(By.css('.string-bounds')).componentInstance as InputNumber;
 
             expect(inputNumber.min()).toBe(1);
             expect(inputNumber.max()).toBe(9);

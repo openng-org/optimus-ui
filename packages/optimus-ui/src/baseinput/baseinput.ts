@@ -1,4 +1,4 @@
-import { booleanAttribute, computed, Directive, inject, input } from '@angular/core';
+import { booleanAttribute, computed, Directive, inject, input, numberAttribute } from '@angular/core';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Fluid } from '@openng/optimus-ui/fluid';
 
@@ -12,12 +12,17 @@ function toPatternAttribute(pattern: unknown): string | null | undefined {
 
 /**
  * Angular Signal Forms (`[formField]`) writes the field's `min` and `max` state into these inputs, typed as the field value,
- * e.g. a `Date` for a date field. Only primitive bounds have a meaning here, so object bounds are dropped.
+ * e.g. a `Date` for a date field. Only numeric bounds have a meaning here: numeric strings become numbers so a string never
+ * reaches the model through a clamped value, every other bound is dropped.
  */
-function toPrimitiveBound(bound: unknown): number | null | undefined {
-    const isObjectBound = typeof bound === 'object' && bound !== null;
+function toNumericBound(bound: unknown): number | null | undefined {
+    if (bound == null) {
+        return bound;
+    }
 
-    return isObjectBound ? undefined : (bound as number | null | undefined);
+    const numericBound = numberAttribute(bound);
+
+    return Number.isNaN(numericBound) ? undefined : numericBound;
 }
 
 @Directive({ standalone: true })
@@ -59,13 +64,13 @@ export class BaseInput<PT = any> extends BaseEditableHolder<PT> {
      * @defaultValue undefined
      * @group Props
      */
-    min = input<number | null | undefined, unknown>(undefined, { transform: toPrimitiveBound });
+    min = input<number | null | undefined, unknown>(undefined, { transform: toNumericBound });
     /**
      * The value must be less than or equal to the value.
      * @defaultValue undefined
      * @group Props
      */
-    max = input<number | null | undefined, unknown>(undefined, { transform: toPrimitiveBound });
+    max = input<number | null | undefined, unknown>(undefined, { transform: toNumericBound });
     /**
      * Unless the step is set to the any literal, the value must be min + an integral multiple of the step.
      * @defaultValue undefined
