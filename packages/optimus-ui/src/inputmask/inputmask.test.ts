@@ -1129,6 +1129,20 @@ describe('InputMask', () => {
             expect(completeSpy).not.toHaveBeenCalled();
         });
 
+        it('should reset the model value on clear', async () => {
+            testComponent.value = '123';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            expect(inputMask.modelValue()).toBe('123');
+            expect(inputMask.$filled()).toBe(true);
+
+            inputMask.clear();
+
+            expect(inputMask.modelValue()).toBeNull();
+            expect(inputMask.$filled()).toBe(false);
+        });
+
         it('should cancel pending timers on destroy', async () => {
             const input: HTMLInputElement = inputMask.inputViewChild()!.nativeElement;
             input.focus();
