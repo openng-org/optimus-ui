@@ -1,6 +1,18 @@
 import { Injectable } from '@angular/core';
 import { BaseStyle } from '@openng/optimus-ui/base';
 
+const css = /*css*/ `
+    [data-p-motion-hidden='display'] {
+        display: none !important;
+    }
+
+    [data-p-motion-hidden='visibility'] {
+        visibility: hidden !important;
+        max-height: 0 !important;
+        overflow: hidden !important;
+    }
+`;
+
 const style = /*css*/ `
     .p-motion {
         display: block;
@@ -14,6 +26,8 @@ const classes = {
 @Injectable()
 export class MotionStyle extends BaseStyle {
     name = 'motion';
+
+    css = css;
 
     style = style;
 

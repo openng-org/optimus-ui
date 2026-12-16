@@ -1,11 +1,11 @@
-import { isPlatformBrowser, isPlatformServer } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, afterRenderEffect, Component, computed, effect, inject, InjectionToken, input, output, signal, untracked } from '@angular/core';
 import { type ClassNameOptions, createMotion, resolveDuration, type MotionEvent, type MotionInstance, type MotionOptions, type MotionPhase } from '@openng/optimus-ui-motion';
 import { nextFrame } from '@openng/optimus-ui-utils';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import type { MotionPassThrough } from '@openng/optimus-ui/types/motion';
-import { applyHiddenStyles, resetStyles } from './motion.utils';
+import { hideElement, showElement } from './motion.utils';
 import { MotionStyle } from './style/motion.style';
 
 const MOTION_INSTANCE = new InjectionToken<Motion>('MOTION_INSTANCE');
@@ -273,12 +273,12 @@ export class Motion extends BaseComponent<MotionPassThrough> {
                 const shouldAppear = visible && untracked(this.appear) && isPlatformBrowser(this.platformId);
 
                 if (!visible || shouldAppear) {
-                    applyHiddenStyles(this.$el, hideStrategy, isPlatformServer(this.platformId));
+                    hideElement(this.$el, hideStrategy);
                 }
 
                 this.rendered.set((this.visible() && this.mountOnEnter()) || !this.mountOnEnter());
             } else if (this.visible() && !this.rendered()) {
-                applyHiddenStyles(this.$el, hideStrategy);
+                hideElement(this.$el, hideStrategy);
                 this.rendered.set(true);
             }
         });
@@ -300,7 +300,7 @@ export class Motion extends BaseComponent<MotionPassThrough> {
 
             if (this.visible()) {
                 await nextFrame();
-                resetStyles(this.$el, hideStrategy);
+                showElement(this.$el);
 
                 if (shouldAppear || !this.isInitialMount) {
                     this.applyMotionDuration('enter');
@@ -311,7 +311,7 @@ export class Motion extends BaseComponent<MotionPassThrough> {
                 this.applyMotionDuration('leave');
                 this.motion?.leave()?.then(async () => {
                     if (this.$el && !this.cancelled && !this.visible()) {
-                        applyHiddenStyles(this.$el, hideStrategy);
+                        hideElement(this.$el, hideStrategy);
 
                         if (this.unmountOnLeave()) {
                             await nextFrame();
@@ -350,7 +350,7 @@ export class Motion extends BaseComponent<MotionPassThrough> {
         this.motion?.cancel();
         this.motion = undefined;
 
-        resetStyles(this.$el, this.hideStrategy());
+        showElement(this.$el);
 
         this.$el?.remove();
 
