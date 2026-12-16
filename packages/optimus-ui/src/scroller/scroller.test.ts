@@ -4884,4 +4884,42 @@ describe('Scroller range flag, options changes and destroy', () => {
         expect(scroller().d_loading()).toBe(false);
         expect(scroller().loadedItems.length).toBeGreaterThan(0);
     });
+
+    it('should not run the pending init timer after destroy', async () => {
+        fixture = TestBed.createComponent(TestScrollerOptionsHostComponent);
+        fixture.detectChanges();
+        await Promise.resolve();
+        const setSpacerSize = vi.spyOn(scroller(), 'setSpacerSize');
+
+        fixture.destroy();
+        await wait();
+
+        expect(setSpacerSize).not.toHaveBeenCalled();
+    });
+
+    it('should not run the pending scroll timer after destroy', async () => {
+        await create({ delay: 30 });
+        const instance = scroller();
+        const onScrollChange = vi.spyOn(instance, 'onScrollChange');
+        const element = fixture.nativeElement.querySelector('.p-virtualscroller') as HTMLElement;
+
+        element.scrollTop = 2000;
+        await new Promise((resolve) => element.addEventListener('scroll', resolve, { once: true }));
+        fixture.destroy();
+        await wait(60);
+
+        expect(onScrollChange).not.toHaveBeenCalled();
+    });
+
+    it('should clear the pending resize timer on destroy', async () => {
+        await create();
+        const instance = scroller();
+        const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+
+        instance.onWindowResize();
+        const resizeTimeout = instance.resizeTimeout();
+        fixture.destroy();
+
+        expect(clearTimeoutSpy).toHaveBeenCalledWith(resizeTimeout);
+    });
 });
