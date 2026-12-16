@@ -1,7 +1,7 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, forwardRef, inject, input, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
-import { OverlayOptions, OverlayService, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
+import { OverlayOptions, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { AutoFocusModule } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
@@ -87,8 +87,6 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
     }
 })
 export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
-    overlayService = inject(OverlayService);
-
     componentName = 'ColorPicker';
 
     bindDirectiveInstance = inject(Bind, { self: true });
@@ -399,13 +397,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         }
     }
 
-    onOverlayClick(event: MouseEvent) {
-        this.overlayService.add({
-            originalEvent: event,
-            target: this.el.nativeElement
-        });
-    }
-
     bindDocumentMousemoveListener() {
         if (!this.documentMousemoveListener()) {
             const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : 'document';
@@ -461,27 +452,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
             s: Math.min(100, Math.max(0, hsb.s)),
             b: Math.min(100, Math.max(0, hsb.b))
         };
-    }
-
-    validateRGB(rgb: { r: number; g: number; b: number }) {
-        return {
-            r: Math.min(255, Math.max(0, rgb.r)),
-            g: Math.min(255, Math.max(0, rgb.g)),
-            b: Math.min(255, Math.max(0, rgb.b))
-        };
-    }
-
-    validateHEX(hex: string) {
-        var len = 6 - hex.length;
-        if (len > 0) {
-            var o: any = [];
-            for (var i = 0; i < len; i++) {
-                o.push('0');
-            }
-            o.push(hex);
-            hex = o.join('');
-        }
-        return hex;
     }
 
     HEXtoRGB(hex: string) {

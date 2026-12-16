@@ -50,6 +50,22 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
+- **Removed**: `onOverlayClick()`, `validateRGB()` and `validateHEX()` methods and the `overlayService` property (dead — nothing called the methods: the template never bound `onOverlayClick()`, and only `validateHSB()` is used; `overlayService` was only read by `onOverlayClick()`).
+
+    **Before**
+
+    ```ts
+    const hex = colorPicker.validateHEX('f0f');
+    ```
+
+    **After**
+
+    ```ts
+    // No replacement: delete the usage, or pad the string yourself.
+    ```
+
+    Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+
 - **Changed**: `inline`, `format`, `tabindex`, `inputId`, `autoZIndex`, `autofocus` and `defaultColor` are now signal inputs, and `colorSelectorViewChild`, `colorHandleViewChild`, `hueViewChild` and `hueHandleViewChild` are now signal queries. The `colorSelector`, `colorHandle`, `hue` and `hueHandle` `@ViewChild` setters that filled them were removed. `value`, `inputBgColor`, `overlayVisible`, `colorDragging`, `hueDragging`, `documentMousemoveListener` and `documentMouseupListener` are now `signal()`s. Template bindings (`format="rgb"`, `[inline]="true"`) are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `p-colorpicker-dragging` class now leaves the host as soon as a mouse drag ends; before, it could stay until the next change detection.
 
     **Before**
