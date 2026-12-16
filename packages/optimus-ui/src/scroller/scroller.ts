@@ -624,7 +624,16 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         }
 
         if (this.initialized) {
-            const isChanged = !isLoadingChanged && (simpleChanges.items?.previousValue?.length !== simpleChanges.items?.currentValue?.length || simpleChanges.itemSize || simpleChanges.scrollHeight || simpleChanges.scrollWidth);
+            const previousOptions = simpleChanges.options?.previousValue;
+            const currentOptions = simpleChanges.options?.currentValue;
+            const isOptionsSizeChanged =
+                !!simpleChanges.options &&
+                (previousOptions?.items?.length !== currentOptions?.items?.length ||
+                    previousOptions?.itemSize !== currentOptions?.itemSize ||
+                    previousOptions?.scrollHeight !== currentOptions?.scrollHeight ||
+                    previousOptions?.scrollWidth !== currentOptions?.scrollWidth);
+            const isChanged =
+                !isLoadingChanged && (simpleChanges.items?.previousValue?.length !== simpleChanges.items?.currentValue?.length || simpleChanges.itemSize || simpleChanges.scrollHeight || simpleChanges.scrollWidth || isOptionsSizeChanged);
 
             if (isChanged) {
                 this.init();

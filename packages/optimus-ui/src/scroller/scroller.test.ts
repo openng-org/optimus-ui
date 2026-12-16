@@ -4784,4 +4784,15 @@ describe('Scroller range flag, options changes and destroy', () => {
         expect(scroller().isRangeChanged).toBe(false);
         expect(host.count).toBe(1);
     });
+
+    it('should re-initialize when the item size changes through options alone', async () => {
+        await create({ options: { itemSize: 20 } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('20000px');
+
+        await update({ options: { itemSize: 40 } });
+
+        expect(spacer.style.height).toBe('40000px');
+    });
 });
