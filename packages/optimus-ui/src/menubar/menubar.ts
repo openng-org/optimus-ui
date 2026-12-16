@@ -229,7 +229,7 @@ export class MenubarService {
     `,
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[attr.id]': 'root() ? menuId() : null',
+        '[attr.id]': "root() ? menuId() + '_list' : null",
         '[attr.aria-activedescendant]': 'focusedItemId()',
         '[class]': "level() === 0 ? cx('rootList') : cx('submenu')",
         '[attr.role]': "'menubar'",
@@ -385,7 +385,7 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
                 role="button"
                 [attr.aria-haspopup]="(model()?.length ?? 0) > 0"
                 [attr.aria-expanded]="mobileActive()"
-                [attr.aria-controls]="$id()"
+                [attr.aria-controls]="$id() + '_list'"
                 [attr.aria-label]="config.translation.aria.navigation"
                 [class]="cx('button')"
                 [pBind]="ptm('button')"
