@@ -1788,7 +1788,6 @@ describe('ColorPicker Signal Query API', () => {
 
 describe('Class Attribute', () => {
     @Component({
-        standalone: true,
         imports: [ColorPicker],
         template: `<p-colorpicker class="custom-colorpicker-class" />`
     })
