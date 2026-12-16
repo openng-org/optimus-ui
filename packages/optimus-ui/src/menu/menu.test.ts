@@ -2393,3 +2393,60 @@ describe('Menu optional tabindex', () => {
         expect(list('unbound').getAttribute('tabindex')).toBe('0');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menu],
+    template: `
+        <p-menu class="first" [model]="items" [id]="id" />
+        <p-menu class="second" [model]="items" [id]="undefined" />
+    `
+})
+class TestMenuOptionalIdComponent {
+    items: MenuItem[] = [{ label: 'New' }, { label: 'Open' }];
+
+    id: string | undefined = undefined;
+}
+
+describe('Menu optional id', () => {
+    let fixture: ComponentFixture<TestMenuOptionalIdComponent>;
+
+    const list = (selector: string): HTMLElement => fixture.nativeElement.querySelector(`p-menu.${selector} ul[role="menu"]`);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMenuOptionalIdComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMenuOptionalIdComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should keep a generated id for a bound undefined id', () => {
+        const firstId = list('first').id;
+        const secondId = list('second').id;
+
+        expect(firstId).toMatch(/^pn_id_\w+_list$/);
+        expect(secondId).toMatch(/^pn_id_\w+_list$/);
+        expect(firstId).not.toBe(secondId);
+        expect(list('first').querySelector('li[role="menuitem"]')!.id).toBe(firstId.replace(/_list$/, '_0'));
+    });
+
+    it('should use a bound id and fall back to the generated id when it is cleared', async () => {
+        const generatedId = list('first').id;
+
+        fixture.componentInstance.id = 'custom';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('first').id).toBe('custom_list');
+
+        fixture.componentInstance.id = undefined;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('first').id).toBe(generatedId);
+    });
+});

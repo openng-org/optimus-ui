@@ -379,7 +379,14 @@ export class Menu extends BaseComponent<MenuPassThrough> {
      * Current id state as a string.
      * @group Props
      */
-    @Input() id: string | undefined;
+    @Input() set id(value: string | undefined) {
+        this._id = value || this.generatedId;
+    }
+    get id(): string | undefined {
+        return this._id;
+    }
+    private generatedId = uuid('pn_id_');
+    private _id: string | undefined = this.generatedId;
     /**
      * Index of the element in tabbing order.
      * @group Props
@@ -470,7 +477,6 @@ export class Menu extends BaseComponent<MenuPassThrough> {
 
     constructor(public overlayService: OverlayService) {
         super();
-        this.id = this.id || uuid('pn_id_');
     }
 
     getPTOptions(key: string, item: any, index: number, id: string) {
