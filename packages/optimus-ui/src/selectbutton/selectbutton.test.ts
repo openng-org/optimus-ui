@@ -1607,3 +1607,27 @@ describe('SelectButton multiple selection with optionValue and dataKey', () => {
         expect(pressed()).toEqual(['true', 'false', 'false']);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `<p-selectbutton [options]="[{ label: 'A', value: 'a' }]" multiple />`
+})
+class TestRemoveOptionWithoutValueComponent {}
+
+describe('SelectButton removeOption without a value', () => {
+    it('should not throw and leave the value empty', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestRemoveOptionWithoutValueComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestRemoveOptionWithoutValueComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const selectButton: SelectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+
+        expect(() => selectButton.removeOption(selectButton.options()![0])).not.toThrow();
+        expect(selectButton.value()).toEqual([]);
+    });
+});
