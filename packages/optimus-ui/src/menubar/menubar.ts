@@ -1294,6 +1294,11 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
     }
 
     onDestroy() {
+        if (this.searchTimeout) {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = null;
+        }
+
         this.mouseLeaveSubscriber?.unsubscribe();
         this.unbindOutsideClickListener();
         this.unbindResizeListener();
