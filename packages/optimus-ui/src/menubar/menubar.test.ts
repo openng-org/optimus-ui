@@ -307,6 +307,57 @@ class TestAutoHideMenubarComponent {
 })
 class TestTargetComponent {}
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menubar],
+    template: `<div class="outside"></div>
+        <p-menubar id="nav" [model]="model" [autoHide]="autoHide" [autoHideDelay]="autoHideDelay" [breakpoint]="bp" />`
+})
+class TestIssue2356MenubarComponent {
+    model: MenuItem[] = [{ label: 'File', items: [{ label: 'New' }] }, { label: 'Edit' }];
+    autoHide = false;
+    autoHideDelay = 100;
+    bp = '960px';
+}
+
+describe('Menubar state after init', () => {
+    let fixture: ComponentFixture<TestIssue2356MenubarComponent>;
+    let host: HTMLElement;
+    let menubar: Menubar;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestIssue2356MenubarComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestIssue2356MenubarComponent);
+        host = fixture.nativeElement;
+        menubar = fixture.debugElement.query(By.directive(Menubar)).componentInstance;
+        await fixture.whenStable();
+    });
+
+    it('should close the mobile menu on an outside click after a submenu was opened and closed', async () => {
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(menubar.mobileActive).toBe(true);
+
+        const fileItem = host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement;
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.activeItemPath().length).toBe(1);
+
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.activeItemPath().length).toBe(0);
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.mobileActive).toBe(false);
+    });
+});
+
 describe('Menubar', () => {
     let component: TestBasicMenubarComponent;
     let fixture: ComponentFixture<TestBasicMenubarComponent>;
