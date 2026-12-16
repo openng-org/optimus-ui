@@ -1,29 +1,12 @@
 import { CommonModule } from '@angular/common';
-import {
-    booleanAttribute,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    ElementRef,
-    forwardRef,
-    HostListener,
-    inject,
-    input,
-    NgModule,
-    numberAttribute,
-    TemplateRef,
-    ViewEncapsulation,
-    viewChild,
-    contentChild,
-    contentChildren,
-    output
-} from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, forwardRef, HostListener, inject, input, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, contentChild, contentChildren, output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
+import { optionalNumberAttribute } from '@openng/optimus-ui/utils';
 import { ToggleSwitchChangeEvent, ToggleSwitchHandleTemplateContext, ToggleSwitchPassThrough } from '@openng/optimus-ui/types/toggleswitch';
 import { ToggleSwitchStyle } from './style/toggleswitchstyle';
 
@@ -50,6 +33,7 @@ export const TOGGLESWITCH_VALUE_ACCESSOR: any = {
             [attr.required]="required() ? '' : undefined"
             [attr.disabled]="$disabled() ? '' : undefined"
             [attr.aria-checked]="checked()"
+            [attr.aria-readonly]="readonly() ? true : undefined"
             [attr.aria-labelledby]="ariaLabelledBy()"
             [attr.aria-label]="ariaLabel()"
             [attr.name]="name()"
@@ -59,10 +43,10 @@ export const TOGGLESWITCH_VALUE_ACCESSOR: any = {
             [pAutoFocus]="autofocus()"
             [pBind]="ptm('input')"
         />
-        <div [class]="cx('slider')" [pBind]="ptm('slider')" [attr.data-p]="dataP">
-            <div [class]="cx('handle')" [pBind]="ptm('handle')" [attr.data-p]="dataP">
-                @if (handleTemplate() || _handleTemplate) {
-                    <ng-container *ngTemplateOutlet="handleTemplate() || _handleTemplate; context: { checked: checked() }" />
+        <div [class]="cx('slider')" [pBind]="ptm('slider')" [attr.data-p]="dataP()">
+            <div [class]="cx('handle')" [pBind]="ptm('handle')" [attr.data-p]="dataP()">
+                @if (handleTemplate() || _handleTemplate()) {
+                    <ng-container *ngTemplateOutlet="handleTemplate() || _handleTemplate(); context: { checked: checked() }" />
                 }
             </div>
         </div>
@@ -75,7 +59,7 @@ export const TOGGLESWITCH_VALUE_ACCESSOR: any = {
         '[style]': "sx('root')",
         '[attr.data-p-checked]': 'checked()',
         '[attr.data-p-disabled]': '$disabled()',
-        '[attr.data-p]': 'dataP'
+        '[attr.data-p]': 'dataP()'
     },
     hostDirectives: [Bind]
 })
@@ -84,15 +68,16 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    readonly tabindex = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
+    readonly tabindex = input<number | undefined, unknown>(undefined, { transform: (value: unknown) => optionalNumberAttribute(value) });
     /**
      * Identifier of the input element.
      * @group Props
@@ -102,7 +87,7 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
      * When present, it specifies that the component cannot be edited.
      * @group Props
      */
-    readonly = input(undefined, { transform: booleanAttribute });
+    readonly readonly = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Value in checked state.
      * @group Props
@@ -133,13 +118,13 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
      * When present, it specifies that the component should automatically get focus on load.
      * @group Props
      */
-    readonly autofocus = input(undefined, { transform: booleanAttribute });
+    readonly autofocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Callback to invoke when the on value change.
      * @param {ToggleSwitchChangeEvent} event - Custom change event.
      * @group Emits
      */
-    readonly onChange = output<ToggleSwitchChangeEvent>();
+    readonly onChange = output<ToggleSwitchChangeEvent<any>>();
 
     readonly input = viewChild.required<ElementRef>('input');
     /**
@@ -150,9 +135,9 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
      */
     readonly handleTemplate = contentChild<TemplateRef<ToggleSwitchHandleTemplateContext>>('handle', { descendants: false });
 
-    _handleTemplate: TemplateRef<ToggleSwitchHandleTemplateContext> | undefined;
+    readonly _handleTemplate = computed<TemplateRef<ToggleSwitchHandleTemplateContext> | undefined>(() => this.templates().at(-1)?.template);
 
-    focused: boolean = false;
+    readonly focused = signal<boolean>(false);
 
     _componentStyle = inject(ToggleSwitchStyle);
 
@@ -161,19 +146,6 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
     @HostListener('click', ['$event'])
     onHostClick(event: MouseEvent) {
         this.onClick(event);
-    }
-
-    onAfterContentInit() {
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'handle':
-                    this._handleTemplate = item.template;
-                    break;
-                default:
-                    this._handleTemplate = item.template;
-                    break;
-            }
-        });
     }
 
     onClick(event: Event) {
@@ -187,15 +159,17 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
             });
 
             this.input().nativeElement.focus();
+        } else if (this.readonly()) {
+            event.preventDefault();
         }
     }
 
     onFocus() {
-        this.focused = true;
+        this.focused.set(true);
     }
 
     onBlur() {
-        this.focused = false;
+        this.focused.set(false);
         this.onModelTouched();
     }
 
@@ -209,16 +183,15 @@ export class ToggleSwitch extends BaseEditableHolder<ToggleSwitchPassThrough> {
      */
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
         setModelValue(value);
-        this.cd.markForCheck();
     }
 
-    get dataP() {
-        return this.cn({
+    readonly dataP = computed(() =>
+        this.cn({
             checked: this.checked(),
             disabled: this.$disabled(),
             invalid: this.invalid()
-        });
-    }
+        })
+    );
 }
 
 @NgModule({

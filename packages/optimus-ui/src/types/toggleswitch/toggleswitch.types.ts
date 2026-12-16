@@ -37,18 +37,19 @@ export type ToggleSwitchPassThrough<I = unknown> = PassThrough<I, ToggleSwitchPa
 
 /**
  * Custom change event.
+ * @template T - Type of the `trueValue` and `falseValue` inputs. Defaults to `boolean`.
  * @see {@link ToggleSwitch.onChange}
  * @group Events
  */
-export interface ToggleSwitchChangeEvent {
+export interface ToggleSwitchChangeEvent<T = boolean> {
     /**
      * Browser event
      */
     originalEvent: Event;
     /**
-     * Checked state as a boolean.
+     * The written value: `trueValue` when switched on, `falseValue` when switched off.
      */
-    checked: boolean;
+    checked: T;
 }
 
 /**
