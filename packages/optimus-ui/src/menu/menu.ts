@@ -35,7 +35,7 @@ import { Ripple } from '@openng/optimus-ui/ripple';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { MenuItemTemplateContext, MenuPassThrough, MenuSubmenuHeaderTemplateContext } from '@openng/optimus-ui/types/menu';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
+import { optionalNumberAttribute, ZIndexUtils } from '@openng/optimus-ui/utils';
 import { MenuStyle } from './style/menustyle';
 
 @Pipe({
@@ -351,7 +351,7 @@ export class Menu extends BaseComponent<MenuPassThrough> {
      * Index of the element in tabbing order.
      * @group Props
      */
-    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
+    readonly tabindex = input<number | undefined, unknown>(0, { transform: optionalNumberAttribute });
     /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @defaultValue 'self'
