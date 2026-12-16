@@ -4795,4 +4795,17 @@ describe('Scroller range flag, options changes and destroy', () => {
 
         expect(spacer.style.height).toBe('40000px');
     });
+
+    it('should follow the loading value of a new options object after the loading input changed', async () => {
+        await create({ options: { lazy: true, loading: false } });
+
+        await update({ loading: true });
+
+        expect(scroller().d_loading).toBe(true);
+
+        await update({ options: { lazy: true, loading: false } });
+
+        expect(scroller().d_loading).toBe(false);
+        expect(scroller().loadedItems.length).toBeGreaterThan(0);
+    });
 });

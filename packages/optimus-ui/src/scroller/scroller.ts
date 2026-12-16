@@ -613,8 +613,10 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (simpleChanges.options) {
             const { previousValue, currentValue } = simpleChanges.options;
 
-            if (this.lazy && previousValue?.loading !== currentValue?.loading && currentValue?.loading !== this.d_loading) {
-                this.d_loading = currentValue.loading;
+            const hasLoading = !!currentValue && typeof currentValue === 'object' && 'loading' in currentValue;
+
+            if (this.lazy && (hasLoading || previousValue?.loading !== currentValue?.loading) && currentValue?.loading !== this.d_loading) {
+                this.d_loading = currentValue?.loading;
                 isLoadingChanged = true;
             }
 
