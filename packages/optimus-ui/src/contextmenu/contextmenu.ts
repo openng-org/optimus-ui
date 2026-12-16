@@ -329,12 +329,12 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
         @Inject(forwardRef(() => ContextMenu)) public contextMenu: ContextMenu
     ) {
         super();
+    }
 
-        this.contextMenu.handleSubmenuAfterLeave = () => {
-            if (this.root) {
-                this.onAfterLeave();
-            }
-        };
+    onInit() {
+        if (this.root) {
+            this.contextMenu.handleSubmenuAfterLeave = () => this.onAfterLeave();
+        }
     }
 
     getItemProp(processedItem: any, name: string, params: any | null = null): any {
