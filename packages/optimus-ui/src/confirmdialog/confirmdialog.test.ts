@@ -6,6 +6,7 @@ import { Confirmation, ConfirmationService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
 import { Optimus } from '@openng/optimus-ui/config';
 import { Dialog } from '@openng/optimus-ui/dialog';
+import type { ConfirmDialogPassThrough } from '@openng/optimus-ui/types/confirmdialog';
 import { ConfirmDialog } from './confirmdialog';
 
 // Basic ConfirmDialog Component Test
@@ -1805,5 +1806,56 @@ describe('ConfirmDialog server-side rendering', () => {
         expect(element.getAttribute('data-pc-section')).toBe('host');
         expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
         expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
+
+describe('ConfirmDialog PassThrough sections', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [ConfirmDialog],
+        providers: [ConfirmationService],
+        template: `<p-confirmdialog [pt]="pt" />`
+    })
+    class TestPassThroughConfirmDialogComponent {
+        // Typed on purpose: every section, root included, takes a class string or an attributes object.
+        pt: ConfirmDialogPassThrough = {
+            root: 'ROOT_CLASS',
+            header: { class: 'HEADER_CLASS' },
+            content: 'CONTENT_CLASS'
+        };
+
+        constructor(public confirmationService: ConfirmationService) {}
+    }
+
+    let fixture: ComponentFixture<TestPassThroughConfirmDialogComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPassThroughConfirmDialogComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestPassThroughConfirmDialogComponent);
+        fixture.detectChanges();
+
+        fixture.componentInstance.confirmationService.confirm({ header: 'Confirm', message: 'Are you sure?' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        fixture.detectChanges();
+    });
+
+    const section = (name: string) => document.querySelector(`.p-confirmdialog[data-pc-section="${name}"], .p-confirmdialog [data-pc-section="${name}"]`) as HTMLElement;
+
+    it('should apply a class given to the root section to the dialog element', () => {
+        const root = section('root');
+
+        expect(root.classList.contains('ROOT_CLASS')).toBe(true);
+        expect(root.hasAttribute('root')).toBe(false);
+    });
+
+    it('should apply the classes given to the header and content sections', () => {
+        expect(section('header').classList.contains('HEADER_CLASS')).toBe(true);
+        expect(section('content').classList.contains('CONTENT_CLASS')).toBe(true);
     });
 });
