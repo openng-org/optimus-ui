@@ -101,53 +101,53 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
      * Whether to display as an overlay or not.
      * @group Props
      */
-    inline = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly inline = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Format to use in value binding.
      * @group Props
      */
-    format = input<'hex' | 'rgb' | 'hsb'>('hex');
+    readonly format = input<'hex' | 'rgb' | 'hsb'>('hex');
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    tabindex = input<string | undefined>(undefined);
+    readonly tabindex = input<string | undefined>(undefined);
     /**
      * Identifier of the focus input to match a label defined for the dropdown.
      * @group Props
      */
-    inputId = input<string | undefined>(undefined);
+    readonly inputId = input<string | undefined>(undefined);
     /**
      * Whether to automatically manage layering.
      * @group Props
      */
-    autoZIndex = input<boolean, unknown>(true, { transform: booleanAttribute });
+    readonly autoZIndex = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * When present, it specifies that the component should automatically get focus on load.
      * @group Props
      */
-    autofocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
+    readonly autofocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Default color to display initially when model value is not present.
      * @group Props
      */
-    defaultColor = input<string | undefined>('ff0000');
+    readonly defaultColor = input<string | undefined>('ff0000');
     /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @defaultValue 'self'
      * @group Props
      */
-    appendTo = input<HTMLElement | ElementRef | TemplateRef<any> | 'self' | 'body' | null | undefined | any>(undefined);
+    readonly appendTo = input<HTMLElement | ElementRef | TemplateRef<any> | 'self' | 'body' | null | undefined | any>(undefined);
     /**
      * Whether to use overlay API feature. The properties of overlay API can be used like an object in it.
      * @group Props
      */
-    overlayOptions = input<OverlayOptions | undefined>(undefined);
+    readonly overlayOptions = input<OverlayOptions | undefined>(undefined);
     /**
      * The motion options.
      * @group Props
      */
-    motionOptions = input<MotionOptions | undefined>(undefined);
+    readonly motionOptions = input<MotionOptions | undefined>(undefined);
     /**
      * Callback to invoke on value change.
      * @param {ColorPickerChangeEvent} event - Custom value change event.
@@ -167,21 +167,21 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
     readonly overlayViewChild = viewChild.required<ElementRef<HTMLDivElement>>('overlay');
 
-    $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
+    readonly $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    value = signal<any>({ h: 0, s: 100, b: 100 });
+    readonly value = signal<any>({ h: 0, s: 100, b: 100 });
 
-    inputBgColor = signal<string | undefined>(undefined);
+    readonly inputBgColor = signal<string | undefined>(undefined);
 
-    overlayVisible = signal<Nullable<boolean>>(undefined);
+    readonly overlayVisible = signal<Nullable<boolean>>(undefined);
 
-    documentMousemoveListener = signal<VoidListener>(undefined);
+    readonly documentMousemoveListener = signal<VoidListener>(undefined);
 
-    documentMouseupListener = signal<VoidListener>(undefined);
+    readonly documentMouseupListener = signal<VoidListener>(undefined);
 
-    colorDragging = signal<Nullable<boolean>>(undefined);
+    readonly colorDragging = signal<Nullable<boolean>>(undefined);
 
-    hueDragging = signal<Nullable<boolean>>(undefined);
+    readonly hueDragging = signal<Nullable<boolean>>(undefined);
 
     readonly colorSelectorViewChild = viewChild<ElementRef>('colorSelector');
 
