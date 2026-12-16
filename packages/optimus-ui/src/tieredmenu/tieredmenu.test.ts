@@ -1141,6 +1141,27 @@ describe('TieredMenu', () => {
             tieredMenu.ngOnDestroy();
             expect(unbindSpy).toHaveBeenCalled();
         });
+
+        it('should remove the document listeners of an inline menu with an open submenu on destroy', async () => {
+            Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => 0 });
+
+            try {
+                const fileItem = fixture.nativeElement.querySelector('li[role="menuitem"] > .p-tieredmenu-item-content') as HTMLElement;
+                fileItem.click();
+                await fixture.whenStable();
+                expect(tieredMenu.activeItemPath().length).toBe(1);
+
+                fixture.destroy();
+                const hideSpy = vi.spyOn(tieredMenu, 'hide');
+
+                document.body.click();
+                window.dispatchEvent(new Event('resize'));
+
+                expect(hideSpy).not.toHaveBeenCalled();
+            } finally {
+                delete (navigator as any).maxTouchPoints;
+            }
+        });
     });
 
     describe('Popup listeners and events', () => {

@@ -1378,6 +1378,9 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
             this.restoreOverlayAppend();
             this.onOverlayHide();
+        } else {
+            this.unbindOutsideClickListener();
+            this.unbindResizeListener();
         }
         this.unbindMatchMediaListener();
     }
