@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, forwardRef, inject, input, NgModule, TemplateRef, ViewEncapsulation, viewChild, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, forwardRef, inject, input, NgModule, signal, TemplateRef, ViewEncapsulation, viewChild, output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { OverlayOptions, OverlayService, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -6,7 +6,6 @@ import { AutoFocusModule } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind } from '@openng/optimus-ui/bind';
-import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
 import { MotionModule } from '@openng/optimus-ui/motion';
 import { OverlayModule } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
@@ -42,7 +41,7 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
                 (keydown)="onInputKeydown($event)"
                 (focus)="onInputFocus()"
                 [attr.id]="inputId()"
-                [style.backgroundColor]="inputBgColor"
+                [style.backgroundColor]="inputBgColor()"
                 [attr.aria-label]="ariaLabel"
                 [pAutoFocus]="autofocus()"
                 [pBind]="ptm('preview')"
@@ -170,25 +169,19 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    value: any = { h: 0, s: 100, b: 100 };
+    value = signal<any>({ h: 0, s: 100, b: 100 });
 
-    inputBgColor: string | undefined;
+    inputBgColor = signal<string | undefined>(undefined);
 
-    shown: Nullable<boolean>;
+    overlayVisible = signal<Nullable<boolean>>(undefined);
 
-    overlayVisible: Nullable<boolean>;
+    documentMousemoveListener = signal<VoidListener>(undefined);
 
-    documentMousemoveListener: VoidListener;
+    documentMouseupListener = signal<VoidListener>(undefined);
 
-    documentMouseupListener: VoidListener;
+    colorDragging = signal<Nullable<boolean>>(undefined);
 
-    documentHueMoveListener: VoidListener;
-
-    scrollHandler: Nullable<ConnectedOverlayScrollHandler>;
-
-    colorDragging: Nullable<boolean>;
-
-    hueDragging: Nullable<boolean>;
+    hueDragging = signal<Nullable<boolean>>(undefined);
 
     readonly colorSelectorViewChild = viewChild<ElementRef>('colorSelector');
 
@@ -212,7 +205,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         this.bindDocumentMousemoveListener();
         this.bindDocumentMouseupListener();
 
-        this.hueDragging = true;
+        this.hueDragging.set(true);
         this.pickHue(event);
     }
 
@@ -221,7 +214,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
             return;
         }
 
-        this.hueDragging = true;
+        this.hueDragging.set(true);
         this.pickHue(event, (event as TouchEvent).changedTouches[0]);
     }
 
@@ -230,7 +223,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
             return;
         }
 
-        this.colorDragging = true;
+        this.colorDragging.set(true);
         this.pickColor(event, (event as TouchEvent).changedTouches[0]);
         this.el.nativeElement.setAttribute('p-colorpicker-dragging', 'true');
     }
@@ -238,11 +231,13 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     pickHue(event: MouseEvent | TouchEvent, position?: any) {
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let top: number = this.hueViewChild()?.nativeElement.getBoundingClientRect().top + ((this.document as any).defaultView.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
-        this.value = this.validateHSB({
-            h: Math.floor((360 * (150 - Math.max(0, Math.min(150, pageY - top)))) / 150),
-            s: this.value.s,
-            b: this.value.b
-        });
+        this.value.set(
+            this.validateHSB({
+                h: Math.floor((360 * (150 - Math.max(0, Math.min(150, pageY - top)))) / 150),
+                s: this.value().s,
+                b: this.value().b
+            })
+        );
 
         this.updateColorSelector();
         this.updateUI();
@@ -258,25 +253,25 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         this.bindDocumentMousemoveListener();
         this.bindDocumentMouseupListener();
 
-        this.colorDragging = true;
+        this.colorDragging.set(true);
         this.pickColor(event);
     }
 
     onDrag(event: TouchEvent) {
-        if (this.colorDragging) {
+        if (this.colorDragging()) {
             this.pickColor(event, event.changedTouches[0]);
             event.preventDefault();
         }
 
-        if (this.hueDragging) {
+        if (this.hueDragging()) {
             this.pickHue(event, event.changedTouches[0]);
             event.preventDefault();
         }
     }
 
     onDragEnd() {
-        this.colorDragging = false;
-        this.hueDragging = false;
+        this.colorDragging.set(false);
+        this.hueDragging.set(false);
         this.el.nativeElement.setAttribute('p-colorpicker-dragging', 'false');
         this.unbindDocumentMousemoveListener();
         this.unbindDocumentMouseupListener();
@@ -290,11 +285,13 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         let left = rect.left + this.document.body.scrollLeft;
         let saturation = Math.floor((100 * Math.max(0, Math.min(150, pageX - left))) / 150);
         let brightness = Math.floor((100 * (150 - Math.max(0, Math.min(150, pageY - top)))) / 150);
-        this.value = this.validateHSB({
-            h: this.value.h,
-            s: saturation,
-            b: brightness
-        });
+        this.value.set(
+            this.validateHSB({
+                h: this.value().h,
+                s: saturation,
+                b: brightness
+            })
+        );
 
         this.updateUI();
         this.updateModel();
@@ -305,15 +302,15 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         let val: any;
         switch (this.format()) {
             case 'hex':
-                val = '#' + this.HSBtoHEX(this.value);
+                val = '#' + this.HSBtoHEX(this.value());
                 break;
 
             case 'rgb':
-                val = this.HSBtoRGB(this.value);
+                val = this.HSBtoRGB(this.value());
                 break;
 
             case 'hsb':
-                val = this.value;
+                val = this.value();
                 break;
         }
 
@@ -331,7 +328,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
             const hsb: any = {};
             hsb.s = 100;
             hsb.b = 100;
-            hsb.h = this.value.h;
+            hsb.h = this.value().h;
 
             colorSelectorEl.nativeElement.style.backgroundColor = '#' + this.HSBtoHEX(hsb);
         }
@@ -341,12 +338,12 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         const colorHandleEl = this.colorHandleViewChild();
         const hueHandleEl = this.hueHandleViewChild();
         if (colorHandleEl && hueHandleEl?.nativeElement) {
-            colorHandleEl.nativeElement.style.left = Math.floor((150 * this.value.s) / 100) + 'px';
-            colorHandleEl.nativeElement.style.top = Math.floor((150 * (100 - this.value.b)) / 100) + 'px';
-            hueHandleEl.nativeElement.style.top = Math.floor(150 - (150 * this.value.h) / 360) + 'px';
+            colorHandleEl.nativeElement.style.left = Math.floor((150 * this.value().s) / 100) + 'px';
+            colorHandleEl.nativeElement.style.top = Math.floor((150 * (100 - this.value().b)) / 100) + 'px';
+            hueHandleEl.nativeElement.style.top = Math.floor(150 - (150 * this.value().h) / 360) + 'px';
         }
 
-        this.inputBgColor = '#' + this.HSBtoHEX(this.value);
+        this.inputBgColor.set('#' + this.HSBtoHEX(this.value()));
     }
 
     onInputFocus() {
@@ -354,8 +351,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     show() {
-        this.overlayVisible = true;
-        this.cd.markForCheck();
+        this.overlayVisible.set(true);
     }
 
     onOverlayBeforeEnter() {
@@ -373,8 +369,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     hide() {
-        this.overlayVisible = false;
-        this.cd.markForCheck();
+        this.overlayVisible.set(false);
     }
 
     onInputClick() {
@@ -382,7 +377,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     togglePanel() {
-        if (!this.overlayVisible) this.show();
+        if (!this.overlayVisible()) this.show();
         else this.hide();
     }
 
@@ -412,45 +407,51 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     bindDocumentMousemoveListener() {
-        if (!this.documentMousemoveListener) {
+        if (!this.documentMousemoveListener()) {
             const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : 'document';
 
-            this.documentMousemoveListener = this.renderer.listen(documentTarget, 'mousemove', (event: MouseEvent) => {
-                if (this.colorDragging) {
-                    this.pickColor(event);
-                }
+            this.documentMousemoveListener.set(
+                this.renderer.listen(documentTarget, 'mousemove', (event: MouseEvent) => {
+                    if (this.colorDragging()) {
+                        this.pickColor(event);
+                    }
 
-                if (this.hueDragging) {
-                    this.pickHue(event);
-                }
-            });
+                    if (this.hueDragging()) {
+                        this.pickHue(event);
+                    }
+                })
+            );
         }
     }
 
     unbindDocumentMousemoveListener() {
-        if (this.documentMousemoveListener) {
-            this.documentMousemoveListener();
-            this.documentMousemoveListener = null;
+        const documentMousemoveListener = this.documentMousemoveListener();
+        if (documentMousemoveListener) {
+            documentMousemoveListener();
+            this.documentMousemoveListener.set(null);
         }
     }
 
     bindDocumentMouseupListener() {
-        if (!this.documentMouseupListener) {
+        if (!this.documentMouseupListener()) {
             const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : 'document';
 
-            this.documentMouseupListener = this.renderer.listen(documentTarget, 'mouseup', () => {
-                this.colorDragging = false;
-                this.hueDragging = false;
-                this.unbindDocumentMousemoveListener();
-                this.unbindDocumentMouseupListener();
-            });
+            this.documentMouseupListener.set(
+                this.renderer.listen(documentTarget, 'mouseup', () => {
+                    this.colorDragging.set(false);
+                    this.hueDragging.set(false);
+                    this.unbindDocumentMousemoveListener();
+                    this.unbindDocumentMouseupListener();
+                })
+            );
         }
     }
 
     unbindDocumentMouseupListener() {
-        if (this.documentMouseupListener) {
-            this.documentMouseupListener();
-            this.documentMouseupListener = null;
+        const documentMouseupListener = this.documentMouseupListener();
+        if (documentMouseupListener) {
+            documentMouseupListener();
+            this.documentMouseupListener.set(null);
         }
     }
 
@@ -612,32 +613,26 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         if (value) {
             switch (this.format()) {
                 case 'hex':
-                    this.value = this.HEXtoHSB(value);
+                    this.value.set(this.HEXtoHSB(value));
                     break;
 
                 case 'rgb':
-                    this.value = this.RGBtoHSB(value);
+                    this.value.set(this.RGBtoHSB(value));
                     break;
 
                 case 'hsb':
-                    this.value = value;
+                    this.value.set(value);
                     break;
             }
         } else {
-            this.value = this.HEXtoHSB(this.defaultColor() as string);
+            this.value.set(this.HEXtoHSB(this.defaultColor() as string));
         }
 
         this.updateColorSelector();
         this.updateUI();
-        this.cd.markForCheck();
     }
 
     onDestroy() {
-        if (this.scrollHandler) {
-            this.scrollHandler.destroy();
-            this.scrollHandler = null;
-        }
-
         if (this.autoZIndex()) {
             ZIndexUtils.clear(this.overlayViewChild().nativeElement);
         }

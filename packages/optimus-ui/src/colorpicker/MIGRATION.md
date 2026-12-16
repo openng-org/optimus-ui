@@ -34,7 +34,7 @@
 
     Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-colorpicker`, `p-colorPicker` and `p-color-picker`. `showTransitionOptions`/`hideTransitionOptions` are still options of `OverlayOptions`, so programmatic usages are not reported and need a manual check.
 
-- **Removed**: `$pcColorPicker` property (dead — nothing in the library read it; it only exposed a parent `ColorPicker` injected through the private `COLORPICKER_INSTANCE` token, which was removed with it) and `overlay` property (dead — never assigned or read).
+- **Removed**: `$pcColorPicker` property (dead — nothing in the library read it; it only exposed a parent `ColorPicker` injected through the private `COLORPICKER_INSTANCE` token, which was removed with it) and the `overlay`, `shown`, `documentHueMoveListener` and `scrollHandler` properties (dead — `overlay`, `shown` and `documentHueMoveListener` were never assigned or read, and `scrollHandler` was never assigned, so the cleanup that read it in `onDestroy()` never ran).
 
     **Before**
 
@@ -50,7 +50,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `inline`, `format`, `tabindex`, `inputId`, `autoZIndex`, `autofocus` and `defaultColor` are now signal inputs, and `colorSelectorViewChild`, `colorHandleViewChild`, `hueViewChild` and `hueHandleViewChild` are now signal queries. The `colorSelector`, `colorHandle`, `hue` and `hueHandle` `@ViewChild` setters that filled them were removed. Template bindings (`format="rgb"`, `[inline]="true"`) are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned.
+- **Changed**: `inline`, `format`, `tabindex`, `inputId`, `autoZIndex`, `autofocus` and `defaultColor` are now signal inputs, and `colorSelectorViewChild`, `colorHandleViewChild`, `hueViewChild` and `hueHandleViewChild` are now signal queries. The `colorSelector`, `colorHandle`, `hue` and `hueHandle` `@ViewChild` setters that filled them were removed. `value`, `inputBgColor`, `overlayVisible`, `colorDragging`, `hueDragging`, `documentMousemoveListener` and `documentMouseupListener` are now `signal()`s. Template bindings (`format="rgb"`, `[inline]="true"`) are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `p-colorpicker-dragging` class now leaves the host as soon as a mouse drag ends; before, it could stay until the next change detection.
 
     **Before**
 
@@ -58,6 +58,7 @@
     if (colorPicker.inline) {
         const hue = colorPicker.hueViewChild?.nativeElement;
     }
+    const hsb = colorPicker.value;
     colorPicker.format = 'rgb';
     ```
 
@@ -67,6 +68,7 @@
     if (colorPicker.inline()) {
         const hue = colorPicker.hueViewChild()?.nativeElement;
     }
+    const hsb = colorPicker.value();
     // Bind the input in the template instead: <p-colorpicker format="rgb" />
     ```
 

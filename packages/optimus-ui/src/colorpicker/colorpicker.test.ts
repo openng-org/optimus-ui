@@ -237,13 +237,13 @@ describe('ColorPicker', () => {
 
             const input = testFixture.debugElement.query(By.css('input[type="text"]'));
 
-            expect(colorPickerInstance.overlayVisible).toBeFalsy();
+            expect(colorPickerInstance.overlayVisible()).toBeFalsy();
 
             input.nativeElement.click();
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBeTruthy();
+            expect(colorPickerInstance.overlayVisible()).toBeTruthy();
         });
 
         it('should handle input key events', async () => {
@@ -259,7 +259,7 @@ describe('ColorPicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBeTruthy();
+            expect(colorPickerInstance.overlayVisible()).toBeTruthy();
 
             // Test Escape key to close
             const escapeKeyEvent = new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' });
@@ -267,7 +267,7 @@ describe('ColorPicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBeFalsy();
+            expect(colorPickerInstance.overlayVisible()).toBeFalsy();
         });
     });
 
@@ -506,7 +506,7 @@ describe('ColorPicker', () => {
             await testFixture.whenStable();
 
             // Check that the panel becomes visible
-            expect(colorPickerInstance.overlayVisible).toBeTruthy();
+            expect(colorPickerInstance.overlayVisible()).toBeTruthy();
         });
 
         it('should handle disabled state', async () => {
@@ -1830,5 +1830,40 @@ describe('ColorPicker server-side rendering', () => {
         expect(element.getAttribute('data-pc-section')).toBe('root');
         expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
         expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
+
+describe('ColorPicker signal state', () => {
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [ColorPicker], providers: [provideZonelessChangeDetection()] }).compileComponents();
+    });
+
+    it('should re-render the preview color after a value is written', async () => {
+        const fixture = TestBed.createComponent(ColorPicker);
+        await fixture.whenStable();
+
+        fixture.componentInstance.writeValue('#00ff00');
+        await fixture.whenStable();
+
+        const preview: HTMLInputElement = fixture.nativeElement.querySelector('input');
+        expect(preview.style.backgroundColor).toBe('rgb(0, 255, 0)');
+    });
+
+    it('should toggle the dragging class while the color is dragged', async () => {
+        const fixture = TestBed.createComponent(ColorPicker);
+        fixture.componentRef.setInput('inline', true);
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement;
+        const colorSelector: HTMLElement = fixture.componentInstance.colorSelectorViewChild()!.nativeElement;
+
+        colorSelector.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        await fixture.whenStable();
+        expect(host.classList.contains('p-colorpicker-dragging')).toBe(true);
+
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        await fixture.whenStable();
+        expect(host.classList.contains('p-colorpicker-dragging')).toBe(false);
     });
 });
