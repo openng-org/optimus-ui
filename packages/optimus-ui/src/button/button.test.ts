@@ -1961,6 +1961,8 @@ describe('Button buttonProps', () => {
         <button pButton [buttonProps]="buttonProps"></button>
         <button pButton label="Save" [pButtonUnstyled]="unstyled"></button>
         <button pButton label="Save" loading></button>
+        <button pButton label="Save" icon="pi pi-check" [pButtonUnstyled]="unstyledFromStart"></button>
+        <button pButton [label]="lateLabel" [pButtonUnstyled]="unstyledFromStart"></button>
     `
 })
 class TestButtonDirectiveSyncComponent {
@@ -1973,6 +1975,8 @@ class TestButtonDirectiveSyncComponent {
     loadingIcon: string | undefined;
     buttonProps: any = { label: 'A' };
     unstyled: boolean | undefined;
+    unstyledFromStart = true;
+    lateLabel: string | undefined;
 }
 
 describe('ButtonDirective keeps the DOM in sync', () => {
@@ -2068,6 +2072,49 @@ describe('ButtonDirective keeps the DOM in sync', () => {
 
         expect(button(3).classList.contains('p-button')).toBe(true);
         expect(button(3).classList.contains('p-component')).toBe(true);
+    });
+
+    it('should restore the label and icon classes of a button that starts unstyled', async () => {
+        const label = () => button(5).querySelector('[data-pc-section="buttonlabel"]') as HTMLElement;
+        const icon = () => button(5).querySelector('[data-pc-section="buttonicon"]') as HTMLElement;
+
+        expect(label().classList.contains('p-button-label')).toBe(false);
+
+        component.unstyledFromStart = false;
+        await render();
+
+        expect(label().classList.contains('p-button-label')).toBe(true);
+        expect(icon().classList.contains('p-button-icon')).toBe(true);
+        expect(icon().classList.contains('p-button-icon-left')).toBe(true);
+    });
+
+    it('should restore the label class of a label added while unstyled', async () => {
+        const label = () => button(6).querySelector('[data-pc-section="buttonlabel"]') as HTMLElement;
+
+        component.lateLabel = 'Save';
+        await render();
+
+        expect(label().classList.contains('p-button-label')).toBe(false);
+
+        component.unstyledFromStart = false;
+        await render();
+
+        expect(label().classList.contains('p-button-label')).toBe(true);
+    });
+
+    it('should remove the label and icon classes when pButtonUnstyled is turned on', async () => {
+        const label = () => button(5).querySelector('[data-pc-section="buttonlabel"]') as HTMLElement;
+        const icon = () => button(5).querySelector('[data-pc-section="buttonicon"]') as HTMLElement;
+
+        component.unstyledFromStart = false;
+        await render();
+
+        component.unstyledFromStart = true;
+        await render();
+
+        expect(button(5).classList.contains('p-button')).toBe(false);
+        expect(label().classList.contains('p-button-label')).toBe(false);
+        expect(icon().classList.contains('p-button-icon')).toBe(false);
     });
 
     it('should show the loading state for a bare loading attribute', () => {
