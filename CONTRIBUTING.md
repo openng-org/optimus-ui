@@ -55,7 +55,7 @@ Useful scripts:
 |---|---|
 | `pnpm run build:lib` | Build the `@openng/optimus-ui` package |
 | `pnpm run lint` / `pnpm run lint:fix` | Lint |
-| `pnpm run format` / `pnpm run format:check` | Prettier |
+| `pnpm run format` / `pnpm run format:check` | Format with oxfmt / check the formatting |
 | `pnpm run test:unit` | Unit tests |
 | `pnpm run test:coverage` | Unit tests with coverage |
 
