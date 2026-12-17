@@ -2631,6 +2631,22 @@ export class TTScrollableView extends BaseComponent {
             });
         });
 
+        afterRenderEffect((onCleanup) => {
+            const body = this.frozen() ? null : this.getScrollBody();
+            if (!body) {
+                return;
+            }
+
+            untracked(() => {
+                const unlisten = this.zone.runOutsideAngular(() => this.renderer.listen(body, 'scroll', this.onBodyScroll.bind(this)));
+                this.bodyScrollListener.set(unlisten);
+                onCleanup(() => {
+                    unlisten();
+                    this.bodyScrollListener.set(null);
+                });
+            });
+        });
+
         effect(() => {
             const val = this.scrollHeight();
 
@@ -2667,14 +2683,6 @@ export class TTScrollableView extends BaseComponent {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
                 this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
-
-                if (!this.frozen()) {
-                    if (this.tt.virtualScroll()) {
-                        this.bodyScrollListener.set(this.renderer.listen((this.scroller()?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this)));
-                    } else {
-                        this.bodyScrollListener.set(this.renderer.listen(this.scrollBodyViewChild()?.nativeElement, 'scroll', this.onBodyScroll.bind(this)));
-                    }
-                }
             });
         }
     }
