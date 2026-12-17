@@ -85,9 +85,9 @@ export interface OrderListSelectionChangeEvent {
  */
 export interface OrderListFilterEvent {
     /**
-     * Browser event.
+     * Browser event; `undefined` when the filter was applied through `filterOptions.filter()` with a text or with no argument.
      */
-    originalEvent: Event;
+    originalEvent?: Event;
     /**
      * Filtered options.
      */
