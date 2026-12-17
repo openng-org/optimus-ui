@@ -3187,21 +3187,19 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
         @if ((dataTable.expandedRowTemplate() || dataTable._expandedRowTemplate()) && !(frozen() && (dataTable.frozenExpandedRowTemplate() || dataTable._frozenExpandedRowTemplate()))) {
             @for (rowData of value(); track dataTable.rowTrackBy().call(dataTable, rowIndex, rowData); let rowIndex = $index) {
-                @if (!(dataTable.groupHeaderTemplate() && dataTable._groupHeaderTemplate())) {
-                    <ng-container
-                        *ngTemplateOutlet="
-                            rowData ? template() : dataTable.loadingBodyTemplate() || dataTable._loadingBodyTemplate();
-                            context: {
-                                $implicit: rowData,
-                                rowIndex: getRowIndex(rowIndex),
-                                columns: columns(),
-                                expanded: dataTable.isRowExpanded(rowData),
-                                editing: dataTable.editMode() === 'row' && dataTable.isRowEditing(rowData),
-                                frozen: frozen()
-                            }
-                        "
-                    ></ng-container>
-                }
+                <ng-container
+                    *ngTemplateOutlet="
+                        rowData ? template() : dataTable.loadingBodyTemplate() || dataTable._loadingBodyTemplate();
+                        context: {
+                            $implicit: rowData,
+                            rowIndex: getRowIndex(rowIndex),
+                            columns: columns(),
+                            expanded: dataTable.isRowExpanded(rowData),
+                            editing: dataTable.editMode() === 'row' && dataTable.isRowEditing(rowData),
+                            frozen: frozen()
+                        }
+                    "
+                ></ng-container>
                 @if ((dataTable.groupHeaderTemplate() || dataTable._groupHeaderTemplate()) && dataTable.rowGroupMode() === 'subheader' && shouldRenderRowGroupHeader(value(), rowData, getRowIndex(rowIndex))) {
                     <ng-container role="row">
                         <ng-container
