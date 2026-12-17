@@ -3584,3 +3584,47 @@ describe('Table EditableColumn data changes', () => {
         expect(fixture.componentInstance.completed).toBe(0);
     });
 });
+
+describe('Table frozenexpandedrow without expandedrow', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [frozenValue]="frozenRows" [scrollable]="true" dataKey="id">
+                <ng-template #frozenbody let-row>
+                    <tr class="frozen-row">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #frozenexpandedrow let-row>
+                    <tr class="frozen-expanded-row">
+                        <td>Details {{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr class="body-row">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenExpandedRowComponent {
+        rows = [{ id: 2 }, { id: 3 }];
+        frozenRows = [{ id: 1 }];
+    }
+
+    it('should render each frozen row once', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenExpandedRowComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestFrozenExpandedRowComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelectorAll('.frozen-row').length).toBe(1);
+        expect(fixture.nativeElement.querySelectorAll('.body-row').length).toBe(2);
+    });
+});
