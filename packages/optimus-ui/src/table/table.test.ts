@@ -3423,4 +3423,16 @@ describe('Table range selection', () => {
 
         expect(selectedIds()).toEqual([0, 2]);
     });
+
+    it('should clear the previous range from the filtered rows', async () => {
+        await create((host) => (host.filters = { id: { value: 3, matchMode: 'gte' } }));
+
+        await click(0);
+        await click(2, true);
+        expect(selectedIds()).toEqual([3, 4, 5]);
+
+        await click(1, true);
+
+        expect(selectedIds()).toEqual([3, 4]);
+    });
 });
