@@ -6,6 +6,7 @@ import {
     computed,
     ContentChild,
     ContentChildren,
+    DestroyRef,
     Directive,
     effect,
     ElementRef,
@@ -28,7 +29,8 @@ import {
     ViewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NG_VALUE_ACCESSOR, NgControl } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { absolutePosition, addClass, hasClass, isTouchDevice, removeClass } from '@openng/optimus-ui-utils';
 import { OverlayOptions, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -172,6 +174,10 @@ export class PasswordDirective extends BaseEditableHolder {
 
     _componentStyle = inject(PasswordStyle);
 
+    ngControl = inject(NgControl, { optional: true, self: true });
+
+    private destroyRef = inject(DestroyRef);
+
     constructor(public zone: NgZone) {
         super();
 
@@ -188,6 +194,11 @@ export class PasswordDirective extends BaseEditableHolder {
     @HostListener('input', ['$event'])
     onInput(e: Event) {
         this.writeModelValue(this.el.nativeElement.value);
+        this.updateStrength(this.el.nativeElement.value);
+    }
+
+    onAfterViewInit() {
+        this.ngControl?.valueChanges?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateStrength(this.el.nativeElement.value));
     }
 
     createPanel() {
@@ -215,7 +226,7 @@ export class PasswordDirective extends BaseEditableHolder {
 
             this.renderer.setStyle(this.panel, 'minWidth', `${this.el.nativeElement.offsetWidth}px`);
             this.renderer.appendChild(document.body, this.panel);
-            this.updateMeter();
+            this.updateStrength(this.el.nativeElement.value);
         }
     }
 
@@ -272,43 +283,46 @@ export class PasswordDirective extends BaseEditableHolder {
     @HostListener('keyup', ['$event'])
     onKeyup(e: Event) {
         if (this.feedback) {
-            let value = (e.target as HTMLInputElement).value,
-                label: string,
-                strength: PasswordStrength | null = null,
-                meterPos: string;
-
-            if (value.length === 0) {
-                label = this.promptLabel;
-                meterPos = '0px 0px';
-            } else {
-                const score = this.testStrength(value);
-
-                if (score < 30) {
-                    strength = 'weak';
-                    label = this.weakLabel;
-                    meterPos = '0px -10px';
-                } else if (score < 80) {
-                    strength = 'medium';
-                    label = this.mediumLabel;
-                    meterPos = '0px -20px';
-                } else {
-                    strength = 'strong';
-                    label = this.strongLabel;
-                    meterPos = '0px -30px';
-                }
-            }
-
-            this.strength.set(strength);
-            this.labelSignal.set(label);
-            this.updateMeter();
+            this.updateStrength((e.target as HTMLInputElement).value);
 
             if (!this.panel || !hasClass(this.panel, 'p-connected-overlay-visible')) {
                 this.showOverlay();
             }
+        }
+    }
 
-            if (this.meter) {
-                this.renderer.setStyle(this.meter, 'backgroundPosition', meterPos);
+    updateStrength(value: string | null | undefined) {
+        let label: string,
+            strength: PasswordStrength | null = null,
+            meterPos: string;
+
+        if (!value) {
+            label = this.promptLabel;
+            meterPos = '0px 0px';
+        } else {
+            const score = this.testStrength(value);
+
+            if (score < 30) {
+                strength = 'weak';
+                label = this.weakLabel;
+                meterPos = '0px -10px';
+            } else if (score < 80) {
+                strength = 'medium';
+                label = this.mediumLabel;
+                meterPos = '0px -20px';
+            } else {
+                strength = 'strong';
+                label = this.strongLabel;
+                meterPos = '0px -30px';
             }
+        }
+
+        this.strength.set(strength);
+        this.labelSignal.set(label);
+        this.updateMeter();
+
+        if (this.meter) {
+            this.renderer.setStyle(this.meter, 'backgroundPosition', meterPos);
         }
     }
 
