@@ -355,7 +355,12 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onInputWrite('first', this.first, (first, initialized) => initialized && this._first.set(first));
         this.onInputWrite('rows', this.rows, (rows, initialized) => initialized && this._rows.set(rows));
         this.onInputWrite('filters', this.filters, (filters, initialized) => initialized && this._filters.set(filters));
-        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection, initialized) => initialized && this._contextMenuSelection.set(contextMenuSelection));
+        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection, initialized) => {
+            if (initialized) {
+                this._contextMenuSelection.set(contextMenuSelection);
+                this.tableService.onContextMenu(contextMenuSelection);
+            }
+        });
 
         effect(() => {
             const value = this.value();
