@@ -1859,4 +1859,20 @@ describe('PanelMenu root headers', () => {
 
         expect(command).toHaveBeenCalledTimes(1);
     });
+
+    it('should not mark the header of an expanded root item without children as active', async () => {
+        await render([{ label: 'A', items: [], expanded: true }]);
+        const [a] = headers();
+
+        expect(a.getAttribute('data-p-highlight')).toBe('false');
+        expect(a.classList).not.toContain('p-panelmenu-header-active');
+    });
+
+    it('should mark the header of an expanded group as active', async () => {
+        await render([{ label: 'A', items: [{ label: 'a' }], expanded: true }]);
+        const [a] = headers();
+
+        expect(a.getAttribute('data-p-highlight')).toBe('true');
+        expect(a.classList).toContain('p-panelmenu-header-active');
+    });
 });
