@@ -6568,4 +6568,27 @@ describe('TreeTable scroll sync', () => {
         expect(body.scrollLeft).toBe(30);
         expect(headerBox.style.marginLeft).toBe('-30px');
     });
+
+    it('moves the frozen pane with a body scroll that merges a footer move and a vertical move', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        fixture.componentInstance.frozen.set(true);
+        await settle(fixture);
+        const [frozenBody, body] = sections(fixture, 'scrollablebody');
+        const [, footer] = sections(fixture, 'scrollablefooter');
+        body.parentElement!.style.width = '200px';
+        frozenBody.style.height = body.style.height = '60px';
+        frozenBody.style.overflowY = 'hidden';
+        body.style.overflow = 'auto';
+        footer.style.overflow = 'hidden';
+        expect(footer.scrollWidth).toBeGreaterThan(footer.clientWidth);
+        footer.addEventListener('scroll', () => (body.scrollTop = 30), { once: true });
+
+        footer.scrollLeft = 40;
+        await scrolled(footer);
+        await scrolled(body);
+
+        expect(body.scrollLeft).toBe(40);
+        expect(body.scrollTop).toBe(30);
+        expect(frozenBody.scrollTop).toBe(30);
+    });
 });
