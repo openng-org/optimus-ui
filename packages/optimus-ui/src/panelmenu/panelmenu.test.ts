@@ -1648,4 +1648,18 @@ describe('PanelMenu root headers', () => {
 
         expect(document.activeElement).toBe(b);
     });
+
+    it('should not open a root item whose children are all hidden or separators', async () => {
+        await render([{ label: 'A', items: [{ label: 'x', visible: false }, { separator: true }] }]);
+        const [a] = headers();
+
+        a.click();
+        await render();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const content = fixture.nativeElement.querySelector('.p-panelmenu-content-container') as HTMLElement;
+        expect(a.getAttribute('aria-expanded')).not.toBe('true');
+        expect(a.querySelector('.p-panelmenu-submenu-icon')).toBeNull();
+        expect(getComputedStyle(content).display).toBe('none');
+    });
 });
