@@ -1558,3 +1558,94 @@ describe('PanelMenu root item without children', () => {
         expect(document.activeElement).toBe(first);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model" [multiple]="multiple"> </p-panelmenu> `
+})
+class TestRootHeaderPanelMenuComponent {
+    model: MenuItem[] = [
+        { label: 'A', items: [{ label: 'a' }] },
+        { label: 'B', items: [{ label: 'b' }] },
+        { label: 'C', items: [{ label: 'c' }] }
+    ];
+    multiple = false;
+}
+
+describe('PanelMenu root headers', () => {
+    let fixture: ComponentFixture<TestRootHeaderPanelMenuComponent>;
+
+    const headers = () => fixture.debugElement.queryAll(By.css('[data-pc-section="header"]')).map((header) => header.nativeElement as HTMLElement);
+
+    const render = async (model?: MenuItem[]) => {
+        if (model) {
+            fixture.componentInstance.model = model;
+        }
+
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const pressKey = (element: HTMLElement, code: string) => {
+        element.focus();
+        element.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestRootHeaderPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRootHeaderPanelMenuComponent);
+        await render();
+    });
+
+    it('should move the focus to the last header on End', () => {
+        const [a, , c] = headers();
+
+        pressKey(a, 'End');
+
+        expect(document.activeElement).toBe(c);
+    });
+
+    it('should move the focus to the first header on Home', () => {
+        const [a, , c] = headers();
+
+        pressKey(c, 'Home');
+
+        expect(document.activeElement).toBe(a);
+    });
+
+    it('should wrap the focus to the first header on ArrowDown from the last header', () => {
+        const [a, , c] = headers();
+
+        pressKey(c, 'ArrowDown');
+
+        expect(document.activeElement).toBe(a);
+    });
+
+    it('should wrap the focus to the last header on ArrowUp from the first header', () => {
+        const [a, , c] = headers();
+
+        pressKey(a, 'ArrowUp');
+
+        expect(document.activeElement).toBe(c);
+    });
+
+    it('should skip a disabled first header on Home', async () => {
+        await render([
+            { label: 'A', disabled: true, items: [{ label: 'a' }] },
+            { label: 'B', items: [{ label: 'b' }] },
+            { label: 'C', items: [{ label: 'c' }] }
+        ]);
+        const [, b, c] = headers();
+
+        pressKey(c, 'Home');
+
+        expect(document.activeElement).toBe(b);
+    });
+});

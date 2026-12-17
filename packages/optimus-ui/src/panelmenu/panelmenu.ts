@@ -1179,11 +1179,15 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
     }
 
     findFirstHeader() {
-        return this.containerViewChild?.nativeElement ? this.findNextHeader(this.containerViewChild.nativeElement.firstElementChild, true) : null;
+        const firstPanel = this.el.nativeElement.firstElementChild;
+
+        return firstPanel ? this.findNextHeader(firstPanel, true) : null;
     }
 
     findLastHeader() {
-        return this.containerViewChild?.nativeElement ? this.findPrevHeader(this.containerViewChild.nativeElement.lastElementChild, true) : null;
+        const lastPanel = this.el.nativeElement.lastElementChild;
+
+        return lastPanel ? this.findPrevHeader(lastPanel, true) : null;
     }
 
     onHeaderClick(event, item, index) {
