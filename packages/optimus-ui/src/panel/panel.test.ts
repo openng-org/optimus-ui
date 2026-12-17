@@ -493,6 +493,15 @@ describe('Panel', () => {
             expect(contentContainer.nativeElement.getAttribute('aria-labelledby')).toBeTruthy();
         });
 
+        it('should prefer the custom toggle button aria label', async () => {
+            testComponent.toggleButtonProps = { ariaLabel: 'Custom toggle label' };
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const toggleButton = testFixture.debugElement.query(By.css('p-button button'));
+            expect(toggleButton.nativeElement.getAttribute('aria-label')).toBe('Custom toggle label');
+        });
+
         it('should update aria-expanded when collapsed state changes', async () => {
             testComponent.toggleable = true;
             testComponent.collapsed = false;
