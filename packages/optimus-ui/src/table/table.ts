@@ -3453,7 +3453,9 @@ export class FrozenColumn extends BaseComponent {
         effect(() => {
             this.frozen();
 
-            Promise.resolve(null).then(() => this.updateStickyPosition());
+            if (isPlatformBrowser(this.platformId)) {
+                Promise.resolve(null).then(() => this.updateStickyPosition());
+            }
         });
     }
 
