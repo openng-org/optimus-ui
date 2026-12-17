@@ -4,6 +4,7 @@ import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } 
 import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
+import { Optimus } from '@openng/optimus-ui/config';
 import type { DatePickerMonthChangeEvent, DatePickerYearChangeEvent } from '@openng/optimus-ui/types/datepicker';
 import { DatePicker } from './datepicker';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -816,6 +817,35 @@ describe('DatePicker', () => {
             expect(datePickerComponent.hourFormat()).toBe('12');
         });
 
+        it('should convert the time picker hour when hourFormat changes from 24 to 12 at runtime', async () => {
+            fixture.componentRef.setInput('showTime', true);
+            await fixture.whenStable();
+            component.writeValue(new Date(2026, 1, 7, 15, 30));
+            expect(component.currentHour()).toBe(15);
+
+            fixture.componentRef.setInput('hourFormat', '12');
+            await fixture.whenStable();
+
+            expect(component.currentHour()).toBe(3);
+            expect(component.pm()).toBe(true);
+            expect(component.currentMinute()).toBe(30);
+        });
+
+        it('should convert the time picker hour when hourFormat changes from 12 to 24 at runtime', async () => {
+            fixture.componentRef.setInput('showTime', true);
+            fixture.componentRef.setInput('hourFormat', '12');
+            await fixture.whenStable();
+            component.writeValue(new Date(2026, 1, 7, 0, 30));
+            expect(component.currentHour()).toBe(12);
+            expect(component.pm()).toBe(false);
+
+            fixture.componentRef.setInput('hourFormat', '24');
+            await fixture.whenStable();
+
+            expect(component.currentHour()).toBe(0);
+            expect(component.currentMinute()).toBe(30);
+        });
+
         it('should handle time steps', async () => {
             testComponent.showTime = true;
             testComponent.stepHour = 2;
@@ -1085,6 +1115,23 @@ describe('DatePicker', () => {
 
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
             expect(datePickerComponent.firstDayOfWeek()).toBe(1);
+        });
+
+        it('should start the week on Sunday when firstDayOfWeek is 0 and the locale starts on Monday', async () => {
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
+            fixture.componentRef.setInput('firstDayOfWeek', 0);
+            await fixture.whenStable();
+
+            expect(component.getFirstDateOfWeek()).toBe(0);
+            expect(component.weekDays()?.[0]).toBe('Su');
+            expect(component.getSundayIndex()).toBe(0);
+        });
+
+        it('should fall back to the locale first day of week when firstDayOfWeek is not set', () => {
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
+
+            expect(component.getFirstDateOfWeek()).toBe(1);
+            expect(component.weekDays()?.[0]).toBe('Mo');
         });
 
         it('should handle show week numbers', async () => {
