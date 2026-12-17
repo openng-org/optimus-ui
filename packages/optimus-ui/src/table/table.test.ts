@@ -2639,3 +2639,50 @@ describe('Table frozen columns on the server', () => {
         expect(fixture.nativeElement.querySelector('.frozen-column').style.left).toBe('');
     });
 });
+
+describe('Table paginator position class', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [paginator]="true" [rows]="1" [paginatorStyleClass]="paginatorStyleClass">
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestPaginatorClassComponent {
+        rows = [{ id: 1 }, { id: 2 }];
+        paginatorStyleClass: string | undefined;
+    }
+
+    const create = async (paginatorStyleClass?: string) => {
+        await TestBed.configureTestingModule({
+            imports: [TestPaginatorClassComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPaginatorClassComponent);
+        fixture.componentInstance.paginatorStyleClass = paginatorStyleClass;
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        return fixture.nativeElement.querySelector('p-paginator') as HTMLElement;
+    };
+
+    it('should add the position class to the paginator', async () => {
+        const paginator = await create();
+
+        expect(paginator.classList).toContain('p-datatable-paginator-bottom');
+    });
+
+    it('should add the position class next to paginatorStyleClass', async () => {
+        const paginator = await create('custom-paginator');
+
+        expect(paginator.classList).toContain('p-datatable-paginator-bottom');
+        expect(paginator.classList).toContain('custom-paginator');
+    });
+});
