@@ -68,7 +68,7 @@
         "cross-env": "^10.1.0",
         "eslint": "^10.17.0",
         "eslint-plugin-import": "^2.31.0",
-        "eslint-plugin-jsdoc": "^65.8.0",
+        "eslint-plugin-jsdoc": "^65.8.2",
         "eslint-plugin-prefer-arrow": "^1.2.3",
         "fs-extra": "^11.4.0",
         "lefthook": "^2.3.2",
