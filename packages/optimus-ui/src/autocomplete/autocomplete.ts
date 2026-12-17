@@ -230,7 +230,8 @@ export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
             #overlay
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
-            [options]="overlayOptions"
+            [options]="$overlayOptions"
+            [baseZIndex]="baseZIndex"
             [target]="'@parent'"
             [appendTo]="$appendTo()"
             [unstyled]="unstyled()"
@@ -961,6 +962,18 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     get virtualScrollerDisabled() {
         return !this.virtualScroll;
+    }
+
+    private _overlayOptionsCache: { source: OverlayOptions | undefined; options: OverlayOptions } | undefined;
+
+    protected get $overlayOptions(): OverlayOptions | undefined {
+        if (this.autoZIndex !== false) {
+            return this.overlayOptions;
+        }
+        if (!this._overlayOptionsCache || this._overlayOptionsCache.source !== this.overlayOptions) {
+            this._overlayOptionsCache = { source: this.overlayOptions, options: { ...this.overlayOptions, autoZIndex: false } };
+        }
+        return this._overlayOptionsCache.options;
     }
 
     get optionValueSelected() {
