@@ -384,6 +384,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     resizeTimeout = signal<any>(undefined);
 
+    initTimeout = signal<any>(undefined);
+
     initialized = signal<boolean>(false);
 
     windowResizeListener = signal<VoidListener>(undefined);
@@ -475,6 +477,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             scrollHeight: undefined,
             scrollWidth: undefined
         };
+        let previousSize: { itemsLength: number | undefined; itemSize: number[] | number; scrollHeight: string | undefined; scrollWidth: string | undefined } | undefined;
         effect(() => {
             const current = {
                 loading: this.loading(),
@@ -514,9 +517,11 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                         'contentStyleClass' in currentOptions && this._contentStyleClass.set(currentOptions.contentStyleClass);
                     }
 
-                    if (this._lazy() && previousOptions?.loading !== currentOptions?.loading && currentOptions?.loading !== this.d_loading()) {
+                    const hasLoading = !!currentOptions && typeof currentOptions === 'object' && 'loading' in currentOptions;
+
+                    if (this._lazy() && (hasLoading || previousOptions?.loading !== currentOptions?.loading) && currentOptions?.loading !== this.d_loading()) {
                         this.d_loading.set(currentOptions?.loading as boolean);
-                        isLoadingChanged = true;
+                        isLoadingChanged = previousOptions?.loading !== currentOptions?.loading;
                     }
 
                     if (previousOptions?.numToleratedItems !== currentOptions?.numToleratedItems && currentOptions?.numToleratedItems !== this.d_numToleratedItems()) {
@@ -524,14 +529,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                     }
                 }
 
-                if (this.initialized()) {
-                    const isChanged = !isLoadingChanged && ((changed('items') && previous.items?.length !== current.items?.length) || changed('itemSize') || changed('scrollHeight') || changed('scrollWidth'));
+                const size = { itemsLength: this._items()?.length, itemSize: this._itemSize(), scrollHeight: this._scrollHeight(), scrollWidth: this._scrollWidth() };
 
-                    if (isChanged) {
+                if (this.initialized()) {
+                    const isItemsChanged = previousSize?.itemsLength !== size.itemsLength;
+                    const isSizeChanged = previousSize?.itemSize !== size.itemSize || previousSize?.scrollHeight !== size.scrollHeight || previousSize?.scrollWidth !== size.scrollWidth;
+
+                    if (isSizeChanged || (!isLoadingChanged && isItemsChanged)) {
                         this.init();
                     }
                 }
 
+                previousSize = size;
                 previous = current;
             });
         });
@@ -597,6 +606,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.initTimeout());
+        clearTimeout(this.scrollTimeout());
+        clearTimeout(this.resizeTimeout());
         this.unbindResizeListener();
         this.unbindVisibilityObserver();
 
@@ -628,14 +640,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (!this._disabled()) {
             this.bindResizeListener();
 
+            clearTimeout(this.initTimeout());
+
             // wait for the next tick
-            setTimeout(() => {
+            const initTimeout = setTimeout(() => {
                 this.setSpacerSize();
                 this.setSize();
                 this.calculateOptions();
                 this.calculateAutoSize();
                 this.cd.detectChanges();
             }, 1);
+
+            this.initTimeout.set(initTimeout);
         }
     }
 
@@ -1026,6 +1042,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
         if (isRangeChanged) {
             const newState = { first, last };
+
+            this.isRangeChanged.set(false);
 
             this.setContentPosition(newState);
 
