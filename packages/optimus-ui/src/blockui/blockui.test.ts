@@ -1146,4 +1146,32 @@ describe('BlockUI teardown', () => {
             expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
         });
     });
+
+    describe('changing the target while blocked', () => {
+        it('should unblock the body scroll when a target is set after blocking the page', () => {
+            update({ blocked: true });
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+            update({ useBox: true });
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(mask.parentElement).not.toBe(document.body);
+            expect(mask.style.display).toBe('none');
+        });
+
+        it('should unblock without an error when the target is removed after blocking it', () => {
+            update({ useBox: true });
+            update({ blocked: true });
+            expect(mask.parentElement).toBe(host.box.nativeElement);
+
+            update({ useBox: false });
+            update({ blocked: false });
+
+            expect(() => blockUI.destroyModal()).not.toThrow();
+            expect(mask.style.display).toBe('none');
+            expect(mask.parentElement).toBe(host.box.nativeElement);
+        });
+    });
 });
