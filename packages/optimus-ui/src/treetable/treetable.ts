@@ -2839,11 +2839,11 @@ export class TTSortableColumn extends BaseComponent {
 
     constructor(public tt: TreeTable) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.sortSource$.subscribe((sortMeta) => {
+        this.subscription = this.tt.tableService.sortSource$.subscribe((sortMeta) => {
+            if (this.isEnabled()) {
                 this.updateSortState();
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3205,11 +3205,11 @@ export class TTSelectableRow extends BaseComponent {
         public tableService: TreeTableService
     ) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+        this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected = this.tt.isSelected(this.rowNode.node);
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3295,11 +3295,11 @@ export class TTSelectableRowDblClick extends BaseComponent {
         public tableService: TreeTableService
     ) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+        this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected = this.tt.isSelected(this.rowNode.node);
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3354,11 +3354,11 @@ export class TTContextMenuRow extends BaseComponent {
         public tableService: TreeTableService
     ) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.contextMenuSource$.subscribe((node) => {
+        this.subscription = this.tt.tableService.contextMenuSource$.subscribe((node) => {
+            if (this.isEnabled()) {
                 this.selected = node ? this.tt.equals(this.rowNode.node, node) : false;
-            });
-        }
+            }
+        });
     }
 
     @HostListener('contextmenu', ['$event'])

@@ -7,7 +7,7 @@ import { TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { calculateScrollbarWidth } from '@openng/optimus-ui-utils';
 import { of } from 'rxjs';
-import { TreeTable, TreeTableModule } from './treetable';
+import { TTContextMenuRow, TTSelectableRow, TTSelectableRowDblClick, TTSortableColumn, TreeTable, TreeTableModule } from './treetable';
 
 describe('TreeTable', () => {
     let component: TestBasicTreeTableComponent;
@@ -4245,5 +4245,56 @@ describe('TreeTable contextMenuSelection write', () => {
         await settle(fixture);
 
         expect(rows()[1].classList).not.toContain('p-treetable-contextmenu-row-selected');
+    });
+});
+
+describe('TreeTable disabled directives', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" selectionMode="single" dataKey="name" [selection]="selection()" [contextMenu]="contextMenu">
+                <ng-template #header>
+                    <tr>
+                        <th ttSortableColumn="name" [ttSortableColumnDisabled]="true">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttSelectableRow]="rowNode" [ttSelectableRowDisabled]="true" [ttContextMenuRow]="rowNode" [ttContextMenuRowDisabled]="true">
+                        <td [ttSelectableRowDblClick]="rowNode" [ttSelectableRowDisabled]="true">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class DisabledDirectivesComponent {
+        nodes: TreeNode[] = [{ data: { name: 'A' } }, { data: { name: 'B' } }];
+        selection = signal<TreeNode | undefined>(undefined);
+        contextMenu = { show: () => {} };
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('does not update a disabled sortable column, selectable row or context menu row', async () => {
+        const fixture = TestBed.createComponent(DisabledDirectivesComponent);
+        await settle(fixture);
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const sortableColumn: TTSortableColumn = fixture.debugElement.query(By.directive(TTSortableColumn)).injector.get(TTSortableColumn);
+        const selectableRow: TTSelectableRow = fixture.debugElement.query(By.directive(TTSelectableRow)).injector.get(TTSelectableRow);
+        const dblClickRow: TTSelectableRowDblClick = fixture.debugElement.query(By.directive(TTSelectableRowDblClick)).injector.get(TTSelectableRowDblClick);
+        const contextMenuRow: TTContextMenuRow = fixture.debugElement.query(By.directive(TTContextMenuRow)).injector.get(TTContextMenuRow);
+
+        treetable.sort({ originalEvent: new MouseEvent('click'), field: 'name' });
+        fixture.componentInstance.selection.set(fixture.componentInstance.nodes[0]);
+        await settle(fixture);
+        treetable.tableService.onContextMenu(fixture.componentInstance.nodes[0]);
+        await settle(fixture);
+
+        expect(sortableColumn.sorted).toBeFalsy();
+        expect(selectableRow.selected).toBeFalsy();
+        expect(dblClickRow.selected).toBeFalsy();
+        expect(contextMenuRow.selected).toBeFalsy();
     });
 });
