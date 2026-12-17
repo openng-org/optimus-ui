@@ -225,6 +225,7 @@ export class ButtonDirective extends BaseComponent {
             untracked(() => {
                 if (this.initialized) {
                     this.setStyleClass();
+                    this.updateLabel();
                     this.updateIcon();
                 }
             });
@@ -556,7 +557,12 @@ export class ButtonDirective extends BaseComponent {
             return;
         }
 
-        labelElement ? (labelElement.textContent = this.label) : this.createLabel();
+        if (labelElement) {
+            labelElement.textContent = this.label;
+            labelElement.classList.toggle('p-button-label', !this.$unstyled());
+        } else {
+            this.createLabel();
+        }
     }
 
     updateIcon() {
@@ -575,6 +581,8 @@ export class ButtonDirective extends BaseComponent {
             } else {
                 iconElement.className = 'p-button-icon ' + this.getIconClass();
             }
+        } else if (iconElement) {
+            iconElement.className = '';
         } else {
             this.createIcon();
         }
