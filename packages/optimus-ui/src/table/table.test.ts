@@ -2147,3 +2147,56 @@ describe('Table row selection after a click that selects nothing', () => {
         expect(table.selectionKeys).toEqual({ '1': 1 });
     });
 });
+
+describe('Table range selection', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" dataKey="id" selectionMode="multiple" [(selection)]="selection" [rowSelectable]="rowSelectable" [filters]="filters">
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr [pSelectableRow]="row" [pSelectableRowIndex]="rowIndex">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestRangeSelectionComponent {
+        rows = [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }];
+        selection: any[] = [];
+        filters: any = {};
+        rowSelectable: ((event: { index: number }) => boolean) | undefined;
+    }
+
+    let fixture: ComponentFixture<TestRangeSelectionComponent>;
+
+    const create = async (setup: (host: TestRangeSelectionComponent) => void) => {
+        await TestBed.configureTestingModule({
+            imports: [TestRangeSelectionComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRangeSelectionComponent);
+        setup(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const click = async (row: number, shiftKey = false) => {
+        fixture.nativeElement.querySelectorAll('tbody td')[row].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const selectedIds = () => fixture.componentInstance.selection.map((row) => row.id).sort();
+
+    it('should check each row of a range with its own index', async () => {
+        await create((host) => (host.rowSelectable = ({ index }) => index !== 1));
+
+        await click(0);
+        await click(2, true);
+
+        expect(selectedIds()).toEqual([0, 2]);
+    });
+});

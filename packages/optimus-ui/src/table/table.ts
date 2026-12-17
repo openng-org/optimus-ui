@@ -2029,7 +2029,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
             let rangeRowData = this.filteredValue ? this.filteredValue[i] : this.value[i];
             if (!this.isSelected(rangeRowData) && !isMetaKeySelection) {
-                if (!this.isRowSelectable(rangeRowData, rowIndex)) {
+                if (!this.isRowSelectable(rangeRowData, this.lazy && this.paginator ? i + <number>this.first : i)) {
                     continue;
                 }
 
