@@ -2757,6 +2757,12 @@ export class TTScrollableView extends BaseComponent {
     }
 
     onBodyScroll(event: any) {
+        // looked up on each scroll: a frozen view can be added after this view was initialized
+        const frozenSiblingBody = this.frozenSiblingBody()?.isConnected ? this.frozenSiblingBody() : this.findFrozenSiblingBody();
+        if (frozenSiblingBody) {
+            frozenSiblingBody.scrollTop = event.target.scrollTop;
+        }
+
         if (this.preventBodyScrollPropagation()) {
             this.preventBodyScrollPropagation.set(false);
             return;
@@ -2767,12 +2773,6 @@ export class TTScrollableView extends BaseComponent {
         const scrollFooterViewChild = this.scrollFooterViewChild();
         if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
             (this.scrollFooterBoxViewChild() as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
-        }
-
-        // looked up on each scroll: a frozen view can be added after this view was initialized
-        const frozenSiblingBody = this.frozenSiblingBody()?.isConnected ? this.frozenSiblingBody() : this.findFrozenSiblingBody();
-        if (frozenSiblingBody) {
-            frozenSiblingBody.scrollTop = event.target.scrollTop;
         }
     }
 
