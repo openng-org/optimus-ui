@@ -578,6 +578,65 @@ describe('Editor', () => {
         });
     });
 
+    describe('Value written while detached from the DOM', () => {
+        let fixture: ComponentFixture<TestBasicEditorComponent>;
+        let editorInstance: Editor;
+
+        const detach = () => fixture.nativeElement.remove();
+
+        const reattach = async () => {
+            document.body.appendChild(fixture.nativeElement);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        };
+
+        const quillText = () => editorInstance.quill().getText().trim();
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(TestBasicEditorComponent);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            editorInstance = fixture.debugElement.query(By.css('p-editor')).componentInstance as Editor;
+            await vi.waitFor(() => expect(editorInstance.quill()).toBeTruthy());
+        });
+
+        afterEach(() => {
+            fixture.destroy();
+        });
+
+        it('should show the value once the editor is attached again', async () => {
+            detach();
+            editorInstance.writeValue('<p>Written while detached</p>');
+            expect(quillText()).toBe('Initial content');
+
+            await reattach();
+
+            expect(quillText()).toBe('Written while detached');
+        });
+
+        it('should clear the editor once attached again when an empty value was written', async () => {
+            detach();
+            editorInstance.writeValue(null);
+
+            await reattach();
+
+            expect(quillText()).toBe('');
+        });
+
+        it('should not let a delayed write override a later one', async () => {
+            detach();
+            editorInstance.writeValue(null);
+
+            document.body.appendChild(fixture.nativeElement);
+            editorInstance.writeValue('<p>Written after attaching</p>');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(quillText()).toBe('Written after attaching');
+        });
+    });
+
     describe('Accessibility', () => {
         let fixture: ComponentFixture<TestBasicEditorComponent>;
         let component: TestBasicEditorComponent;

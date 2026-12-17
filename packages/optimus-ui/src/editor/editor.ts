@@ -234,27 +234,29 @@ export class Editor extends BaseEditableHolder<EditorPassThrough> {
         this.value.set(value);
 
         if (this.quill()) {
-            if (value) {
-                const command = (): void => {
-                    this.quill().setContents(this.quill().clipboard.convert(this.dynamicQuill().version.startsWith('2') ? { html: this.value() } : this.value()));
-                };
+            const command = value
+                ? (): void => {
+                      this.quill().setContents(this.quill().clipboard.convert(this.dynamicQuill().version.startsWith('2') ? { html: this.value() } : this.value()));
+                  }
+                : (): void => {
+                      this.quill().setText('');
+                  };
 
-                if (this.isAttachedQuillEditorToDOM) {
-                    command();
-                } else {
-                    this.delayedCommand.set(command);
-                }
+            if (this.isAttachedQuillEditorToDOM) {
+                this.delayedCommand.set(null);
+                command();
             } else {
-                const command = (): void => {
-                    this.quill().setText('');
-                };
-
-                if (this.isAttachedQuillEditorToDOM) {
-                    command();
-                } else {
-                    this.delayedCommand.set(command);
-                }
+                this.delayedCommand.set(command);
             }
+        }
+    }
+
+    onAfterViewChecked(): void {
+        const command = this.delayedCommand();
+
+        if (command && this.isAttachedQuillEditorToDOM) {
+            this.delayedCommand.set(null);
+            command();
         }
     }
 
