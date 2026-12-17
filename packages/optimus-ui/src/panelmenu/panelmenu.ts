@@ -1201,16 +1201,19 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
             item.command({ originalEvent: event, item });
         }
 
-        if (!this.multiple) {
-            for (let modelItem of this.model!) {
-                if (item !== modelItem && modelItem.expanded) {
-                    modelItem.expanded = false;
+        if (this.isItemGroup(item)) {
+            if (!this.multiple) {
+                for (let modelItem of this.model!) {
+                    if (item !== modelItem && modelItem.expanded) {
+                        modelItem.expanded = false;
+                    }
                 }
             }
+
+            item.expanded = !item.expanded;
+            this.changeActiveItem(event, item, index);
         }
 
-        item.expanded = !item.expanded;
-        this.changeActiveItem(event, item, index);
         focus(event.currentTarget as HTMLElement);
     }
 
