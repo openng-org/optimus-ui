@@ -22,10 +22,10 @@ import {
     QueryList,
     Renderer2,
     signal,
+    SimpleChanges,
     TemplateRef,
     ViewChild,
-    ViewEncapsulation,
-    ViewRef
+    ViewEncapsulation
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
@@ -329,12 +329,12 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
         @Inject(forwardRef(() => ContextMenu)) public contextMenu: ContextMenu
     ) {
         super();
+    }
 
-        this.contextMenu.handleSubmenuAfterLeave = () => {
-            if (this.root) {
-                this.onAfterLeave();
-            }
-        };
+    onInit() {
+        if (this.root) {
+            this.contextMenu.handleSubmenuAfterLeave = () => this.onAfterLeave();
+        }
     }
 
     getItemProp(processedItem: any, name: string, params: any | null = null): any {
@@ -654,7 +654,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     get processedItems() {
-        if (!this._processedItems || !this._processedItems.length) {
+        if (!this._processedItems || (!this._processedItems.length && this.model?.length)) {
             this._processedItems = this.createProcessedItems(this.model || []);
         }
         return this._processedItems;
@@ -682,6 +682,15 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.id = this.id || uuid('pn_id_');
         this.bindMatchMediaListener();
         this.bindTriggerEventListener();
+    }
+
+    onChanges(changes: SimpleChanges) {
+        const triggerChanges = [changes.target, changes.global, changes.triggerEvent].filter(Boolean);
+
+        if (triggerChanges.some((change) => !change.firstChange)) {
+            this.unbindTriggerEventListener();
+            this.bindTriggerEventListener();
+        }
     }
 
     isMobile() {
@@ -1150,10 +1159,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     onOverlayHide() {
         this.unbindGlobalListeners();
 
-        if (!(this.cd as ViewRef).destroyed) {
-            this.target = null;
-        }
-
         if (this.container && this.autoZIndex) {
             ZIndexUtils.clear(this.container);
         }
@@ -1376,9 +1381,16 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
             this.triggerEventListener();
             this.triggerEventListener = null;
         }
+
+        if (this.touchEndListener) {
+            this.touchEndListener();
+            this.touchEndListener = null;
+        }
     }
 
     onDestroy() {
+        clearTimeout(this.pressTimer);
+        clearTimeout(this.searchTimeout);
         this.unbindGlobalListeners();
         this.unbindTriggerEventListener();
         this.unbindMatchMediaListener();
