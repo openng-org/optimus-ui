@@ -3436,3 +3436,63 @@ describe('Table range selection', () => {
         expect(selectedIds()).toEqual([3, 4]);
     });
 });
+
+describe('Table restored sort with bound sort inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" stateKey="probe-sort-state" [sortMode]="sortMode" [sortField]="'id'" [sortOrder]="1" [multiSortMeta]="[{ field: 'id', order: 1 }]">
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestRestoredSortComponent {
+        rows = [
+            { id: 1, name: 'a' },
+            { id: 2, name: 'c' },
+            { id: 3, name: 'b' }
+        ];
+        sortMode: 'single' | 'multiple' = 'single';
+    }
+
+    let fixture: ComponentFixture<TestRestoredSortComponent>;
+    let table: Table;
+
+    const create = async (sortMode: 'single' | 'multiple', state: object) => {
+        sessionStorage.setItem('probe-sort-state', JSON.stringify(state));
+        await TestBed.configureTestingModule({
+            imports: [TestRestoredSortComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRestoredSortComponent);
+        fixture.componentInstance.sortMode = sortMode;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    };
+
+    const names = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim());
+
+    afterEach(() => sessionStorage.removeItem('probe-sort-state'));
+
+    it('should keep the restored sortField and sortOrder', async () => {
+        await create('single', { sortField: 'name', sortOrder: -1 });
+
+        expect(table._sortField()).toBe('name');
+        expect(table._sortOrder()).toBe(-1);
+        expect(names()).toEqual(['c', 'b', 'a']);
+    });
+
+    it('should keep the restored multiSortMeta', async () => {
+        await create('multiple', { multiSortMeta: [{ field: 'name', order: -1 }] });
+
+        expect(table._multiSortMeta()).toEqual([{ field: 'name', order: -1 }]);
+        expect(names()).toEqual(['c', 'b', 'a']);
+    });
+});
