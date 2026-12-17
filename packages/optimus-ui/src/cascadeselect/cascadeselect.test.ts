@@ -2940,4 +2940,22 @@ describe('CascadeSelect options, selection and show events', () => {
         await new Promise((resolve) => setTimeout(resolve));
         await fixture.whenStable();
     });
+
+    it('should emit onShow once per open', async () => {
+        await create();
+
+        fixture.nativeElement.querySelector('p-cascadeselect').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await fixture.whenStable();
+
+        expect(cascadeSelect.overlayVisible()).toBe(true);
+        expect(host.beforeShows).toBe(1);
+        expect(host.shows).toBe(1);
+
+        cascadeSelect.hide();
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+    });
 });
