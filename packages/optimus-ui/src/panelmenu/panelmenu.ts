@@ -1124,7 +1124,7 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
     }
 
     isItemGroup(item) {
-        return isNotEmpty(item.items);
+        return isNotEmpty(item.items) && item.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     getPanelId(index, item?) {
@@ -1166,13 +1166,15 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
     }
 
     findFirstHeader() {
-        const containerViewChild = this.containerViewChild();
-        return containerViewChild?.nativeElement ? this.findNextHeader(containerViewChild.nativeElement.firstElementChild, true) : null;
+        const firstPanel = this.el.nativeElement.firstElementChild;
+
+        return firstPanel ? this.findNextHeader(firstPanel, true) : null;
     }
 
     findLastHeader() {
-        const containerViewChild = this.containerViewChild();
-        return containerViewChild?.nativeElement ? this.findPrevHeader(containerViewChild.nativeElement.lastElementChild, true) : null;
+        const lastPanel = this.el.nativeElement.lastElementChild;
+
+        return lastPanel ? this.findPrevHeader(lastPanel, true) : null;
     }
 
     onHeaderClick(event, item, index) {
@@ -1186,16 +1188,19 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
             item.command({ originalEvent: event, item });
         }
 
-        if (!this.multiple()) {
-            for (let modelItem of this.model()!) {
-                if (item !== modelItem && modelItem.expanded) {
-                    modelItem.expanded = false;
+        if (this.isItemGroup(item)) {
+            if (!this.multiple()) {
+                for (let modelItem of this.model()!) {
+                    if (item !== modelItem && modelItem.expanded) {
+                        modelItem.expanded = false;
+                    }
                 }
             }
+
+            item.expanded = !item.expanded;
+            this.changeActiveItem(event, item, index);
         }
 
-        item.expanded = !item.expanded;
-        this.changeActiveItem(event, item, index);
         focus(event.currentTarget as HTMLElement);
     }
 
