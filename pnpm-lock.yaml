@@ -84,7 +84,7 @@ importers:
     devDependencies:
       '@angular-devkit/build-angular':
         specifier: catalog:angular22
-        version: 22.3.0(d6b9ca25f75c178ee7ff6c793ad9d991)
+        version: 22.3.0(a23364c6ee8bec3fd8829c75d3dac986)
       '@angular-eslint/eslint-plugin':
         specifier: catalog:angular22
         version: 22.8.0(@typescript-eslint/utils@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
@@ -177,7 +177,7 @@ importers:
         version: 2.3.2
       ng-packagr:
         specifier: catalog:angular22
-        version: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)
+        version: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)
       oxfmt:
         specifier: 0.83.0
         version: 0.83.0
@@ -249,8 +249,8 @@ importers:
         specifier: ^3.4.10
         version: 3.4.19(yaml@2.9.0)
       tslib:
-        specifier: ^2.8.1
-        version: 2.8.1
+        specifier: ^2.9.1
+        version: 2.9.1
       typedoc:
         specifier: 0.28.20
         version: 0.28.20(typescript@6.0.3)
@@ -332,7 +332,7 @@ importers:
         version: 22.3.1(chokidar@6.0.0)
       '@angular/build':
         specifier: catalog:angular22
-        version: 22.3.1(e47e66757332cbaf2d7f96147b82c074)
+        version: 22.3.1(e724bccf9efd945ffb91f7dc6888f3ab)
       '@schematics/angular':
         specifier: ^22.3.1
         version: 22.3.1(chokidar@6.0.0)
@@ -346,8 +346,8 @@ importers:
         specifier: ^4.1.11
         version: 4.1.11(@vitest/browser@4.1.11)(vitest@4.1.11)
       tslib:
-        specifier: ^2.8.1
-        version: 2.8.1
+        specifier: ^2.9.1
+        version: 2.9.1
       typescript:
         specifier: catalog:angular22
         version: 6.0.3
@@ -7544,9 +7544,6 @@ packages:
   tslib@1.14.1:
     resolution: {integrity: sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==}
 
-  tslib@2.8.1:
-    resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
-
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -8176,13 +8173,13 @@ snapshots:
     transitivePeerDependencies:
       - chokidar
 
-  '@angular-devkit/build-angular@22.3.0(d6b9ca25f75c178ee7ff6c793ad9d991)':
+  '@angular-devkit/build-angular@22.3.0(a23364c6ee8bec3fd8829c75d3dac986)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@angular-devkit/architect': 0.2203.0(chokidar@6.0.0)
       '@angular-devkit/build-webpack': 0.2203.0(chokidar@6.0.0)(webpack-dev-server@6.1.0(webpack@5.112.2(esbuild@0.28.2)(postcss@8.5.32)))(webpack@5.112.2(esbuild@0.28.2)(postcss@8.5.32))
       '@angular-devkit/core': 22.3.0(chokidar@6.0.0)
-      '@angular/build': 22.3.0(0ca1feb9034cf15a38e01b0be2d8b90f)
+      '@angular/build': 22.3.0(c2eb1de93ced02bb5513c8214231903a)
       '@angular/compiler-cli': 22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3)
       '@babel/core': 8.1.0
       '@babel/generator': 8.1.0
@@ -8239,7 +8236,7 @@ snapshots:
       '@angular/ssr': 22.3.1(7a517162e93170e3c31945ba896eb5cc)
       esbuild: 0.28.2
       karma: 6.4.4
-      ng-packagr: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)
+      ng-packagr: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)
       tailwindcss: 4.3.3
     transitivePeerDependencies:
       - '@angular/compiler'
@@ -8393,7 +8390,7 @@ snapshots:
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
       tslib: 2.9.1
 
-  '@angular/build@22.3.0(0ca1feb9034cf15a38e01b0be2d8b90f)':
+  '@angular/build@22.3.0(c2eb1de93ced02bb5513c8214231903a)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@angular-devkit/architect': 0.2203.0(chokidar@6.0.0)
@@ -8437,7 +8434,7 @@ snapshots:
       karma: 6.4.4
       less: 4.9.1
       lmdb: 3.5.9
-      ng-packagr: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)
+      ng-packagr: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)
       postcss: 8.5.32
       rollup: 4.60.4
       tailwindcss: 4.3.3
@@ -8460,7 +8457,7 @@ snapshots:
       - vue-tsc
       - yaml
 
-  '@angular/build@22.3.1(e47e66757332cbaf2d7f96147b82c074)':
+  '@angular/build@22.3.1(e724bccf9efd945ffb91f7dc6888f3ab)':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@angular-devkit/architect': 0.2203.1(chokidar@6.0.0)
@@ -8490,7 +8487,7 @@ snapshots:
       semver: 7.8.6
       source-map-support: 0.5.21
       tinyglobby: 0.2.17
-      tslib: 2.8.1
+      tslib: 2.9.1
       typescript: 6.0.3
       vite: 8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(yaml@2.9.0)
       xxhash-wasm: 1.1.0
@@ -8504,7 +8501,7 @@ snapshots:
       karma: 6.4.4
       less: 4.9.1
       lmdb: 3.5.9
-      ng-packagr: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3)
+      ng-packagr: 22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3)
       postcss: 8.5.35
       rollup: 4.60.4
       tailwindcss: 4.3.3
@@ -13836,7 +13833,7 @@ snapshots:
 
   negotiator@1.0.0: {}
 
-  ng-packagr@22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.8.1)(typescript@6.0.3):
+  ng-packagr@22.1.1(@angular/compiler-cli@22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3))(tailwindcss@4.3.3)(tslib@2.9.1)(typescript@6.0.3):
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@angular/compiler-cli': 22.3.3(@angular/compiler@22.3.3)(typescript@6.0.3)
@@ -13859,7 +13856,7 @@ snapshots:
       rxjs: 7.8.2
       sass: 1.99.0
       tinyglobby: 0.2.17
-      tslib: 2.8.1
+      tslib: 2.9.1
       typescript: 6.0.3
     optionalDependencies:
       rollup: 4.60.4
@@ -15264,8 +15261,6 @@ snapshots:
       - vue-tsc
 
   tslib@1.14.1: {}
-
-  tslib@2.8.1: {}
 
   tslib@2.9.1: {}
 
