@@ -820,6 +820,8 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     searchTimeout = signal<any>(undefined);
 
+    private hideTimeouts = new Set<ReturnType<typeof setTimeout>>();
+
     dirty = signal<boolean>(false);
 
     $id = computed(() => this.id() || this.generatedId);
@@ -1155,9 +1157,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
             if (query.length === 0 && !this.multiple()) {
                 this.onClear.emit(undefined);
 
-                setTimeout(() => {
-                    this.hide();
-                }, this.delay() / 2);
+                this.setHideTimeout(() => this.hide(), this.delay() / 2);
             } else {
                 if (query.length >= _minLength) {
                     this.focusedOptionIndex.set(-1);
@@ -1734,9 +1734,15 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
             this.cd.markForCheck();
         };
 
-        setTimeout(() => {
-            _hide();
-        }, 0); // For ScreenReaders
+        this.setHideTimeout(_hide, 0); // For ScreenReaders
+    }
+
+    private setHideTimeout(callback: () => void, delay: number) {
+        const timeout = setTimeout(() => {
+            this.hideTimeouts.delete(timeout);
+            callback();
+        }, delay);
+        this.hideTimeouts.add(timeout);
     }
 
     clear() {
@@ -1902,6 +1908,10 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.searchTimeout());
+        this.hideTimeouts.forEach((timeout) => clearTimeout(timeout));
+        this.hideTimeouts.clear();
+
         const scrollHandler = this.scrollHandler();
 
         if (scrollHandler) {
