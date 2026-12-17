@@ -1136,6 +1136,20 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
             expect(datePickerComponent.showWeek()).toBe(true);
         });
+
+        it('should parse day of year correctly', () => {
+            const format = 'yoo';
+
+            const parsedDate1: Date = component.parseDate('21031', format);
+            const parsedDate2: Date = component.parseDate('21344', format);
+
+            expect(parsedDate1.getFullYear()).toEqual(2021);
+            expect(parsedDate1.getMonth()).toEqual(0);
+            expect(parsedDate1.getDate()).toEqual(31);
+            expect(parsedDate2.getFullYear()).toEqual(2021);
+            expect(parsedDate2.getMonth()).toEqual(11);
+            expect(parsedDate2.getDate()).toEqual(10);
+        });
     });
 
     describe('Edge Cases', () => {
