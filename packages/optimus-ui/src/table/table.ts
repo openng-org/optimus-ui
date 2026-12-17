@@ -1625,6 +1625,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 let selected = this.isSelected(rowData);
 
                 if (!selected && !this.isRowSelectable(rowData, rowIndex)) {
+                    this.preventSelectionSetterPropagation.set(false);
                     return;
                 }
 
@@ -1940,6 +1941,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
 
         if (this._selection() != rowData) {
             if (!this.isRowSelectable(rowData, event.rowIndex)) {
+                this.preventSelectionSetterPropagation.set(false);
                 return;
             }
 
@@ -1995,6 +1997,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
         } else {
             if (!this.isRowSelectable(rowData, event.rowIndex)) {
+                this.preventSelectionSetterPropagation.set(false);
                 return;
             }
 

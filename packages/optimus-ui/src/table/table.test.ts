@@ -3326,3 +3326,48 @@ describe('Table empty message with frozen rows', () => {
         expect(count('.empty-row')).toBe(0);
     });
 });
+
+describe('Table row selection after a click that selects nothing', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" dataKey="id" selectionMode="multiple" [selection]="selection()" [rowSelectable]="rowSelectable">
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr [pSelectableRow]="row" [pSelectableRowIndex]="rowIndex">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestSelectionWriteComponent {
+        rows = [{ id: 0 }, { id: 1 }, { id: 2 }];
+        selection = signal<any[]>([]);
+        rowSelectable = ({ index }: { index: number }) => index !== 0;
+    }
+
+    let fixture: ComponentFixture<TestSelectionWriteComponent>;
+    let table: Table;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestSelectionWriteComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestSelectionWriteComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    });
+
+    it('should apply the next selection write after a click on a row that is not selectable', async () => {
+        fixture.nativeElement.querySelectorAll('tbody td')[0].click();
+        fixture.componentInstance.selection.set([fixture.componentInstance.rows[1]]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table.selectionKeys()).toEqual({ '1': 1 });
+    });
+});
