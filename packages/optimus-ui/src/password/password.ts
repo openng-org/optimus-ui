@@ -55,6 +55,10 @@ type Meter = {
     strength: string;
     width: string;
 };
+
+type PasswordStrength = 'weak' | 'medium' | 'strong';
+
+const PASSWORD_STRENGTHS: readonly PasswordStrength[] = ['weak', 'medium', 'strong'];
 /**
  * Password directive.
  * @group Components
@@ -259,35 +263,44 @@ export class PasswordDirective extends BaseEditableHolder {
         this.hideOverlay();
     }
 
+    /** The text shown under the meter: the prompt, or the label of the current strength. */
     labelSignal = signal('');
+
+    /** The strength of the current value, or `null` while it is empty. The meter's class and width come from it, not from the label text. */
+    strength = signal<PasswordStrength | null>(null);
 
     @HostListener('keyup', ['$event'])
     onKeyup(e: Event) {
         if (this.feedback) {
             let value = (e.target as HTMLInputElement).value,
-                label: string | null = null,
-                meterPos: string | null = null;
+                label: string,
+                strength: PasswordStrength | null = null,
+                meterPos: string;
 
             if (value.length === 0) {
                 label = this.promptLabel;
                 meterPos = '0px 0px';
             } else {
-                var score = this.testStrength(value);
+                const score = this.testStrength(value);
 
                 if (score < 30) {
+                    strength = 'weak';
                     label = this.weakLabel;
                     meterPos = '0px -10px';
-                } else if (score >= 30 && score < 80) {
+                } else if (score < 80) {
+                    strength = 'medium';
                     label = this.mediumLabel;
                     meterPos = '0px -20px';
-                } else if (score >= 80) {
+                } else {
+                    strength = 'strong';
                     label = this.strongLabel;
                     meterPos = '0px -30px';
                 }
-
-                this.labelSignal.set(label!);
-                this.updateMeter();
             }
+
+            this.strength.set(strength);
+            this.labelSignal.set(label);
+            this.updateMeter();
 
             if (!this.panel || !hasClass(this.panel, 'p-connected-overlay-visible')) {
                 this.showOverlay();
@@ -296,22 +309,25 @@ export class PasswordDirective extends BaseEditableHolder {
             if (this.meter) {
                 this.renderer.setStyle(this.meter, 'backgroundPosition', meterPos);
             }
-
-            if (this.info) {
-                (this.info as HTMLDivElement).textContent = label;
-            }
         }
     }
 
     updateMeter() {
-        if (this.labelSignal() && this.meter && this.info) {
-            const label = this.labelSignal();
-            const strengthClass = this.strengthClass(label.toLowerCase());
-            const width = this.getWidth(label.toLowerCase());
+        if (this.label && this.info) {
+            const strength = this.strength();
 
-            this.renderer.addClass(this.meter, strengthClass);
-            this.renderer.setStyle(this.meter, 'width', width);
-            (this.info as HTMLDivElement).textContent = label;
+            for (const level of PASSWORD_STRENGTHS) {
+                this.renderer.removeClass(this.label, this.strengthClass(level));
+            }
+
+            if (strength) {
+                this.renderer.addClass(this.label, this.strengthClass(strength));
+                this.renderer.setStyle(this.label, 'width', this.getWidth(strength));
+            } else {
+                this.renderer.removeStyle(this.label, 'width');
+            }
+
+            this.info.textContent = this.labelSignal() || this.promptLabel;
         }
     }
 
@@ -402,7 +418,9 @@ export class PasswordDirective extends BaseEditableHolder {
 
             this.renderer.removeChild(this.document.body, this.panel);
             this.panel = null;
+            this.content = null;
             this.meter = null;
+            this.label = null;
             this.info = null;
         }
     }
