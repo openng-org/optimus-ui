@@ -361,6 +361,25 @@ describe('Menubar state after init', () => {
         expect(menubar.mobileActive()).toBe(false);
     });
 
+    it('should remove the document listeners when an outside click closes the mobile menu', async () => {
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+
+        const fileItem = host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement;
+        fileItem.click();
+        await fixture.whenStable();
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.resizeListener()).toBeTruthy();
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.mobileActive()).toBe(false);
+        expect(menubar.outsideClickListener()).toBeFalsy();
+        expect(menubar.resizeListener()).toBeFalsy();
+    });
+
     it('should render a static id once and point aria-controls at the root list', () => {
         const withId = host.querySelectorAll('[id="nav"]');
         const rootList = host.querySelector('ul[pMenubarSub]') as HTMLElement;

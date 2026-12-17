@@ -590,13 +590,14 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
         super();
         effect(() => {
             const path = this.activeItemPath();
+            const mobileActive = this.mobileActive();
 
             // the listener fields are signals; reading them here would re-run the effect when `toggle()` binds one
             untracked(() => {
                 if (isNotEmpty(path)) {
                     this.bindOutsideClickListener();
                     this.bindResizeListener();
-                } else if (!this.mobileActive()) {
+                } else if (!mobileActive) {
                     // an open mobile menu keeps its listeners until it is closed, even with no active item
                     this.unbindOutsideClickListener();
                     this.unbindResizeListener();
