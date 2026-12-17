@@ -6446,3 +6446,41 @@ describe('TTEditableColumn closeEditingCell()', () => {
         expect(cell.getAttribute('data-p-cell-editing')).toBe('false');
     });
 });
+
+describe('TTSortableColumn global PT', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template #header>
+                    <tr>
+                        <th ttSortableColumn="name">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class SortableColumnComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [provideZonelessChangeDetection(), provideOptimus({ pt: { treeTable: { sortableColumn: 'GLOBAL_SORTABLE_COLUMN' } } })]
+        });
+    });
+
+    it('applies the global treeTable sortableColumn pass-through', async () => {
+        const fixture = TestBed.createComponent(SortableColumnComponent);
+        await settle(fixture);
+        await settle(fixture);
+
+        expect(fixture.nativeElement.querySelector('th').classList).toContain('GLOBAL_SORTABLE_COLUMN');
+    });
+});
