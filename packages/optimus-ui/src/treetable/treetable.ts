@@ -1127,7 +1127,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
         if (simpleChange.multiSortMeta) {
             this._multiSortMeta = simpleChange.multiSortMeta.currentValue;
-            if (this.sortMode === 'multiple') {
+            if (this.sortMode === 'multiple' && (!this.lazy || this.initialized)) {
                 this.sortMultiple();
             }
         }

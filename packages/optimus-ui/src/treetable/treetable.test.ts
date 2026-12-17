@@ -4430,3 +4430,40 @@ describe('TreeTable bound first and rows', () => {
         expect(cells()).toEqual(['n2', 'n3']);
     });
 });
+
+describe('TreeTable lazy multiple sort', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [lazy]="true" sortMode="multiple" [multiSortMeta]="multiSortMeta()" (onLazyLoad)="lazyLoads.push($event)">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class LazyMultipleSortComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }];
+        multiSortMeta = signal<SortMeta[]>([{ field: 'name', order: 1 }]);
+        lazyLoads: any[] = [];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('emits onLazyLoad once at startup and once for a later multiSortMeta write', async () => {
+        const fixture = TestBed.createComponent(LazyMultipleSortComponent);
+        await settle(fixture);
+        expect(fixture.componentInstance.lazyLoads.length).toBe(1);
+
+        fixture.componentInstance.multiSortMeta.set([{ field: 'name', order: -1 }]);
+        await settle(fixture);
+
+        expect(fixture.componentInstance.lazyLoads.length).toBe(2);
+        expect(fixture.componentInstance.lazyLoads[1].multiSortMeta).toEqual([{ field: 'name', order: -1 }]);
+    });
+});
