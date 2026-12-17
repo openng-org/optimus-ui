@@ -139,6 +139,10 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
                 throw new Error('Target of BlockUI has no blockable element yet');
             }
 
+            if (this.animationEndListener) {
+                this.destroyModal();
+            }
+
             this._blocked.set(true);
             (this.el as ElementRef).nativeElement.style.display = 'flex';
 

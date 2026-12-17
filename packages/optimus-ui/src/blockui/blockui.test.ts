@@ -1381,3 +1381,84 @@ describe('BlockUI server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'test-blockui-teardown',
+    imports: [BlockUI],
+    template: `
+        <div #box class="box"></div>
+        <p-blockui [blocked]="blocked" [target]="useBox ? boxTarget : undefined" />
+    `
+})
+class TestBlockUITeardownComponent {
+    readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
+    blocked = false;
+    useBox = false;
+    boxTarget = { getBlockableElement: () => this.box().nativeElement };
+}
+
+describe('BlockUI teardown', () => {
+    let fixture: ComponentFixture<TestBlockUITeardownComponent>;
+    let host: TestBlockUITeardownComponent;
+    let blockUI: BlockUI;
+    let mask: HTMLElement;
+
+    const update = (changes: Partial<Pick<TestBlockUITeardownComponent, 'blocked' | 'useBox'>>) => {
+        Object.assign(host, changes);
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({
+            imports: [TestBlockUITeardownComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        fixture = TestBed.createComponent(TestBlockUITeardownComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+
+        const debugElement = fixture.debugElement.query(By.directive(BlockUI));
+        blockUI = debugElement.componentInstance;
+        mask = debugElement.nativeElement;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+        mask.remove();
+        document.body.classList.remove('p-overflow-hidden');
+    });
+
+    describe('blocking again during the leave animation', () => {
+        it('should stay blocked when the leave animation ends', () => {
+            update({ blocked: true });
+            update({ blocked: false });
+            update({ blocked: true });
+
+            expect(mask.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(blockUI._blocked()).toBe(true);
+            expect(mask.style.display).toBe('flex');
+            expect(mask.classList.contains('p-overlay-mask')).toBe(true);
+            expect(mask.parentElement).toBe(document.body);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        });
+
+        it('should not leave a z-index entry behind', () => {
+            const baseZIndex = ZIndexUtils.getCurrent();
+
+            update({ blocked: true });
+            update({ blocked: false });
+            update({ blocked: true });
+            mask.dispatchEvent(new Event('animationend'));
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
+        });
+    });
+});
