@@ -3635,7 +3635,9 @@ export class FrozenColumn extends BaseComponent {
 
     set frozen(val: boolean) {
         this._frozen = val;
-        Promise.resolve(null).then(() => this.updateStickyPosition());
+        if (isPlatformBrowser(this.platformId)) {
+            Promise.resolve(null).then(() => this.updateStickyPosition());
+        }
     }
 
     @Input() alignFrozen: string = 'left';

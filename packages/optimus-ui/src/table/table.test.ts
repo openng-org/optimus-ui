@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -2597,5 +2597,45 @@ describe('Table exportCSV without a columns binding', () => {
 
         expect(() => table.exportCSV()).not.toThrow();
         expect(click).toHaveBeenCalled();
+    });
+});
+
+describe('Table frozen columns on the server', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [scrollable]="true">
+                <ng-template #header>
+                    <tr>
+                        <th>Id</th>
+                        <th pFrozenColumn [frozen]="true" class="frozen-column">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestServerFrozenColumnComponent {
+        rows = [{ id: 1, name: 'a' }];
+    }
+
+    it('should not position the frozen column during server rendering', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestServerFrozenColumnComponent],
+            providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestServerFrozenColumnComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await Promise.resolve();
+
+        expect(fixture.nativeElement.querySelector('.frozen-column').style.left).toBe('');
     });
 });
