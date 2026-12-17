@@ -477,6 +477,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             scrollHeight: undefined,
             scrollWidth: undefined
         };
+        let previousSize: { itemsLength: number | undefined; itemSize: number[] | number; scrollHeight: string | undefined; scrollWidth: string | undefined } | undefined;
         effect(() => {
             const current = {
                 loading: this.loading(),
@@ -520,7 +521,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
                     if (this._lazy() && (hasLoading || previousOptions?.loading !== currentOptions?.loading) && currentOptions?.loading !== this.d_loading()) {
                         this.d_loading.set(currentOptions?.loading as boolean);
-                        isLoadingChanged = true;
+                        isLoadingChanged = previousOptions?.loading !== currentOptions?.loading;
                     }
 
                     if (previousOptions?.numToleratedItems !== currentOptions?.numToleratedItems && currentOptions?.numToleratedItems !== this.d_numToleratedItems()) {
@@ -528,20 +529,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                     }
                 }
 
-                if (this.initialized()) {
-                    const isOptionsSizeChanged =
-                        changed('options') &&
-                        (previous.options?.items?.length !== current.options?.items?.length ||
-                            previous.options?.itemSize !== current.options?.itemSize ||
-                            previous.options?.scrollHeight !== current.options?.scrollHeight ||
-                            previous.options?.scrollWidth !== current.options?.scrollWidth);
-                    const isChanged = !isLoadingChanged && ((changed('items') && previous.items?.length !== current.items?.length) || changed('itemSize') || changed('scrollHeight') || changed('scrollWidth') || isOptionsSizeChanged);
+                const size = { itemsLength: this._items()?.length, itemSize: this._itemSize(), scrollHeight: this._scrollHeight(), scrollWidth: this._scrollWidth() };
 
-                    if (isChanged) {
+                if (this.initialized()) {
+                    const isItemsChanged = previousSize?.itemsLength !== size.itemsLength;
+                    const isSizeChanged = previousSize?.itemSize !== size.itemSize || previousSize?.scrollHeight !== size.scrollHeight || previousSize?.scrollWidth !== size.scrollWidth;
+
+                    if (isSizeChanged || (!isLoadingChanged && isItemsChanged)) {
                         this.init();
                     }
                 }
 
+                previousSize = size;
                 previous = current;
             });
         });
