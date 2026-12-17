@@ -4362,7 +4362,7 @@ export class EditableColumn extends BaseComponent {
     overlayEventListener = signal<any>(undefined);
 
     public onChanges(changes: SimpleChanges): void {
-        if (this.el.nativeElement && !changes.data?.firstChange) {
+        if (this.el.nativeElement && !changes.data?.firstChange && this.dataTable.editingCell() === this.el.nativeElement) {
             this.dataTable.updateEditingCell(this.el.nativeElement, this.data(), this.field(), <number>this.rowIndex());
         }
     }

@@ -3535,3 +3535,52 @@ describe('Table totalRecords bound together with new rows', () => {
         expect(table._totalRecords()).toBe(200);
     });
 });
+
+describe('Table EditableColumn data changes', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [rowTrackBy]="trackByIndex" (onEditComplete)="completed = completed + 1">
+                <ng-template #header>
+                    <tr>
+                        <th pSortableColumn="name">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr>
+                        <td [pEditableColumn]="row" pEditableColumnField="name" [pEditableColumnRowIndex]="rowIndex">{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestEditableColumnComponent {
+        rows = [{ name: 'b' }, { name: 'a' }, { name: 'c' }];
+        completed = 0;
+        trackByIndex = (index: number) => index;
+    }
+
+    it('should not enter edit mode when the data of a cell changes without a click', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestEditableColumnComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestEditableColumnComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        fixture.nativeElement.querySelector('th').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('td').textContent.trim()).toBe('a');
+        expect(table.editingCell()).toBeFalsy();
+
+        document.body.click();
+
+        expect(fixture.componentInstance.completed).toBe(0);
+    });
+});
