@@ -350,21 +350,21 @@ export class PasswordDirective extends BaseEditableHolder {
     }
 
     updateMeter() {
-        const meter = this.meter();
+        const label = this.label();
         const info = this.info();
 
-        if (meter && info) {
+        if (label && info) {
             const strength = this.strength();
 
             for (const level of PASSWORD_STRENGTHS) {
-                this.renderer.removeClass(meter, this.strengthClass(level));
+                this.renderer.removeClass(label, this.strengthClass(level));
             }
 
             if (strength) {
-                this.renderer.addClass(meter, this.strengthClass(strength));
-                this.renderer.setStyle(meter, 'width', this.getWidth(strength));
+                this.renderer.addClass(label, this.strengthClass(strength));
+                this.renderer.setStyle(label, 'width', this.getWidth(strength));
             } else {
-                this.renderer.removeStyle(meter, 'width');
+                this.renderer.removeStyle(label, 'width');
             }
 
             info.textContent = this.labelSignal() || this.promptLabel();
