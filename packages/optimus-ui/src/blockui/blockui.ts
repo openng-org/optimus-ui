@@ -91,6 +91,8 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     animationEndListener: VoidFunction | null | undefined;
 
+    private maskContainer: HTMLElement | null = null;
+
     _componentStyle = inject(BlockUiStyle);
 
     constructor() {
@@ -133,9 +135,11 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             (this.el as ElementRef).nativeElement.style.display = 'flex';
 
             if (this.target) {
+                this.maskContainer = this.target.getBlockableElement();
                 this.target.getBlockableElement().appendChild((this.el as ElementRef).nativeElement);
                 this.target.getBlockableElement().style.position = 'relative';
             } else {
+                this.maskContainer = this.document.body;
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
                 blockBodyScroll();
             }
@@ -168,10 +172,11 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask-leave-active');
             ZIndexUtils.clear(this.el.nativeElement);
 
-            if (!this.target) {
+            if (this.maskContainer === this.document.body) {
                 this.document.body.removeChild(this.el.nativeElement);
                 unblockBodyScroll();
             }
+            this.maskContainer = null;
         }
         this.unbindAnimationEndListener();
         this.cd.markForCheck();
