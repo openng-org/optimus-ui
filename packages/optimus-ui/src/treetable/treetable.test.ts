@@ -4350,3 +4350,43 @@ describe('TreeTable bound filters and multiSortMeta', () => {
         ]);
     });
 });
+
+describe('TreeTable reset()', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [filterDelay]="0">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ResetComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }, { data: { name: 'n2' } }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('shows all rows again after reset() of a filtered table', async () => {
+        const fixture = TestBed.createComponent(ResetComponent);
+        await settle(fixture);
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const rows = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+        treetable.filter('n1', 'name', 'equals');
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await settle(fixture);
+        expect(rows().length).toBe(1);
+
+        treetable.reset();
+        await settle(fixture);
+
+        expect(rows().length).toBe(2);
+    });
+});
