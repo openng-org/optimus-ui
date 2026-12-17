@@ -17,7 +17,8 @@ import { isSkippedTemplate } from '../../utils/template-tags';
  * declared but never read: the host element is never focused on load and never gets an `id` from
  * them. `transitionOptions` on Fieldset was dead because its toggle animation is driven by
  * `motionOptions` too. `autofocus` on Checkbox was declared but never read: its input element is
- * never focused on load. These names are inputs on many other components (e.g. `transitionOptions` on
+ * never focused on load. `trackBy` on DataView was declared but never read: DataView renders no items
+ * itself, it passes the whole list to the `list`/`grid` templates. These names are inputs on many other components (e.g. `transitionOptions` on
  * Dialog), so their programmatic usages are not reported as leftovers.
  * `showTransitionOptions`/`hideTransitionOptions` on ScrollTop were deprecated and never read: its
  * show/hide animation is driven by `motionOptions` as well. `labelPosition`/`min`/`max` on
@@ -126,7 +127,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-color-picker', names: ['showTransitionOptions', 'hideTransitionOptions'], reportLeftovers: false },
     { selector: 'p-checkbox', names: ['autofocus'], reportLeftovers: false },
     { selector: 'p-checkBox', names: ['autofocus'], reportLeftovers: false },
-    { selector: 'p-check-box', names: ['autofocus'], reportLeftovers: false }
+    { selector: 'p-check-box', names: ['autofocus'], reportLeftovers: false },
+    { selector: 'p-dataview', names: ['trackBy'], reportLeftovers: false },
+    { selector: 'p-dataView', names: ['trackBy'], reportLeftovers: false },
+    { selector: 'p-data-view', names: ['trackBy'], reportLeftovers: false }
 ];
 
 /** A removed input can also be named as a string in `ComponentRef.setInput()`, `inputBinding()`, `twoWayBinding()`, a spy or reflection. */
@@ -158,10 +162,10 @@ const LEFTOVER_OPTIONS: LeftoverOptions = {
  * declared but never bound or read; TieredMenu's showTransitionOptions/hideTransitionOptions,
  * deprecated and never read; PanelMenu's transitionOptions, deprecated and never read;
  * ConfirmPopup's showTransitionOptions/hideTransitionOptions, deprecated and never read;
- * ColorPicker's showTransitionOptions/hideTransitionOptions, deprecated and never read; and
- * Checkbox's autofocus, declared but never read.
+ * ColorPicker's showTransitionOptions/hideTransitionOptions, deprecated and never read;
+ * Checkbox's autofocus, declared but never read; and DataView's trackBy, declared but never read.
  *
- * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload`/`p-tieredmenu`/`p-panelmenu`/`p-confirmpopup`/`p-colorpicker`/`p-checkbox` and on tags carrying `[pOrganizationChartNode]` are removed
+ * `name="..."`/`[name]="..."`/`bind-name="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image`/`p-autocomplete`/`p-splitbutton`/`p-password`/`p-panel`/`p-drawer`/`p-datepicker`/`p-menu`/`p-fileupload`/`p-tieredmenu`/`p-panelmenu`/`p-confirmpopup`/`p-colorpicker`/`p-checkbox`/`p-dataview` and on tags carrying `[pOrganizationChartNode]` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * For the groups that report leftovers — Toast/ToastItem's showTransformOptions/hideTransformOptions
  * and FileUpload's removeStyleClass — programmatic reads/writes of the same property name elsewhere

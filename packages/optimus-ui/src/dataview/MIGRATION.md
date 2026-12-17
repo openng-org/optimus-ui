@@ -54,7 +54,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: every other input (`paginator`, `pageLinks`, `rowsPerPageOptions`, `paginatorPosition`, `paginatorStyleClass`, `alwaysShowPaginator`, `paginatorDropdownAppendTo`, `paginatorDropdownScrollHeight`, `currentPageReportTemplate`, `showCurrentPageReport`, `showJumpToPageDropdown`, `showFirstLastIcon`, `showPageLinks`, `lazy`, `lazyLoadOnInit`, `emptyMessage`, `gridStyleClass`, `trackBy`, `filterBy`, `filterLocale`, `loading`, `loadingIcon`, `sortField`, `sortOrder`, `value` and `layout`) is now a signal input, and `filteredValue` and `filterValue` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. `filter()`, `sort()` and `paginate()` are unchanged.
+- **Changed**: every other input (`paginator`, `pageLinks`, `rowsPerPageOptions`, `paginatorPosition`, `paginatorStyleClass`, `alwaysShowPaginator`, `paginatorDropdownAppendTo`, `paginatorDropdownScrollHeight`, `currentPageReportTemplate`, `showCurrentPageReport`, `showJumpToPageDropdown`, `showFirstLastIcon`, `showPageLinks`, `lazy`, `lazyLoadOnInit`, `emptyMessage`, `gridStyleClass`, `filterBy`, `filterLocale`, `loading`, `loadingIcon`, `sortField`, `sortOrder`, `value` and `layout`) is now a signal input, and `filteredValue` and `filterValue` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. `filter()`, `sort()` and `paginate()` are unchanged.
 
     **Before**
 
@@ -71,6 +71,22 @@
     ```
 
     This depends on how each member is used, so it is not suited to an automated codemod.
+
+- **Removed**: `trackBy` input (dead — it was declared but never read; DataView passes the whole item list to the `list` and `grid` templates and renders no items itself, so there was nothing to track).
+
+    **Before**
+
+    ```html
+    <p-dataview [value]="products" [trackBy]="trackById"></p-dataview>
+    ```
+
+    **After**
+
+    ```html
+    <p-dataview [value]="products"></p-dataview>
+    ```
+
+    To track items, use `track` in the `@for` of your own `list` or `grid` template. Template bindings are removed automatically by the `remove-dead-inputs` `ng update` migration; programmatic usages are not reported, since `trackBy` is a live input on other components.
 
 - **Changed**: `value` no longer holds the sorted items after `sort()`, since a signal input cannot be written. `sort()` sorts a copy into the new `_sortedValue` signal, a `linkedSignal()` that follows `value` until the component sorts it. The bound array itself is never reordered.
 

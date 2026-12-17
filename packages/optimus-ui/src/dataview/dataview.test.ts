@@ -33,7 +33,6 @@ import { SharedModule } from '@openng/optimus-ui/api';
             [emptyMessage]="emptyMessage"
             [class]="styleClass"
             [gridStyleClass]="gridStyleClass"
-            [trackBy]="trackBy"
             [filterBy]="filterBy"
             [filterLocale]="filterLocale"
             [loading]="loading"
@@ -92,7 +91,6 @@ class TestBasicDataViewComponent {
     emptyMessage = 'No products found';
     styleClass: string | undefined;
     gridStyleClass = '';
-    trackBy: Function = (index: number, item: any) => item;
     filterBy = 'name,category';
     filterLocale: string | undefined;
     loading = false;
@@ -1252,25 +1250,6 @@ describe('DataView', () => {
         });
     });
 
-    describe('TrackBy Function', () => {
-        it('should use default trackBy function', () => {
-            const item = { id: 1, name: 'Test' };
-            const result = dataview.trackBy()(0, item);
-            expect(result).toBe(item);
-        });
-
-        it('should use custom trackBy function', async () => {
-            const customTrackBy = (index: number, item: any) => item.id;
-            component.trackBy = customTrackBy;
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-
-            const item = { id: 1, name: 'Test' };
-            const result = dataview.trackBy()(0, item);
-            expect(result).toBe(1);
-        });
-    });
-
     describe('Empty Message Label', () => {
         it('should return custom empty message when provided', async () => {
             component.emptyMessage = 'Custom empty message';
@@ -1483,15 +1462,6 @@ describe('DataView', () => {
             await fixture.whenStable();
 
             expect(dataview.gridStyleClass()).toBe('custom-grid-class');
-        });
-
-        it('should handle trackBy property', async () => {
-            const customTrackBy = (index: number, item: any) => item.id;
-            component.trackBy = customTrackBy;
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-
-            expect(dataview.trackBy()).toBe(customTrackBy);
         });
 
         it('should handle filterBy property', async () => {
