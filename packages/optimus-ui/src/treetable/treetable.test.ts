@@ -6484,3 +6484,71 @@ describe('TTSortableColumn global PT', () => {
         expect(fixture.nativeElement.querySelector('th').classList).toContain('GLOBAL_SORTABLE_COLUMN');
     });
 });
+
+describe('TreeTable scroll sync', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable
+                [value]="nodes"
+                [scrollable]="true"
+                scrollHeight="60px"
+                [virtualScroll]="virtualScroll()"
+                [virtualScrollItemSize]="20"
+                [frozenColumns]="frozen() ? frozenColumns : undefined"
+                [tableStyle]="{ width: '600px' }"
+                style="display: block; width: 300px"
+            >
+                <ng-template #header>
+                    <tr>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowData="rowData">
+                    <tr style="height: 20px">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #footer>
+                    <tr>
+                        <td>Footer</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ScrollSyncComponent {
+        nodes = Array.from({ length: 20 }, (_, index) => ({ data: { name: 'Row ' + index } }));
+        virtualScroll = signal(false);
+        frozen = signal(false);
+        frozenColumns = [{ field: 'name' }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    function scrolled(element: HTMLElement) {
+        return Promise.race([new Promise<void>((resolve) => element.addEventListener('scroll', () => resolve(), { once: true })), new Promise<void>((resolve) => setTimeout(resolve, 500))]);
+    }
+
+    function sections(fixture: ComponentFixture<ScrollSyncComponent>, name: string): HTMLElement[] {
+        return Array.from(fixture.nativeElement.querySelectorAll(`[data-pc-section="${name}"]`));
+    }
+
+    it('moves the body when the header is scrolled', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        await settle(fixture);
+        const [header] = sections(fixture, 'scrollableheader');
+        const [body] = sections(fixture, 'scrollablebody');
+        header.style.overflow = 'hidden';
+        body.style.overflowX = 'auto';
+
+        header.scrollLeft = 40;
+        await scrolled(header);
+
+        expect(header.scrollLeft).toBe(40);
+        expect(body.scrollLeft).toBe(40);
+    });
+});

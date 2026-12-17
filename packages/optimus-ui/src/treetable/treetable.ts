@@ -2666,7 +2666,7 @@ export class TTScrollableView extends BaseComponent {
     bindEvents() {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
-                this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderBoxViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
+                this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
 
                 if (!this.frozen()) {
                     if (this.tt.virtualScroll()) {
