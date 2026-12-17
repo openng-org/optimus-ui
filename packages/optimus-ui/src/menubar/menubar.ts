@@ -615,8 +615,14 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
             untracked(() => {
                 if (this.matchMediaListener() && this.query()?.media !== `(max-width: ${breakpoint})`) {
+                    const queryMatches = this.queryMatches();
+
                     this.unbindMatchMediaListener();
                     this.bindMatchMediaListener();
+
+                    if (this.queryMatches() !== queryMatches) {
+                        this.matchMediaListener()?.();
+                    }
                 }
             });
         });
