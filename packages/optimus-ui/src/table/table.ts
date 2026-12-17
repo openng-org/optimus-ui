@@ -3286,9 +3286,17 @@ export class TableBody extends BaseComponent {
 
     scrollerOptions = input<any>(undefined);
 
+    private headerResizeObserver: ResizeObserver | undefined;
+
     onAfterViewInit() {
         if (this.frozenRows()) {
             this.updateFrozenRowStickyPosition();
+
+            const header = this.el.nativeElement.previousElementSibling;
+            if (isPlatformBrowser(this.platformId) && header) {
+                this.headerResizeObserver = new ResizeObserver(() => this.updateFrozenRowStickyPosition());
+                this.headerResizeObserver.observe(header);
+            }
         }
 
         if (this.dataTable.scrollable() && this.dataTable.rowGroupMode() === 'subheader') {
@@ -3369,6 +3377,10 @@ export class TableBody extends BaseComponent {
         }
 
         return groupRowSpan === 1 ? null : groupRowSpan;
+    }
+
+    onDestroy() {
+        this.headerResizeObserver?.disconnect();
     }
 
     updateFrozenRowStickyPosition() {

@@ -3680,3 +3680,57 @@ describe('Table expandable rows with both group header templates', () => {
         expect(fixture.nativeElement.querySelectorAll('.group-header').length).toBe(2);
     });
 });
+
+describe('Table frozen rows under a header that appears later', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [frozenValue]="frozenRows" [scrollable]="true" scrollHeight="200px">
+                <ng-template #header>
+                    @if (showHeader()) {
+                        <tr style="height: 60px">
+                            <th>Id</th>
+                        </tr>
+                    }
+                </ng-template>
+                <ng-template #frozenbody let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenRowsLateHeaderComponent {
+        rows = [{ id: 2 }, { id: 3 }];
+        frozenRows = [{ id: 1 }];
+        showHeader = signal(false);
+    }
+
+    it('should move the frozen rows below the header when the header grows', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenRowsLateHeaderComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestFrozenRowsLateHeaderComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const frozenBody: HTMLElement = fixture.nativeElement.querySelector('tbody');
+
+        expect(frozenBody.style.top).toBe('0px');
+
+        fixture.componentInstance.showHeader.set(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        expect(frozenBody.style.top).toBe('60px');
+    });
+});
