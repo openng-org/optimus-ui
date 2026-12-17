@@ -1839,6 +1839,77 @@ describe('PasswordDirective', () => {
     });
 });
 
+describe('PasswordDirective strength meter', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [PasswordDirective, ReactiveFormsModule],
+        template: ` <input pPassword [formControl]="ctrl" /> `
+    })
+    class TestPasswordDirectiveFormControlComponent {
+        ctrl = new FormControl('');
+    }
+
+    let fixture: ComponentFixture<TestPasswordDirectiveFormControlComponent>;
+    let directive: PasswordDirective;
+    let input: HTMLInputElement;
+
+    const type = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        input.dispatchEvent(new KeyboardEvent('keyup'));
+    };
+    const meter = () => document.body.querySelector('.p-password-meter') as HTMLElement;
+    const meterLabel = () => document.body.querySelector('.p-password-meter-label') as HTMLElement;
+    const strengthClasses = (el: HTMLElement) => ['weak', 'medium', 'strong'].filter((level) => el.classList.contains(`p-password-meter-${level}`));
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPasswordDirectiveFormControlComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestPasswordDirectiveFormControlComponent);
+        fixture.detectChanges();
+        directive = fixture.debugElement.query(By.directive(PasswordDirective)).injector.get(PasswordDirective);
+        input = fixture.debugElement.query(By.css('input')).nativeElement;
+    });
+
+    afterEach(() => fixture.destroy());
+
+    it('puts the strength class and the width on the meter label, which the theme fills', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+        expect(meterLabel().style.width).toBe('100%');
+        expect(strengthClasses(meter())).toEqual([]);
+        expect(meter().style.width).toBe('');
+
+        type('a');
+
+        expect(strengthClasses(meterLabel())).toEqual(['weak']);
+        expect(meterLabel().style.width).toBe('33.33%');
+    });
+
+    it('takes the class and the width from the strength, not from custom label text', () => {
+        directive.weakLabel = 'Schwach';
+        directive.strongLabel = 'Sehr stark';
+        input.dispatchEvent(new Event('focus'));
+
+        type('a');
+
+        expect(strengthClasses(meterLabel())).toEqual(['weak']);
+        expect(meterLabel().style.width).toBe('33.33%');
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Schwach');
+
+        type('Abcdef12!@#xyzQ');
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+        expect(meterLabel().style.width).toBe('100%');
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Sehr stark');
+    });
+});
+
 describe('MapperPipe', () => {
     let pipe: MapperPipe;
 
