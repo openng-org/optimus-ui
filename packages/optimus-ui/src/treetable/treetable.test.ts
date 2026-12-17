@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
-import { TreeNode } from '@openng/optimus-ui/api';
+import { SortMeta, TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { calculateScrollbarWidth } from '@openng/optimus-ui-utils';
 import { of } from 'rxjs';
@@ -4296,5 +4296,57 @@ describe('TreeTable disabled directives', () => {
         expect(selectableRow.selected).toBeFalsy();
         expect(dblClickRow.selected).toBeFalsy();
         expect(contextMenuRow.selected).toBeFalsy();
+    });
+});
+
+describe('TreeTable bound filters and multiSortMeta', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [filters]="filters" sortMode="multiple" [multiSortMeta]="multiSortMeta">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class BoundStateComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1', size: 2 } }, { data: { name: 'n2', size: 1 } }];
+        filters: any = { size: { value: 1, matchMode: 'equals' } };
+        multiSortMeta: SortMeta[] = [{ field: 'name', order: 1 }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('does not change the bound filters object in filter()', () => {
+        const fixture = TestBed.createComponent(BoundStateComponent);
+        fixture.detectChanges();
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+
+        treetable.filter('n1', 'name', 'contains');
+        treetable.filter('', 'size', 'equals');
+
+        expect(fixture.componentInstance.filters).toEqual({ size: { value: 1, matchMode: 'equals' } });
+        expect(treetable.filters).toEqual({ name: { value: 'n1', matchMode: 'contains' } });
+    });
+
+    it('does not change the bound multiSortMeta array in a multiple sort()', () => {
+        const fixture = TestBed.createComponent(BoundStateComponent);
+        fixture.detectChanges();
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+
+        treetable.sort({ originalEvent: new MouseEvent('click', { metaKey: true }), field: 'name' });
+        treetable.sort({ originalEvent: new MouseEvent('click', { metaKey: true }), field: 'size' });
+
+        expect(fixture.componentInstance.multiSortMeta).toEqual([{ field: 'name', order: 1 }]);
+        expect(treetable.multiSortMeta).toEqual([
+            { field: 'name', order: -1 },
+            { field: 'size', order: 1 }
+        ]);
     });
 });

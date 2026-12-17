@@ -1247,7 +1247,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         this.resetScrollTop();
                     }
                 } else {
-                    sortMeta.order = sortMeta.order * -1;
+                    this._multiSortMeta = (<SortMeta[]>this.multiSortMeta).map((meta) => (meta === sortMeta ? { ...meta, order: meta.order * -1 } : meta));
                 }
             } else {
                 if (!metaKey || !this.multiSortMeta) {
@@ -1257,7 +1257,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         this.resetScrollTop();
                     }
                 }
-                (<SortMeta[]>this.multiSortMeta).push({ field: <string>event.field, order: this.defaultSortOrder });
+                this._multiSortMeta = [...(<SortMeta[]>this.multiSortMeta), { field: <string>event.field, order: this.defaultSortOrder }];
             }
 
             this.sortMultiple();
@@ -2140,9 +2140,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         if (!this.isFilterBlank(value)) {
-            this.filters[field] = { value: value, matchMode: matchMode };
+            this.filters = { ...this.filters, [field]: { value: value, matchMode: matchMode } };
         } else if (this.filters[field]) {
-            delete this.filters[field];
+            const filters = { ...this.filters };
+            delete filters[field];
+            this.filters = filters;
         }
 
         this.filterTimeout = setTimeout(() => {
