@@ -2636,6 +2636,8 @@ export class TTScrollableView extends BaseComponent {
 
     preventBodyScrollPropagation: boolean | undefined;
 
+    private boundScrollBody: Nullable<HTMLElement>;
+
     _componentStyle = inject(TreeTableStyle);
 
     @Input() get scrollHeight(): string | undefined | null {
@@ -2670,11 +2672,7 @@ export class TTScrollableView extends BaseComponent {
                     addClass(this.el.nativeElement, 'p-treetable-unfrozen-view');
                 }
 
-                let frozenView = this.el.nativeElement.previousElementSibling;
-                if (frozenView) {
-                    if (this.tt.virtualScroll) this.frozenSiblingBody = findSingle(frozenView, '[data-pc-name="virtualscroller"]');
-                    else this.frozenSiblingBody = findSingle(frozenView, '[data-pc-section="scrollablebody"]');
-                }
+                this.findFrozenSiblingBody();
             } else {
                 if (this.scrollableAlignerViewChild && this.scrollableAlignerViewChild.nativeElement) {
                     this.scrollableAlignerViewChild.nativeElement.style.height = calculateScrollbarHeight() + 'px';
@@ -2682,6 +2680,37 @@ export class TTScrollableView extends BaseComponent {
             }
 
             this.bindEvents();
+        }
+    }
+
+    onAfterViewChecked() {
+        if (isPlatformBrowser(this.platformId) && !this.frozen && this.boundScrollBody && this.boundScrollBody !== this.getScrollBody()) {
+            if (this.bodyScrollListener) {
+                this.bodyScrollListener();
+                this.bodyScrollListener = null;
+            }
+
+            this.zone.runOutsideAngular(() => this.bindBodyScrollListener());
+            this.findFrozenSiblingBody();
+        }
+    }
+
+    private findFrozenSiblingBody() {
+        let frozenView = this.el.nativeElement.previousElementSibling;
+        if (frozenView) {
+            if (this.tt.virtualScroll) this.frozenSiblingBody = findSingle(frozenView, '[data-pc-name="virtualscroller"]');
+            else this.frozenSiblingBody = findSingle(frozenView, '[data-pc-section="scrollablebody"]');
+        }
+    }
+
+    private getScrollBody(): Nullable<HTMLElement> {
+        return this.tt.virtualScroll ? this.scroller?.getElementRef()?.nativeElement : this.scrollBodyViewChild?.nativeElement;
+    }
+
+    private bindBodyScrollListener() {
+        this.boundScrollBody = this.getScrollBody();
+        if (this.boundScrollBody) {
+            this.bodyScrollListener = this.renderer.listen(this.boundScrollBody, 'scroll', this.onBodyScroll.bind(this));
         }
     }
 
@@ -2697,11 +2726,7 @@ export class TTScrollableView extends BaseComponent {
                 }
 
                 if (!this.frozen) {
-                    if (this.tt.virtualScroll) {
-                        this.bodyScrollListener = this.renderer.listen((this.scroller?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this));
-                    } else {
-                        this.bodyScrollListener = this.renderer.listen(this.scrollBodyViewChild?.nativeElement, 'scroll', this.onBodyScroll.bind(this));
-                    }
+                    this.bindBodyScrollListener();
                 }
             });
         }

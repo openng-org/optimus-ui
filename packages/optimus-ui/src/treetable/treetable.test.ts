@@ -4674,4 +4674,21 @@ describe('TreeTable scroll sync', () => {
         expect(header.scrollLeft).toBe(40);
         expect(body.scrollLeft).toBe(40);
     });
+
+    it('moves the header with the body rendered after virtualScroll changed', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        fixture.componentInstance.virtualScroll.set(true);
+        await settle(fixture);
+        fixture.componentInstance.virtualScroll.set(false);
+        await settle(fixture);
+        const [headerBox] = sections(fixture, 'scrollableheaderbox');
+        const [body] = sections(fixture, 'scrollablebody');
+        body.style.overflowX = 'auto';
+
+        body.scrollLeft = 30;
+        await scrolled(body);
+
+        expect(body.scrollLeft).toBe(30);
+        expect(headerBox.style.marginLeft).toBe('-30px');
+    });
 });
