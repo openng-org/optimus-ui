@@ -65,7 +65,7 @@
   ```ts
   class LooseToggleSwitch extends ToggleSwitch {
       override checked() {
-          return String(this.modelValue()) === String(this.trueValue());
+          return String(this.modelValue()) === String(this.trueValue);
       }
   }
   ```
