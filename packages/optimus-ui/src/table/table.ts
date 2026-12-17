@@ -3698,7 +3698,7 @@ export class SortIcon extends BaseComponent {
         if (multiSortMeta && this.dataTable.sortMode() === 'multiple' && this.dataTable.showInitialSortBadge() && multiSortMeta.length > 1) {
             for (let i = 0; i < multiSortMeta.length; i++) {
                 let meta = multiSortMeta[i];
-                if (meta.field === this.field() || meta.field === this.field()) {
+                if (meta.field === this.field()) {
                     index = i;
                     break;
                 }
