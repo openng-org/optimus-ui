@@ -477,8 +477,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
 
         if (this.lazy) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
-        } else if (this.value) {
-            this.value.sort((data1, data2) => {
+        } else if (this.value && this.sortField) {
+            this.value = [...this.value].sort((data1, data2) => {
                 let value1 = resolveFieldData(data1, this.sortField);
                 let value2 = resolveFieldData(data2, this.sortField);
                 let result: number;
@@ -524,8 +524,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     filter(filter: string, filterMatchMode: string = 'contains') {
         this.filterValue = filter;
 
-        if (this.value && this.value.length) {
-            let searchFields = (this.filterBy as string).split(',');
+        if (this.value && this.value.length && this.filterBy) {
+            let searchFields = this.filterBy.split(',');
             this.filteredValue = this.filterService.filter(this.value, searchFields, filter, filterMatchMode, this.filterLocale);
 
             if (this.filteredValue.length === this.value.length) {
@@ -537,6 +537,9 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
                 this.totalRecords = this.filteredValue ? this.filteredValue.length : this.value ? this.value.length : 0;
             }
 
+            this.cd.markForCheck();
+        } else if (this.filteredValue) {
+            this.filteredValue = null;
             this.cd.markForCheck();
         }
     }
