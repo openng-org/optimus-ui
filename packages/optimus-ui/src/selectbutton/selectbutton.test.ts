@@ -1607,3 +1607,94 @@ describe('SelectButton multiple selection with optionValue and dataKey', () => {
         expect(pressed()).toEqual(['true', 'false', 'false']);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `<p-selectbutton [options]="[{ label: 'A', value: 'a' }]" multiple />`
+})
+class TestRemoveOptionWithoutValueComponent {}
+
+describe('SelectButton removeOption without a value', () => {
+    it('should not throw and leave the value empty', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestRemoveOptionWithoutValueComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestRemoveOptionWithoutValueComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const selectButton: SelectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+
+        expect(() => selectButton.removeOption(selectButton.options()![0])).not.toThrow();
+        expect(selectButton.value()).toEqual([]);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `<p-selectbutton [options]="options" [tabindex]="tabindex" [autofocus]="autofocus" [disabled]="disabled" />`
+})
+class TestTabindexAutofocusComponent {
+    options = [
+        { label: 'A', value: 'a', disabled: true },
+        { label: 'B', value: 'b' },
+        { label: 'C', value: 'c' }
+    ];
+
+    tabindex = 3;
+
+    autofocus = false;
+
+    disabled = false;
+}
+
+describe('SelectButton tabindex and autofocus', () => {
+    let fixture: ComponentFixture<TestTabindexAutofocusComponent>;
+
+    const buttons = (): HTMLElement[] => fixture.debugElement.queryAll(By.css('p-togglebutton')).map((button) => button.nativeElement);
+
+    const render = async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTabindexAutofocusComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTabindexAutofocusComponent);
+    });
+
+    it('should pass tabindex to the enabled toggle buttons', async () => {
+        await render();
+
+        expect(buttons().map((button) => button.getAttribute('tabindex'))).toEqual(['-1', '3', '3']);
+    });
+
+    it('should focus the first enabled toggle button when autofocus is set', async () => {
+        fixture.componentInstance.autofocus = true;
+        await render();
+
+        expect(document.activeElement).toBe(buttons()[1]);
+    });
+
+    it('should not focus a toggle button without autofocus', async () => {
+        await render();
+
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+
+    it('should not focus a toggle button when the component is disabled', async () => {
+        fixture.componentInstance.autofocus = true;
+        fixture.componentInstance.disabled = true;
+        await render();
+
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+});
