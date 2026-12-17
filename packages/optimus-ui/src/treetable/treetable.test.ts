@@ -4467,3 +4467,52 @@ describe('TreeTable lazy multiple sort', () => {
         expect(fixture.componentInstance.lazyLoads[1].multiSortMeta).toEqual([{ field: 'name', order: -1 }]);
     });
 });
+
+describe('TreeTable column resize', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [resizableColumns]="true" [columnResizeMode]="columnResizeMode" [tableStyle]="{ width: '400px' }" (onColResize)="resizes.push($event)">
+                <ng-template #header>
+                    <tr>
+                        <th ttResizableColumn>Name</th>
+                        <th ttResizableColumn>Size</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                        <td>{{ rowData.size }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ResizableComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1', size: 1 } }];
+        columnResizeMode = 'fit';
+        resizes: any[] = [];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    function resize(fixture: ComponentFixture<ResizableComponent>, column: HTMLElement, by: number) {
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const x = column.getBoundingClientRect().right;
+        treetable.onColumnResizeBegin(new MouseEvent('mousedown', { clientX: x }));
+        treetable.onColumnResize(new MouseEvent('mousemove', { clientX: x + by }));
+        treetable.onColumnResizeEnd(new MouseEvent('mouseup', { clientX: x + by }), column);
+    }
+
+    it('resizes the last column in fit mode without throwing', () => {
+        const fixture = TestBed.createComponent(ResizableComponent);
+        fixture.detectChanges();
+        const headers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('thead th'));
+
+        expect(() => resize(fixture, headers[1], -20)).not.toThrow();
+        expect(fixture.componentInstance.resizes.length).toBe(1);
+    });
+});
