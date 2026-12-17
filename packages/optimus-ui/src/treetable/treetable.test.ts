@@ -7,7 +7,7 @@ import { SortMeta, TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { calculateScrollbarWidth } from '@openng/optimus-ui-utils';
 import { of } from 'rxjs';
-import { TTContextMenuRow, TTSelectableRow, TTSelectableRowDblClick, TTSortableColumn, TreeTable, TreeTableModule } from './treetable';
+import { TTContextMenuRow, TTEditableColumn, TTSelectableRow, TTSelectableRowDblClick, TTSortableColumn, TreeTable, TreeTableModule } from './treetable';
 
 describe('TreeTable', () => {
     let component: TestBasicTreeTableComponent;
@@ -4528,5 +4528,44 @@ describe('TreeTable column resize', () => {
 
         expect(table.style.width).toMatch(/^\d+(\.\d+)?px$/);
         expect(host.style.width).toBe(table.style.width);
+    });
+});
+
+describe('TTEditableColumn closeEditingCell()', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td [ttEditableColumn]="rowData" ttEditableColumnField="name">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class EditableComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('removes the editing class and attribute from the cell it closes', async () => {
+        const fixture = TestBed.createComponent(EditableComponent);
+        await settle(fixture);
+        const cell: HTMLElement = fixture.nativeElement.querySelector('tbody td');
+        const editableColumn: TTEditableColumn = fixture.debugElement.query(By.directive(TTEditableColumn)).injector.get(TTEditableColumn);
+
+        cell.click();
+        expect(cell.classList).toContain('p-cell-editing');
+        expect(cell.getAttribute('data-p-cell-editing')).toBe('true');
+
+        editableColumn.closeEditingCell();
+
+        expect(cell.classList).not.toContain('p-cell-editing');
+        expect(cell.getAttribute('data-p-cell-editing')).toBe('false');
     });
 });
