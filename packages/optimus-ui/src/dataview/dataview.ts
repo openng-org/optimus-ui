@@ -78,7 +78,7 @@ const DATAVIEW_INSTANCE = new InjectionToken<DataView>('DATAVIEW_INSTANCE');
                 [unstyled]="unstyled()"
             ></p-paginator>
         }
-        <div [pBind]="ptm('content')" [class]="cx('content')">
+        <div [pBind]="ptm('content')" [class]="cn(cx('content'), layout === 'grid' ? gridStyleClass : null)">
             @if (layout === 'list') {
                 <ng-container
                     *ngTemplateOutlet="

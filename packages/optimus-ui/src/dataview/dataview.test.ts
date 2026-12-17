@@ -1053,6 +1053,16 @@ describe('DataView', () => {
             await fixture.whenStable();
 
             expect(dataview.gridStyleClass).toBe('custom-grid-class');
+            expect(fixture.debugElement.query(By.css('.p-dataview-content')).nativeElement.classList).toContain('custom-grid-class');
+        });
+
+        it('should not apply gridStyleClass in list layout', async () => {
+            component.gridStyleClass = 'custom-grid-class';
+            component.layout = 'list';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('.p-dataview-content')).nativeElement.classList).not.toContain('custom-grid-class');
         });
 
         it('should apply correct classes for loading state', async () => {
