@@ -1137,6 +1137,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             }
             this.preventSelectionSetterPropagation = false;
         }
+
+        if (simpleChange.contextMenuSelection && !simpleChange.contextMenuSelection.firstChange) {
+            this.tableService.onContextMenu(simpleChange.contextMenuSelection.currentValue);
+        }
     }
 
     updateSerializedValue() {

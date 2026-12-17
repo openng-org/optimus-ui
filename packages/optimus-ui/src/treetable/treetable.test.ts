@@ -4207,3 +4207,43 @@ describe('TreeTable selection write after an emitted selection', () => {
         expect(rows()[2].getAttribute('aria-selected')).toBe('true');
     });
 });
+
+describe('TreeTable contextMenuSelection write', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" dataKey="name" [contextMenu]="contextMenu" [contextMenuSelection]="contextMenuSelection()">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttContextMenuRow]="rowNode">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ContextMenuSelectionComponent {
+        nodes: TreeNode[] = [{ data: { name: 'A' } }, { data: { name: 'B' } }];
+        contextMenu = { show: () => {} };
+        contextMenuSelection = signal<TreeNode | null | undefined>(undefined);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('clears the row highlight when the parent resets contextMenuSelection', async () => {
+        const fixture = TestBed.createComponent(ContextMenuSelectionComponent);
+        await settle(fixture);
+        const rows = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+        rows()[1].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        await settle(fixture);
+        expect(rows()[1].classList).toContain('p-treetable-contextmenu-row-selected');
+
+        fixture.componentInstance.contextMenuSelection.set(null);
+        await settle(fixture);
+
+        expect(rows()[1].classList).not.toContain('p-treetable-contextmenu-row-selected');
+    });
+});
