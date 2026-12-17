@@ -1835,4 +1835,28 @@ describe('PanelMenu root headers', () => {
         expect(a.querySelector('.p-panelmenu-submenu-icon')).toBeNull();
         expect(getComputedStyle(content).display).toBe('none');
     });
+
+    it('should not collapse the open group or toggle itself when a root item without children is clicked in single mode', async () => {
+        const model: MenuItem[] = [{ label: 'A', items: [{ label: 'a' }], expanded: true }, { label: 'B' }];
+        await render(model);
+        const [, b] = headers();
+
+        b.click();
+        await render();
+
+        expect(model[0].expanded).toBe(true);
+        expect(model[1].expanded).toBeFalsy();
+    });
+
+    it('should still run the command of a root item without children', async () => {
+        const command = vi.fn();
+        await render([
+            { label: 'A', items: [{ label: 'a' }], expanded: true },
+            { label: 'B', command }
+        ]);
+
+        headers()[1].click();
+
+        expect(command).toHaveBeenCalledTimes(1);
+    });
 });
