@@ -122,6 +122,12 @@ jobs:
               run: |
                   pnpm run build:packages
 
+            # publint packs each package the way it is published and checks its package.json
+            # (exports, types, main) against the packed files. Only errors fail the step.
+            - name: Check packages
+              run: |
+                  pnpm run check:packages
+
             # The manifest tests read the library typings and API docs the build just generated
             - name: Test manifest
               run: |
