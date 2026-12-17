@@ -230,6 +230,15 @@ export class PasswordDirective extends BaseEditableHolder {
         }
     }
 
+    private showTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    private clearShowTimeout() {
+        if (this.showTimeout) {
+            clearTimeout(this.showTimeout);
+            this.showTimeout = null;
+        }
+    }
+
     showOverlay() {
         if (this.feedback) {
             if (!this.panel) {
@@ -238,8 +247,10 @@ export class PasswordDirective extends BaseEditableHolder {
 
             this.renderer.setStyle(this.panel, 'zIndex', String(++DomHandler.zindex));
             this.renderer.setStyle(this.panel, 'display', 'block');
+            this.clearShowTimeout();
             this.zone.runOutsideAngular(() => {
-                setTimeout(() => {
+                this.showTimeout = setTimeout(() => {
+                    this.showTimeout = null;
                     addClass(this.panel!, 'p-connected-overlay-visible');
                     this.bindScrollListener();
                     this.bindDocumentResizeListener();
@@ -251,6 +262,7 @@ export class PasswordDirective extends BaseEditableHolder {
 
     hideOverlay() {
         if (this.feedback && this.panel) {
+            this.clearShowTimeout();
             addClass(this.panel, 'p-connected-overlay-hidden');
             removeClass(this.panel, 'p-connected-overlay-visible');
             this.unbindScrollListener();
@@ -422,6 +434,8 @@ export class PasswordDirective extends BaseEditableHolder {
     }
 
     onDestroy() {
+        this.clearShowTimeout();
+
         if (this.panel) {
             if (this.scrollHandler) {
                 this.scrollHandler.destroy();
