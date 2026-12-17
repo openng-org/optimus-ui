@@ -749,6 +749,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     // built from `options` when the array is replaced, as `ngOnChanges` did; the other option inputs are not tracked
     processedOptions = linkedSignal<any>(() => {
         const options = this.options();
+        this.optionGroupChildren();
 
         return untracked(() => this.createProcessedOptions(options || []));
     });
@@ -1462,6 +1463,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const blurred = this.blurredWhileResetPending;
         this.blurredWhileResetPending = false;
 
+        if (!this.hasSelectedOption() || isNotEmpty(this.findOptionPathByValue(this.modelValue()))) {
+            return;
+        }
+
         const onModelTouched = this.onModelTouched;
         this.applyModel(null, undefined, !this.controlDetached);
 
@@ -1564,7 +1569,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         // the first `options` value is reset here, ahead of the automatic selection; nothing listens to the model yet
         if (this.optionsResetPending()) {
             this.optionsResetPending.set(false);
-            this.updateModel(null);
+
+            if (isEmpty(this.findOptionPathByValue(this.modelValue()))) {
+                this.updateModel(null);
+            }
         }
 
         this.autoUpdateModel();
