@@ -694,16 +694,44 @@ describe('Splitter', () => {
             expect(handle.nativeElement.getAttribute('tabindex')).toBe('0');
         });
 
-        it('should update aria-valuenow during resize', async () => {
-            const handle = testFixture.debugElement.query(By.css('.p-splitter-gutter-handle'));
+        describe('aria-valuenow during a mouse drag', () => {
+            let gutter: HTMLElement;
+            let handle: HTMLElement;
 
-            testComponent.panelSizes = [30, 70];
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-            testFixture.detectChanges();
+            const drag = async (fromX: number, toX: number) => {
+                gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: fromX, bubbles: true }));
+                document.dispatchEvent(new MouseEvent('mousemove', { clientX: toX, bubbles: true }));
+                document.dispatchEvent(new MouseEvent('mouseup', { clientX: toX, bubbles: true }));
+                await testFixture.whenStable();
+            };
 
-            // After component initialization, prevSizeInPercent should be set
-            expect(handle.nativeElement.getAttribute('aria-valuenow')).toBeTruthy();
+            beforeEach(async () => {
+                splitterEl.nativeElement.style.width = '1004px';
+                gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement;
+                handle = testFixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement;
+                await testFixture.whenStable();
+            });
+
+            it('should announce the size of the previous panel after an accepted resize', async () => {
+                expect(handle.getAttribute('aria-valuenow')).toBe('50');
+
+                await drag(500, 600);
+
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+            });
+
+            it('should keep the last accepted size when the resize is rejected', async () => {
+                testComponent.minSizes = [20, 20];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                await drag(500, 600);
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+
+                await drag(600, 100);
+
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+            });
         });
     });
 
