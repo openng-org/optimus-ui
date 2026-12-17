@@ -438,10 +438,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onInputWrite(
             'multiSortMeta',
             this.multiSortMeta,
-            (multiSortMeta) => {
+            (multiSortMeta, initialized) => {
                 this._multiSortMeta.set(multiSortMeta);
 
-                if (this.sortMode() === 'multiple') {
+                if (this.sortMode() === 'multiple' && (!this.lazy() || initialized)) {
                     this.sortMultiple();
                 }
             },
