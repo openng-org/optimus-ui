@@ -2309,6 +2309,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else {
             this._totalRecords.set(this.value() ? this.value()!.length : 0);
+            this.updateSerializedValue();
         }
     }
 
