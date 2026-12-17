@@ -1579,7 +1579,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     (<ElementRef>this.tableViewChild).nativeElement.style.width = this.tableViewChild?.nativeElement.offsetWidth + delta + 'px';
                     column.style.width = newColumnWidth + 'px';
                     let containerWidth = this.tableViewChild?.nativeElement.style.width;
-                    (<ElementRef>this.el).nativeElement.style.width = containerWidth + 'px';
+                    (<ElementRef>this.el).nativeElement.style.width = containerWidth;
                 }
             }
 

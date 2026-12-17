@@ -4515,4 +4515,18 @@ describe('TreeTable column resize', () => {
         expect(() => resize(fixture, headers[1], -20)).not.toThrow();
         expect(fixture.componentInstance.resizes.length).toBe(1);
     });
+
+    it('sets the container width to the table width in expand mode', () => {
+        const fixture = TestBed.createComponent(ResizableComponent);
+        fixture.componentInstance.columnResizeMode = 'expand';
+        fixture.detectChanges();
+        const headers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('thead th'));
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-treetable');
+        const table: HTMLElement = fixture.nativeElement.querySelector('table');
+
+        resize(fixture, headers[0], 30);
+
+        expect(table.style.width).toMatch(/^\d+(\.\d+)?px$/);
+        expect(host.style.width).toBe(table.style.width);
+    });
 });
