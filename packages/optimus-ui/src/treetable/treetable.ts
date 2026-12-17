@@ -1468,7 +1468,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         if (columnWidth + delta > parseInt(minWidth)) {
             if (this.columnResizeMode() === 'fit') {
                 let nextColumn = column.nextElementSibling;
-                while (!nextColumn.offsetParent) {
+                while (nextColumn && !nextColumn.offsetParent) {
                     nextColumn = nextColumn.nextElementSibling;
                 }
 
