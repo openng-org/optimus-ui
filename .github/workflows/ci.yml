@@ -122,6 +122,12 @@ jobs:
               run: |
                   pnpm run build:packages
 
+            # publint packs each package the way it is published and checks its package.json
+            # (exports, types, main) against the packed files. Only errors fail the step.
+            - name: Check packages
+              run: |
+                  pnpm run check:packages
+
             - name: Test consumer template types
               run: |
                   pnpm exec ngc -p packages/optimus-ui/tsconfig.type-tests.json
