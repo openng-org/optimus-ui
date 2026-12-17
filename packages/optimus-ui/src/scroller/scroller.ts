@@ -507,6 +507,10 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     resizeTimeout: any;
 
+    initTimeout: any;
+
+    lastSize: { itemsLength: number | undefined; itemSize: number | number[]; scrollHeight: string | undefined; scrollWidth: string | undefined } | undefined;
+
     initialized: boolean = false;
 
     windowResizeListener: VoidListener;
@@ -613,9 +617,11 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (simpleChanges.options) {
             const { previousValue, currentValue } = simpleChanges.options;
 
-            if (this.lazy && previousValue?.loading !== currentValue?.loading && currentValue?.loading !== this.d_loading) {
-                this.d_loading = currentValue.loading;
-                isLoadingChanged = true;
+            const hasLoading = !!currentValue && typeof currentValue === 'object' && 'loading' in currentValue;
+
+            if (this.lazy && (hasLoading || previousValue?.loading !== currentValue?.loading) && currentValue?.loading !== this.d_loading) {
+                this.d_loading = currentValue?.loading;
+                isLoadingChanged = previousValue?.loading !== currentValue?.loading;
             }
 
             if (previousValue?.numToleratedItems !== currentValue?.numToleratedItems && currentValue?.numToleratedItems !== this.d_numToleratedItems) {
@@ -623,13 +629,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             }
         }
 
-        if (this.initialized) {
-            const isChanged = !isLoadingChanged && (simpleChanges.items?.previousValue?.length !== simpleChanges.items?.currentValue?.length || simpleChanges.itemSize || simpleChanges.scrollHeight || simpleChanges.scrollWidth);
+        const size = { itemsLength: this._items?.length, itemSize: this._itemSize, scrollHeight: this._scrollHeight, scrollWidth: this._scrollWidth };
 
-            if (isChanged) {
+        if (this.initialized) {
+            const isItemsChanged = this.lastSize?.itemsLength !== size.itemsLength;
+            const isSizeChanged = this.lastSize?.itemSize !== size.itemSize || this.lastSize?.scrollHeight !== size.scrollHeight || this.lastSize?.scrollWidth !== size.scrollWidth;
+
+            if (isSizeChanged || (!isLoadingChanged && isItemsChanged)) {
                 this.init();
             }
         }
+
+        this.lastSize = size;
     }
 
     onAfterContentInit() {
@@ -672,6 +683,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.initTimeout);
+        clearTimeout(this.scrollTimeout);
+        clearTimeout(this.resizeTimeout);
         this.unbindResizeListener();
         this.unbindVisibilityObserver();
 
@@ -702,8 +716,10 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (!this._disabled) {
             this.bindResizeListener();
 
+            clearTimeout(this.initTimeout);
+
             // wait for the next tick
-            setTimeout(() => {
+            this.initTimeout = setTimeout(() => {
                 this.setSpacerSize();
                 this.setSize();
                 this.calculateOptions();
@@ -1090,6 +1106,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
         if (isRangeChanged) {
             const newState = { first, last };
+
+            this.isRangeChanged = false;
 
             this.setContentPosition(newState);
 
