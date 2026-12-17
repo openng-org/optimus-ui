@@ -762,7 +762,7 @@ export class Button extends BaseComponent<ButtonPassThrough> {
      * Indicates whether the element is expanded or collapsed.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) ariaExpanded: boolean | undefined;
+    @Input({ transform: (value: unknown) => (value === undefined ? undefined : booleanAttribute(value)) }) ariaExpanded: boolean | undefined;
 
     /**
      * When present, it specifies that the component should automatically get focus on load.
