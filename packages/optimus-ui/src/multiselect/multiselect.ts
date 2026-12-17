@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -12,7 +11,6 @@ import {
     input,
     linkedSignal,
     NgModule,
-    NgZone,
     numberAttribute,
     signal,
     TemplateRef,
@@ -484,7 +482,6 @@ export class MultiSelectItem extends BaseComponent {
     }
 })
 export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
-    private zone = inject(NgZone);
     filterService = inject(FilterService);
     overlayService = inject(OverlayService);
 
@@ -923,8 +920,6 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     public focus = signal<boolean | undefined>(undefined);
 
-    public filtered = signal<boolean | undefined>(undefined);
-
     /**
      * Custom item template.
      * @group Templates
@@ -1244,17 +1239,6 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         });
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
-
-        afterEveryRender(() => {
-            if (this.filtered()) {
-                this.zone.runOutsideAngular(() => {
-                    setTimeout(() => {
-                        this.overlayViewChild().alignOverlay();
-                    }, 1);
-                });
-                this.filtered.set(false);
-            }
-        });
     }
 
     onInit() {
