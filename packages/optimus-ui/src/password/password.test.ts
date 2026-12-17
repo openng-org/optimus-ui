@@ -2035,6 +2035,25 @@ describe('PasswordDirective strength meter', () => {
 
         expect(strengthClasses(meterLabel())).toEqual(['strong']);
     });
+
+    it('binds no scroll or resize listener when destroyed within 1 ms of showing the overlay', () => {
+        vi.useFakeTimers();
+        try {
+            const addListenerSpy = vi.spyOn(window, 'addEventListener');
+
+            input.dispatchEvent(new Event('focus'));
+            fixture.destroy();
+            vi.advanceTimersByTime(1);
+
+            expect(directive.panel()).toBeNull();
+            expect(addListenerSpy.mock.calls.some(([type]) => type === 'resize')).toBe(false);
+            expect(directive.documentResizeListener()).toBeFalsy();
+            expect(directive.scrollHandler()).toBeFalsy();
+            expect(document.body.querySelector('.p-password-overlay')).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
 
 describe('MapperPipe', () => {
