@@ -2684,14 +2684,16 @@ export class TTScrollableView extends BaseComponent {
     }
 
     onAfterViewChecked() {
-        if (isPlatformBrowser(this.platformId) && !this.frozen && this.boundScrollBody && this.boundScrollBody !== this.getScrollBody()) {
+        if (isPlatformBrowser(this.platformId) && this.boundScrollBody && this.boundScrollBody !== this.getScrollBody()) {
             if (this.bodyScrollListener) {
                 this.bodyScrollListener();
                 this.bodyScrollListener = null;
             }
 
             this.zone.runOutsideAngular(() => this.bindBodyScrollListener());
-            this.findFrozenSiblingBody();
+            if (!this.frozen) {
+                this.findFrozenSiblingBody();
+            }
         }
     }
 
@@ -2710,7 +2712,7 @@ export class TTScrollableView extends BaseComponent {
     private bindBodyScrollListener() {
         this.boundScrollBody = this.getScrollBody();
         if (this.boundScrollBody) {
-            this.bodyScrollListener = this.renderer.listen(this.boundScrollBody, 'scroll', this.onBodyScroll.bind(this));
+            this.bodyScrollListener = this.renderer.listen(this.boundScrollBody, 'scroll', (this.frozen ? this.onFrozenBodyScroll : this.onBodyScroll).bind(this));
         }
     }
 
@@ -2725,9 +2727,7 @@ export class TTScrollableView extends BaseComponent {
                     this.footerScrollListener = this.renderer.listen(this.scrollFooterViewChild.nativeElement, 'scroll', this.onFooterScroll.bind(this));
                 }
 
-                if (!this.frozen) {
-                    this.bindBodyScrollListener();
-                }
+                this.bindBodyScrollListener();
             });
         }
     }
@@ -2803,6 +2803,14 @@ export class TTScrollableView extends BaseComponent {
 
         if (this.scrollFooterViewChild && this.scrollFooterViewChild.nativeElement) {
             (this.scrollFooterBoxViewChild as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
+        }
+    }
+
+    private onFrozenBodyScroll(event: any) {
+        const unfrozenView = this.el.nativeElement.nextElementSibling;
+        const unfrozenBody = unfrozenView && <HTMLElement>findSingle(unfrozenView, this.tt.virtualScroll ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="scrollablebody"]');
+        if (unfrozenBody) {
+            unfrozenBody.scrollTop = event.target.scrollTop;
         }
     }
 
