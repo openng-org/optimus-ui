@@ -93,7 +93,7 @@
   <input [value]="dt._filters()['global']?.value" (input)="dt.filterGlobal($event.target.value, 'contains')" />
   ```
 
-  `_value`, `_columns`, `_first`, `_rows`, `_sortField`, `_sortOrder`, `_multiSortMeta`, `_selection` and `_selectAll` already existed as plain fields; they are signals now. `_totalRecords` changed its meaning: it used to hold the `totalRecords` that was bound at creation, which the table falls back to after filtering. That value is now `initialTotalRecords()`, and `_totalRecords()` is the current total like the other members of the table. Which member to read depends on whether the bound or the current value is wanted, so this is not suited to an automated codemod.
+  `_value`, `_columns`, `_first`, `_rows`, `_sortField`, `_sortOrder`, `_multiSortMeta`, `_selection` and `_selectAll` already existed as plain fields; they are signals now. `_totalRecords` changed its meaning: it used to hold the bound `totalRecords`, which the table falls back to after filtering. That value is now `initialTotalRecords()`, and `_totalRecords()` is the current total like the other members of the table. Which member to read depends on whether the bound or the current value is wanted, so this is not suited to an automated codemod.
 
 - **Removed**: `TableBody._value` and `FrozenColumn._frozen` (superseded — they only stored the value of an input that the component never writes; read `value()` and `frozen()` instead).
 

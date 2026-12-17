@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, SimpleChange, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, PLATFORM_ID, provideZonelessChangeDetection, signal, SimpleChange, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -2874,7 +2874,7 @@ class TableLazyStateHostComponent {
     rows = signalMigrationRows();
     loads: { sortField: unknown; sortOrder: unknown; filters: any }[] = [];
 
-    // copies the sort at emit time; filters is the table's own object, which the column filter fills afterwards
+    // copies the sort at emit time
     onLazyLoad(event: any) {
         this.loads.push({ sortField: event.sortField, sortOrder: event.sortOrder, filters: event.filters });
     }
@@ -2989,8 +2989,8 @@ describe('Table signal migration: behaviour kept', () => {
         const firstLoad = fixture.componentInstance.loads[0];
         expect(firstLoad.sortField).toBe('name');
         expect(firstLoad.sortOrder).toBe(-1);
-        // the column filter initializes after the first lazy load (before and after the migration) and fills the same object
-        expect(firstLoad.filters.name[0].operator).toBe('or');
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+        expect((table._filters() as any).name[0].operator).toBe('or');
     });
 
     it('calls the bound rowSelectable, rowTrackBy and exportFunction with the table as this', async () => {
@@ -3324,5 +3324,648 @@ describe('Table empty message with frozen rows', () => {
 
         expect(count('.body-row')).toBe(1);
         expect(count('.empty-row')).toBe(0);
+    });
+});
+
+describe('Table row selection after a click that selects nothing', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" dataKey="id" selectionMode="multiple" [selection]="selection()" [rowSelectable]="rowSelectable">
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr [pSelectableRow]="row" [pSelectableRowIndex]="rowIndex">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestSelectionWriteComponent {
+        rows = [{ id: 0 }, { id: 1 }, { id: 2 }];
+        selection = signal<any[]>([]);
+        rowSelectable = ({ index }: { index: number }) => index !== 0;
+    }
+
+    let fixture: ComponentFixture<TestSelectionWriteComponent>;
+    let table: Table;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestSelectionWriteComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestSelectionWriteComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    });
+
+    it('should apply the next selection write after a click on a row that is not selectable', async () => {
+        fixture.nativeElement.querySelectorAll('tbody td')[0].click();
+        fixture.componentInstance.selection.set([fixture.componentInstance.rows[1]]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table.selectionKeys()).toEqual({ '1': 1 });
+    });
+});
+
+describe('Table range selection', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" dataKey="id" selectionMode="multiple" [(selection)]="selection" [rowSelectable]="rowSelectable" [filters]="filters">
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr [pSelectableRow]="row" [pSelectableRowIndex]="rowIndex">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestRangeSelectionComponent {
+        rows = [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }];
+        selection: any[] = [];
+        filters: any = {};
+        rowSelectable: ((event: { index: number }) => boolean) | undefined;
+    }
+
+    let fixture: ComponentFixture<TestRangeSelectionComponent>;
+
+    const create = async (setup: (host: TestRangeSelectionComponent) => void) => {
+        await TestBed.configureTestingModule({
+            imports: [TestRangeSelectionComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRangeSelectionComponent);
+        setup(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const click = async (row: number, shiftKey = false) => {
+        fixture.nativeElement.querySelectorAll('tbody td')[row].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const selectedIds = () => fixture.componentInstance.selection.map((row) => row.id).sort();
+
+    it('should check each row of a range with its own index', async () => {
+        await create((host) => (host.rowSelectable = ({ index }) => index !== 1));
+
+        await click(0);
+        await click(2, true);
+
+        expect(selectedIds()).toEqual([0, 2]);
+    });
+
+    it('should clear the previous range from the filtered rows', async () => {
+        await create((host) => (host.filters = { id: { value: 3, matchMode: 'gte' } }));
+
+        await click(0);
+        await click(2, true);
+        expect(selectedIds()).toEqual([3, 4, 5]);
+
+        await click(1, true);
+
+        expect(selectedIds()).toEqual([3, 4]);
+    });
+});
+
+describe('Table restored sort with bound sort inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" stateKey="probe-sort-state" [sortMode]="sortMode" [sortField]="'id'" [sortOrder]="1" [multiSortMeta]="[{ field: 'id', order: 1 }]">
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestRestoredSortComponent {
+        rows = [
+            { id: 1, name: 'a' },
+            { id: 2, name: 'c' },
+            { id: 3, name: 'b' }
+        ];
+        sortMode: 'single' | 'multiple' = 'single';
+    }
+
+    let fixture: ComponentFixture<TestRestoredSortComponent>;
+    let table: Table;
+
+    const create = async (sortMode: 'single' | 'multiple', state: object) => {
+        sessionStorage.setItem('probe-sort-state', JSON.stringify(state));
+        await TestBed.configureTestingModule({
+            imports: [TestRestoredSortComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRestoredSortComponent);
+        fixture.componentInstance.sortMode = sortMode;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    };
+
+    const names = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim());
+
+    afterEach(() => sessionStorage.removeItem('probe-sort-state'));
+
+    it('should keep the restored sortField and sortOrder', async () => {
+        await create('single', { sortField: 'name', sortOrder: -1 });
+
+        expect(table._sortField()).toBe('name');
+        expect(table._sortOrder()).toBe(-1);
+        expect(names()).toEqual(['c', 'b', 'a']);
+    });
+
+    it('should keep the restored multiSortMeta', async () => {
+        await create('multiple', { multiSortMeta: [{ field: 'name', order: -1 }] });
+
+        expect(table._multiSortMeta()).toEqual([{ field: 'name', order: -1 }]);
+        expect(names()).toEqual(['c', 'b', 'a']);
+    });
+});
+
+describe('Table totalRecords bound together with new rows', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows()" [totalRecords]="totalRecords()" [paginator]="true" [rows]="10">
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestTotalRecordsComponent {
+        rows = signal([{ id: 1 }]);
+        totalRecords = signal(100);
+    }
+
+    it('should keep the new totalRecords when it changes together with the rows', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTotalRecordsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestTotalRecordsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        fixture.componentInstance.totalRecords.set(200);
+        fixture.componentInstance.rows.set([{ id: 2 }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table._totalRecords()).toBe(200);
+    });
+});
+
+describe('Table EditableColumn data changes', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [rowTrackBy]="trackByIndex" (onEditComplete)="completed = completed + 1">
+                <ng-template #header>
+                    <tr>
+                        <th pSortableColumn="name">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr>
+                        <td [pEditableColumn]="row" pEditableColumnField="name" [pEditableColumnRowIndex]="rowIndex">{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestEditableColumnComponent {
+        rows = [{ name: 'b' }, { name: 'a' }, { name: 'c' }];
+        completed = 0;
+        trackByIndex = (index: number) => index;
+    }
+
+    it('should not enter edit mode when the data of a cell changes without a click', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestEditableColumnComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestEditableColumnComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        fixture.nativeElement.querySelector('th').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('td').textContent.trim()).toBe('a');
+        expect(table.editingCell()).toBeFalsy();
+
+        document.body.click();
+
+        expect(fixture.componentInstance.completed).toBe(0);
+    });
+});
+
+describe('Table frozenexpandedrow without expandedrow', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [frozenValue]="frozenRows" [scrollable]="true" dataKey="id">
+                <ng-template #frozenbody let-row>
+                    <tr class="frozen-row">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #frozenexpandedrow let-row>
+                    <tr class="frozen-expanded-row">
+                        <td>Details {{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr class="body-row">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenExpandedRowComponent {
+        rows = [{ id: 2 }, { id: 3 }];
+        frozenRows = [{ id: 1 }];
+    }
+
+    it('should render each frozen row once', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenExpandedRowComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestFrozenExpandedRowComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelectorAll('.frozen-row').length).toBe(1);
+        expect(fixture.nativeElement.querySelectorAll('.body-row').length).toBe(2);
+    });
+});
+
+describe('Table expandable rows with both group header templates', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule, SharedModule],
+        template: `
+            <p-table [value]="rows" dataKey="id" rowGroupMode="subheader" groupRowsBy="group">
+                <ng-template #groupheader let-row>
+                    <tr class="group-header">
+                        <td>{{ row.group }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="groupheader" let-row>
+                    <tr class="group-header">
+                        <td>{{ row.group }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr class="body-row">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #expandedrow let-row>
+                    <tr class="expanded-row">
+                        <td>Details {{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestGroupHeaderTemplatesComponent {
+        rows = [
+            { id: 1, group: 'a' },
+            { id: 2, group: 'a' },
+            { id: 3, group: 'b' }
+        ];
+    }
+
+    it('should render the body rows', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestGroupHeaderTemplatesComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestGroupHeaderTemplatesComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelectorAll('.body-row').length).toBe(3);
+        expect(fixture.nativeElement.querySelectorAll('.group-header').length).toBe(2);
+    });
+});
+
+describe('Table frozen rows under a header that appears later', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [frozenValue]="frozenRows" [scrollable]="true" scrollHeight="200px">
+                <ng-template #header>
+                    @if (showHeader()) {
+                        <tr style="height: 60px">
+                            <th>Id</th>
+                        </tr>
+                    }
+                </ng-template>
+                <ng-template #frozenbody let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenRowsLateHeaderComponent {
+        rows = [{ id: 2 }, { id: 3 }];
+        frozenRows = [{ id: 1 }];
+        showHeader = signal(false);
+    }
+
+    it('should move the frozen rows below the header when the header grows', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenRowsLateHeaderComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestFrozenRowsLateHeaderComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const frozenBody: HTMLElement = fixture.nativeElement.querySelector('tbody');
+
+        expect(frozenBody.style.top).toBe('0px');
+
+        fixture.componentInstance.showHeader.set(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        expect(frozenBody.style.top).toBe('60px');
+    });
+});
+
+describe('Table column filter keyboard', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows">
+                <ng-template #header>
+                    <tr>
+                        <th>
+                            Name
+                            <p-columnFilter type="text" field="name" display="menu" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestColumnFilterKeyboardComponent {
+        rows = [{ name: 'a' }, { name: 'b' }];
+    }
+
+    it('should open the filter overlay on Alt+ArrowDown', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestColumnFilterKeyboardComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestColumnFilterKeyboardComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const columnFilter: ColumnFilter = fixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
+
+        fixture.nativeElement.querySelector('p-columnFilter button').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(columnFilter.overlayVisible()).toBe(true);
+        expect(document.getElementById(columnFilter.overlayId())).not.toBeNull();
+    });
+});
+
+describe('Table exportCSV without a columns binding', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows">
+                <ng-template #header>
+                    <tr>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestExportWithoutColumnsComponent {
+        rows = [{ name: 'a' }];
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('should export without throwing', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestExportWithoutColumnsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestExportWithoutColumnsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:table-export');
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+        expect(() => table.exportCSV()).not.toThrow();
+        expect(click).toHaveBeenCalled();
+    });
+});
+
+describe('Table frozen columns on the server', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [scrollable]="true">
+                <ng-template #header>
+                    <tr>
+                        <th>Id</th>
+                        <th pFrozenColumn [frozen]="true" class="frozen-column">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestServerFrozenColumnComponent {
+        rows = [{ id: 1, name: 'a' }];
+    }
+
+    it('should not position the frozen column during server rendering', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestServerFrozenColumnComponent],
+            providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestServerFrozenColumnComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await Promise.resolve();
+
+        expect(fixture.nativeElement.querySelector('.frozen-column').style.left).toBe('');
+    });
+});
+
+describe('Table paginator position class', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [paginator]="true" [rows]="1" [paginatorStyleClass]="paginatorStyleClass">
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestPaginatorClassComponent {
+        rows = [{ id: 1 }, { id: 2 }];
+        paginatorStyleClass: string | undefined;
+    }
+
+    const create = async (paginatorStyleClass?: string) => {
+        await TestBed.configureTestingModule({
+            imports: [TestPaginatorClassComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPaginatorClassComponent);
+        fixture.componentInstance.paginatorStyleClass = paginatorStyleClass;
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        return fixture.nativeElement.querySelector('p-paginator') as HTMLElement;
+    };
+
+    it('should add the position class to the paginator', async () => {
+        const paginator = await create();
+
+        expect(paginator.classList).toContain('p-datatable-paginator-bottom');
+    });
+
+    it('should add the position class next to paginatorStyleClass', async () => {
+        const paginator = await create('custom-paginator');
+
+        expect(paginator.classList).toContain('p-datatable-paginator-bottom');
+        expect(paginator.classList).toContain('custom-paginator');
+    });
+});
+
+describe('Table filters signal', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [filters]="filters" [filterDelay]="0">
+                <ng-template #header>
+                    <tr>
+                        <th>
+                            Name
+                            <p-columnFilter type="text" field="code" display="menu" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFiltersSignalComponent {
+        rows = [{ name: 'n1', code: 'a' }];
+        filters = {};
+    }
+
+    let fixture: ComponentFixture<TestFiltersSignalComponent>;
+    let table: Table;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFiltersSignalComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestFiltersSignalComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    });
+
+    it('should notify readers of _filters() when filter() adds or removes a filter', () => {
+        const seen = TestBed.runInInjectionContext(() => computed(() => Object.keys(table._filters()).sort()));
+
+        table.filter('n1', 'name', 'contains');
+        expect(seen()).toEqual(['code', 'name']);
+
+        table.filter('', 'name', 'contains');
+        expect(seen()).toEqual(['code']);
+    });
+
+    it('should not change the bound filters object', () => {
+        table.filter('n1', 'name', 'contains');
+
+        expect(fixture.componentInstance.filters).toEqual({});
     });
 });
