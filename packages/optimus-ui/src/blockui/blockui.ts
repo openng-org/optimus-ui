@@ -125,6 +125,10 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     block() {
         if (isPlatformBrowser(this.platformId)) {
+            if (this.animationEndListener) {
+                this.destroyModal();
+            }
+
             this._blocked = true;
             (this.el as ElementRef).nativeElement.style.display = 'flex';
 
