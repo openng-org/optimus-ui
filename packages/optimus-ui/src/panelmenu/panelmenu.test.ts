@@ -1527,4 +1527,34 @@ describe('PanelMenu root item without children', () => {
 
         expect(getComputedStyle(contentContainers()[1]).display).not.toBe('none');
     });
+
+    it('should not mark the header of the clicked item as expanded', async () => {
+        await clickHeader(0);
+
+        expect(headers()[0].nativeElement.hasAttribute('aria-expanded')).toBe(false);
+        expect(headers()[0].nativeElement.hasAttribute('aria-controls')).toBe(false);
+        expect(headers()[1].nativeElement.getAttribute('aria-controls')).toBe(contentContainers()[1].id);
+        expect(headers()[1].nativeElement.getAttribute('aria-expanded')).toBe('false');
+        expect(headers()[0].nativeElement.getAttribute('data-p-highlight')).not.toBe('true');
+    });
+
+    it('should move focus to the next header on ArrowDown after the item is clicked', async () => {
+        await clickHeader(0);
+        const [first, second] = headers().map((header) => header.nativeElement as HTMLElement);
+
+        first.focus();
+        first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', key: 'ArrowDown', bubbles: true, cancelable: true }));
+
+        expect(document.activeElement).toBe(second);
+    });
+
+    it('should move focus to the previous header on ArrowUp after the item is clicked', async () => {
+        await clickHeader(0);
+        const [first, second] = headers().map((header) => header.nativeElement as HTMLElement);
+
+        second.focus();
+        second.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
+
+        expect(document.activeElement).toBe(first);
+    });
 });
