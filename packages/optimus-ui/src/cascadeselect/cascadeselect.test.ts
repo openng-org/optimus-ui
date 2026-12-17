@@ -2381,4 +2381,24 @@ describe('CascadeSelect options, selection and show events', () => {
         await new Promise((resolve) => setTimeout(resolve));
         await fixture.whenStable();
     });
+
+    it('should not render an undefined class on the default loading icon', async () => {
+        await create((h) => (h.loading = true));
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('undefined')).toBe(false);
+        expect(icon.classList.contains('pi-spinner')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
+    });
+
+    it('should keep the spin class apart from a custom loading icon', async () => {
+        await create((h) => {
+            h.loading = true;
+            h.loadingIcon = 'pi pi-cog';
+        });
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('pi-cog')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
+    });
 });
