@@ -42,7 +42,15 @@ import { ImageStyle } from './style/imagestyle';
         <ng-container *ngTemplateOutlet="imageTemplate() || _imageTemplate(); context: { errorCallback: imageError.bind(this) }"></ng-container>
 
         @if (preview()) {
-            <button [attr.aria-label]="zoomImageAriaLabel" type="button" [class]="cx('previewMask')" (click)="onImageClick()" #previewButton [ngStyle]="{ height: height() + 'px', width: width() + 'px' }" [pBind]="ptm('previewMask')">
+            <button
+                [attr.aria-label]="zoomImageAriaLabel"
+                type="button"
+                [class]="cx('previewMask')"
+                (click)="onImageClick()"
+                #previewButton
+                [ngStyle]="{ height: height() ? height() + 'px' : null, width: width() ? width() + 'px' : null }"
+                [pBind]="ptm('previewMask')"
+            >
                 @if (indicatorTemplate() || _indicatorTemplate()) {
                     <ng-container *ngTemplateOutlet="indicatorTemplate() || _indicatorTemplate()"></ng-container>
                 } @else {

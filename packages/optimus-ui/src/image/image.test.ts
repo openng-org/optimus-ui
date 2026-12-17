@@ -543,6 +543,28 @@ describe('Image', () => {
         });
     });
 
+    describe('Preview Button Size', () => {
+        it('should not set a size on the preview button when width and height are unset', () => {
+            const testFixture = TestBed.createComponent(Image);
+            testFixture.componentRef.setInput('src', mockImageSrc);
+            testFixture.componentRef.setInput('preview', true);
+            testFixture.componentRef.setInput('width', '250');
+            testFixture.componentRef.setInput('height', '200');
+            testFixture.detectChanges();
+
+            const previewButton = testFixture.nativeElement.querySelector('button') as HTMLButtonElement;
+            expect(previewButton.style.width).toBe('250px');
+            expect(previewButton.style.height).toBe('200px');
+
+            testFixture.componentRef.setInput('width', undefined);
+            testFixture.componentRef.setInput('height', undefined);
+            testFixture.detectChanges();
+
+            expect(previewButton.style.width).toBe('');
+            expect(previewButton.style.height).toBe('');
+        });
+    });
+
     describe('Destroy', () => {
         let testFixture: ComponentFixture<Image>;
         let imageInstance: Image;
