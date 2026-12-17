@@ -1115,6 +1115,23 @@ describe('MultiSelect', () => {
             expect(visibleOptions[0].code).toBe('NY');
         });
 
+        it('should re-align the overlay once the filtered options are rendered', async () => {
+            const overlay = multiSelect.overlayViewChild();
+            await vi.waitFor(() => expect(overlay.overlayEl()?.style.minWidth).toBeTruthy());
+            const renderedOptionCounts: number[] = [];
+            vi.spyOn(overlay, 'alignOverlay').mockImplementation(() => {
+                renderedOptionCounts.push(fixture.debugElement.queryAll(By.css('.p-multiselect-option')).length);
+            });
+            const filterInput = fixture.debugElement.query(By.css('input.p-multiselect-filter')).nativeElement as HTMLInputElement;
+            expect(fixture.debugElement.queryAll(By.css('.p-multiselect-option')).length).toBeGreaterThan(1);
+
+            filterInput.value = 'New';
+            filterInput.dispatchEvent(new Event('input'));
+
+            await vi.waitFor(() => expect(renderedOptionCounts.length).toBeGreaterThan(0));
+            expect(renderedOptionCounts[0]).toBe(1);
+        });
+
         it('should reset filter when hiding panel', async () => {
             component.resetFilterOnHide = true;
             fixture.changeDetectorRef.markForCheck();
