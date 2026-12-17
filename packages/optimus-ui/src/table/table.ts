@@ -1270,8 +1270,6 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         if (simpleChange.sortField) {
-            this._sortField.set(simpleChange.sortField.currentValue);
-
             //avoid triggering lazy load prior to lazy initialization at onInit
             if (!this.lazy() || this.initialized()) {
                 if (this.sortMode() === 'single') {
@@ -1290,8 +1288,6 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         if (simpleChange.sortOrder) {
-            this._sortOrder.set(simpleChange.sortOrder.currentValue);
-
             //avoid triggering lazy load prior to lazy initialization at onInit
             if (!this.lazy() || this.initialized()) {
                 if (this.sortMode() === 'single') {
@@ -1310,7 +1306,6 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         if (simpleChange.multiSortMeta) {
-            this._multiSortMeta.set(simpleChange.multiSortMeta.currentValue);
             if (this.sortMode() === 'multiple' && (this.initialized() || (!this.lazy() && !this.virtualScroll()))) {
                 this.sortMultiple();
             }
