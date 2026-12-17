@@ -2140,4 +2140,18 @@ describe('DatePicker overlay alignment when its size changes', () => {
 
         expect(datePicker.overlayResizeObserver).toBeNull();
     });
+
+    it('should parse day of year correctly', () => {
+        const format = 'yoo';
+
+        const parsedDate1: Date = datePicker.parseDate('21031', format);
+        const parsedDate2: Date = datePicker.parseDate('21344', format);
+
+        expect(parsedDate1.getFullYear()).toEqual(2021);
+        expect(parsedDate1.getMonth()).toEqual(0);
+        expect(parsedDate1.getDate()).toEqual(31);
+        expect(parsedDate2.getFullYear()).toEqual(2021);
+        expect(parsedDate2.getMonth()).toEqual(11);
+        expect(parsedDate2.getDate()).toEqual(10);
+    });
 });
