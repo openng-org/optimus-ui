@@ -1099,6 +1099,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.tableService.onUIUpdate(this.value);
         }
 
+        if ((simpleChange.first || simpleChange.rows) && !simpleChange.value && this.paginator && !this.lazy) {
+            this.serializePageNodes();
+        }
+
         if (simpleChange.sortField) {
             this._sortField = simpleChange.sortField.currentValue;
 
