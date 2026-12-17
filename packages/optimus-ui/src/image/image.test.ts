@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { SharedModule } from '@openng/optimus-ui/api';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Image, ImageModule } from './image';
 
 // Using image paths from photoservice.ts to ensure consistency
@@ -569,6 +570,73 @@ describe('Image', () => {
             imageInstance.appendContainer();
 
             expect(imageInstance.appendContainer).toBeDefined();
+        });
+    });
+
+    describe('Destroy', () => {
+        let testFixture: ComponentFixture<Image>;
+        let imageInstance: Image;
+
+        beforeEach(() => {
+            testFixture = TestBed.createComponent(Image);
+            imageInstance = testFixture.componentInstance;
+            testFixture.componentRef.setInput('src', mockImageSrc);
+            testFixture.componentRef.setInput('preview', true);
+            testFixture.componentRef.setInput('appendTo', 'body');
+            testFixture.detectChanges();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+            document.body.classList.remove('p-overflow-hidden');
+        });
+
+        async function openPreview() {
+            (testFixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+            testFixture.detectChanges();
+            await vi.waitFor(() => expect(imageInstance.wrapper).toBeTruthy());
+        }
+
+        it('should remove the mask moved to the body, its z-index and the scroll lock when destroyed with the preview open', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+
+            await openPreview();
+
+            const wrapper = imageInstance.wrapper as HTMLElement;
+            expect(wrapper.parentElement).toBe(document.body);
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+            testFixture.destroy();
+
+            expect(wrapper.isConnected).toBe(false);
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        });
+
+        it('should not unblock the body scroll it did not block', () => {
+            document.body.classList.add('p-overflow-hidden');
+
+            testFixture.destroy();
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        });
+
+        it('should clear the pending focus timeouts when destroyed', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            await openPreview();
+            imageInstance.onMaskKeydown(new KeyboardEvent('keydown', { code: 'Escape' }));
+
+            const closeButton = imageInstance.closeButton?.nativeElement as HTMLElement;
+            const previewButton = imageInstance.previewButton?.nativeElement as HTMLElement;
+            const closeFocus = vi.spyOn(closeButton, 'focus');
+            const previewFocus = vi.spyOn(previewButton, 'focus');
+
+            testFixture.destroy();
+            vi.advanceTimersByTime(25);
+
+            expect(closeFocus).not.toHaveBeenCalled();
+            expect(previewFocus).not.toHaveBeenCalled();
         });
     });
 
