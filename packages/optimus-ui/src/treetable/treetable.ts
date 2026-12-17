@@ -2820,7 +2820,7 @@ export class TTScrollableView extends BaseComponent {
     hostDirectives: [Bind]
 })
 export class TTSortableColumn extends BaseComponent {
-    hostName = 'TreeTable ';
+    hostName = 'TreeTable';
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
