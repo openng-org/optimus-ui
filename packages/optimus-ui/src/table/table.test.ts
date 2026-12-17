@@ -3780,3 +3780,46 @@ describe('Table column filter keyboard', () => {
         expect(document.getElementById(columnFilter.overlayId())).not.toBeNull();
     });
 });
+
+describe('Table exportCSV without a columns binding', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows">
+                <ng-template #header>
+                    <tr>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestExportWithoutColumnsComponent {
+        rows = [{ name: 'a' }];
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('should export without throwing', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestExportWithoutColumnsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestExportWithoutColumnsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:table-export');
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+        expect(() => table.exportCSV()).not.toThrow();
+        expect(click).toHaveBeenCalled();
+    });
+});
