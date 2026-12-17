@@ -81,7 +81,7 @@ import { DataViewStyle } from './style/dataviewstyle';
                     *ngTemplateOutlet="
                         listTemplate();
                         context: {
-                            $implicit: paginator() ? (filteredValue() || value() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || value()
+                            $implicit: paginator() ? (filteredValue() || _sortedValue() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || _sortedValue()
                         }
                     "
                 ></ng-container>
@@ -91,7 +91,7 @@ import { DataViewStyle } from './style/dataviewstyle';
                     *ngTemplateOutlet="
                         gridTemplate();
                         context: {
-                            $implicit: paginator() ? (filteredValue() || value() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || value()
+                            $implicit: paginator() ? (filteredValue() || _sortedValue() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || _sortedValue()
                         }
                     "
                 ></ng-container>
@@ -346,6 +346,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
      * @group Props
      */
     readonly value = input<any[] | undefined>(undefined);
+
+    _sortedValue = linkedSignal<any[] | undefined>(() => this.value());
     /**
      * Defines the layout mode.
      * @group Props
@@ -470,12 +472,12 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     sort() {
         this._first.set(0);
 
-        const value = this.value();
+        const value = this._sortedValue();
 
         if (this.lazy()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
-        } else if (value) {
-            value.sort((data1, data2) => {
+        } else if (value && this.sortField()) {
+            const sortedValue = [...value].sort((data1, data2) => {
                 let value1 = resolveFieldData(data1, this.sortField());
                 let value2 = resolveFieldData(data2, this.sortField());
                 let result: number;
@@ -489,6 +491,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
                 return (this.sortOrder() as number) * result;
             });
 
+            this._sortedValue.set(sortedValue);
+
             if (this.hasFilter()) {
                 this.filter(this.filterValue() as string);
             }
@@ -501,7 +505,7 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     }
 
     isEmpty() {
-        let data = this.filteredValue() || this.value();
+        let data = this.filteredValue() || this._sortedValue();
         return data == null || data.length == 0;
     }
 
@@ -521,10 +525,11 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     filter(filter: string, filterMatchMode: string = 'contains') {
         this.filterValue.set(filter);
 
-        const value = this.value();
+        const value = this._sortedValue();
+        const filterBy = this.filterBy();
 
-        if (value && value.length) {
-            let searchFields = (this.filterBy() as string).split(',');
+        if (value && value.length && filterBy) {
+            let searchFields = filterBy.split(',');
             let filteredValue: Nullable<any[]> = this.filterService.filter(value, searchFields, filter, filterMatchMode, this.filterLocale());
 
             if (filteredValue.length === value.length) {
@@ -538,6 +543,9 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
                 this._totalRecords.set(filteredValue ? filteredValue.length : value ? value.length : 0);
             }
 
+            this.cd.markForCheck();
+        } else if (this.filteredValue()) {
+            this.filteredValue.set(null);
             this.cd.markForCheck();
         }
     }

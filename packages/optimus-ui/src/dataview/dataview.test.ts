@@ -325,7 +325,7 @@ describe('DataView', () => {
                 sortOrder: 1
             });
 
-            const sortedValues = dataview.value();
+            const sortedValues = dataview._sortedValue();
             expect(sortedValues![0].price).toBe(100);
             expect(sortedValues![4].price).toBe(500);
         });
@@ -338,7 +338,7 @@ describe('DataView', () => {
 
             dataview.sort();
 
-            const sortedValues = dataview.value();
+            const sortedValues = dataview._sortedValue();
             expect(sortedValues![0].price).toBe(500);
             expect(sortedValues![4].price).toBe(100);
         });
@@ -357,7 +357,7 @@ describe('DataView', () => {
 
             dataview.sort();
 
-            const sortedValues = dataview.value();
+            const sortedValues = dataview._sortedValue();
             expect(sortedValues![0].price).toBe(null);
             expect(sortedValues![1].price).toBe(null);
             expect(sortedValues![2].price).toBe(100);
@@ -880,7 +880,7 @@ describe('DataView', () => {
 
             dataview.sort();
 
-            const sortedValues = dataview.value();
+            const sortedValues = dataview._sortedValue();
             expect(sortedValues![0].name).toBe('Product 1');
             expect(sortedValues![4].name).toBe('Product 5');
         });
@@ -893,7 +893,7 @@ describe('DataView', () => {
 
             dataview.sort();
 
-            const sortedValues = dataview.value();
+            const sortedValues = dataview._sortedValue();
             expect(sortedValues![0].price).toBe(500);
             expect(sortedValues![4].price).toBe(100);
         });
@@ -946,6 +946,61 @@ describe('DataView', () => {
             expect(dataview.filteredValue()!.length).toBe(2);
             expect(dataview.filteredValue()![0].price).toBe(100);
             expect(dataview.filteredValue()![1].price).toBe(300);
+        });
+
+        it('should clear the filter result when value is emptied', async () => {
+            component.filterBy = 'name';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Product 1');
+            await fixture.whenStable();
+            expect(dataview.filteredValue()!.length).toBe(1);
+
+            component.products = [];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(dataview.filteredValue()).toBeFalsy();
+            expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(0);
+        });
+
+        it('should sort without mutating the bound array', async () => {
+            const products = component.products;
+            const original = [...products];
+            component.sortField = 'price';
+            component.sortOrder = -1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(component.products).toBe(products);
+            expect(products).toEqual(original);
+            expect(dataview.value()).toBe(products);
+            expect(dataview._sortedValue()![0].price).toBe(500);
+            expect(fixture.debugElement.queryAll(By.css('.list-item'))[0].nativeElement.textContent).toContain('Product 5');
+        });
+
+        it('should sort a frozen bound array', async () => {
+            component.products = Object.freeze([...component.products]) as any;
+            component.sortField = 'price';
+            component.sortOrder = -1;
+            fixture.changeDetectorRef.markForCheck();
+
+            expect(() => fixture.detectChanges()).not.toThrow();
+            expect(dataview._sortedValue()![0].price).toBe(500);
+            expect(component.products[0].price).toBe(100);
+        });
+
+        it('should not throw when filtering without filterBy', async () => {
+            component.filterBy = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(() => dataview.filter('Product 1')).not.toThrow();
+            await fixture.whenStable();
+
+            expect(dataview.filteredValue()).toBeFalsy();
+            expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(5);
         });
     });
 

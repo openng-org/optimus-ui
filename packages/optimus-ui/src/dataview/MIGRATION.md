@@ -72,6 +72,22 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
+- **Changed**: `value` no longer holds the sorted items after `sort()`, since a signal input cannot be written. `sort()` sorts a copy into the new `_sortedValue` signal, a `linkedSignal()` that follows `value` until the component sorts it. The bound array itself is never reordered.
+
+    **Before**
+
+    ```ts
+    const visible = dataView.filteredValue || dataView.value;
+    ```
+
+    **After**
+
+    ```ts
+    const visible = dataView.filteredValue() || dataView._sortedValue();
+    ```
+
+    Reads of `value` that expect the sorted order need manual judgment, so this is not suited to an automated codemod.
+
 - **Changed**: the logic of `onChanges()` now runs in `effect()`s — `onChangeLayout` on a `layout` change, the total and filter refresh on a `value` change, and `sort()` on a `sortField`/`sortOrder` change — so it runs during the component's change detection instead of synchronously while the parent sets the inputs. The root pass-through attributes are no longer applied from `onAfterViewChecked()`. Both hooks were removed from the class.
 
     Two first-run details differ, because a signal input cannot tell an unbound input from one bound to `undefined`:
