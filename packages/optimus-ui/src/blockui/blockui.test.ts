@@ -1388,13 +1388,18 @@ describe('BlockUI server-side rendering', () => {
     imports: [BlockUI],
     template: `
         <div #box class="box"></div>
-        <p-blockui [blocked]="blocked" [target]="useBox ? boxTarget : undefined" />
+        @if (show) {
+            <div>
+                <p-blockui [blocked]="blocked" [target]="useBox ? boxTarget : undefined" />
+            </div>
+        }
     `
 })
 class TestBlockUITeardownComponent {
     readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
     blocked = false;
     useBox = false;
+    show = true;
     boxTarget = { getBlockableElement: () => this.box().nativeElement };
 }
 
@@ -1404,7 +1409,7 @@ describe('BlockUI teardown', () => {
     let blockUI: BlockUI;
     let mask: HTMLElement;
 
-    const update = (changes: Partial<Pick<TestBlockUITeardownComponent, 'blocked' | 'useBox'>>) => {
+    const update = (changes: Partial<Pick<TestBlockUITeardownComponent, 'blocked' | 'useBox' | 'show'>>) => {
         Object.assign(host, changes);
         fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
@@ -1487,6 +1492,37 @@ describe('BlockUI teardown', () => {
             expect(() => blockUI.destroyModal()).not.toThrow();
             expect(mask.style.display).toBe('none');
             expect(mask.parentElement).toBe(host.box().nativeElement);
+        });
+    });
+
+    describe('destroying', () => {
+        it('should undo the block when destroyed during the leave animation', () => {
+            const baseZIndex = ZIndexUtils.getCurrent();
+
+            update({ blocked: true });
+            update({ blocked: false });
+            update({ show: false });
+
+            expect(blockUI.animationEndListener).toBeNull();
+            expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(mask.isConnected).toBe(false);
+        });
+
+        it('should remove the mask from the body when a page-level BlockUI is destroyed while blocked', () => {
+            update({ blocked: true });
+            update({ show: false });
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(mask.isConnected).toBe(false);
+        });
+
+        it('should remove the mask from the target when destroyed while blocked', () => {
+            update({ useBox: true });
+            update({ blocked: true });
+            update({ show: false });
+
+            expect(host.box().nativeElement.contains(mask)).toBe(false);
         });
     });
 });

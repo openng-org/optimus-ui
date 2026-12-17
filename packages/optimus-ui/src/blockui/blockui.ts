@@ -205,18 +205,18 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     }
 
     onDestroy() {
-        if (this._blocked()) {
-            // Skip animation on destroy, just cleanup
-            this._blocked.set(false);
-            if (this.el && isPlatformBrowser(this.platformId)) {
-                ZIndexUtils.clear(this.el.nativeElement);
-                if (!this.target()) {
-                    //@ts-ignore
-                    unblockBodyScroll();
-                }
+        this._blocked.set(false);
+        // Skip animation on destroy, just cleanup
+        if (this.maskContainer && this.el && isPlatformBrowser(this.platformId)) {
+            ZIndexUtils.clear(this.el.nativeElement);
+            if (this.maskContainer === this.document.body) {
+                //@ts-ignore
+                unblockBodyScroll();
             }
-            this.unbindAnimationEndListener();
+            this.renderer.removeChild(this.maskContainer, this.el.nativeElement);
+            this.maskContainer = null;
         }
+        this.unbindAnimationEndListener();
     }
 }
 
