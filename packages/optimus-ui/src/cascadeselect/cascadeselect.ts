@@ -345,7 +345,7 @@ export class CascadeSelectSub extends BaseComponent {
             [motionOptions]="motionOptions()"
             (onAfterLeave)="onOverlayAfterLeave()"
             (onBeforeShow)="onBeforeShow.emit($event)"
-            (onShow)="show($event)"
+            (onShow)="onShow.emit($event)"
             (onBeforeHide)="onBeforeHide.emit($event)"
             (onHide)="hide($event)"
         >
@@ -1356,7 +1356,6 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     show(event?, isFocus = false) {
-        this.onShow.emit(event);
         this.overlayVisible.set(true);
         const activeOptionPath = this.hasSelectedOption() ? this.findOptionPathByValue(this.modelValue()) : this.activeOptionPath();
         this.activeOptionPath.set(activeOptionPath);
