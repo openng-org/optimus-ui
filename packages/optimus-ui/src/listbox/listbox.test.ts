@@ -2862,6 +2862,28 @@ class TestFormIsolationListboxComponent {
     options = ['A', 'B'];
 }
 
+describe('Listbox toggle all focus', () => {
+    it('should move focus to the header checkbox input when toggle all is clicked', async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+            imports: [TestFormIsolationListboxComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+        const fixture = TestBed.createComponent(TestFormIsolationListboxComponent);
+        await fixture.whenStable();
+
+        const headerInput: HTMLInputElement = fixture.nativeElement.querySelector('[data-pc-section="header"] p-checkbox input');
+        expect(headerInput).toBeTruthy();
+        expect(document.activeElement).not.toBe(headerInput);
+
+        headerInput.click();
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(headerInput);
+        expect(fixture.componentInstance.form.value.value).toEqual(['A', 'B']);
+    });
+});
+
 describe('Listbox select all with disabled options', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
