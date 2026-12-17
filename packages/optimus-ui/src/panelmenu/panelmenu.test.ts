@@ -1527,4 +1527,179 @@ describe('PanelMenu root item without children', () => {
 
         expect(getComputedStyle(contentContainers()[1]).display).not.toBe('none');
     });
+
+    it('should not mark the header of the clicked item as expanded', async () => {
+        await clickHeader(0);
+
+        expect(headers()[0].nativeElement.hasAttribute('aria-expanded')).toBe(false);
+        expect(headers()[0].nativeElement.hasAttribute('aria-controls')).toBe(false);
+        expect(headers()[1].nativeElement.getAttribute('aria-controls')).toBe(contentContainers()[1].id);
+        expect(headers()[1].nativeElement.getAttribute('aria-expanded')).toBe('false');
+        expect(headers()[0].nativeElement.getAttribute('data-p-highlight')).not.toBe('true');
+    });
+
+    it('should move focus to the next header on ArrowDown after the item is clicked', async () => {
+        await clickHeader(0);
+        const [first, second] = headers().map((header) => header.nativeElement as HTMLElement);
+
+        first.focus();
+        first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', key: 'ArrowDown', bubbles: true, cancelable: true }));
+
+        expect(document.activeElement).toBe(second);
+    });
+
+    it('should move focus to the previous header on ArrowUp after the item is clicked', async () => {
+        await clickHeader(0);
+        const [first, second] = headers().map((header) => header.nativeElement as HTMLElement);
+
+        second.focus();
+        second.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
+
+        expect(document.activeElement).toBe(first);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model" [multiple]="multiple"> </p-panelmenu> `
+})
+class TestRootHeaderPanelMenuComponent {
+    model: MenuItem[] = [
+        { label: 'A', items: [{ label: 'a' }] },
+        { label: 'B', items: [{ label: 'b' }] },
+        { label: 'C', items: [{ label: 'c' }] }
+    ];
+    multiple = false;
+}
+
+describe('PanelMenu root headers', () => {
+    let fixture: ComponentFixture<TestRootHeaderPanelMenuComponent>;
+
+    const headers = () => fixture.debugElement.queryAll(By.css('[data-pc-section="header"]')).map((header) => header.nativeElement as HTMLElement);
+
+    const render = async (model?: MenuItem[]) => {
+        if (model) {
+            fixture.componentInstance.model = model;
+        }
+
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const pressKey = (element: HTMLElement, code: string) => {
+        element.focus();
+        element.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestRootHeaderPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRootHeaderPanelMenuComponent);
+        await render();
+    });
+
+    it('should move the focus to the last header on End', () => {
+        const [a, , c] = headers();
+
+        pressKey(a, 'End');
+
+        expect(document.activeElement).toBe(c);
+    });
+
+    it('should move the focus to the first header on Home', () => {
+        const [a, , c] = headers();
+
+        pressKey(c, 'Home');
+
+        expect(document.activeElement).toBe(a);
+    });
+
+    it('should wrap the focus to the first header on ArrowDown from the last header', () => {
+        const [a, , c] = headers();
+
+        pressKey(c, 'ArrowDown');
+
+        expect(document.activeElement).toBe(a);
+    });
+
+    it('should wrap the focus to the last header on ArrowUp from the first header', () => {
+        const [a, , c] = headers();
+
+        pressKey(a, 'ArrowUp');
+
+        expect(document.activeElement).toBe(c);
+    });
+
+    it('should skip a disabled first header on Home', async () => {
+        await render([
+            { label: 'A', disabled: true, items: [{ label: 'a' }] },
+            { label: 'B', items: [{ label: 'b' }] },
+            { label: 'C', items: [{ label: 'c' }] }
+        ]);
+        const [, b, c] = headers();
+
+        pressKey(c, 'Home');
+
+        expect(document.activeElement).toBe(b);
+    });
+
+    it('should not open a root item whose children are all hidden or separators', async () => {
+        await render([{ label: 'A', items: [{ label: 'x', visible: false }, { separator: true }] }]);
+        const [a] = headers();
+
+        a.click();
+        await render();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const content = fixture.nativeElement.querySelector('.p-panelmenu-content-container') as HTMLElement;
+        expect(a.getAttribute('aria-expanded')).not.toBe('true');
+        expect(a.querySelector('.p-panelmenu-submenu-icon')).toBeNull();
+        expect(getComputedStyle(content).display).toBe('none');
+    });
+
+    it('should not collapse the open group or toggle itself when a root item without children is clicked in single mode', async () => {
+        const model: MenuItem[] = [{ label: 'A', items: [{ label: 'a' }], expanded: true }, { label: 'B' }];
+        await render(model);
+        const [, b] = headers();
+
+        b.click();
+        await render();
+
+        expect(model[0].expanded).toBe(true);
+        expect(model[1].expanded).toBeFalsy();
+    });
+
+    it('should still run the command of a root item without children', async () => {
+        const command = vi.fn();
+        await render([
+            { label: 'A', items: [{ label: 'a' }], expanded: true },
+            { label: 'B', command }
+        ]);
+
+        headers()[1].click();
+
+        expect(command).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not mark the header of an expanded root item without children as active', async () => {
+        await render([{ label: 'A', items: [], expanded: true }]);
+        const [a] = headers();
+
+        expect(a.getAttribute('data-p-highlight')).toBe('false');
+        expect(a.classList).not.toContain('p-panelmenu-header-active');
+    });
+
+    it('should mark the header of an expanded group as active', async () => {
+        await render([{ label: 'A', items: [{ label: 'a' }], expanded: true }]);
+        const [a] = headers();
+
+        expect(a.getAttribute('data-p-highlight')).toBe('true');
+        expect(a.classList).toContain('p-panelmenu-header-active');
+    });
 });

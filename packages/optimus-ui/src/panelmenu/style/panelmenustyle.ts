@@ -20,7 +20,7 @@ const classes = {
     header: ({ instance, item }) => [
         'p-panelmenu-header',
         {
-            'p-panelmenu-header-active': instance.isItemActive(item) && !!item.items,
+            'p-panelmenu-header-active': instance.isItemActive(item) && instance.isItemGroup(item),
             'p-disabled': instance.isItemDisabled(item)
         }
     ],
