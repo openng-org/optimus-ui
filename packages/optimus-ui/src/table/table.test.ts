@@ -3628,3 +3628,55 @@ describe('Table frozenexpandedrow without expandedrow', () => {
         expect(fixture.nativeElement.querySelectorAll('.body-row').length).toBe(2);
     });
 });
+
+describe('Table expandable rows with both group header templates', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule, SharedModule],
+        template: `
+            <p-table [value]="rows" dataKey="id" rowGroupMode="subheader" groupRowsBy="group">
+                <ng-template #groupheader let-row>
+                    <tr class="group-header">
+                        <td>{{ row.group }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="groupheader" let-row>
+                    <tr class="group-header">
+                        <td>{{ row.group }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr class="body-row">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #expandedrow let-row>
+                    <tr class="expanded-row">
+                        <td>Details {{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestGroupHeaderTemplatesComponent {
+        rows = [
+            { id: 1, group: 'a' },
+            { id: 2, group: 'a' },
+            { id: 3, group: 'b' }
+        ];
+    }
+
+    it('should render the body rows', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestGroupHeaderTemplatesComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestGroupHeaderTemplatesComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelectorAll('.body-row').length).toBe(3);
+        expect(fixture.nativeElement.querySelectorAll('.group-header').length).toBe(2);
+    });
+});
