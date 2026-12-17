@@ -2848,11 +2848,11 @@ export class TTSortableColumn extends BaseComponent {
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptm('sortableColumn', { context: { sorted: this.sorted() } }));
 
-        if (this.isEnabled()) {
-            this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
+        this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
+            if (this.isEnabled()) {
                 this.updateSortState();
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3198,11 +3198,11 @@ export class TTSelectableRow extends BaseComponent {
 
     constructor() {
         super();
-        if (this.isEnabled()) {
-            this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected.set(this.tt.isSelected(this.rowNode().node));
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3278,11 +3278,11 @@ export class TTSelectableRowDblClick extends BaseComponent {
 
     constructor() {
         super();
-        if (this.isEnabled()) {
-            this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected.set(this.tt.isSelected(this.rowNode().node));
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3329,11 +3329,11 @@ export class TTContextMenuRow extends BaseComponent {
 
     constructor() {
         super();
-        if (this.isEnabled()) {
-            this.tt.tableService.contextMenuSource$.pipe(takeUntilDestroyed()).subscribe((node) => {
+        this.tt.tableService.contextMenuSource$.pipe(takeUntilDestroyed()).subscribe((node) => {
+            if (this.isEnabled()) {
                 this.selected.set(node ? this.tt.equals(this.rowNode().node, node) : false);
-            });
-        }
+            }
+        });
     }
 
     onContextMenu(event: Event) {
