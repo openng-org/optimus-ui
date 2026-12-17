@@ -232,7 +232,7 @@ export class CascadeSelectSub extends BaseComponent {
     }
 
     isOptionSelected(processedOption) {
-        return equals(this.cascadeselect?.modelValue(), processedOption?.option);
+        return equals(this.cascadeselect?.modelValue(), this.getOptionValue(processedOption), this.cascadeselect?.equalityKey());
     }
 
     isOptionActive(processedOption) {

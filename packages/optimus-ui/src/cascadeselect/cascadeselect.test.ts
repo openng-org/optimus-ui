@@ -2926,4 +2926,18 @@ describe('CascadeSelect options, selection and show events', () => {
         expect(cascadeSelect.processedOptions()[0].children.length).toBe(1);
         expect(label()).toBe('A');
     });
+
+    it('should mark the selected option with optionValue', async () => {
+        await create();
+
+        cascadeSelect.show();
+        await update(() => {});
+
+        const items = Array.from(document.querySelectorAll<HTMLElement>('li[role="treeitem"]'));
+        expect(items.map((item) => item.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+
+        cascadeSelect.hide();
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+    });
 });
