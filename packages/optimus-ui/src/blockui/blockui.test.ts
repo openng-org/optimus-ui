@@ -1467,6 +1467,33 @@ describe('BlockUI teardown', () => {
         });
     });
 
+    describe('a target whose blockable element is the body', () => {
+        const useBodyTarget = () => {
+            host.boxTarget = { getBlockableElement: () => document.body };
+            update({ useBox: true });
+        };
+
+        it('should not release a body scroll lock it did not take when unblocked', () => {
+            document.body.classList.add('p-overflow-hidden');
+            useBodyTarget();
+            update({ blocked: true });
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+            expect(mask.parentElement).not.toBe(document.body);
+        });
+
+        it('should not release a body scroll lock it did not take when destroyed', () => {
+            document.body.classList.add('p-overflow-hidden');
+            useBodyTarget();
+            update({ blocked: true });
+            fixture.destroy();
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        });
+    });
+
     describe('changing the target while blocked', () => {
         it('should unblock the body scroll when a target is set after blocking the page', () => {
             update({ blocked: true });
