@@ -209,7 +209,7 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
 
     get checked() {
         this.modelWrites();
-        return this._indeterminate() ? false : this.binary() ? this.modelValue() === this.trueValue() : contains(this.value(), this.modelValue());
+        return this._indeterminate() ? false : this.binary() ? this.modelValue() === this.trueValue() : Array.isArray(this.modelValue()) && contains(this.value(), this.modelValue());
     }
 
     _indeterminate = linkedSignal<any>(() => this.indeterminate());

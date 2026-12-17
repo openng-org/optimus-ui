@@ -1721,6 +1721,24 @@ describe('Checkbox without a model', () => {
         expect(emitted?.checked).toEqual(['a']);
     });
 
+    it('should not treat a string model value as a list of characters', async () => {
+        const fixture = TestBed.createComponent(Checkbox);
+        fixture.componentRef.setInput('value', 'x');
+        await fixture.whenStable();
+        const checkbox = fixture.componentInstance;
+        checkbox.writeValue('xy');
+        await fixture.whenStable();
+        let emitted: CheckboxChangeEvent | undefined;
+        checkbox.onChange.subscribe((event) => (emitted = event));
+
+        expect(checkbox.checked).toBe(false);
+
+        (fixture.nativeElement.querySelector('input') as HTMLInputElement).click();
+        await fixture.whenStable();
+
+        expect(emitted?.checked).toEqual(['x']);
+    });
+
     it('should set the native indeterminate state of the input', async () => {
         const fixture = TestBed.createComponent(Checkbox);
         fixture.componentRef.setInput('binary', true);
