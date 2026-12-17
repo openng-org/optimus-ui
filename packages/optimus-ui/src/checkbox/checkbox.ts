@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -51,6 +50,7 @@ export const CHECKBOX_VALUE_ACCESSOR: any = {
             [attr.value]="value()"
             [attr.name]="name()"
             [checked]="checked"
+            [indeterminate]="!!_indeterminate()"
             [attr.tabindex]="tabindex()"
             [attr.required]="required() ? '' : undefined"
             [attr.readonly]="readonly() ? '' : undefined"
@@ -121,7 +121,7 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
      * Index of the element in tabbing order.
      * @group Props
      */
-    readonly tabindex = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
+    readonly tabindex = input<number | undefined, unknown>(undefined, { transform: (value: unknown) => (value == null ? undefined : numberAttribute(value)) });
     /**
      * Identifier of the focus input to match a label defined for the component.
      * @group Props
@@ -200,7 +200,15 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
 
     readonly inputViewChild = viewChild.required<ElementRef>('input');
 
+    /**
+     * Counts the form control writes. A form control can write back the same array after mutating it
+     * in place, which `modelValue` ignores as a same-reference write; `checked` reads this counter so
+     * the view, the host bindings and the root/host PassThrough source still update.
+     */
+    private readonly modelWrites = signal(0);
+
     get checked() {
+        this.modelWrites();
         return this._indeterminate() ? false : this.binary() ? this.modelValue() === this.trueValue() : contains(this.value(), this.modelValue());
     }
 
@@ -230,7 +238,7 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
 
     constructor() {
         super();
-        afterEveryRender(() => this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root'])));
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     updateModel(event) {
@@ -243,11 +251,12 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
          * */
         const selfControl = this.injector.get<NgControl | null>(NgControl, null, { optional: true, self: true });
 
-        const currentModelValue = selfControl && !this.formControl() ? selfControl.value : this.modelValue();
+        const controlValue = selfControl && !this.formControl() ? selfControl.value : this.modelValue();
+        const currentModelValue: any[] = Array.isArray(controlValue) ? controlValue : [];
 
         if (!this.binary()) {
             if (this.checked || this._indeterminate()) newModelValue = currentModelValue.filter((val) => !equals(val, this.value()));
-            else newModelValue = currentModelValue ? [...currentModelValue, this.value()] : [this.value()];
+            else newModelValue = [...currentModelValue, this.value()];
 
             this.onModelChange(newModelValue);
             this.writeModelValue(newModelValue);
@@ -297,6 +306,7 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
      */
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
         setModelValue(value);
+        this.modelWrites.update((count) => count + 1);
     }
 
     get dataP() {

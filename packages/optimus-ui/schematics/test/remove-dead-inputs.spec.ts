@@ -337,6 +337,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-checkbox [binary]="true"></p-checkbox>\n<p-checkBox></p-checkBox>\n<p-check-box></p-check-box>\n<p-radiobutton autofocus></p-radiobutton>\n`);
     });
 
+    it('removes a bind-autofocus binding from p-checkbox', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-checkbox bind-autofocus="focus" [binary]="true"></p-checkbox>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-checkbox [binary]="true"></p-checkbox>\n`);
+    });
+
     it('does not report transitionOptions as a leftover, since it is still live on other components', async () => {
         const runner = createMigrationRunner();
         const warnings: string[] = [];

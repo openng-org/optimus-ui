@@ -1,5 +1,7 @@
 ## Breaking change: `Checkbox`
 
+- **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
 - **Removed**: `styleClass` input (deprecated since v20.0.0 — the host class comes from the native `class` attribute).
 
   **Before**
