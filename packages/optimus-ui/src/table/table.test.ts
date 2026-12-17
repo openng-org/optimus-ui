@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal, SimpleChange, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, PLATFORM_ID, provideZonelessChangeDetection, signal, SimpleChange, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -2874,7 +2874,7 @@ class TableLazyStateHostComponent {
     rows = signalMigrationRows();
     loads: { sortField: unknown; sortOrder: unknown; filters: any }[] = [];
 
-    // copies the sort at emit time; filters is the table's own object, which the column filter fills afterwards
+    // copies the sort at emit time
     onLazyLoad(event: any) {
         this.loads.push({ sortField: event.sortField, sortOrder: event.sortOrder, filters: event.filters });
     }
@@ -2989,8 +2989,8 @@ describe('Table signal migration: behaviour kept', () => {
         const firstLoad = fixture.componentInstance.loads[0];
         expect(firstLoad.sortField).toBe('name');
         expect(firstLoad.sortOrder).toBe(-1);
-        // the column filter initializes after the first lazy load (before and after the migration) and fills the same object
-        expect(firstLoad.filters.name[0].operator).toBe('or');
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+        expect((table._filters() as any).name[0].operator).toBe('or');
     });
 
     it('calls the bound rowSelectable, rowTrackBy and exportFunction with the table as this', async () => {
@@ -3908,5 +3908,64 @@ describe('Table paginator position class', () => {
 
         expect(paginator.classList).toContain('p-datatable-paginator-bottom');
         expect(paginator.classList).toContain('custom-paginator');
+    });
+});
+
+describe('Table filters signal', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [filters]="filters" [filterDelay]="0">
+                <ng-template #header>
+                    <tr>
+                        <th>
+                            Name
+                            <p-columnFilter type="text" field="code" display="menu" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFiltersSignalComponent {
+        rows = [{ name: 'n1', code: 'a' }];
+        filters = {};
+    }
+
+    let fixture: ComponentFixture<TestFiltersSignalComponent>;
+    let table: Table;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFiltersSignalComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestFiltersSignalComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    });
+
+    it('should notify readers of _filters() when filter() adds or removes a filter', () => {
+        const seen = TestBed.runInInjectionContext(() => computed(() => Object.keys(table._filters()).sort()));
+
+        table.filter('n1', 'name', 'contains');
+        expect(seen()).toEqual(['code', 'name']);
+
+        table.filter('', 'name', 'contains');
+        expect(seen()).toEqual(['code']);
+    });
+
+    it('should not change the bound filters object', () => {
+        table.filter('n1', 'name', 'contains');
+
+        expect(fixture.componentInstance.filters).toEqual({});
     });
 });

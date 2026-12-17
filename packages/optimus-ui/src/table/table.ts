@@ -2059,9 +2059,11 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             clearTimeout(this.filterTimeout());
         }
         if (!this.isFilterBlank(value)) {
-            this._filters()[field] = { value: value, matchMode: matchMode };
+            this._filters.set({ ...this._filters(), [field]: { value: value, matchMode: matchMode } });
         } else if (this._filters()[field]) {
-            delete this._filters()[field];
+            const filters = { ...this._filters() };
+            delete filters[field];
+            this._filters.set(filters);
         }
 
         this.filterTimeout.set(
@@ -5824,16 +5826,19 @@ export class ColumnFilter extends BaseComponent {
 
     initFieldFilterConstraint() {
         let defaultMatchMode = this.getDefaultMatchMode();
-        this.dataTable._filters()[<string>this.field()] =
-            this.display() == 'row'
-                ? { value: null, matchMode: defaultMatchMode }
-                : [
-                      {
-                          value: null,
-                          matchMode: defaultMatchMode,
-                          operator: this._operator()
-                      }
-                  ];
+        this.dataTable._filters.set({
+            ...this.dataTable._filters(),
+            [<string>this.field()]:
+                this.display() == 'row'
+                    ? { value: null, matchMode: defaultMatchMode }
+                    : [
+                          {
+                              value: null,
+                              matchMode: defaultMatchMode,
+                              operator: this._operator()
+                          }
+                      ]
+        });
     }
 
     onMenuMatchModeChange(value: any, filterMeta: FilterMetadata) {
@@ -5902,7 +5907,7 @@ export class ColumnFilter extends BaseComponent {
     }
 
     removeConstraint(filterMeta: FilterMetadata) {
-        this.dataTable._filters()[<string>this.field()] = (<FilterMetadata[]>this.dataTable._filters()[<string>this.field()]).filter((meta) => meta !== filterMeta);
+        this.dataTable._filters.set({ ...this.dataTable._filters(), [<string>this.field()]: (<FilterMetadata[]>this.dataTable._filters()[<string>this.field()]).filter((meta) => meta !== filterMeta) });
         if (!this.showApplyButton()) {
             this.dataTable._filter();
         }
