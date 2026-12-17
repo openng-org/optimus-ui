@@ -934,6 +934,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     preventSelectionSetterPropagation: Nullable<boolean>;
 
+    private emittedSelection: any;
+
     _selection: any;
 
     selectedKeys: any = {};
@@ -1129,7 +1131,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         if (simpleChange.selection) {
             this._selection = simpleChange.selection.currentValue;
 
-            if (!this.preventSelectionSetterPropagation) {
+            if (!this.preventSelectionSetterPropagation || this._selection !== this.emittedSelection) {
                 this.updateselectedKeys();
                 this.tableService.onSelectionChange();
             }
@@ -1819,6 +1821,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 }
             }
 
+            this.emittedSelection = this._selection;
             this.tableService.onSelectionChange();
         }
 
@@ -1867,6 +1870,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
                 }
 
+                this.emittedSelection = this._selection;
                 this.contextMenuSelection = node;
                 this.contextMenuSelectionChange.emit(node);
                 this.tableService.onContextMenu(node);
@@ -1900,6 +1904,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onNodeSelect.emit({ originalEvent: event, node: node });
         }
 
+        this.emittedSelection = this._selection;
         this.tableService.onSelectionChange();
     }
 
@@ -1916,6 +1921,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         this.preventSelectionSetterPropagation = true;
+        this.emittedSelection = this._selection;
         this.selectionChange.emit(this._selection);
         this.tableService.onSelectionChange();
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, input, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, input, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -4159,5 +4159,51 @@ describe('TTRow keyboard navigation with frozen columns', () => {
         expect(component.nodes[1].expanded).toBeFalsy();
         expect(component.expanded).toEqual([]);
         expect(scrollableRows().length).toBe(2);
+    });
+});
+
+async function settle(fixture: ComponentFixture<unknown>) {
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    fixture.detectChanges();
+}
+
+describe('TreeTable selection write after an emitted selection', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" selectionMode="single" dataKey="name" [selection]="selection()">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttSelectableRow]="rowNode">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class OneWaySelectionComponent {
+        nodes: TreeNode[] = [{ data: { name: 'A' } }, { data: { name: 'B' } }, { data: { name: 'C' } }];
+        selection = signal<TreeNode | undefined>(undefined);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('applies a selection write after a click whose selection the parent did not write back', async () => {
+        const fixture = TestBed.createComponent(OneWaySelectionComponent);
+        await settle(fixture);
+        const rows = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+        rows()[0].click();
+        await settle(fixture);
+        expect(rows()[0].getAttribute('aria-selected')).toBe('true');
+
+        fixture.componentInstance.selection.set(fixture.componentInstance.nodes[2]);
+        await settle(fixture);
+
+        expect(rows()[0].getAttribute('aria-selected')).toBe('false');
+        expect(rows()[2].getAttribute('aria-selected')).toBe('true');
     });
 });
