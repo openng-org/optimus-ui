@@ -747,7 +747,7 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
                 this.matchMediaListener = () => {
                     this.queryMatches.set(query.matches);
-                    this.mobileActive = false;
+                    this.closeMobileMenu();
                     this.cd.markForCheck();
                 };
 
@@ -1258,7 +1258,7 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
                         this.hide(event, true);
                     }
 
-                    this.mobileActive = false;
+                    this.closeMobileMenu();
                 });
             }
         }
@@ -1272,10 +1272,19 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
                     const isOutsideMenuButton = this.mobileActive && this.menubutton?.nativeElement !== event.target && !this.menubutton?.nativeElement?.contains(event.target);
 
                     if (isOutsideContainer) {
-                        isOutsideMenuButton ? (this.mobileActive = false) : this.hide();
+                        isOutsideMenuButton ? this.closeMobileMenu() : this.hide();
                     }
                 });
             }
+        }
+    }
+
+    private closeMobileMenu() {
+        this.mobileActive = false;
+
+        if (isEmpty(this.activeItemPath())) {
+            this.unbindOutsideClickListener();
+            this.unbindResizeListener();
         }
     }
 
