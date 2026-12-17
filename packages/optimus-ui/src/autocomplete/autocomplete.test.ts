@@ -2824,3 +2824,66 @@ describe('AutoComplete forceSelection with an unset minQueryLength', () => {
         expect(input.value).toBe('ab');
     });
 });
+
+@Component({
+    imports: [AutoComplete],
+    template: `<p-autocomplete [suggestions]="['abc']" [delay]="300" />`
+})
+class TestAutoCompleteTimersComponent {}
+
+describe('AutoComplete timers on destroy', () => {
+    let fixture: ComponentFixture<TestAutoCompleteTimersComponent>;
+    let autocomplete: AutoComplete;
+    let input: HTMLInputElement;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestAutoCompleteTimersComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestAutoCompleteTimersComponent);
+        await fixture.whenStable();
+        autocomplete = fixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
+        input = fixture.debugElement.query(By.css('input')).nativeElement;
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should not search when destroyed during the input delay', () => {
+        const search = vi.spyOn(autocomplete, 'search');
+
+        input.value = 'abc';
+        input.dispatchEvent(new Event('input'));
+        fixture.destroy();
+        vi.advanceTimersByTime(300);
+
+        expect(search).not.toHaveBeenCalled();
+    });
+
+    it('should not hide when destroyed before a cleared input hides the overlay', () => {
+        const hide = vi.spyOn(autocomplete, 'hide');
+
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
+        fixture.destroy();
+        vi.advanceTimersByTime(150);
+
+        expect(hide).not.toHaveBeenCalled();
+    });
+
+    it('should not run the pending hide when destroyed right after hide()', () => {
+        const onHide = vi.spyOn(autocomplete.onHide, 'emit');
+        const updateInput = vi.spyOn(autocomplete, 'updateInputWithForceSelection');
+
+        autocomplete.hide();
+        fixture.destroy();
+        vi.advanceTimersByTime(0);
+
+        expect(onHide).not.toHaveBeenCalled();
+        expect(updateInput).not.toHaveBeenCalled();
+    });
+});
