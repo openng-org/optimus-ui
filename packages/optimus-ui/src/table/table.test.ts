@@ -2272,3 +2272,42 @@ describe('Table restored sort with bound sort inputs', () => {
         expect(names()).toEqual(['c', 'b', 'a']);
     });
 });
+
+describe('Table totalRecords bound together with new rows', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows()" [totalRecords]="totalRecords()" [paginator]="true" [rows]="10">
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestTotalRecordsComponent {
+        rows = signal([{ id: 1 }]);
+        totalRecords = signal(100);
+    }
+
+    it('should keep the new totalRecords when it changes together with the rows', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTotalRecordsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestTotalRecordsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        fixture.componentInstance.totalRecords.set(200);
+        fixture.componentInstance.rows.set([{ id: 2 }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table.totalRecords).toBe(200);
+    });
+});

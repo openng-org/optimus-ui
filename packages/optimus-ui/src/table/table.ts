@@ -1413,7 +1413,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     }
 
     onChanges(simpleChange: SimpleChanges) {
-        if (simpleChange.totalRecords && simpleChange.totalRecords.firstChange) {
+        if (simpleChange.totalRecords) {
             this._totalRecords = simpleChange.totalRecords.currentValue;
         }
 
