@@ -699,7 +699,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
      */
     readonly onDrop = output<CdkDragDrop<string[]>>();
 
-    readonly headerCheckboxViewChild = viewChild<Nullable<ElementRef>>('headerchkbox');
+    readonly headerCheckboxViewChild = viewChild<Nullable<Checkbox>>('headerchkbox');
 
     readonly filterViewChild = viewChild<Nullable<ElementRef>>('filterInput');
 
@@ -1102,7 +1102,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
         if (this.$disabled() || this.readonly) {
             return;
         }
-        focus(this.headerCheckboxViewChild()?.nativeElement);
+        focus(this.headerCheckboxViewChild()?.inputViewChild()?.nativeElement);
 
         if (this.selectAll !== null) {
             this.onSelectAllChange.emit({

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -33,11 +33,10 @@ const mockIngredients = [
             [tabindex]="tabindex"
             [ariaLabel]="ariaLabel"
             [ariaLabelledBy]="ariaLabelledBy"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [inputStyle]="inputStyle"
             [inputClass]="inputClass"
             [checkboxIcon]="checkboxIcon"
-            [autofocus]="autofocus"
             [trueValue]="trueValue"
             [falseValue]="falseValue"
             [variant]="variant"
@@ -66,7 +65,6 @@ class TestBasicCheckboxComponent {
     inputStyle: any;
     inputClass: string | undefined;
     checkboxIcon: string | undefined;
-    autofocus: boolean = false;
     trueValue: any = true;
     falseValue: any = false;
     variant: 'filled' | 'outlined' | undefined;
@@ -185,7 +183,7 @@ class TestIndeterminateCheckboxComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-checkbox [(ngModel)]="value" [binary]="true" [variant]="variant" [size]="size" inputId="styled-checkbox" [styleClass]="styleClass" [inputStyle]="inputStyle" [inputClass]="inputClass" (onChange)="onSelectionChange($event)"> </p-checkbox>
+        <p-checkbox [(ngModel)]="value" [binary]="true" [variant]="variant" [size]="size" inputId="styled-checkbox" [class]="styleClass" [inputStyle]="inputStyle" [inputClass]="inputClass" (onChange)="onSelectionChange($event)"> </p-checkbox>
     `
 })
 class TestStyledCheckboxComponent {
@@ -291,13 +289,13 @@ describe('Checkbox', () => {
         it('should have default values', async () => {
             const checkboxInstance = testFixture.debugElement.query(By.css('p-checkbox')).componentInstance;
 
-            expect(checkboxInstance.binary).toBe(false);
+            expect(checkboxInstance.binary()).toBe(false);
             expect(checkboxInstance.disabled()).toBe(false);
-            expect(checkboxInstance.readonly).toBe(false);
+            expect(checkboxInstance.readonly()).toBe(false);
             expect(checkboxInstance.required()).toBe(false);
-            expect(checkboxInstance.indeterminate).toBe(false);
-            expect(checkboxInstance.trueValue).toBe(true);
-            expect(checkboxInstance.falseValue).toBe(false);
+            expect(checkboxInstance.indeterminate()).toBe(false);
+            expect(checkboxInstance.trueValue()).toBe(true);
+            expect(checkboxInstance.falseValue()).toBe(false);
         });
 
         it('should accept custom values', async () => {
@@ -313,13 +311,13 @@ describe('Checkbox', () => {
 
             const checkboxInstance = testFixture.debugElement.query(By.css('p-checkbox')).componentInstance;
 
-            expect(checkboxInstance.binary).toBe(true);
+            expect(checkboxInstance.binary()).toBe(true);
             expect(checkboxInstance.disabled()).toBe(true);
-            expect(checkboxInstance.readonly).toBe(true);
+            expect(checkboxInstance.readonly()).toBe(true);
             expect(checkboxInstance.required()).toBe(true);
-            expect(checkboxInstance.indeterminate).toBe(true);
-            expect(checkboxInstance.trueValue).toBe('custom-true');
-            expect(checkboxInstance.falseValue).toBe('custom-false');
+            expect(checkboxInstance.indeterminate()).toBe(true);
+            expect(checkboxInstance.trueValue()).toBe('custom-true');
+            expect(checkboxInstance.falseValue()).toBe('custom-false');
         });
     });
 
@@ -426,6 +424,20 @@ describe('Checkbox', () => {
 
             expect(testComponent.changeEvent).toBeDefined();
             expect(testComponent.changeEvent?.checked).toEqual(['cheese']);
+        });
+
+        it('should recompute checked from an in-place mutated model array instead of memoizing it', async () => {
+            const checkboxInstances = testFixture.debugElement.queryAll(By.css('p-checkbox')).map((de) => de.componentInstance);
+            const checkboxElements = testFixture.debugElement.queryAll(By.css('input[type="checkbox"]'));
+
+            checkboxElements[0].nativeElement.click();
+            await testFixture.whenStable();
+
+            expect(checkboxInstances[1].checked).toBe(false);
+
+            checkboxInstances[1].modelValue().push('mushroom');
+
+            expect(checkboxInstances[1].checked).toBe(true);
         });
     });
 
@@ -691,20 +703,20 @@ describe('Checkbox', () => {
 
             // Check that component received the style input
             const checkboxInstance = testFixture.debugElement.query(By.css('p-checkbox')).componentInstance;
-            expect(checkboxInstance.inputStyle).toEqual({ border: '2px solid red' });
+            expect(checkboxInstance.inputStyle()).toEqual({ border: '2px solid red' });
 
             // Manually apply styles to test the style binding works as expected
-            if (checkboxInstance.inputStyle) {
-                Object.keys(checkboxInstance.inputStyle).forEach((key) => {
-                    inputElement.nativeElement.style[key] = checkboxInstance.inputStyle[key];
+            if (checkboxInstance.inputStyle()) {
+                Object.keys(checkboxInstance.inputStyle()).forEach((key) => {
+                    inputElement.nativeElement.style[key] = checkboxInstance.inputStyle()[key];
                 });
             }
 
             expect(inputElement.nativeElement.style.border).toBe('2px solid red');
 
             // Also verify the template binding
-            expect(checkboxInstance.inputStyle).toBeTruthy();
-            expect(Object.keys(checkboxInstance.inputStyle)).toContain('border');
+            expect(checkboxInstance.inputStyle()).toBeTruthy();
+            expect(Object.keys(checkboxInstance.inputStyle())).toContain('border');
         });
 
         it('should apply input classes', async () => {
@@ -803,11 +815,11 @@ describe('Checkbox', () => {
             await testFixture.whenStable();
 
             const checkboxInstance = testFixture.debugElement.query(By.css('p-checkbox')).componentInstance;
-            expect(checkboxInstance.checkboxIcon).toBe('pi pi-star');
+            expect(checkboxInstance.checkboxIcon()).toBe('pi pi-star');
 
             // The test is primarily to verify the checkboxIcon property is set correctly
             // The checked state depends on modelValue, not just the input value
-            expect(checkboxInstance.checkboxIcon).toBeDefined();
+            expect(checkboxInstance.checkboxIcon()).toBeDefined();
         });
     });
 
@@ -995,7 +1007,7 @@ describe('Checkbox', () => {
             const inputElement = testFixture.debugElement.query(By.css('input[type="checkbox"]'));
             const checkboxInstance = testFixture.debugElement.query(By.css('p-checkbox')).componentInstance;
 
-            expect(checkboxInstance.value).toBe('قيمة الاختيار');
+            expect(checkboxInstance.value()).toBe('قيمة الاختيار');
             expect(inputElement.nativeElement.getAttribute('aria-label')).toBe('خانة الاختيار');
         });
 
@@ -1008,7 +1020,7 @@ describe('Checkbox', () => {
             const inputElement = testFixture.debugElement.query(By.css('input[type="checkbox"]'));
             const checkboxInstance = testFixture.debugElement.query(By.css('p-checkbox')).componentInstance;
 
-            expect(checkboxInstance.value).toBe('Valeur avec accents éàü');
+            expect(checkboxInstance.value()).toBe('Valeur avec accents éàü');
             expect(inputElement.nativeElement.getAttribute('aria-label')).toBe('Case à cocher spéciale');
         });
     });
@@ -1361,7 +1373,7 @@ describe('Checkbox', () => {
                 fixture.componentRef.setInput('pt', {
                     root: ({ instance }) => ({
                         class: 'INSTANCE_ACCESSED',
-                        'data-binary': instance?.binary
+                        'data-binary': instance?.binary()
                     })
                 });
                 fixture.changeDetectorRef.markForCheck();
@@ -1391,7 +1403,7 @@ describe('Checkbox', () => {
                 fixture.componentRef.setInput('pt', {
                     input: ({ instance }) => ({
                         class: {
-                            READONLY_CLASS: instance?.readonly
+                            READONLY_CLASS: instance?.readonly()
                         }
                     })
                 });
@@ -1498,7 +1510,7 @@ describe('Checkbox', () => {
                         style: {
                             border: '1px solid green'
                         },
-                        'data-binary': instance?.binary
+                        'data-binary': instance?.binary()
                     }),
                     input: 'COMPLEX_INPUT'
                 });
@@ -1519,7 +1531,6 @@ describe('Checkbox', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Checkbox, PrimeTemplate],
     template: `
         <p-checkbox>
@@ -1547,5 +1558,233 @@ describe('Checkbox Signal Query API', () => {
         expect(templates.length).toBe(2);
         expect(templates.map((t: any) => t.getType())).toEqual(['header', 'footer']);
         expect(templates[0].template).toBeDefined();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [Checkbox, FormsModule],
+    template: `<p-checkbox [(ngModel)]="value" [binary]="true" [indeterminate]="indeterminate()" [checkboxIcon]="icon()" class="host-class" />`
+})
+class CheckboxOnPushHostComponent {
+    value = signal(false);
+    indeterminate = signal(false);
+    icon = signal<string | undefined>(undefined);
+}
+
+@Component({
+    imports: [Checkbox, PrimeTemplate],
+    template: `
+        <p-checkbox [binary]="true">
+            <ng-template pTemplate="checkboxicon"><span class="checkboxicon-template"></span></ng-template>
+        </p-checkbox>
+    `
+})
+class CheckboxIconAliasHostComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [Checkbox, ReactiveFormsModule],
+    template: `<p-checkbox [formControl]="control" value="a" [pt]="pt" /><p-checkbox [formControl]="control" value="b" />`
+})
+class CheckboxSharedArrayHostComponent {
+    control = new FormControl<string[]>([]);
+    pt: any;
+}
+
+describe('Checkbox Signals', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [CheckboxOnPushHostComponent, CheckboxIconAliasHostComponent, CheckboxSharedArrayHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+    });
+
+    it('should re-render under an OnPush parent when the model and inputs change', async () => {
+        const fixture = TestBed.createComponent(CheckboxOnPushHostComponent);
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.debugElement.query(By.directive(Checkbox)).nativeElement;
+
+        expect(host.classList.contains('host-class')).toBe(true);
+        expect(host.getAttribute('data-p-checked')).toBe('false');
+
+        fixture.componentInstance.value.set(true);
+        await fixture.whenStable();
+        expect(host.getAttribute('data-p-checked')).toBe('true');
+        expect(host.querySelector('svg[data-p-icon="check"]')).toBeTruthy();
+
+        fixture.componentInstance.icon.set('pi pi-star');
+        await fixture.whenStable();
+        expect(host.querySelector('span.pi-star')).toBeTruthy();
+    });
+
+    it('should reset the internal indeterminate state when the indeterminate input changes again', async () => {
+        const fixture = TestBed.createComponent(CheckboxOnPushHostComponent);
+        await fixture.whenStable();
+        const checkbox: Checkbox = fixture.debugElement.query(By.directive(Checkbox)).componentInstance;
+        const host: HTMLElement = fixture.debugElement.query(By.directive(Checkbox)).nativeElement;
+
+        fixture.componentInstance.indeterminate.set(true);
+        await fixture.whenStable();
+        expect(checkbox._indeterminate()).toBe(true);
+        expect(host.querySelector('svg[data-p-icon="minus"]')).toBeTruthy();
+
+        (host.querySelector('input') as HTMLInputElement).click();
+        await fixture.whenStable();
+        expect(checkbox._indeterminate()).toBe(false);
+        expect(fixture.componentInstance.value()).toBe(true);
+        expect(host.querySelector('svg[data-p-icon="minus"]')).toBeNull();
+
+        fixture.componentInstance.indeterminate.set(false);
+        await fixture.whenStable();
+        fixture.componentInstance.indeterminate.set(true);
+        await fixture.whenStable();
+        expect(checkbox._indeterminate()).toBe(true);
+        expect(checkbox.checked).toBe(false);
+    });
+
+    it('should render a pTemplate of type checkboxicon as the icon template', async () => {
+        const fixture = TestBed.createComponent(CheckboxIconAliasHostComponent);
+        await fixture.whenStable();
+        const checkbox: Checkbox = fixture.debugElement.query(By.directive(Checkbox)).componentInstance;
+
+        expect(checkbox._checkboxIconTemplate()).toBeDefined();
+        expect(fixture.nativeElement.querySelector('.checkboxicon-template')).toBeTruthy();
+    });
+
+    it('should re-render when a form control writes back the same array after mutating it in place', async () => {
+        const fixture = TestBed.createComponent(CheckboxSharedArrayHostComponent);
+        await fixture.whenStable();
+        const inputs: HTMLInputElement[] = Array.from(fixture.nativeElement.querySelectorAll('input[type="checkbox"]'));
+        const value = fixture.componentInstance.control.value!;
+
+        value.push('a');
+        fixture.componentInstance.control.setValue(value);
+        await fixture.whenStable();
+
+        expect(inputs[0].checked).toBe(true);
+        expect(inputs[1].checked).toBe(false);
+        expect(fixture.nativeElement.querySelector('p-checkbox').getAttribute('data-p-checked')).toBe('true');
+    });
+
+    it('should refresh a root PassThrough that reads checked when a form control writes back the same array', async () => {
+        const fixture = TestBed.createComponent(CheckboxSharedArrayHostComponent);
+        fixture.componentInstance.pt = { root: ({ instance }) => ({ 'data-on': String(instance.checked) }) };
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-checkbox');
+        expect(host.getAttribute('data-on')).toBe('false');
+
+        const value = fixture.componentInstance.control.value!;
+        value.push('a');
+        fixture.componentInstance.control.setValue(value);
+        await fixture.whenStable();
+
+        expect(host.getAttribute('data-on')).toBe('true');
+    });
+});
+
+describe('Checkbox without a model', () => {
+    beforeEach(() => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [Checkbox], providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('should not throw when an indeterminate non-binary checkbox without a model value is clicked', async () => {
+        const fixture = TestBed.createComponent(Checkbox);
+        fixture.componentRef.setInput('value', 'a');
+        fixture.componentRef.setInput('indeterminate', true);
+        await fixture.whenStable();
+        const checkbox = fixture.componentInstance;
+        let emitted: CheckboxChangeEvent | undefined;
+        checkbox.onChange.subscribe((event) => (emitted = event));
+
+        expect(() => (fixture.nativeElement.querySelector('input') as HTMLInputElement).click()).not.toThrow();
+        await fixture.whenStable();
+
+        expect(emitted?.checked).toEqual([]);
+        expect(checkbox._indeterminate()).toBe(false);
+    });
+
+    it('should treat a non-array model value of a non-binary checkbox as empty', async () => {
+        const fixture = TestBed.createComponent(Checkbox);
+        fixture.componentRef.setInput('value', 'a');
+        await fixture.whenStable();
+        const checkbox = fixture.componentInstance;
+        checkbox.writeValue('xy');
+        let emitted: CheckboxChangeEvent | undefined;
+        checkbox.onChange.subscribe((event) => (emitted = event));
+
+        (fixture.nativeElement.querySelector('input') as HTMLInputElement).click();
+        await fixture.whenStable();
+
+        expect(emitted?.checked).toEqual(['a']);
+    });
+
+    it('should not treat a string model value as a list of characters', async () => {
+        const fixture = TestBed.createComponent(Checkbox);
+        fixture.componentRef.setInput('value', 'x');
+        await fixture.whenStable();
+        const checkbox = fixture.componentInstance;
+        checkbox.writeValue('xy');
+        await fixture.whenStable();
+        let emitted: CheckboxChangeEvent | undefined;
+        checkbox.onChange.subscribe((event) => (emitted = event));
+
+        expect(checkbox.checked).toBe(false);
+
+        (fixture.nativeElement.querySelector('input') as HTMLInputElement).click();
+        await fixture.whenStable();
+
+        expect(emitted?.checked).toEqual(['x']);
+    });
+
+    it('should set the native indeterminate state of the input', async () => {
+        const fixture = TestBed.createComponent(Checkbox);
+        fixture.componentRef.setInput('binary', true);
+        fixture.componentRef.setInput('indeterminate', true);
+        await fixture.whenStable();
+        const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+        expect(input.indeterminate).toBe(true);
+
+        input.click();
+        await fixture.whenStable();
+
+        expect(input.indeterminate).toBe(false);
+        expect(input.checked).toBe(true);
+    });
+
+    it('should not render tabindex="NaN" for a nullish tabindex', async () => {
+        const fixture = TestBed.createComponent(Checkbox);
+        fixture.componentRef.setInput('tabindex', undefined);
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('input').hasAttribute('tabindex')).toBe(false);
+        expect(fixture.componentInstance.tabindex()).toBeUndefined();
+    });
+});
+
+describe('Checkbox server rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [Checkbox], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(Checkbox);
+
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'data-test': 'ssr' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('checkbox');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('data-test')).toBe('ssr');
     });
 });

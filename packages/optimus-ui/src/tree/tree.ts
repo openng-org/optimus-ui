@@ -124,7 +124,7 @@ import { TreeStyle } from './style/treestyle';
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"
-                            [styleClass]="cx('nodeCheckbox')"
+                            [class]="cx('nodeCheckbox')"
                             [binary]="true"
                             [indeterminate]="node().partialSelected"
                             [disabled]="node().selectable === false"
