@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField, maxDate as maxDateRule, minDate as minDateRule } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
@@ -3029,6 +3030,71 @@ describe('DatePicker focus after the grid is re-created', () => {
         expect((document.activeElement as HTMLElement).classList.contains('p-datepicker-next-button')).toBe(true);
 
         fixture.destroy();
+    });
+});
+
+@Component({
+    imports: [DatePicker, FormField],
+    template: `<p-datepicker [formField]="booking.validFrom" [inline]="true" [defaultDate]="january" [minDate]="explicitMinDate()" />`
+})
+class DatePickerSignalFormsHostComponent {
+    readonly january = new Date(2026, 0, 1);
+    readonly earliest = signal(new Date(2026, 0, 10));
+    readonly explicitMinDate = signal<Date | undefined>(undefined);
+    readonly model = signal<{ validFrom: Date | null }>({ validFrom: null });
+    readonly booking = form(this.model, (path) => {
+        minDateRule(path.validFrom, () => this.earliest());
+        maxDateRule(path.validFrom, new Date(2026, 0, 20));
+    });
+}
+
+describe('DatePicker bound with Signal Forms', () => {
+    let fixture: ComponentFixture<DatePickerSignalFormsHostComponent>;
+    let host: DatePickerSignalFormsHostComponent;
+
+    const dayIsDisabled = (day: number): boolean => {
+        const dayElement: HTMLElement = fixture.nativeElement.querySelector(`span[data-date="2026-0-${day}"]`);
+
+        return dayElement.classList.contains('p-disabled');
+    };
+
+    const settle = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [DatePickerSignalFormsHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(DatePickerSignalFormsHostComponent);
+        host = fixture.componentInstance;
+        await settle();
+    });
+
+    it('should disable the days outside the minDate() and maxDate() rules of the field', () => {
+        expect(dayIsDisabled(9)).toBe(true);
+        expect(dayIsDisabled(10)).toBe(false);
+        expect(dayIsDisabled(20)).toBe(false);
+        expect(dayIsDisabled(21)).toBe(true);
+    });
+
+    it('should follow a change of the field bound', async () => {
+        host.earliest.set(new Date(2026, 0, 5));
+        await settle();
+
+        expect(dayIsDisabled(5)).toBe(false);
+        expect(dayIsDisabled(4)).toBe(true);
+    });
+
+    it('should prefer minDate over the field bound', async () => {
+        host.explicitMinDate.set(new Date(2026, 0, 15));
+        await settle();
+
+        expect(dayIsDisabled(14)).toBe(true);
+        expect(dayIsDisabled(15)).toBe(false);
     });
 });
 
