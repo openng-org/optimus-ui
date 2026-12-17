@@ -444,7 +444,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             (selection) => {
                 this._selection.set(selection);
 
-                if (!this.preventSelectionSetterPropagation()) {
+                if (!this.preventSelectionSetterPropagation() || selection !== this.emittedSelection) {
                     this.updateselectedKeys();
                     this.tableService.onSelectionChange();
                 }
@@ -1056,6 +1056,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     dropPosition = signal<Nullable<number>>(undefined);
 
     preventSelectionSetterPropagation = signal<Nullable<boolean>>(undefined);
+
+    private emittedSelection: any;
 
     _selection = linkedSignal<any>(() => this.selection());
 
@@ -1771,6 +1773,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 }
             }
 
+            this.emittedSelection = this._selection();
             this.tableService.onSelectionChange();
         }
 
@@ -1819,6 +1822,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
                 }
 
+                this.emittedSelection = this._selection();
                 this._contextMenuSelection.set(node);
                 this.contextMenuSelectionChange.emit(node);
                 this.tableService.onContextMenu(node);
@@ -1852,6 +1856,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onNodeSelect.emit({ originalEvent: event, node: node });
         }
 
+        this.emittedSelection = this._selection();
         this.tableService.onSelectionChange();
     }
 
@@ -1868,6 +1873,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         this.preventSelectionSetterPropagation.set(true);
+        this.emittedSelection = this._selection();
         this.selectionChange.emit(this._selection());
         this.tableService.onSelectionChange();
 
