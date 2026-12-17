@@ -30,6 +30,7 @@
         "dev": "pnpm --filter docs start",
         "dev:ssr": "pnpm --filter docs start:ssr",
         "security:check": "pnpm audit --prod --audit-level high",
+        "check:packages": "pnpm --filter \"./packages/*\" --workspace-concurrency=1 exec publint --pack pnpm",
         "format": "oxfmt \"packages/**/*.{js,mjs,ts,mts,d.ts,html}\" \"apps/**/*.{js,mjs,ts,mts,d.ts,html}\"",
         "format:check": "oxfmt --check \"packages/**/*.{js,mjs,ts,mts,d.ts,html}\" \"apps/**/*.{js,mjs,ts,mts,d.ts,html}\"",
         "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
@@ -70,6 +71,7 @@
         "lefthook": "^2.3.3",
         "ng-packagr": "catalog:angular22",
         "oxfmt": "0.83.0",
+        "publint": "^0.3.25",
         "tsdown": "^0.23.11",
         "typescript": "catalog:angular22",
         "typescript-eslint": "^8.76.0"
