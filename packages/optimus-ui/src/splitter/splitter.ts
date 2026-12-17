@@ -494,6 +494,12 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.prevPanelIndex = null;
     }
 
+    onDestroy() {
+        this.unbindMouseListeners();
+        this.unbindTouchListeners();
+        this.clearTimer();
+    }
+
     isStateful() {
         return this.stateKey != null;
     }

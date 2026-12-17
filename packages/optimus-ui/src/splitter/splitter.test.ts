@@ -850,6 +850,19 @@ describe('Splitter', () => {
             expect(splitterInstance.mouseUpListener).toBeNull();
         });
 
+        it('should remove the document listeners when destroyed during a drag', () => {
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter'));
+            gutter.nativeElement.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, bubbles: true }));
+
+            expect(splitterInstance.mouseMoveListener).toBeTruthy();
+            expect(splitterInstance.mouseUpListener).toBeTruthy();
+
+            testFixture.destroy();
+
+            expect(splitterInstance.mouseMoveListener).toBeNull();
+            expect(splitterInstance.mouseUpListener).toBeNull();
+        });
+
         it('should cleanup touch listeners on destroy', () => {
             splitterInstance.bindTouchListeners();
 
