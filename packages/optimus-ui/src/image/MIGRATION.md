@@ -30,7 +30,7 @@
     <p-image [src]="src" [preview]="true"></p-image>
     ```
 
-    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-image`. `showTransitionOptions`/`hideTransitionOptions` are still live inputs on other components (e.g. ColorPicker), so programmatic usages are not reported.
+    Removing the bindings is automated by the `remove-dead-inputs` migration (`ng update`), which now covers `p-image`. `showTransitionOptions`/`hideTransitionOptions` are still options of `OverlayOptions`, so programmatic usages are not reported.
 
 - **Removed**: `$pcImage` property (dead — nothing in the library read it; it only exposed a parent `Image` injected through the private `IMAGE_INSTANCE` token, which was removed with it).
 

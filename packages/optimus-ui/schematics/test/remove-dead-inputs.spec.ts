@@ -271,6 +271,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-confirmpopup key="delete" [autoZIndex]="false"></p-confirmpopup>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-colorpicker and its aliases', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-colorpicker showTransitionOptions=".3s" [hideTransitionOptions]="hide" format="rgb"></p-colorpicker>\n<p-colorPicker bind-showTransitionOptions="show"></p-colorPicker>\n<p-color-picker hideTransitionOptions=".1s"></p-color-picker>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-colorpicker format="rgb"></p-colorpicker>\n<p-colorPicker></p-colorPicker>\n<p-color-picker></p-color-picker>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
+    });
+
     it('removes type only from tags carrying the pTemplate attribute selector', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

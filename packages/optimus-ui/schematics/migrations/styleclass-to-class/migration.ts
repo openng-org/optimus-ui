@@ -101,7 +101,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-mega-menu',
     'p-toggleswitch',
     'p-toggleSwitch',
-    'p-toggle-switch'
+    'p-toggle-switch',
+    'p-colorPicker',
+    'p-colorpicker',
+    'p-color-picker'
 ];
 
 /**

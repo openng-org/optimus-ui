@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } fr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { provideOptimus } from '@openng/optimus-ui/config';
+import { Optimus, provideOptimus } from '@openng/optimus-ui/config';
 import { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPicker } from './colorpicker';
 
@@ -38,8 +38,6 @@ class TestBasicColorPickerComponent {
     tabindex: string = '0';
     inputId: string | undefined;
     autoZIndex: boolean = true;
-    showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
-    hideTransitionOptions: string = '.1s linear';
     autofocus: boolean = false;
     defaultColor: string = 'ff0000';
     appendTo: any = undefined as any;
@@ -175,11 +173,11 @@ describe('ColorPicker', () => {
         it('should have default values', () => {
             const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
 
-            expect(colorPickerInstance.format).toBe('hex');
-            expect(colorPickerInstance.inline).toBeFalsy();
+            expect(colorPickerInstance.format()).toBe('hex');
+            expect(colorPickerInstance.inline()).toBeFalsy();
             expect(colorPickerInstance.disabled()).toBe(false);
-            expect(colorPickerInstance.autoZIndex).toBe(true);
-            expect(colorPickerInstance.defaultColor).toBe('ff0000');
+            expect(colorPickerInstance.autoZIndex()).toBe(true);
+            expect(colorPickerInstance.defaultColor()).toBe('ff0000');
         });
 
         it('should accept custom values', async () => {
@@ -193,11 +191,11 @@ describe('ColorPicker', () => {
 
             const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
 
-            expect(colorPickerInstance.format).toBe('rgb');
-            expect(colorPickerInstance.inline).toBe(true);
+            expect(colorPickerInstance.format()).toBe('rgb');
+            expect(colorPickerInstance.inline()).toBe(true);
             expect(colorPickerInstance.disabled()).toBe(true);
-            expect(colorPickerInstance.autoZIndex).toBe(false);
-            expect(colorPickerInstance.defaultColor).toBe('00ff00');
+            expect(colorPickerInstance.autoZIndex()).toBe(false);
+            expect(colorPickerInstance.defaultColor()).toBe('00ff00');
         });
     });
 
@@ -239,13 +237,13 @@ describe('ColorPicker', () => {
 
             const input = testFixture.debugElement.query(By.css('input[type="text"]'));
 
-            expect(colorPickerInstance.overlayVisible).toBeFalsy();
+            expect(colorPickerInstance.overlayVisible()).toBeFalsy();
 
             input.nativeElement.click();
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBeTruthy();
+            expect(colorPickerInstance.overlayVisible()).toBeTruthy();
         });
 
         it('should handle input key events', async () => {
@@ -261,7 +259,7 @@ describe('ColorPicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBeTruthy();
+            expect(colorPickerInstance.overlayVisible()).toBeTruthy();
 
             // Test Escape key to close
             const escapeKeyEvent = new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' });
@@ -269,7 +267,7 @@ describe('ColorPicker', () => {
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBeFalsy();
+            expect(colorPickerInstance.overlayVisible()).toBeFalsy();
         });
     });
 
@@ -287,7 +285,7 @@ describe('ColorPicker', () => {
             const hexPicker = testFixture.debugElement.query(By.css('#hex-picker'));
             const hexPickerInstance = hexPicker.componentInstance;
 
-            expect(hexPickerInstance.format).toBe('hex');
+            expect(hexPickerInstance.format()).toBe('hex');
             expect(testComponent.hexColor).toBe('#6466f1');
         });
 
@@ -295,7 +293,7 @@ describe('ColorPicker', () => {
             const rgbPicker = testFixture.debugElement.query(By.css('#rgb-picker'));
             const rgbPickerInstance = rgbPicker.componentInstance;
 
-            expect(rgbPickerInstance.format).toBe('rgb');
+            expect(rgbPickerInstance.format()).toBe('rgb');
             expect(testComponent.rgbColor).toEqual({ r: 100, g: 102, b: 241 });
         });
 
@@ -303,7 +301,7 @@ describe('ColorPicker', () => {
             const hsbPicker = testFixture.debugElement.query(By.css('#hsb-picker'));
             const hsbPickerInstance = hsbPicker.componentInstance;
 
-            expect(hsbPickerInstance.format).toBe('hsb');
+            expect(hsbPickerInstance.format()).toBe('hsb');
             expect(testComponent.hsbColor).toEqual({ h: 239, s: 59, b: 95 });
         });
 
@@ -508,7 +506,7 @@ describe('ColorPicker', () => {
             await testFixture.whenStable();
 
             // Check that the panel becomes visible
-            expect(colorPickerInstance.overlayVisible).toBeTruthy();
+            expect(colorPickerInstance.overlayVisible()).toBeTruthy();
         });
 
         it('should handle disabled state', async () => {
@@ -526,7 +524,7 @@ describe('ColorPicker', () => {
             await testFixture.whenStable();
 
             const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
-            expect(colorPickerInstance.autofocus).toBe(true);
+            expect(colorPickerInstance.autofocus()).toBe(true);
         });
     });
 
@@ -602,7 +600,7 @@ describe('ColorPicker', () => {
             await testFixture.whenStable();
 
             const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
-            expect(colorPickerInstance.defaultColor).toBe('00ff00');
+            expect(colorPickerInstance.defaultColor()).toBe('00ff00');
         });
     });
 
@@ -1039,18 +1037,18 @@ describe('ColorPicker', () => {
                         pt: {
                             colorPicker: {
                                 root: ({ instance }: any) => ({
-                                    class: instance?.inline ? 'PT_INLINE_MODE' : 'PT_OVERLAY_MODE'
+                                    class: instance?.inline() ? 'PT_INLINE_MODE' : 'PT_OVERLAY_MODE'
                                 }),
                                 panel: ({ instance }: any) => ({
                                     style: {
-                                        'background-color': instance?.inline ? 'lightblue' : 'lightgreen'
+                                        'background-color': instance?.inline() ? 'lightblue' : 'lightgreen'
                                     } as any
                                 }),
                                 preview: ({ instance }: any) => ({
-                                    'data-p-format': instance?.format
+                                    'data-p-format': instance?.format()
                                 }),
                                 content: ({ instance }: any) => ({
-                                    class: instance?.format ? `PT_FORMAT_${instance.format.toUpperCase()}` : 'PT_NO_FORMAT'
+                                    class: instance?.format() ? `PT_FORMAT_${instance.format().toUpperCase()}` : 'PT_NO_FORMAT'
                                 })
                             }
                         }
@@ -1084,13 +1082,13 @@ describe('ColorPicker', () => {
                         pt: {
                             colorPicker: {
                                 root: ({ instance }: any) => ({
-                                    class: instance?.inline ? 'PT_INLINE' : 'PT_OVERLAY',
+                                    class: instance?.inline() ? 'PT_INLINE' : 'PT_OVERLAY',
                                     'data-p-disabled': instance?.$disabled()
                                 }),
                                 preview: ({ instance }: any) => ({
-                                    'data-p-format': instance?.format,
+                                    'data-p-format': instance?.format(),
                                     style: {
-                                        'border-color': instance?.format === 'rgb' ? 'blue' : 'red'
+                                        'border-color': instance?.format() === 'rgb' ? 'blue' : 'red'
                                     } as any
                                 })
                             }
@@ -1712,14 +1710,14 @@ describe('ColorPicker', () => {
                         pt: {
                             colorPicker: {
                                 root: ({ instance }: any) => ({
-                                    class: instance?.inline ? 'PT_INLINE' : 'PT_OVERLAY',
-                                    'data-format': instance?.format,
+                                    class: instance?.inline() ? 'PT_INLINE' : 'PT_OVERLAY',
+                                    'data-format': instance?.format(),
                                     'data-disabled': instance?.$disabled()
                                 }),
                                 panel: ({ instance }: any) => ({
-                                    class: instance?.inline ? 'PT_PANEL_INLINE' : 'PT_PANEL_OVERLAY',
+                                    class: instance?.inline() ? 'PT_PANEL_INLINE' : 'PT_PANEL_OVERLAY',
                                     style: {
-                                        border: instance?.inline ? '1px solid blue' : '1px solid red'
+                                        border: instance?.inline() ? '1px solid blue' : '1px solid red'
                                     } as any
                                 }),
                                 colorSelector: ({ instance }: any) => ({
@@ -1764,7 +1762,7 @@ describe('ColorPicker', () => {
 @Component({
     standalone: true,
     imports: [ColorPicker, SharedModule],
-    template: ` <p-colorpicker> </p-colorpicker> `
+    template: ` <p-colorpicker [inline]="true"> </p-colorpicker> `
 })
 class ColorPickerQueryApiHostComponent {}
 
@@ -1781,5 +1779,110 @@ describe('ColorPicker Signal Query API', () => {
         const instance = fixture.debugElement.query(By.directive(ColorPicker)).componentInstance;
 
         expect(instance.overlayViewChild()).toBeDefined();
+        expect(instance.colorSelectorViewChild()).toBeDefined();
+        expect(instance.colorHandleViewChild()).toBeDefined();
+        expect(instance.hueViewChild()).toBeDefined();
+        expect(instance.hueHandleViewChild()).toBeDefined();
+    });
+});
+
+describe('Class Attribute', () => {
+    @Component({
+        imports: [ColorPicker],
+        template: `<p-colorpicker class="custom-colorpicker-class" />`
+    })
+    class TestClassColorPickerComponent {}
+
+    it('should apply native class to host element', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TestClassColorPickerComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        const fixture = TestBed.createComponent(TestClassColorPickerComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const el = fixture.nativeElement.querySelector('p-colorpicker');
+        expect(el.classList.contains('custom-colorpicker-class')).toBe(true);
+        expect(el.classList.contains('p-colorpicker')).toBe(true);
+    });
+});
+
+describe('ColorPicker server-side rendering', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [ColorPicker], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(ColorPicker);
+
+        fixture.componentRef.setInput('pt', { root: { class: 'SSR_PT_CLASS', 'aria-label': 'SSR label' } });
+        fixture.detectChanges();
+
+        const element: HTMLElement = fixture.nativeElement;
+
+        expect(element.getAttribute('data-pc-name')).toBe('colorpicker');
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
+        expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
+
+describe('ColorPicker signal state', () => {
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [ColorPicker], providers: [provideZonelessChangeDetection()] }).compileComponents();
+    });
+
+    it('should re-render the preview color after a value is written', async () => {
+        const fixture = TestBed.createComponent(ColorPicker);
+        await fixture.whenStable();
+
+        fixture.componentInstance.writeValue('#00ff00');
+        await fixture.whenStable();
+
+        const preview: HTMLInputElement = fixture.nativeElement.querySelector('input');
+        expect(preview.style.backgroundColor).toBe('rgb(0, 255, 0)');
+    });
+
+    it('should follow a translation change in the preview aria-label', async () => {
+        const config = TestBed.inject(Optimus);
+        const aria = config.translation.aria;
+        const fixture = TestBed.createComponent(ColorPicker);
+        await fixture.whenStable();
+
+        const preview: HTMLInputElement = fixture.nativeElement.querySelector('input');
+        expect(preview.getAttribute('aria-label')).toBe(aria?.selectColor);
+
+        try {
+            config.setTranslation({ aria: { ...aria, selectColor: 'Farbe wählen' } });
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.ariaLabel()).toBe('Farbe wählen');
+            expect(preview.getAttribute('aria-label')).toBe('Farbe wählen');
+        } finally {
+            config.setTranslation({ aria });
+        }
+    });
+
+    it('should toggle the dragging class while the color is dragged', async () => {
+        const fixture = TestBed.createComponent(ColorPicker);
+        fixture.componentRef.setInput('inline', true);
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement;
+        const colorSelector: HTMLElement = fixture.componentInstance.colorSelectorViewChild()!.nativeElement;
+
+        colorSelector.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        await fixture.whenStable();
+        expect(host.classList.contains('p-colorpicker-dragging')).toBe(true);
+
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        await fixture.whenStable();
+        expect(host.classList.contains('p-colorpicker-dragging')).toBe(false);
     });
 });
