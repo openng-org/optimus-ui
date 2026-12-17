@@ -380,6 +380,33 @@ describe('Menubar state after init', () => {
         expect(menubar.resizeListener).toBeFalsy();
     });
 
+    it('should leave mobile mode when a breakpoint change switches to the desktop layout', async () => {
+        fixture.componentInstance.bp = '10000px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+        (host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement).click();
+        await fixture.whenStable();
+
+        fixture.componentInstance.bp = '9000px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(menubar.mobileActive).toBe(true);
+
+        fixture.componentInstance.bp = '1px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(menubar.queryMatches()).toBe(false);
+        expect(menubar.mobileActive).toBe(false);
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.activeItemPath().length).toBe(0);
+    });
+
     it('should render a static id once and point aria-controls at the root list', () => {
         const withId = host.querySelectorAll('[id="nav"]');
         const rootList = host.querySelector('ul[pMenubarSub]') as HTMLElement;

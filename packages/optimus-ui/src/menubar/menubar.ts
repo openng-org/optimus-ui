@@ -638,8 +638,14 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
         }
 
         if (changes.breakpoint && !changes.breakpoint.firstChange) {
+            const queryMatches = this.queryMatches();
+
             this.unbindMatchMediaListener();
             this.bindMatchMediaListener();
+
+            if (this.queryMatches() !== queryMatches) {
+                this.matchMediaListener?.();
+            }
         }
     }
 
