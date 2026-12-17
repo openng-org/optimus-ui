@@ -70,7 +70,6 @@
         "eslint-plugin-import": "^2.31.0",
         "eslint-plugin-jsdoc": "^65.8.0",
         "eslint-plugin-prefer-arrow": "^1.2.3",
-        "fs-extra": "^11.4.0",
         "lefthook": "^2.3.2",
         "ng-packagr": "catalog:angular22",
         "oxfmt": "0.83.0",
