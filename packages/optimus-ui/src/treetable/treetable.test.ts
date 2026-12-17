@@ -6591,4 +6591,21 @@ describe('TreeTable scroll sync', () => {
         expect(body.scrollTop).toBe(30);
         expect(frozenBody.scrollTop).toBe(30);
     });
+
+    it('moves the body when the frozen pane is scrolled by code', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        fixture.componentInstance.frozen.set(true);
+        await settle(fixture);
+        const [frozenBody, body] = sections(fixture, 'scrollablebody');
+        frozenBody.style.height = body.style.height = '60px';
+        frozenBody.style.overflowY = 'hidden';
+        body.style.overflow = 'auto';
+
+        frozenBody.scrollTop = 30;
+        await scrolled(frozenBody);
+        await scrolled(body);
+
+        expect(frozenBody.scrollTop).toBe(30);
+        expect(body.scrollTop).toBe(30);
+    });
 });

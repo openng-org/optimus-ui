@@ -2632,13 +2632,13 @@ export class TTScrollableView extends BaseComponent {
         });
 
         afterRenderEffect((onCleanup) => {
-            const body = this.frozen() ? null : this.getScrollBody();
+            const body = this.getScrollBody();
             if (!body) {
                 return;
             }
 
             untracked(() => {
-                const unlisten = this.zone.runOutsideAngular(() => this.renderer.listen(body, 'scroll', this.onBodyScroll.bind(this)));
+                const unlisten = this.zone.runOutsideAngular(() => this.renderer.listen(body, 'scroll', (this.frozen() ? this.onFrozenBodyScroll : this.onBodyScroll).bind(this)));
                 this.bodyScrollListener.set(unlisten);
                 onCleanup(() => {
                     unlisten();
@@ -2772,6 +2772,13 @@ export class TTScrollableView extends BaseComponent {
         const scrollFooterViewChild = this.scrollFooterViewChild();
         if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
             (this.scrollFooterBoxViewChild() as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
+        }
+    }
+
+    private onFrozenBodyScroll(event: any) {
+        const unfrozenBody = this.tt.scrollableViewChild()?.getScrollBody();
+        if (unfrozenBody) {
+            unfrozenBody.scrollTop = event.target.scrollTop;
         }
     }
 
