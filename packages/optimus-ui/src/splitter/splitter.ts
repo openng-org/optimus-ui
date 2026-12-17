@@ -192,12 +192,12 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     timer: any;
 
-    prevSize = signal(0);
+    prevSizeInPercent = signal<number | undefined>(undefined);
 
-    /**
-     * Size of the previous panel in percent, rounded for assistive technology announcements.
-     */
-    ariaValueNow = computed(() => Math.round(this.prevSize()));
+    ariaValueNow = computed(() => {
+        const prevSizeInPercent = this.prevSizeInPercent();
+        return prevSizeInPercent === undefined ? undefined : Math.round(prevSizeInPercent);
+    });
 
     _componentStyle = inject(SplitterStyle);
 
@@ -243,7 +243,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
                     this._panelSizes = _panelSizes;
 
-                    this.prevSize.set(parseFloat(_panelSizes[0]));
+                    this.prevSizeInPercent.set(parseFloat(_panelSizes[0]));
                 }
             }
         }
@@ -303,7 +303,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             newNextPanelSize = (this.nextPanelSize as number) - newPos;
         }
 
-        this.prevSize.set(parseFloat(newPrevPanelSize));
+        this.prevSizeInPercent.set(parseFloat(newPrevPanelSize));
 
         if (this.validateResize(newPrevPanelSize, newNextPanelSize)) {
             (this.prevPanelElement as HTMLElement).style.flexBasis = 'calc(' + newPrevPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';

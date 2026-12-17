@@ -702,7 +702,7 @@ describe('Splitter', () => {
             await testFixture.whenStable();
             testFixture.detectChanges();
 
-            // After component initialization, prevSize should be set
+            // After component initialization, prevSizeInPercent should be set
             expect(handle.nativeElement.getAttribute('aria-valuenow')).toBeTruthy();
         });
     });
