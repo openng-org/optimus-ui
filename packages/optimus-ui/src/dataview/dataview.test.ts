@@ -900,6 +900,18 @@ describe('DataView', () => {
             expect(loadingIcon.nativeElement.className).toContain('pi-spinner');
         });
 
+        it('should separate pi-spin from a custom loading icon', async () => {
+            component.loading = true;
+            component.loadingIcon = 'pi pi-spinner';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const classList = fixture.debugElement.query(By.css('i')).nativeElement.classList;
+            expect(classList).toContain('pi-spin');
+            expect(classList).toContain('pi');
+            expect(classList).toContain('pi-spinner');
+        });
+
         it('should hide content when loading', async () => {
             component.loading = true;
             component.products = [];
