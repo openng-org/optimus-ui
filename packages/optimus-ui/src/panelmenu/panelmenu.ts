@@ -1124,7 +1124,7 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
     }
 
     isItemGroup(item) {
-        return isNotEmpty(item.items);
+        return isNotEmpty(item.items) && item.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     getPanelId(index, item?) {
