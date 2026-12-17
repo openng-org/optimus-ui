@@ -352,8 +352,22 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onInputWrite('totalRecords', this.totalRecords, (totalRecords) => this._totalRecords.set(totalRecords), true);
 
         // like the old plain inputs, every write replaces the state that paging or a right click changed, also a write of the value the input already holds; before value, so a page set together with new rows serializes them. rows needs it for a write that numberAttribute turns into the value it holds (a binding from '2' to 2). filters needs it too: filter() changes the bound object in place, but reset() replaces the copy with a new object. The first run is skipped: the linkedSignal already holds the first value, and a reset() before the first change detection must stay
-        this.onInputWrite('first', this.first, (first, initialized) => initialized && this._first.set(first));
-        this.onInputWrite('rows', this.rows, (rows, initialized) => initialized && this._rows.set(rows));
+        this.onInputWrite('first', this.first, (first, initialized) => {
+            if (initialized) {
+                this._first.set(first);
+                if (this.paginator() && !this.lazy()) {
+                    this.serializePageNodes();
+                }
+            }
+        });
+        this.onInputWrite('rows', this.rows, (rows, initialized) => {
+            if (initialized) {
+                this._rows.set(rows);
+                if (this.paginator() && !this.lazy()) {
+                    this.serializePageNodes();
+                }
+            }
+        });
         this.onInputWrite('filters', this.filters, (filters, initialized) => initialized && this._filters.set(filters));
         this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection, initialized) => {
             if (initialized) {

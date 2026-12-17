@@ -6267,3 +6267,43 @@ describe('TreeTable reset()', () => {
         expect(rows().length).toBe(2);
     });
 });
+
+describe('TreeTable bound first and rows', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [paginator]="true" [first]="first()" [rows]="rows()">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class PagedComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }, { data: { name: 'n2' } }, { data: { name: 'n3' } }];
+        first = signal(0);
+        rows = signal(1);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('shows the page of a first or rows write without a value change', async () => {
+        const fixture = TestBed.createComponent(PagedComponent);
+        await settle(fixture);
+        const cells = (): string[] => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim());
+        expect(cells()).toEqual(['n1']);
+
+        fixture.componentInstance.first.set(1);
+        await settle(fixture);
+        expect(cells()).toEqual(['n2']);
+
+        fixture.componentInstance.rows.set(2);
+        await settle(fixture);
+        expect(cells()).toEqual(['n2', 'n3']);
+    });
+});
