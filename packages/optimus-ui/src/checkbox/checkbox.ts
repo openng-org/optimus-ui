@@ -282,11 +282,13 @@ export class Checkbox extends BaseEditableHolder<CheckboxPassThrough> {
             if (this.checked || this._indeterminate()) newModelValue = currentModelValue.filter((val) => !equals(val, this.value));
             else newModelValue = currentModelValue ? [...currentModelValue, this.value] : [this.value];
 
-            this.onModelChange(newModelValue);
             this.writeModelValue(newModelValue);
 
             if (this.formControl) {
+                this.formControl.markAsDirty();
                 this.formControl.setValue(newModelValue);
+            } else {
+                this.onModelChange(newModelValue);
             }
         } else {
             newModelValue = this._indeterminate() ? this.trueValue : this.checked ? this.falseValue : this.trueValue;
