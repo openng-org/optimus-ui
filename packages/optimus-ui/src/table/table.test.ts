@@ -3734,3 +3734,49 @@ describe('Table frozen rows under a header that appears later', () => {
         expect(frozenBody.style.top).toBe('60px');
     });
 });
+
+describe('Table column filter keyboard', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows">
+                <ng-template #header>
+                    <tr>
+                        <th>
+                            Name
+                            <p-columnFilter type="text" field="name" display="menu" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestColumnFilterKeyboardComponent {
+        rows = [{ name: 'a' }, { name: 'b' }];
+    }
+
+    it('should open the filter overlay on Alt+ArrowDown', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestColumnFilterKeyboardComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestColumnFilterKeyboardComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const columnFilter: ColumnFilter = fixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
+
+        fixture.nativeElement.querySelector('p-columnFilter button').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(columnFilter.overlayVisible()).toBe(true);
+        expect(document.getElementById(columnFilter.overlayId())).not.toBeNull();
+    });
+});
