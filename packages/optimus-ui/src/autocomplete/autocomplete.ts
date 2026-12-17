@@ -53,6 +53,7 @@ import {
     AutoCompleteSelectEvent,
     AutoCompleteUnselectEvent
 } from '@openng/optimus-ui/types/autocomplete';
+import { optionalNumberAttribute } from '@openng/optimus-ui/utils';
 import { AutoCompleteStyle } from './style/autocompletestyle';
 
 export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
@@ -351,7 +352,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
      * Minimum number of characters to initiate a search.
      * @group Props
      */
-    readonly minQueryLength = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
+    readonly minQueryLength = input<number | undefined, unknown>(undefined, { transform: optionalNumberAttribute });
     /**
      * Delay between keystrokes to wait before sending a query.
      * @group Props

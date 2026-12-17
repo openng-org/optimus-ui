@@ -3048,3 +3048,34 @@ describe('AutoComplete server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    imports: [AutoComplete],
+    template: `<p-autocomplete [suggestions]="['zzz']" [forceSelection]="true" [minQueryLength]="undefined" [minLength]="3" />`
+})
+class TestForceSelectionMinLengthComponent {}
+
+describe('AutoComplete forceSelection with an unset minQueryLength', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestForceSelectionMinLengthComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    it('should keep an input shorter than minLength when minQueryLength is bound to undefined', async () => {
+        const fixture = TestBed.createComponent(TestForceSelectionMinLengthComponent);
+        await fixture.whenStable();
+        const autocomplete: AutoComplete = fixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
+        const input: HTMLInputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+
+        expect(autocomplete.minQueryLength()).toBeUndefined();
+
+        input.value = 'ab';
+        input.dispatchEvent(new Event('input'));
+        input.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+
+        expect(input.value).toBe('ab');
+    });
+});
