@@ -3611,7 +3611,11 @@ export class TTEditableColumn extends BaseComponent {
     }
 
     closeEditingCell() {
-        if (this.tt.editingCell()) !this.$unstyled() && removeClass(this.tt.editingCell()!, 'p-checkbox-icon');
+        const editingCell = this.tt.editingCell();
+        if (editingCell) {
+            !this.$unstyled() && removeClass(editingCell, 'p-cell-editing');
+            editingCell.setAttribute('data-p-cell-editing', 'false');
+        }
         this.tt.editingCell.set(null);
         this.tt.unbindDocumentEditListener();
     }
