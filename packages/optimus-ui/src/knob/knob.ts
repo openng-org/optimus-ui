@@ -212,15 +212,16 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onMouseUp(event: MouseEvent) {
+        if (this.windowMouseMoveListener()) {
+            this.windowMouseMoveListener()?.();
+        }
+        if (this.windowMouseUpListener()) {
+            this.windowMouseUpListener()?.();
+        }
+        this.windowMouseMoveListener.set(null);
+        this.windowMouseUpListener.set(null);
+
         if (!this.$disabled() && !this.readonly()) {
-            if (this.windowMouseMoveListener()) {
-                this.windowMouseMoveListener()?.();
-            }
-            if (this.windowMouseUpListener()) {
-                this.windowMouseUpListener()?.();
-            }
-            this.windowMouseMoveListener.set(null);
-            this.windowMouseUpListener.set(null);
             event.preventDefault();
         }
     }
@@ -235,15 +236,16 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onTouchEnd(event: TouchEvent) {
+        if (this.windowTouchMoveListener()) {
+            this.windowTouchMoveListener()?.();
+        }
+        if (this.windowTouchEndListener()) {
+            this.windowTouchEndListener()?.();
+        }
+        this.windowTouchMoveListener.set(null);
+        this.windowTouchEndListener.set(null);
+
         if (!this.$disabled() && !this.readonly()) {
-            if (this.windowTouchMoveListener()) {
-                this.windowTouchMoveListener()?.();
-            }
-            if (this.windowTouchEndListener()) {
-                this.windowTouchEndListener()?.();
-            }
-            this.windowTouchMoveListener.set(null);
-            this.windowTouchEndListener.set(null);
             event.preventDefault();
         }
     }
