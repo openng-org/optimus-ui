@@ -5,7 +5,7 @@ pre-commit:
       glob:
         - "packages/**/*.{js,mjs,ts,mts,d.ts,html}"
         - "apps/**/*.{js,mjs,ts,mts,d.ts,html}"
-      run: npx --no-install oxfmt {staged_files}
+      run: npx --no-install oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
 commit-msg:
