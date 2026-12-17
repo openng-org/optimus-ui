@@ -59,6 +59,11 @@ import { AutoCompleteStyle } from './style/autocompletestyle';
 
 const AUTOCOMPLETE_INSTANCE = new InjectionToken<AutoComplete>('AUTOCOMPLETE_INSTANCE');
 
+const optionalNumberAttribute = (value: unknown): number | undefined => {
+    const result = numberAttribute(value);
+    return isNaN(result) ? undefined : result;
+};
+
 export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
     useExisting: forwardRef(() => AutoComplete),
@@ -354,7 +359,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
      * Minimum number of characters to initiate a search.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) minQueryLength: number | undefined;
+    @Input({ transform: optionalNumberAttribute }) minQueryLength: number | undefined;
     /**
      * Delay between keystrokes to wait before sending a query.
      * @group Props
