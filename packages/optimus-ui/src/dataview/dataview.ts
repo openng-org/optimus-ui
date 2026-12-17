@@ -75,7 +75,7 @@ import { DataViewStyle } from './style/dataviewstyle';
                 [unstyled]="unstyled()"
             ></p-paginator>
         }
-        <div [pBind]="ptm('content')" [class]="cx('content')">
+        <div [pBind]="ptm('content')" [class]="cn(cx('content'), layout() === 'grid' ? gridStyleClass() : null)">
             @if (layout() === 'list') {
                 <ng-container
                     *ngTemplateOutlet="
