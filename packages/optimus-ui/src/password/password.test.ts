@@ -2018,6 +2018,33 @@ describe('PasswordDirective strength meter', () => {
         expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Strong');
     });
 
+    it('follows a value written with setValue() without emitting an event', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        fixture.componentInstance.ctrl.setValue('', { emitEvent: false });
+        fixture.detectChanges();
+
+        expect(strengthClasses(meterLabel())).toEqual([]);
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Enter a password');
+    });
+
+    it('follows the bound control after [formControl] is replaced', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        const replacement = new FormControl('a');
+        fixture.componentInstance.ctrl = replacement;
+        fixture.detectChanges();
+
+        expect(strengthClasses(meterLabel())).toEqual(['weak']);
+
+        replacement.setValue('Abcdef12!@#xyzQ');
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Strong');
+    });
+
     it('shows the strength of a value written before the panel opens', () => {
         fixture.componentInstance.ctrl.setValue('a');
 

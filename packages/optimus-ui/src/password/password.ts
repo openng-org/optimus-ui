@@ -26,7 +26,7 @@ import {
     output
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NG_VALUE_ACCESSOR, NgControl } from '@angular/forms';
+import { AbstractControl, NG_VALUE_ACCESSOR, NgControl } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { absolutePosition, addClass, hasClass, isTouchDevice, removeClass } from '@openng/optimus-ui-utils';
 import { OverlayOptions, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -42,6 +42,7 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 import { Overlay } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { PasswordIconTemplateContext, PasswordPassThrough } from '@openng/optimus-ui/types/password';
+import { Subscription } from 'rxjs';
 import { PasswordStyle } from './style/passwordstyle';
 
 type Meter = {
@@ -169,6 +170,12 @@ export class PasswordDirective extends BaseEditableHolder {
 
     private destroyRef = inject(DestroyRef);
 
+    private strengthValue: string | null | undefined;
+
+    private valueChangesControl: AbstractControl | null | undefined;
+
+    private valueChangesSubscription: Subscription | null = null;
+
     constructor() {
         super();
 
@@ -210,8 +217,22 @@ export class PasswordDirective extends BaseEditableHolder {
         this.updateStrength(this.el.nativeElement.value);
     }
 
-    onAfterViewInit() {
-        this.ngControl?.valueChanges?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateStrength(this.el.nativeElement.value));
+    onAfterViewChecked() {
+        this.bindValueChanges();
+
+        if (this.panel() && this.el.nativeElement.value !== this.strengthValue) {
+            this.updateStrength(this.el.nativeElement.value);
+        }
+    }
+
+    private bindValueChanges() {
+        const control = this.ngControl?.control;
+
+        if (control !== this.valueChangesControl) {
+            this.valueChangesSubscription?.unsubscribe();
+            this.valueChangesControl = control;
+            this.valueChangesSubscription = control?.valueChanges?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateStrength(this.el.nativeElement.value)) ?? null;
+        }
     }
 
     createPanel() {
@@ -343,6 +364,8 @@ export class PasswordDirective extends BaseEditableHolder {
         let label: string,
             strength: PasswordStrength | null = null,
             meterPos: string;
+
+        this.strengthValue = value;
 
         if (!value) {
             label = this.promptLabel();
