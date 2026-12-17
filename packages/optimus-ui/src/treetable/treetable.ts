@@ -2788,6 +2788,10 @@ export class TTScrollableView extends BaseComponent {
     }
 
     onBodyScroll(event: any) {
+        if (this.frozenSiblingBody) {
+            this.frozenSiblingBody.scrollTop = event.target.scrollTop;
+        }
+
         if (this.preventBodyScrollPropagation) {
             this.preventBodyScrollPropagation = false;
             return;
@@ -2799,10 +2803,6 @@ export class TTScrollableView extends BaseComponent {
 
         if (this.scrollFooterViewChild && this.scrollFooterViewChild.nativeElement) {
             (this.scrollFooterBoxViewChild as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
-        }
-
-        if (this.frozenSiblingBody) {
-            this.frozenSiblingBody.scrollTop = event.target.scrollTop;
         }
     }
 
