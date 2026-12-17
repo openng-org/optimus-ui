@@ -1,5 +1,5 @@
 import type { Mock } from 'vitest';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -34,29 +34,27 @@ describe('ToggleSwitch', () => {
         });
 
         it('should have default values', () => {
-            expect(component.trueValue).toBe(true);
-            expect(component.falseValue).toBe(false);
-            expect(component.focused).toBe(false);
-            expect(component.readonly).toBeUndefined();
-            expect(component.tabindex).toBeUndefined();
+            expect(component.trueValue()).toBe(true);
+            expect(component.falseValue()).toBe(false);
+            expect(component.focused()).toBe(false);
+            expect(component.readonly()).toBeUndefined();
+            expect(component.tabindex()).toBeUndefined();
         });
 
         it('should accept custom values', () => {
-            component.trueValue = 'yes';
-            component.falseValue = 'no';
-            component.styleClass = 'custom-class';
-            component.inputId = 'test-input';
-            component.readonly = true;
-            component.tabindex = 5;
+            fixture.componentRef.setInput('trueValue', 'yes');
+            fixture.componentRef.setInput('falseValue', 'no');
+            fixture.componentRef.setInput('inputId', 'test-input');
+            fixture.componentRef.setInput('readonly', true);
+            fixture.componentRef.setInput('tabindex', 5);
 
             fixture.detectChanges();
 
-            expect(component.trueValue).toBe('yes');
-            expect(component.falseValue).toBe('no');
-            expect(component.styleClass).toBe('custom-class');
-            expect(component.inputId).toBe('test-input');
-            expect(component.readonly).toBe(true);
-            expect(component.tabindex).toBe(5);
+            expect(component.trueValue()).toBe('yes');
+            expect(component.falseValue()).toBe('no');
+            expect(component.inputId()).toBe('test-input');
+            expect(component.readonly()).toBe(true);
+            expect(component.tabindex()).toBe(5);
         });
 
         it('should handle size input', () => {
@@ -78,8 +76,9 @@ describe('ToggleSwitch', () => {
             expect(component.checked()).toBe(false);
 
             // Test with custom true/false values
-            component.trueValue = 'on';
-            component.falseValue = 'off';
+            fixture.componentRef.setInput('trueValue', 'on');
+            fixture.componentRef.setInput('falseValue', 'off');
+            fixture.detectChanges();
             component.writeModelValue('on');
             expect(component.checked()).toBe(true);
 
@@ -139,7 +138,8 @@ describe('ToggleSwitch', () => {
 
         it('should not handle onClick when readonly', () => {
             const mockEvent = new Event('click');
-            component.readonly = true;
+            fixture.componentRef.setInput('readonly', true);
+            fixture.detectChanges();
             vi.spyOn(component.onChange, 'emit').mockImplementation(() => {});
             vi.spyOn(component, 'writeModelValue').mockImplementation(() => {});
 
@@ -151,16 +151,16 @@ describe('ToggleSwitch', () => {
 
         it('should handle focus events', () => {
             component.onFocus();
-            expect(component.focused).toBe(true);
+            expect(component.focused()).toBe(true);
         });
 
         it('should handle blur events', () => {
-            component.focused = true;
+            component.focused.set(true);
             (vi.spyOn(component, 'onModelTouched') as Mock).mockImplementation(() => {});
 
             component.onBlur();
 
-            expect(component.focused).toBe(false);
+            expect(component.focused()).toBe(false);
             expect(component.onModelTouched).toHaveBeenCalled();
         });
 
@@ -236,6 +236,42 @@ describe('ToggleSwitch', () => {
 
             expect(formTestComponent.form.get('toggleValue')?.disabled).toBe(true);
         });
+
+        it('should render a value written by the form control without a manual change detection call', async () => {
+            formTestComponent.form.patchValue({ toggleValue: true });
+            await formTestFixture.whenStable();
+
+            const host: HTMLElement = formTestFixture.debugElement.query(By.css('p-toggleswitch')).nativeElement;
+            const input: HTMLInputElement = host.querySelector('input')!;
+
+            expect(input.checked).toBe(true);
+            expect(host.getAttribute('data-p-checked')).toBe('true');
+        });
+
+        it('should update root passthrough attributes when the form control value changes', async () => {
+            @Component({
+                imports: [ToggleSwitch, ReactiveFormsModule],
+                template: `<p-toggleswitch [formControl]="control" [pt]="pt"></p-toggleswitch>`
+            })
+            class TestReactivePTComponent {
+                control = new FormControl(false);
+                pt = {
+                    root: ({ instance }: any) => ({ class: instance.checked() ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS' })
+                };
+            }
+
+            const fixture = TestBed.createComponent(TestReactivePTComponent);
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.debugElement.query(By.css('p-toggleswitch')).nativeElement;
+            expect(host.classList.contains('UNCHECKED_CLASS')).toBe(true);
+
+            fixture.componentInstance.control.setValue(true);
+            await fixture.whenStable();
+
+            expect(host.classList.contains('CHECKED_CLASS')).toBe(true);
+            expect(host.classList.contains('UNCHECKED_CLASS')).toBe(false);
+        });
     });
 
     describe('Template and Content Projection', () => {
@@ -283,14 +319,13 @@ describe('ToggleSwitch', () => {
             expect(templateTestComponent.checked).toBe(true);
         });
 
-        it('should handle template processing in ngAfterContentInit', () => {
+        it('should resolve the projected pTemplate as the handle template', () => {
             const primeTemplateFixture = TestBed.createComponent(TestPrimeTemplateToggleSwitchComponent);
             const toggleSwitchInstance = primeTemplateFixture.debugElement.query(By.css('p-toggleswitch')).componentInstance;
 
             primeTemplateFixture.detectChanges();
 
-            expect(toggleSwitchInstance).toBeTruthy();
-            expect(toggleSwitchInstance._handleTemplate !== undefined || toggleSwitchInstance._handleTemplate === undefined).toBe(true);
+            expect(toggleSwitchInstance._handleTemplate()).toBeDefined();
         });
     });
 
@@ -460,8 +495,9 @@ describe('ToggleSwitch', () => {
 
     describe('Edge Cases', () => {
         it('should handle custom trueValue and falseValue', () => {
-            component.trueValue = 1;
-            component.falseValue = 0;
+            fixture.componentRef.setInput('trueValue', 1);
+            fixture.componentRef.setInput('falseValue', 0);
+            fixture.detectChanges();
 
             component.writeModelValue(1);
             expect(component.checked()).toBe(true);
@@ -474,8 +510,9 @@ describe('ToggleSwitch', () => {
         });
 
         it('should handle string trueValue and falseValue', () => {
-            component.trueValue = 'enabled';
-            component.falseValue = 'disabled';
+            fixture.componentRef.setInput('trueValue', 'enabled');
+            fixture.componentRef.setInput('falseValue', 'disabled');
+            fixture.detectChanges();
 
             component.writeModelValue('enabled');
             expect(component.checked()).toBe(true);
@@ -488,8 +525,9 @@ describe('ToggleSwitch', () => {
             const trueObj = { status: 'active' };
             const falseObj = { status: 'inactive' };
 
-            component.trueValue = trueObj;
-            component.falseValue = falseObj;
+            fixture.componentRef.setInput('trueValue', trueObj);
+            fixture.componentRef.setInput('falseValue', falseObj);
+            fixture.detectChanges();
 
             component.writeModelValue(trueObj);
             expect(component.checked()).toBe(true);
@@ -499,8 +537,9 @@ describe('ToggleSwitch', () => {
         });
 
         it('should handle null and undefined values', () => {
-            component.trueValue = true;
-            component.falseValue = false;
+            fixture.componentRef.setInput('trueValue', true);
+            fixture.componentRef.setInput('falseValue', false);
+            fixture.detectChanges();
 
             component.writeModelValue(null);
             expect(component.checked()).toBe(false);
@@ -548,35 +587,29 @@ describe('ToggleSwitch', () => {
 
         it('should handle writeControlValue correctly', () => {
             const mockSetModelValue = vi.fn();
-            vi.spyOn(component.cd, 'markForCheck').mockImplementation(() => {});
 
             component.writeControlValue('test-value', mockSetModelValue);
 
             expect(mockSetModelValue).toHaveBeenCalledWith('test-value');
-            expect(component.cd.markForCheck).toHaveBeenCalled();
         });
     });
 
     describe('Input Properties and Styling', () => {
-        it('should handle styleClass input', () => {
-            component.styleClass = 'custom-toggle';
-            expect(component.styleClass).toBe('custom-toggle');
-        });
-
         it('should handle inputId', () => {
-            component.inputId = 'my-toggle-input';
+            fixture.componentRef.setInput('inputId', 'my-toggle-input');
             fixture.detectChanges();
 
             const input = fixture.debugElement.query(By.css('input'));
             if (input) {
                 expect(input.nativeElement.getAttribute('id')).toBe('my-toggle-input');
             } else {
-                expect(component.inputId).toBe('my-toggle-input');
+                expect(component.inputId()).toBe('my-toggle-input');
             }
         });
 
         it('should handle readonly state', () => {
-            component.readonly = true;
+            fixture.componentRef.setInput('readonly', true);
+            fixture.detectChanges();
 
             const mockEvent = new Event('click');
             vi.spyOn(component, 'writeModelValue').mockImplementation(() => {});
@@ -622,6 +655,108 @@ describe('ToggleSwitch', () => {
             } else {
                 expect(testComponent.componentInstance.name).toBe('toggle-field');
             }
+        });
+
+        it('should apply custom class via native class binding', async () => {
+            @Component({
+                imports: [ToggleSwitch],
+                template: `<p-toggleswitch class="static-toggle-class" [class]="customClass()"></p-toggleswitch>`
+            })
+            class TestClassToggleSwitchComponent {
+                customClass = signal('bound-toggle-class');
+            }
+
+            const classFixture = TestBed.createComponent(TestClassToggleSwitchComponent);
+            await classFixture.whenStable();
+
+            const host: HTMLElement = classFixture.debugElement.query(By.css('p-toggleswitch')).nativeElement;
+            expect(host.classList.contains('static-toggle-class')).toBe(true);
+            expect(host.classList.contains('bound-toggle-class')).toBe(true);
+            expect(host.classList.contains('p-toggleswitch')).toBe(true);
+            expect(host.classList.contains('p-component')).toBe(true);
+
+            classFixture.componentInstance.customClass.set('changed-toggle-class');
+            await classFixture.whenStable();
+
+            expect(host.classList.contains('bound-toggle-class')).toBe(false);
+            expect(host.classList.contains('changed-toggle-class')).toBe(true);
+            expect(host.classList.contains('p-toggleswitch')).toBe(true);
+        });
+
+        it('should keep the native checkbox unchanged when a readonly switch is clicked', async () => {
+            @Component({
+                imports: [ToggleSwitch, FormsModule],
+                template: `<p-toggleswitch readonly [(ngModel)]="checked"></p-toggleswitch>`
+            })
+            class TestReadonlyToggleSwitchComponent {
+                checked = false;
+            }
+
+            const readonlyFixture = TestBed.createComponent(TestReadonlyToggleSwitchComponent);
+            await readonlyFixture.whenStable();
+
+            const input: HTMLInputElement = readonlyFixture.debugElement.query(By.css('input')).nativeElement;
+            input.click();
+            await readonlyFixture.whenStable();
+
+            expect(readonlyFixture.componentInstance.checked).toBe(false);
+            expect(input.checked).toBe(false);
+            expect(input.getAttribute('aria-checked')).toBe('false');
+        });
+
+        it('should emit the custom trueValue and falseValue in onChange', () => {
+            fixture.componentRef.setInput('trueValue', 'Y');
+            fixture.componentRef.setInput('falseValue', 'N');
+            fixture.detectChanges();
+
+            const values: Array<'Y' | 'N'> = [];
+            component.onChange.subscribe((event: ToggleSwitchChangeEvent<'Y' | 'N'>) => values.push(event.checked));
+
+            const input: HTMLInputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+            input.click();
+            fixture.detectChanges();
+            input.click();
+            fixture.detectChanges();
+
+            expect(values).toEqual(['Y', 'N']);
+        });
+
+        it('should mark the input as aria-readonly only when readonly', () => {
+            fixture.detectChanges();
+
+            const input: HTMLInputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+            expect(input.hasAttribute('aria-readonly')).toBe(false);
+
+            fixture.componentRef.setInput('readonly', true);
+            fixture.detectChanges();
+
+            expect(input.getAttribute('aria-readonly')).toBe('true');
+
+            fixture.componentRef.setInput('readonly', false);
+            fixture.detectChanges();
+
+            expect(input.hasAttribute('aria-readonly')).toBe(false);
+        });
+
+        it('should not render a tabindex for a missing or non-numeric value', () => {
+            fixture.componentRef.setInput('tabindex', undefined);
+            fixture.detectChanges();
+
+            const input: HTMLInputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+            expect(component.tabindex()).toBeUndefined();
+            expect(input.hasAttribute('tabindex')).toBe(false);
+
+            fixture.componentRef.setInput('tabindex', '');
+            fixture.detectChanges();
+
+            expect(component.tabindex()).toBeUndefined();
+            expect(input.hasAttribute('tabindex')).toBe(false);
+
+            fixture.componentRef.setInput('tabindex', '3');
+            fixture.detectChanges();
+
+            expect(component.tabindex()).toBe(3);
+            expect(input.getAttribute('tabindex')).toBe('3');
         });
     });
 });
@@ -826,7 +961,7 @@ describe('ToggleSwitch pTemplate Tests', () => {
 
         // Verify that the toggle switch component works correctly
         expect(toggleSwitchInstance.checked()).toBe(true);
-        expect(toggleSwitchInstance.focused).toBeDefined();
+        expect(toggleSwitchInstance.focused()).toBeDefined();
     });
 
     it('should process pTemplates after content init', async () => {
@@ -920,7 +1055,7 @@ describe('ToggleSwitch #template Reference Tests', () => {
 
         // Verify that the toggle switch component works correctly
         expect(toggleSwitchInstance.checked()).toBe(true);
-        expect(toggleSwitchInstance.focused).toBeDefined();
+        expect(toggleSwitchInstance.focused()).toBeDefined();
     });
 
     it('should process #templates after content init', async () => {
@@ -1363,6 +1498,42 @@ describe('PassThrough (PT) Tests', () => {
             await fixture.whenStable();
 
             expect(hookCalls).toContain('onDestroy');
+        });
+    });
+
+    describe('Server Platform PassThrough', () => {
+        afterEach(() => {
+            delete (globalThis as any).ngServerMode;
+        });
+
+        it('should apply host and root passthrough attributes during server rendering', async () => {
+            (globalThis as any).ngServerMode = true;
+
+            @Component({
+                changeDetection: ChangeDetectionStrategy.Eager,
+                imports: [ToggleSwitch],
+                template: `<p-toggleswitch [pt]="pt"></p-toggleswitch>`
+            })
+            class TestServerPTComponent {
+                pt = {
+                    host: { 'data-ssr-host': 'true' },
+                    root: { 'data-ssr-root': 'true' }
+                };
+            }
+
+            TestBed.configureTestingModule({
+                imports: [TestServerPTComponent],
+                providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }]
+            });
+
+            const fixture = TestBed.createComponent(TestServerPTComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const toggleSwitchRoot = fixture.debugElement.query(By.css('p-toggleswitch')).nativeElement;
+
+            expect(toggleSwitchRoot.getAttribute('data-ssr-host')).toBe('true');
+            expect(toggleSwitchRoot.getAttribute('data-ssr-root')).toBe('true');
         });
     });
 });

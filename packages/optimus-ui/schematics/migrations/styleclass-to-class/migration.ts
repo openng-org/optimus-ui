@@ -98,7 +98,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-tree-table',
     'p-megamenu',
     'p-megaMenu',
-    'p-mega-menu'
+    'p-mega-menu',
+    'p-toggleswitch',
+    'p-toggleSwitch',
+    'p-toggle-switch'
 ];
 
 /**
