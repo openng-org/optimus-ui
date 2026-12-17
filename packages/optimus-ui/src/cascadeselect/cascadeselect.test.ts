@@ -2253,3 +2253,114 @@ describe('CascadeSelect', () => {
         });
     });
 });
+
+describe('CascadeSelect options, selection and show events', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule, ReactiveFormsModule],
+        template: `
+            <p-cascadeselect
+                [options]="opts"
+                [formControl]="ctrl"
+                optionLabel="name"
+                optionValue="code"
+                optionGroupLabel="name"
+                [optionGroupChildren]="ogc"
+                [loading]="loading"
+                [loadingIcon]="loadingIcon"
+                (onChange)="changes.push($event.value)"
+                (onBeforeShow)="beforeShows = beforeShows + 1"
+                (onShow)="shows = shows + 1"
+            />
+        `
+    })
+    class OptionsHost {
+        opts: any[] = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        ctrl = new FormControl<any>('a');
+        ogc: any = ['items'];
+        loading = false;
+        loadingIcon: string | undefined;
+        changes: any[] = [];
+        beforeShows = 0;
+        shows = 0;
+    }
+
+    let fixture: ComponentFixture<OptionsHost>;
+    let host: OptionsHost;
+    let cascadeSelect: CascadeSelect;
+
+    const create = async (configure?: (host: OptionsHost) => void) => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(OptionsHost);
+        host = fixture.componentInstance;
+        configure?.(host);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        cascadeSelect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
+    };
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const label = () => (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+
+    it('should keep a value that is still in the new options', async () => {
+        await create();
+
+        await update(() => (host.opts = [...host.opts]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.ctrl.dirty).toBe(false);
+        expect(host.changes).toEqual([]);
+        expect(cascadeSelect.modelValue()).toBe('a');
+    });
+
+    it('should show the label of the new option for a kept value', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'Alpha', code: 'a' }]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(label()).toBe('Alpha');
+    });
+
+    it('should reset a value that is not in the new options', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'B', code: 'b' }]));
+
+        expect(host.ctrl.value).toBeNull();
+        expect(host.changes).toEqual([null]);
+    });
+
+    it('should keep a value that is set together with new options', async () => {
+        await create();
+
+        await update(() => {
+            host.opts = [...host.opts];
+            host.ctrl.setValue('b');
+        });
+
+        expect(host.ctrl.value).toBe('b');
+        expect(cascadeSelect.modelValue()).toBe('b');
+    });
+
+    it('should rebuild the option tree when optionGroupChildren changes', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }];
+            h.ogc = ['wrong'];
+        });
+        expect((cascadeSelect.processedOptions as any)[0].children.length).toBe(0);
+
+        await update(() => (host.ogc = ['items']));
+
+        expect((cascadeSelect.processedOptions as any)[0].children.length).toBe(1);
+        expect(label()).toBe('A');
+    });
+});

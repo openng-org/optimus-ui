@@ -830,6 +830,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     });
 
     label = computed(() => {
+        this.selectedPathRevision();
         const label = this.placeholder || 'p-emptylabel';
 
         if (this.hasSelectedOption()) {
@@ -894,8 +895,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     onChanges(changes: SimpleChanges): void {
-        if (changes.options) {
-            this.processedOptions = this.createProcessedOptions(changes.options.currentValue || []);
+        if (changes.options || changes.optionGroupChildren) {
+            this.processedOptions = this.createProcessedOptions(this.options || []);
+            this.selectedPathRevision.update((revision) => revision + 1);
+        }
+
+        if (changes.options && (changes.options.firstChange || this.hasSelectedOption()) && isEmpty(this.findOptionPathByValue(this.modelValue()))) {
             this.updateModel(null);
         }
 
