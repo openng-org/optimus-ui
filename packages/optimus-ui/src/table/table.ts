@@ -6379,7 +6379,7 @@ export class ColumnFilter extends BaseComponent {
                     }
                     event.preventDefault();
                 } else if (event.altKey) {
-                    this.overlayVisible = true;
+                    this.show();
                     event.preventDefault();
                 }
                 break;
