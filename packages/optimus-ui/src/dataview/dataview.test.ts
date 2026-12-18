@@ -1000,6 +1000,35 @@ describe('DataView', () => {
             expect(dataview.filteredValue()).toBeFalsy();
             expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(5);
         });
+
+        it('should sort the current bound array again after an in-place change', async () => {
+            component.sortField = 'price';
+            component.sortOrder = 1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            component.products.push({ id: 6, name: 'Product 6', price: 0, category: 'Category C' } as any);
+            component.products.splice(
+                component.products.findIndex((p: any) => p.price === 500),
+                1
+            );
+            dataview.sort();
+
+            expect(dataview._sortedValue()!.map((p: any) => p.price)).toEqual([0, 100, 200, 300, 400]);
+        });
+
+        it('should filter the current bound array after an in-place change while sorted', async () => {
+            component.sortField = 'price';
+            component.sortOrder = -1;
+            component.filterBy = 'category';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            component.products.push({ id: 6, name: 'Product 6', price: 0, category: 'Category A' } as any);
+            dataview.filter('Category A');
+
+            expect(dataview.filteredValue()!.map((p: any) => p.price)).toEqual([300, 100, 0]);
+        });
     });
 
     describe('Loading State', () => {

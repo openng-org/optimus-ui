@@ -467,26 +467,12 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     sort() {
         this._first.set(0);
 
-        const value = this._sortedValue();
+        const value = this.value();
 
         if (this.lazy()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else if (value && this.sortField()) {
-            const sortedValue = [...value].sort((data1, data2) => {
-                let value1 = resolveFieldData(data1, this.sortField());
-                let value2 = resolveFieldData(data2, this.sortField());
-                let result: number;
-
-                if (value1 == null && value2 != null) result = -1;
-                else if (value1 != null && value2 == null) result = 1;
-                else if (value1 == null && value2 == null) result = 0;
-                else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2);
-                else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
-
-                return (this.sortOrder() as number) * result;
-            });
-
-            this._sortedValue.set(sortedValue);
+            this._sortedValue.set(this.sortData(value));
 
             if (this.hasFilter()) {
                 this.filter(this.filterValue() as string);
@@ -496,6 +482,22 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
         this.onSort.emit({
             sortField: <string>this.sortField(),
             sortOrder: <number>this.sortOrder()
+        });
+    }
+
+    private sortData(value: any[]) {
+        return [...value].sort((data1, data2) => {
+            let value1 = resolveFieldData(data1, this.sortField());
+            let value2 = resolveFieldData(data2, this.sortField());
+            let result: number;
+
+            if (value1 == null && value2 != null) result = -1;
+            else if (value1 != null && value2 == null) result = 1;
+            else if (value1 == null && value2 == null) result = 0;
+            else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2);
+            else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
+
+            return (this.sortOrder() as number) * result;
         });
     }
 
@@ -519,6 +521,12 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
 
     filter(filter: string, filterMatchMode: string = 'contains') {
         this.filterValue.set(filter);
+
+        const boundValue = this.value();
+
+        if (boundValue && this.sortField() && !this.lazy() && this._sortedValue() !== boundValue) {
+            this._sortedValue.set(this.sortData(boundValue));
+        }
 
         const value = this._sortedValue();
         const filterBy = this.filterBy();
