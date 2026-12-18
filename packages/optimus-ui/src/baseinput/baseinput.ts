@@ -1,6 +1,29 @@
-import { booleanAttribute, computed, Directive, inject, input } from '@angular/core';
+import { booleanAttribute, computed, Directive, inject, input, numberAttribute } from '@angular/core';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Fluid } from '@openng/optimus-ui/fluid';
+
+/**
+ * Angular Signal Forms (`[formField]`) writes the field's `pattern` state, a `readonly RegExp[]`, into this input.
+ * The form validates those expressions itself and they have no native attribute equivalent, so only a string pattern is kept.
+ */
+function toPatternAttribute(pattern: unknown): string | null | undefined {
+    return typeof pattern === 'string' || pattern == null ? pattern : undefined;
+}
+
+/**
+ * Angular Signal Forms (`[formField]`) writes the field's `min` and `max` state into these inputs, typed as the field value,
+ * e.g. a `Date` for a date field. Only numeric bounds have a meaning here: numeric strings become numbers so a string never
+ * reaches the model through a clamped value, every other bound is dropped.
+ */
+function toNumericBound(bound: unknown): number | null | undefined {
+    if (bound == null) {
+        return bound;
+    }
+
+    const numericBound = numberAttribute(bound);
+
+    return Number.isNaN(numericBound) ? undefined : numericBound;
+}
 
 @Directive({ standalone: true })
 export class BaseInput<PT = any> extends BaseEditableHolder<PT> {
@@ -35,19 +58,19 @@ export class BaseInput<PT = any> extends BaseEditableHolder<PT> {
      * @defaultValue undefined
      * @group Props
      */
-    pattern = input<string | null | undefined>();
+    pattern = input<string | null | undefined, unknown>(undefined, { transform: toPatternAttribute });
     /**
      * The value must be greater than or equal to the value.
      * @defaultValue undefined
      * @group Props
      */
-    min = input<number | null | undefined>();
+    min = input<number | null | undefined, unknown>(undefined, { transform: toNumericBound });
     /**
      * The value must be less than or equal to the value.
      * @defaultValue undefined
      * @group Props
      */
-    max = input<number | null | undefined>();
+    max = input<number | null | undefined, unknown>(undefined, { transform: toNumericBound });
     /**
      * Unless the step is set to the any literal, the value must be min + an integral multiple of the step.
      * @defaultValue undefined

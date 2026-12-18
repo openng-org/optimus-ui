@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, sig
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { userEvent } from 'vitest/browser';
 
 import { provideOptimus } from '@openng/optimus-ui/config';
 import type { InputNumberInputEvent } from '@openng/optimus-ui/types/inputnumber';
@@ -560,6 +561,31 @@ describe('InputNumber', () => {
 
             // The component handles keypress events properly
             expect(() => inputElement.dispatchEvent(keyEvent)).not.toThrow();
+        });
+
+        it('should jump to a min of 0 on Home', async () => {
+            testComponent.min = 0;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            await userEvent.click(inputElement);
+            await userEvent.keyboard('{Home}');
+            await testFixture.whenStable();
+
+            expect(testComponent.value).toBe(0);
+        });
+
+        it('should jump to a max of 0 on End', async () => {
+            testComponent.value = -50;
+            testComponent.max = 0;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            await userEvent.click(inputElement);
+            await userEvent.keyboard('{End}');
+            await testFixture.whenStable();
+
+            expect(testComponent.value).toBe(0);
         });
     });
 
