@@ -1155,7 +1155,9 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
                 this.onClear.emit(undefined);
 
                 setTimeout(() => {
-                    this.hide();
+                    if (!event.target.value.trim()) {
+                        this.hide();
+                    }
                 }, this.delay() / 2);
             } else {
                 if (query.length >= _minLength) {
