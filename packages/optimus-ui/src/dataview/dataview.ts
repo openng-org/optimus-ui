@@ -478,7 +478,11 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
         if (this.lazy) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else if (this.value && this.sortField) {
-            this.value = [...this.value].sort((data1, data2) => {
+            if (Object.isFrozen(this.value)) {
+                this.value = [...this.value];
+            }
+
+            this.value.sort((data1, data2) => {
                 let value1 = resolveFieldData(data1, this.sortField);
                 let value2 = resolveFieldData(data2, this.sortField);
                 let result: number;

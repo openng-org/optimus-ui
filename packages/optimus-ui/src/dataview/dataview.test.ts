@@ -840,18 +840,23 @@ describe('DataView', () => {
             expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(0);
         });
 
-        it('should sort without mutating the bound array', async () => {
+        it('should keep sorting the bound array in place', async () => {
             const products = component.products;
-            const original = [...products];
             component.sortField = 'price';
             component.sortOrder = -1;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(component.products).toBe(products);
-            expect(products).toEqual(original);
-            expect(dataview.value![0].price).toBe(500);
-            expect(fixture.debugElement.queryAll(By.css('.list-item'))[0].nativeElement.textContent).toContain('Product 5');
+            expect(dataview.value).toBe(products);
+            expect(products[0].price).toBe(500);
+
+            products.splice(0, 1);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const items = fixture.debugElement.queryAll(By.css('.list-item'));
+            expect(items.length).toBe(4);
+            expect(items[0].nativeElement.textContent).toContain('Product 4');
         });
 
         it('should sort a frozen bound array', async () => {
