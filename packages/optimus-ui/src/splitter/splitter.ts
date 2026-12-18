@@ -46,6 +46,7 @@ const SPLITTER_INSTANCE = new InjectionToken<Splitter>('SPLITTER_INSTANCE');
                         [attr.aria-valuenow]="ariaValueNow(i)"
                         (keyup)="onGutterKeyUp($event)"
                         (keydown)="onGutterKeyDown($event, i)"
+                        (blur)="onGutterBlur($event)"
                     ></div>
                 </div>
             }
@@ -272,6 +273,10 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     onResize(event: MouseEvent, step?: number, isKeyDown?: boolean) {
+        if (this.prevPanelIndex == null) {
+            return;
+        }
+
         let newPos, newPrevPanelSize, newNextPanelSize;
 
         if (isKeyDown) {
@@ -314,7 +319,9 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
         this.onResizeEnd.emit({ originalEvent: event, sizes: this._panelSizes });
         removeClass(this.gutterElement as any, 'p-splitter-gutter-resizing');
+        (this.gutterElement as HTMLElement | null)?.setAttribute('data-p-gutter-resizing', 'false');
         removeClass((this.el as ElementRef).nativeElement, 'p-splitter-resizing');
+        (this.el as ElementRef).nativeElement.removeAttribute('data-p-resizing');
         this.clear();
     }
 
@@ -332,15 +339,13 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
     }
 
-    onGutterTouchMove(event) {
-        this.onResize(event);
-        event.preventDefault();
+    // The document listeners bound on touchstart resize and end the resize, as the touch events bubble up to them.
+    // These handlers only stop the page from scrolling, so one touch is not handled twice.
+    onGutterTouchMove(event: TouchEvent) {
+        if (event.cancelable) event.preventDefault();
     }
 
     onGutterTouchEnd(event: TouchEvent) {
-        this.resizeEnd(event);
-        this.unbindTouchListeners();
-
         if (event.cancelable) event.preventDefault();
     }
 
@@ -383,11 +388,22 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     onGutterKeyUp(event) {
+        this.endKeyboardResize(event);
+    }
+
+    /**
+     * Ends a keyboard resize when focus leaves the handle before the key is released.
+     */
+    onGutterBlur(event: FocusEvent) {
+        this.endKeyboardResize(event);
+    }
+
+    private endKeyboardResize(event: Event) {
         this.clearTimer();
 
         // Only end a resize that a key started: focusing the handle with Tab, or a key released during a mouse drag, must not end one.
         if (this.prevPanelIndex != null && !this.dragging) {
-            this.resizeEnd(event);
+            this.resizeEnd(event as MouseEvent);
         }
     }
 
@@ -588,10 +604,17 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     /**
-     * Sizes from the panelSizes input, where a missing or zero size becomes an equal share.
+     * Sizes from the panelSizes input. A size of 0 is kept, so a panel can start collapsed.
+     * Panels without a size share what the given sizes leave of 100%.
      */
     private initialPanelSizes(): number[] {
-        return this.panels.map((panel, i) => this.panelSizes[i] || 100 / this.panels.length);
+        const isSize = (size: unknown): size is number => typeof size === 'number' && Number.isFinite(size);
+        const givenSizes = this.panels.map((panel, i) => (isSize(this.panelSizes[i]) ? this.panelSizes[i] : null));
+        const missingCount = givenSizes.filter((size) => size === null).length;
+        const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
+        const missingSize = missingCount > 0 ? Math.max(0, 100 - givenTotal) / missingCount : 0;
+
+        return givenSizes.map((size) => size ?? missingSize);
     }
 
     /**

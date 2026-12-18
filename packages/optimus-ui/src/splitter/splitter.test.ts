@@ -403,6 +403,52 @@ describe('Splitter', () => {
 
             expect(splitterInstance.onGutterTouchEnd).toHaveBeenCalled();
         });
+
+        describe('touch drag', () => {
+            let gutter: HTMLElement;
+            let handle: HTMLElement;
+
+            const touchEvent = (type: string, x: number) => {
+                const touch = new Touch({ identifier: 1, target: gutter, clientX: x, pageX: x });
+                return new TouchEvent(type, { cancelable: true, bubbles: true, touches: type === 'touchend' ? [] : [touch], changedTouches: [touch] });
+            };
+
+            beforeEach(async () => {
+                splitterEl.nativeElement.style.width = '1004px';
+                gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement;
+                handle = testFixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement;
+                await testFixture.whenStable();
+            });
+
+            it('should resize once per move and end the resize once', async () => {
+                const onResizeEnd = vi.fn();
+                const subscription = splitterInstance.onResizeEnd.subscribe(onResizeEnd);
+                const onResize = vi.spyOn(splitterInstance, 'onResize');
+
+                gutter.dispatchEvent(touchEvent('touchstart', 500));
+                gutter.dispatchEvent(touchEvent('touchmove', 600));
+                await testFixture.whenStable();
+
+                expect(onResize).toHaveBeenCalledTimes(1);
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+
+                gutter.dispatchEvent(touchEvent('touchend', 600));
+                await testFixture.whenStable();
+
+                expect(onResizeEnd).toHaveBeenCalledTimes(1);
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+                subscription.unsubscribe();
+            });
+
+            it('should ignore a touch move when the resize did not start', () => {
+                const move = touchEvent('touchmove', 600);
+
+                // Called directly: an error thrown inside an event listener would not reach dispatchEvent.
+                expect(() => splitterInstance.onGutterTouchMove(move)).not.toThrow();
+                expect(() => splitterInstance.onResize(move.changedTouches[0] as unknown as MouseEvent)).not.toThrow();
+                expect(splitterInstance._panelSizes).toEqual([50, 50]);
+            });
+        });
     });
 
     describe('Keyboard Navigation', () => {
@@ -528,6 +574,23 @@ describe('Splitter', () => {
             expect(testComponent.resizeEndEvent).toBeDefined();
             // One 100px step on a 1004px splitter takes panel 1 from 50% to about 60%.
             expect(testComponent.resizeEndEvent.sizes[0]).toBeCloseTo(59.76, 1);
+        });
+
+        it('should end a keyboard resize when focus leaves the handle before the key is released', async () => {
+            gutterHandle.nativeElement.focus();
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+
+            expect(splitterEl.nativeElement.className).toContain('p-splitter-resizing');
+
+            gutterHandle.nativeElement.blur();
+
+            expect(splitterEl.nativeElement.className).not.toContain('p-splitter-resizing');
+            expect(testComponent.resizeEndEvent).toBeDefined();
+
+            testComponent.resizeEndEvent = undefined;
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab', bubbles: true }));
+
+            expect(testComponent.resizeEndEvent).toBeUndefined();
         });
 
         it('should step a held arrow key at most every 40ms', () => {
@@ -767,9 +830,13 @@ describe('Splitter', () => {
 
             splitterInstance.resizeStart(mouseEvent, 0);
             expect(splitterInstance.el.nativeElement.className).toContain('p-splitter-resizing');
+            expect(splitterInstance.el.nativeElement.getAttribute('data-p-resizing')).toBe('true');
+            expect(gutter.nativeElement.getAttribute('data-p-gutter-resizing')).toBe('true');
 
             splitterInstance.resizeEnd(mouseEvent);
             expect(splitterInstance.el.nativeElement.className).not.toContain('p-splitter-resizing');
+            expect(splitterInstance.el.nativeElement.hasAttribute('data-p-resizing')).toBe(false);
+            expect(gutter.nativeElement.getAttribute('data-p-gutter-resizing')).toBe('false');
         });
     });
 
@@ -916,12 +983,12 @@ describe('Splitter', () => {
             });
 
             it('should keep the corrected sizes after panelSizes changes and a gutter is dragged', async () => {
-                const panelSizes = [0, 100];
+                const panelSizes = [30];
                 testComponent.panelSizes = panelSizes;
                 testFixture.changeDetectorRef.markForCheck();
                 await testFixture.whenStable();
 
-                expect(splitterInstance._panelSizes).toEqual([50, 100]);
+                expect(splitterInstance._panelSizes).toEqual([30, 70]);
 
                 splitterEl.nativeElement.style.width = '1004px';
                 const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
@@ -930,8 +997,26 @@ describe('Splitter', () => {
                 document.dispatchEvent(new MouseEvent('mouseup', { clientX: 510, bubbles: true }));
                 await testFixture.whenStable();
 
-                expect(panelSizes).toEqual([0, 100]);
-                expect(splitterInstance._panelSizes[0]).not.toBe(0);
+                expect(panelSizes).toEqual([30]);
+                expect(splitterInstance._panelSizes.length).toBe(2);
+                expect(splitterInstance._panelSizes.every((size) => Number.isFinite(size))).toBe(true);
+            });
+
+            it('should keep a size of 0 and give the missing sizes what is left of 100%', async () => {
+                testComponent.panelSizes = [0, 100];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(splitterInstance._panelSizes).toEqual([0, 100]);
+
+                const fixture = TestBed.createComponent(TestThreePanelSizesComponent);
+                fixture.detectChanges();
+                await fixture.whenStable();
+                const splitter = fixture.debugElement.query(By.directive(Splitter)).componentInstance as Splitter;
+
+                splitter.panelSizes = [20];
+
+                expect(splitter._panelSizes).toEqual([20, 40, 40]);
             });
 
             it('should announce the new size when panelSizes changes', async () => {
