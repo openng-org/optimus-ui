@@ -42,7 +42,7 @@ const SPLITTER_INSTANCE = new InjectionToken<Splitter>('SPLITTER_INSTANCE');
                         role="separator"
                         tabindex="0"
                         [ngStyle]="gutterStyle()"
-                        [attr.aria-orientation]="layout"
+                        [attr.aria-orientation]="gutterOrientation()"
                         [attr.aria-valuenow]="ariaValueNow()"
                         (keyup)="onGutterKeyUp($event)"
                         (keydown)="onGutterKeyDown($event, i)"
@@ -558,6 +558,14 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     horizontal() {
         return this.layout === 'horizontal';
+    }
+
+    /**
+     * Orientation of the divider, which is perpendicular to the panel layout.
+     * Side-by-side panels are split by a vertical divider and stacked panels by a horizontal one.
+     */
+    gutterOrientation() {
+        return this.horizontal() ? 'vertical' : 'horizontal';
     }
 
     get dataP() {
