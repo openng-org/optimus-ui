@@ -544,6 +544,12 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
             this.cd.markForCheck();
         } else if (this.filteredValue) {
             this.filteredValue = null;
+
+            if (this.paginator) {
+                this.first = 0;
+                this.updateTotalRecords();
+            }
+
             this.cd.markForCheck();
         }
     }

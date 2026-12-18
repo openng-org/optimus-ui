@@ -882,6 +882,26 @@ describe('DataView', () => {
             expect(dataview.filteredValue).toBeFalsy();
             expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(5);
         });
+
+        it('should restore the paginator count when filterBy is cleared', async () => {
+            component.paginator = true;
+            component.filterBy = 'name';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Product 1');
+            expect(dataview.totalRecords).toBe(1);
+
+            component.filterBy = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            dataview.first = 3;
+            dataview.filter('Product 1');
+
+            expect(dataview.filteredValue).toBeFalsy();
+            expect(dataview.totalRecords).toBe(5);
+            expect(dataview.first).toBe(0);
+        });
     });
 
     describe('Loading State', () => {
