@@ -11,6 +11,27 @@ import { SplitterPassThrough } from '@openng/optimus-ui/types/splitter';
 
 const SPLITTER_INSTANCE = new InjectionToken<Splitter>('SPLITTER_INSTANCE');
 
+function isPanelSize(size: unknown): size is number {
+    return typeof size === 'number' && Number.isFinite(size) && size >= 0;
+}
+
+/**
+ * Completes the panel sizes so that they add up to 100%. Panels without a size share what the given sizes leave.
+ * Given sizes that add up to more than 100% are scaled down to 100%, and the panels without a size get 0.
+ */
+function fillPanelSizes(givenSizes: (number | null)[]): number[] {
+    const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
+
+    if (givenTotal > 100) {
+        return givenSizes.map((size) => ((size ?? 0) * 100) / givenTotal);
+    }
+
+    const missingCount = givenSizes.filter((size) => size === null).length;
+    const missingSize = missingCount > 0 ? (100 - givenTotal) / missingCount : 0;
+
+    return givenSizes.map((size) => size ?? missingSize);
+}
+
 /**
  * Splitter is utilized to separate and resize panels.
  * @group Components
@@ -33,6 +54,7 @@ const SPLITTER_INSTANCE = new InjectionToken<Splitter>('SPLITTER_INSTANCE');
                     (touchstart)="onGutterTouchStart($event, i)"
                     (touchmove)="onGutterTouchMove($event)"
                     (touchend)="onGutterTouchEnd($event)"
+                    (touchcancel)="onGutterTouchEnd($event)"
                     [attr.data-p-gutter-resizing]="false"
                     [attr.data-p]="dataP"
                 >
@@ -164,6 +186,13 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     touchEndListener: VoidListener;
 
+    touchCancelListener: VoidListener;
+
+    /**
+     * The touch event handled last. A touch event reaches the gutter handler and then the document listener; the second one skips it.
+     */
+    private lastTouchEvent: TouchEvent | null = null;
+
     size: Nullable<number>;
 
     gutterElement: Nullable<ElementRef | HTMLElement>;
@@ -201,9 +230,16 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
      * Size of the previous panel in percent, formatted with four decimals.
      * @deprecated Use prevSizeInPercent instead.
      */
-    get prevSize(): string | undefined {
+    get prevSize(): any {
         const prevSizeInPercent = this.prevSizeInPercent();
         return prevSizeInPercent === undefined ? undefined : prevSizeInPercent.toFixed(4);
+    }
+
+    /**
+     * @deprecated Writing has no effect, as it never resized a panel. Kept so existing assignments compile.
+     */
+    set prevSize(_value: any) {
+        // Intentionally empty.
     }
 
     _componentStyle = inject(SplitterStyle);
@@ -312,17 +348,20 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
     }
 
-    resizeEnd(event: MouseEvent | TouchEvent) {
-        if (this.isStateful()) {
-            this.saveState();
+    resizeEnd(event: MouseEvent | TouchEvent | KeyboardEvent | FocusEvent) {
+        // The resize ends even when the state cannot be saved, for example when the storage is full.
+        try {
+            if (this.isStateful()) {
+                this.saveState();
+            }
+        } finally {
+            this.onResizeEnd.emit({ originalEvent: event, sizes: this._panelSizes });
+            removeClass(this.gutterElement as any, 'p-splitter-gutter-resizing');
+            (this.gutterElement as HTMLElement | null)?.setAttribute('data-p-gutter-resizing', 'false');
+            removeClass((this.el as ElementRef).nativeElement, 'p-splitter-resizing');
+            (this.el as ElementRef).nativeElement.removeAttribute('data-p-resizing');
+            this.clear();
         }
-
-        this.onResizeEnd.emit({ originalEvent: event, sizes: this._panelSizes });
-        removeClass(this.gutterElement as any, 'p-splitter-gutter-resizing');
-        (this.gutterElement as HTMLElement | null)?.setAttribute('data-p-gutter-resizing', 'false');
-        removeClass((this.el as ElementRef).nativeElement, 'p-splitter-resizing');
-        (this.el as ElementRef).nativeElement.removeAttribute('data-p-resizing');
-        this.clear();
     }
 
     onGutterMouseDown(event: MouseEvent, index: number) {
@@ -339,14 +378,45 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
     }
 
-    // The document listeners bound on touchstart resize and end the resize, as the touch events bubble up to them.
-    // These handlers only stop the page from scrolling, so one touch is not handled twice.
+    // A touch event is handled on the gutter, so an ancestor that stops it does not keep the resize open,
+    // and on the document, which still gets it when the gutter does not. Each event is handled once.
     onGutterTouchMove(event: TouchEvent) {
+        this.handleTouchMove(event);
         if (event.cancelable) event.preventDefault();
     }
 
+    /**
+     * Ends the touch resize on touchend and on touchcancel.
+     */
     onGutterTouchEnd(event: TouchEvent) {
+        this.handleTouchEnd(event);
         if (event.cancelable) event.preventDefault();
+    }
+
+    private handleTouchMove(event: TouchEvent) {
+        if (event === this.lastTouchEvent) {
+            return;
+        }
+
+        this.lastTouchEvent = event;
+        this.onResize(event.changedTouches[0] as unknown as MouseEvent);
+    }
+
+    private handleTouchEnd(event: TouchEvent) {
+        if (event === this.lastTouchEvent) {
+            return;
+        }
+
+        this.lastTouchEvent = event;
+
+        try {
+            // Only a touch drag that started ends here; a touch that never started one changes nothing.
+            if (this.dragging) {
+                this.resizeEnd(event);
+            }
+        } finally {
+            this.unbindTouchListeners();
+        }
     }
 
     repeat(event, index, step) {
@@ -398,12 +468,12 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.endKeyboardResize(event);
     }
 
-    private endKeyboardResize(event: Event) {
+    private endKeyboardResize(event: KeyboardEvent | FocusEvent) {
         this.clearTimer();
 
         // Only end a resize that a key started: focusing the handle with Tab, or a key released during a mouse drag, must not end one.
         if (this.prevPanelIndex != null && !this.dragging) {
-            this.resizeEnd(event as MouseEvent);
+            this.resizeEnd(event);
         }
     }
 
@@ -456,6 +526,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
      * @param prevPanelIndex Index of the panel before the gutter. Defaults to the gutter being resized, or the first one.
      */
     validateResize(newPrevPanelSize: number, newNextPanelSize: number, prevPanelIndex: number = this.prevPanelIndex ?? 0) {
+        // A panel without a minimum still cannot get a negative or invalid size.
+        if (!Number.isFinite(newPrevPanelSize) || !Number.isFinite(newNextPanelSize) || newPrevPanelSize < 0 || newNextPanelSize < 0) {
+            return false;
+        }
+
         const prevMinSize = this.minSizes[prevPanelIndex];
         const nextMinSize = this.minSizes[prevPanelIndex + 1];
 
@@ -479,8 +554,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
         if (!this.mouseUpListener) {
             this.mouseUpListener = this.renderer.listen(this.document, 'mouseup', (event) => {
-                this.resizeEnd(event);
-                this.unbindMouseListeners();
+                try {
+                    this.resizeEnd(event);
+                } finally {
+                    this.unbindMouseListeners();
+                }
             });
         }
     }
@@ -488,14 +566,19 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     bindTouchListeners() {
         if (!this.touchMoveListener) {
             this.touchMoveListener = this.renderer.listen(this.document, 'touchmove', (event) => {
-                this.onResize(event.changedTouches[0]);
+                this.handleTouchMove(event);
             });
         }
 
         if (!this.touchEndListener) {
             this.touchEndListener = this.renderer.listen(this.document, 'touchend', (event) => {
-                this.resizeEnd(event);
-                this.unbindTouchListeners();
+                this.handleTouchEnd(event);
+            });
+        }
+
+        if (!this.touchCancelListener) {
+            this.touchCancelListener = this.renderer.listen(this.document, 'touchcancel', (event) => {
+                this.handleTouchEnd(event);
             });
         }
     }
@@ -521,6 +604,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         if (this.touchEndListener) {
             this.touchEndListener();
             this.touchEndListener = null;
+        }
+
+        if (this.touchCancelListener) {
+            this.touchCancelListener();
+            this.touchCancelListener = null;
         }
     }
 
@@ -598,23 +686,17 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             return null;
         }
 
-        const isValid = Array.isArray(storedPanelSizes) && storedPanelSizes.length === this.panels.length && storedPanelSizes.every((size) => typeof size === 'number' && Number.isFinite(size));
+        const isValid = Array.isArray(storedPanelSizes) && storedPanelSizes.length === this.panels.length && storedPanelSizes.every((size) => isPanelSize(size) && size <= 100);
 
-        return isValid ? (storedPanelSizes as number[]) : null;
+        return isValid ? fillPanelSizes(storedPanelSizes as number[]) : null;
     }
 
     /**
      * Sizes from the panelSizes input. A size of 0 is kept, so a panel can start collapsed.
-     * Panels without a size share what the given sizes leave of 100%.
+     * A missing, negative or invalid size counts as missing; see fillPanelSizes for the rest.
      */
     private initialPanelSizes(): number[] {
-        const isSize = (size: unknown): size is number => typeof size === 'number' && Number.isFinite(size);
-        const givenSizes = this.panels.map((panel, i) => (isSize(this.panelSizes[i]) ? this.panelSizes[i] : null));
-        const missingCount = givenSizes.filter((size) => size === null).length;
-        const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
-        const missingSize = missingCount > 0 ? Math.max(0, 100 - givenTotal) / missingCount : 0;
-
-        return givenSizes.map((size) => size ?? missingSize);
+        return fillPanelSizes(this.panels.map((panel, i) => (isPanelSize(this.panelSizes?.[i]) ? this.panelSizes[i] : null)));
     }
 
     /**

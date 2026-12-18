@@ -359,6 +359,17 @@ describe('Splitter', () => {
             expect(splitterInstance.validateResize(25, 25)).toBe(false);
         });
 
+        it('should reject negative or invalid sizes for a panel without a minimum', async () => {
+            testComponent.minSizes = [10, 10];
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            expect(splitterInstance.validateResize(90, -10, 1)).toBe(false);
+            expect(splitterInstance.validateResize(-1, 50, 0)).toBe(false);
+            expect(splitterInstance.validateResize(NaN, 50, 0)).toBe(false);
+            expect(splitterInstance.validateResize(80, 0, 1)).toBe(true);
+        });
+
         it('should validate resize against the minSizes of the panels around the gutter', async () => {
             testComponent.minSizes = [50, 10, 40];
             testFixture.changeDetectorRef.markForCheck();
@@ -438,6 +449,45 @@ describe('Splitter', () => {
                 expect(onResizeEnd).toHaveBeenCalledTimes(1);
                 expect(handle.getAttribute('aria-valuenow')).toBe('60');
                 subscription.unsubscribe();
+            });
+
+            it('should end the resize when an ancestor stops touchend before the document', async () => {
+                const onResizeEnd = vi.fn();
+                const subscription = splitterInstance.onResizeEnd.subscribe(onResizeEnd);
+                const stop = (event: Event) => event.stopPropagation();
+                splitterEl.nativeElement.addEventListener('touchend', stop);
+
+                gutter.dispatchEvent(touchEvent('touchstart', 500));
+                gutter.dispatchEvent(touchEvent('touchmove', 600));
+                gutter.dispatchEvent(touchEvent('touchend', 600));
+                await testFixture.whenStable();
+
+                expect(onResizeEnd).toHaveBeenCalledTimes(1);
+                expect(splitterInstance.dragging).toBe(false);
+                expect(splitterInstance.touchMoveListener).toBeNull();
+
+                splitterEl.nativeElement.removeEventListener('touchend', stop);
+                subscription.unsubscribe();
+            });
+
+            it('should release the resize when the browser cancels the touch', async () => {
+                gutter.dispatchEvent(touchEvent('touchstart', 500));
+                gutter.dispatchEvent(touchEvent('touchmove', 600));
+                gutter.dispatchEvent(touchEvent('touchcancel', 600));
+                await testFixture.whenStable();
+
+                expect(splitterInstance.dragging).toBe(false);
+                expect(splitterInstance.touchCancelListener).toBeNull();
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+
+                testComponent.step = 100;
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                handle.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+                handle.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowRight', bubbles: true }));
+                await testFixture.whenStable();
+
+                expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(60);
             });
 
             it('should ignore a touch move when the resize did not start', () => {
@@ -683,6 +733,38 @@ describe('Splitter', () => {
             expect(splitterInstance._panelSizes).toEqual([20, 80]);
         });
 
+        it('should keep the resize state consistent when the state cannot be saved', async () => {
+            testComponent.stateKey = 'test-save-fails';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            const onResizeEnd = vi.fn();
+            const subscription = splitterInstance.onResizeEnd.subscribe(onResizeEnd);
+            vi.spyOn(splitterInstance, 'saveState').mockImplementation(() => {
+                throw new DOMException('Storage is full', 'QuotaExceededError');
+            });
+
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+
+            // The error of the mouseup listener is reported to the window; keep it out of the test run.
+            const errors: unknown[] = [];
+            const onError = (event: ErrorEvent) => {
+                errors.push(event.error);
+                event.preventDefault();
+            };
+            window.addEventListener('error', onError);
+            document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
+            window.removeEventListener('error', onError);
+
+            expect(errors).toHaveLength(1);
+            expect(onResizeEnd).toHaveBeenCalledTimes(1);
+            expect(splitterInstance.dragging).toBe(false);
+            expect(splitterInstance.mouseMoveListener).toBeNull();
+            expect(splitterInstance.el.nativeElement.className).not.toContain('p-splitter-resizing');
+
+            subscription.unsubscribe();
+        });
+
         it('should not restore a state saved for another number of panels', async () => {
             window.sessionStorage.setItem('test-restore-count', JSON.stringify([20, 30, 50]));
 
@@ -696,6 +778,21 @@ describe('Splitter', () => {
             expect(splitter.restoreState()).toBe(false);
             expect(splitter._panelSizes).toEqual([50, 50]);
             expect(handle.getAttribute('aria-valuenow')).toBe('50');
+        });
+
+        it('should not restore a state with a size outside 0 to 100', async () => {
+            testComponent.stateKey = 'test-restore-range';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            for (const stateString of ['[120,0]', '[-10,110]']) {
+                window.sessionStorage.setItem('test-restore-range', stateString);
+                expect(splitterInstance.restoreState()).toBe(false);
+            }
+
+            window.sessionStorage.setItem('test-restore-range', '[60,60]');
+            expect(splitterInstance.restoreState()).toBe(true);
+            expect(splitterInstance._panelSizes).toEqual([50, 50]);
         });
 
         it('should not restore a state that is not a list of numbers', async () => {
@@ -837,6 +934,16 @@ describe('Splitter', () => {
             expect(splitterInstance.el.nativeElement.className).not.toContain('p-splitter-resizing');
             expect(splitterInstance.el.nativeElement.hasAttribute('data-p-resizing')).toBe(false);
             expect(gutter.nativeElement.getAttribute('data-p-gutter-resizing')).toBe('false');
+        });
+    });
+
+    describe('Deprecated prevSize', () => {
+        it('should read the size of the first panel and ignore writes', () => {
+            expect(splitterInstance.prevSize).toBe('50.0000');
+
+            splitterInstance.prevSize = '10';
+
+            expect(splitterInstance.prevSize).toBe('50.0000');
         });
     });
 
@@ -1017,6 +1124,26 @@ describe('Splitter', () => {
                 splitter.panelSizes = [20];
 
                 expect(splitter._panelSizes).toEqual([20, 40, 40]);
+            });
+
+            it('should scale sizes that add up to more than 100% down to 100%', async () => {
+                testComponent.panelSizes = [120];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(splitterInstance._panelSizes).toEqual([100, 0]);
+
+                testComponent.panelSizes = [60, 60];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(splitterInstance._panelSizes).toEqual([50, 50]);
+
+                testComponent.panelSizes = [-20, 50];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(splitterInstance._panelSizes).toEqual([50, 50]);
             });
 
             it('should announce the new size when panelSizes changes', async () => {

@@ -42,9 +42,10 @@ export type SplitterPassThrough<I = unknown> = PassThrough<I, SplitterPassThroug
  */
 export interface SplitterResizeStartEvent {
     /**
-     * Browser event.
+     * Browser event: a mouse or touch event for a drag, a keyboard event for an arrow key step,
+     * or a focus event when focus leaves the handle during a keyboard resize.
      */
-    originalEvent: TouchEvent | MouseEvent;
+    originalEvent: TouchEvent | MouseEvent | KeyboardEvent | FocusEvent;
     /**
      * Sizes of the panels, can be percentages, pixels, rem, or other CSS units.
      */
