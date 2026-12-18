@@ -3048,3 +3048,56 @@ describe('AutoComplete server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    imports: [AutoComplete],
+    template: `<p-autocomplete [suggestions]="['Frost']" [forceSelection]="true" />`
+})
+class TestForceSelectionRetypeComponent {}
+
+describe('AutoComplete forceSelection after the input is emptied', () => {
+    let autocomplete: AutoComplete;
+    let input: HTMLInputElement;
+
+    const type = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestForceSelectionRetypeComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestForceSelectionRetypeComponent);
+        await fixture.whenStable();
+        autocomplete = fixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
+        input = fixture.debugElement.query(By.css('input')).nativeElement;
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should keep text typed before the overlay hides', () => {
+        type('Frost');
+        type('');
+        type('G');
+        vi.advanceTimersByTime(200);
+
+        expect(input.value).toBe('G');
+    });
+
+    it.each(['', ' '])('should still hide the overlay when the input is left blank: "%s"', (blank) => {
+        const hide = vi.spyOn(autocomplete, 'hide');
+
+        type('Frost');
+        type('');
+        type(blank);
+        vi.advanceTimersByTime(200);
+
+        expect(hide).toHaveBeenCalled();
+    });
+});
