@@ -91,6 +91,10 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     animationEndListener: VoidFunction | null | undefined;
 
+    private maskContainer: HTMLElement | null = null;
+
+    private bodyScrollBlocked = false;
+
     _componentStyle = inject(BlockUiStyle);
 
     constructor() {
@@ -125,16 +129,23 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     block() {
         if (isPlatformBrowser(this.platformId)) {
+            if (this.animationEndListener) {
+                this.destroyModal();
+            }
+
             this._blocked = true;
             (this.el as ElementRef).nativeElement.style.display = 'flex';
 
             if (this.target) {
+                this.maskContainer = this.target.getBlockableElement();
                 this.target.getBlockableElement().appendChild((this.el as ElementRef).nativeElement);
                 this.target.getBlockableElement().style.position = 'relative';
             } else {
+                this.maskContainer = this.document.body;
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
                 //@ts-ignore
                 blockBodyScroll();
+                this.bodyScrollBlocked = true;
             }
 
             if (this.autoZIndex) {
@@ -165,11 +176,15 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask-leave-active');
             ZIndexUtils.clear(this.el.nativeElement);
 
-            if (!this.target) {
+            if (this.maskContainer === this.document.body) {
                 this.document.body.removeChild(this.el.nativeElement);
+            }
+            if (this.bodyScrollBlocked) {
                 //@ts-ignore
                 unblockBodyScroll();
+                this.bodyScrollBlocked = false;
             }
+            this.maskContainer = null;
         }
         this.unbindAnimationEndListener();
         this.cd.markForCheck();
@@ -183,18 +198,19 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     }
 
     onDestroy() {
-        if (this._blocked) {
-            // Skip animation on destroy, just cleanup
-            this._blocked = false;
-            if (this.el && isPlatformBrowser(this.platformId)) {
-                ZIndexUtils.clear(this.el.nativeElement);
-                if (!this.target) {
-                    //@ts-ignore
-                    unblockBodyScroll();
-                }
+        this._blocked = false;
+        // Skip animation on destroy, just cleanup
+        if (this.maskContainer && this.el && isPlatformBrowser(this.platformId)) {
+            ZIndexUtils.clear(this.el.nativeElement);
+            if (this.bodyScrollBlocked) {
+                //@ts-ignore
+                unblockBodyScroll();
+                this.bodyScrollBlocked = false;
             }
-            this.unbindAnimationEndListener();
+            this.renderer.removeChild(this.maskContainer, this.el.nativeElement);
+            this.maskContainer = null;
         }
+        this.unbindAnimationEndListener();
     }
 }
 
