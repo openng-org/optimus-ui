@@ -199,6 +199,15 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         return prevSizeInPercent === undefined ? undefined : Math.round(prevSizeInPercent);
     });
 
+    /**
+     * Size of the previous panel in percent, formatted with four decimals.
+     * @deprecated Use prevSizeInPercent instead.
+     */
+    get prevSize(): string | undefined {
+        const prevSizeInPercent = this.prevSizeInPercent();
+        return prevSizeInPercent === undefined ? undefined : prevSizeInPercent.toFixed(4);
+    }
+
     _componentStyle = inject(SplitterStyle);
 
     onAfterContentInit() {
