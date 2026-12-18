@@ -43,7 +43,7 @@ const SPLITTER_INSTANCE = new InjectionToken<Splitter>('SPLITTER_INSTANCE');
                         tabindex="0"
                         [ngStyle]="gutterStyle()"
                         [attr.aria-orientation]="gutterOrientation()"
-                        [attr.aria-valuenow]="ariaValueNow()"
+                        [attr.aria-valuenow]="ariaValueNow(i)"
                         (keyup)="onGutterKeyUp($event)"
                         (keydown)="onGutterKeyDown($event, i)"
                     ></div>
@@ -127,16 +127,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this._panelSizes = val;
 
         if (this.el && this.el.nativeElement && this.panels.length > 0) {
-            let children = [...this.el.nativeElement.children].filter((child) => child.getAttribute('data-pc-section') === 'panel');
-            let _panelSizes: any = [];
-
-            this.panels.map((panel, i) => {
-                let panelInitialSize = this.panelSizes.length - 1 >= i ? this.panelSizes[i] : null;
-                let panelSize = panelInitialSize || 100 / this.panels.length;
-
-                _panelSizes[i] = panelSize;
-                children[i].style.flexBasis = 'calc(' + panelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
-            });
+            this.applyPanelSizes(this.initialPanelSizes());
         }
     }
     /**
@@ -192,12 +183,18 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     timer: any;
 
+    private lastKeyResizeTime = 0;
+
+    /**
+     * Size in percent of the panel before the gutter that was resized last.
+     * Before any resize, and after the sizes are set or restored, it is the size of the first panel.
+     */
     prevSizeInPercent = signal<number | undefined>(undefined);
 
-    ariaValueNow = computed(() => {
-        const prevSizeInPercent = this.prevSizeInPercent();
-        return prevSizeInPercent === undefined ? undefined : Math.round(prevSizeInPercent);
-    });
+    /**
+     * Size of each panel in percent, as applied to the layout. Each gutter handle reports the size of the panel before it.
+     */
+    private readonly appliedPanelSizes = signal<number[]>([]);
 
     /**
      * Size of the previous panel in percent, formatted with four decimals.
@@ -239,27 +236,15 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
                 }
 
                 if (!initialized) {
-                    let children = [...this.el.nativeElement.children].filter((child) => child.getAttribute('data-pc-section') === 'panel');
-                    let _panelSizes: any = [];
-
-                    this.panels.map((panel, i) => {
-                        let panelInitialSize = this.panelSizes.length - 1 >= i ? this.panelSizes[i] : null;
-                        let panelSize = panelInitialSize || 100 / this.panels.length;
-
-                        _panelSizes[i] = panelSize;
-                        children[i].style.flexBasis = 'calc(' + panelSize + '% - ' + (this.panels.length - 1) * (this.gutterSize as number) + 'px)';
-                    });
-
-                    this._panelSizes = _panelSizes;
-
-                    this.prevSizeInPercent.set(parseFloat(_panelSizes[0]));
+                    this.applyPanelSizes(this.initialPanelSizes());
                 }
             }
         }
     }
 
     resizeStart(event: TouchEvent | MouseEvent, index: number, isKeyDown?: boolean) {
-        this.gutterElement = (event.currentTarget as HTMLElement) || (event.target as HTMLElement).parentElement;
+        // A key event comes from the gutter handle, so its gutter is the handle's parent.
+        this.gutterElement = (isKeyDown ? (event.target as HTMLElement).parentElement : (event.currentTarget as HTMLElement) || (event.target as HTMLElement).parentElement) as HTMLElement;
         this.size = this.horizontal() ? getWidth((this.el as ElementRef).nativeElement) : getHeight((this.el as ElementRef).nativeElement);
 
         if (!isKeyDown) {
@@ -312,11 +297,12 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             newNextPanelSize = (this.nextPanelSize as number) - newPos;
         }
 
-        if (this.validateResize(newPrevPanelSize, newNextPanelSize)) {
+        if (this.validateResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex as number)) {
             (this.prevPanelElement as HTMLElement).style.flexBasis = 'calc(' + newPrevPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
             (this.nextPanelElement as HTMLElement).style.flexBasis = 'calc(' + newNextPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
             this._panelSizes[this.prevPanelIndex as number] = newPrevPanelSize;
             this._panelSizes[(this.prevPanelIndex as number) + 1] = newNextPanelSize;
+            this.appliedPanelSizes.set([...this._panelSizes]);
             this.prevSizeInPercent.set(parseFloat(newPrevPanelSize));
         }
     }
@@ -376,16 +362,40 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
     }
 
+    /**
+     * Resizes by one step at once on a key press. A held key repeats at most one step every 40ms.
+     */
+    resizeByKey(event: KeyboardEvent, index: number, step: number) {
+        // A mouse drag owns the resize state; a key step during it would mix pixel and percent sizes.
+        if (this.dragging) {
+            return;
+        }
+
+        // Throttle instead of debounce: the OS can repeat keys faster than 40ms, which would cancel every pending step.
+        const now = Date.now();
+        if (event.repeat && now - this.lastKeyResizeTime < 40) {
+            return;
+        }
+
+        this.clearTimer();
+        this.lastKeyResizeTime = now;
+        this.repeat(event, index, step);
+    }
+
     onGutterKeyUp(event) {
         this.clearTimer();
-        this.resizeEnd(event);
+
+        // Only end a resize that a key started: focusing the handle with Tab, or a key released during a mouse drag, must not end one.
+        if (this.prevPanelIndex != null && !this.dragging) {
+            this.resizeEnd(event);
+        }
     }
 
     onGutterKeyDown(event, index) {
         switch (event.code) {
             case 'ArrowLeft': {
                 if (this.layout === 'horizontal') {
-                    this.setTimer(event, index, this.step * -1);
+                    this.resizeByKey(event, index, this.step * -1);
                 }
 
                 event.preventDefault();
@@ -394,7 +404,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
             case 'ArrowRight': {
                 if (this.layout === 'horizontal') {
-                    this.setTimer(event, index, this.step);
+                    this.resizeByKey(event, index, this.step);
                 }
 
                 event.preventDefault();
@@ -403,7 +413,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
             case 'ArrowDown': {
                 if (this.layout === 'vertical') {
-                    this.setTimer(event, index, this.step * -1);
+                    this.resizeByKey(event, index, this.step * -1);
                 }
 
                 event.preventDefault();
@@ -412,7 +422,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
             case 'ArrowUp': {
                 if (this.layout === 'vertical') {
-                    this.setTimer(event, index, this.step);
+                    this.resizeByKey(event, index, this.step);
                 }
 
                 event.preventDefault();
@@ -425,12 +435,19 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
     }
 
-    validateResize(newPrevPanelSize: number, newNextPanelSize: number) {
-        if (this.minSizes.length >= 1 && this.minSizes[0] && this.minSizes[0] > newPrevPanelSize) {
+    /**
+     * Checks the new sizes of the two panels around a gutter against their minSizes.
+     * @param prevPanelIndex Index of the panel before the gutter. Defaults to the gutter being resized, or the first one.
+     */
+    validateResize(newPrevPanelSize: number, newNextPanelSize: number, prevPanelIndex: number = this.prevPanelIndex ?? 0) {
+        const prevMinSize = this.minSizes[prevPanelIndex];
+        const nextMinSize = this.minSizes[prevPanelIndex + 1];
+
+        if (prevMinSize && prevMinSize > newPrevPanelSize) {
             return false;
         }
 
-        if (this.minSizes.length > 1 && this.minSizes[1] && this.minSizes[1] > newNextPanelSize) {
+        if (nextMinSize && nextMinSize > newNextPanelSize) {
             return false;
         }
 
@@ -535,20 +552,60 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     restoreState() {
-        const storage = this.getStorage();
-        const stateString = storage?.getItem(this.stateKey as string);
+        const storedPanelSizes = this.readStoredPanelSizes();
 
-        if (stateString) {
-            this._panelSizes = JSON.parse(stateString);
-            let children = [...(this.el as ElementRef).nativeElement.children].filter((child) => child.getAttribute('data-pc-section') === 'panel');
-            children.forEach((child, i) => {
-                child.style.flexBasis = 'calc(' + this._panelSizes[i] + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
-            });
+        if (storedPanelSizes) {
+            this.applyPanelSizes(storedPanelSizes);
 
             return true;
         }
 
         return false;
+    }
+
+    /**
+     * Reads the stored sizes. Returns null unless they are valid JSON with one finite number for each panel,
+     * so a state saved for another panel count, or a damaged one, falls back to the initial sizes.
+     */
+    private readStoredPanelSizes(): number[] | null {
+        const stateString = this.getStorage()?.getItem(this.stateKey as string);
+
+        if (!stateString) {
+            return null;
+        }
+
+        let storedPanelSizes: unknown;
+
+        try {
+            storedPanelSizes = JSON.parse(stateString);
+        } catch {
+            return null;
+        }
+
+        const isValid = Array.isArray(storedPanelSizes) && storedPanelSizes.length === this.panels.length && storedPanelSizes.every((size) => typeof size === 'number' && Number.isFinite(size));
+
+        return isValid ? (storedPanelSizes as number[]) : null;
+    }
+
+    /**
+     * Sizes from the panelSizes input, where a missing or zero size becomes an equal share.
+     */
+    private initialPanelSizes(): number[] {
+        return this.panels.map((panel, i) => this.panelSizes[i] || 100 / this.panels.length);
+    }
+
+    /**
+     * Applies the sizes to the panels and keeps a copy, so a later resize does not change the array passed in.
+     */
+    private applyPanelSizes(panelSizes: number[]) {
+        const children = [...(this.el as ElementRef).nativeElement.children].filter((child) => child.getAttribute('data-pc-section') === 'panel');
+        children.forEach((child, i) => {
+            child.style.flexBasis = 'calc(' + panelSizes[i] + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
+        });
+
+        this._panelSizes = [...panelSizes];
+        this.appliedPanelSizes.set([...panelSizes]);
+        this.prevSizeInPercent.set(panelSizes[0]);
     }
 
     gutterStyle() {
@@ -558,6 +615,14 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     horizontal() {
         return this.layout === 'horizontal';
+    }
+
+    /**
+     * Rounded size in percent of the panel before the gutter at the given index, for aria-valuenow.
+     */
+    ariaValueNow(index: number) {
+        const size = this.appliedPanelSizes()[index];
+        return size === undefined ? undefined : Math.round(size);
     }
 
     /**

@@ -78,6 +78,25 @@ class TestThreePanelComponent {}
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
+        <p-splitter [panelSizes]="[20, 30, 50]" [style.width.px]="1008">
+            <ng-template #panel>
+                <div>Panel 1</div>
+            </ng-template>
+            <ng-template #panel>
+                <div>Panel 2</div>
+            </ng-template>
+            <ng-template #panel>
+                <div>Panel 3</div>
+            </ng-template>
+        </p-splitter>
+    `
+})
+class TestThreePanelSizesComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
         <p-splitter [panelSizes]="[20, 80]">
             <ng-template #panel>
                 <div>Panel 1</div>
@@ -124,7 +143,7 @@ describe('Splitter', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [Splitter],
-            declarations: [TestSplitterComponent, TestThreePanelComponent, TestNestedSplitterComponent, TestPTSplitterComponent],
+            declarations: [TestSplitterComponent, TestThreePanelComponent, TestThreePanelSizesComponent, TestNestedSplitterComponent, TestPTSplitterComponent],
             providers: [provideZonelessChangeDetection()]
         });
 
@@ -339,6 +358,16 @@ describe('Splitter', () => {
             expect(splitterInstance.validateResize(15, 35)).toBe(false);
             expect(splitterInstance.validateResize(25, 25)).toBe(false);
         });
+
+        it('should validate resize against the minSizes of the panels around the gutter', async () => {
+            testComponent.minSizes = [50, 10, 40];
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            expect(splitterInstance.validateResize(20, 45, 1)).toBe(true);
+            expect(splitterInstance.validateResize(5, 60, 1)).toBe(false);
+            expect(splitterInstance.validateResize(30, 35, 1)).toBe(false);
+        });
     });
 
     describe('Touch Resize Operations', () => {
@@ -393,31 +422,31 @@ describe('Splitter', () => {
 
             it('should handle left arrow key', async () => {
                 const event = new KeyboardEvent('keydown', { code: 'ArrowLeft' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(event);
 
-                expect(splitterInstance.setTimer).toHaveBeenCalledWith(event, 0, -5);
+                expect(splitterInstance.resizeByKey).toHaveBeenCalledWith(event, 0, -5);
             });
 
             it('should handle right arrow key', async () => {
                 const event = new KeyboardEvent('keydown', { code: 'ArrowRight' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(event);
 
-                expect(splitterInstance.setTimer).toHaveBeenCalledWith(event, 0, 5);
+                expect(splitterInstance.resizeByKey).toHaveBeenCalledWith(event, 0, 5);
             });
 
             it('should not handle up/down arrows in horizontal mode', () => {
                 const upEvent = new KeyboardEvent('keydown', { code: 'ArrowUp' });
                 const downEvent = new KeyboardEvent('keydown', { code: 'ArrowDown' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(upEvent);
                 gutterHandle.nativeElement.dispatchEvent(downEvent);
 
-                expect(splitterInstance.setTimer).not.toHaveBeenCalled();
+                expect(splitterInstance.resizeByKey).not.toHaveBeenCalled();
             });
 
             it('should use custom step value', async () => {
@@ -427,11 +456,11 @@ describe('Splitter', () => {
                 testFixture.detectChanges();
 
                 const event = new KeyboardEvent('keydown', { code: 'ArrowLeft' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(event);
 
-                expect(splitterInstance.setTimer).toHaveBeenCalledWith(event, 0, -10);
+                expect(splitterInstance.resizeByKey).toHaveBeenCalledWith(event, 0, -10);
             });
         });
 
@@ -445,43 +474,95 @@ describe('Splitter', () => {
 
             it('should handle up arrow key', async () => {
                 const event = new KeyboardEvent('keydown', { code: 'ArrowUp' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(event);
 
-                expect(splitterInstance.setTimer).toHaveBeenCalledWith(event, 0, 5);
+                expect(splitterInstance.resizeByKey).toHaveBeenCalledWith(event, 0, 5);
             });
 
             it('should handle down arrow key', async () => {
                 const event = new KeyboardEvent('keydown', { code: 'ArrowDown' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(event);
 
-                expect(splitterInstance.setTimer).toHaveBeenCalledWith(event, 0, -5);
+                expect(splitterInstance.resizeByKey).toHaveBeenCalledWith(event, 0, -5);
             });
 
             it('should not handle left/right arrows in vertical mode', () => {
                 const leftEvent = new KeyboardEvent('keydown', { code: 'ArrowLeft' });
                 const rightEvent = new KeyboardEvent('keydown', { code: 'ArrowRight' });
-                vi.spyOn(splitterInstance, 'setTimer').mockImplementation(() => {});
+                vi.spyOn(splitterInstance, 'resizeByKey').mockImplementation(() => {});
 
                 gutterHandle.nativeElement.dispatchEvent(leftEvent);
                 gutterHandle.nativeElement.dispatchEvent(rightEvent);
 
-                expect(splitterInstance.setTimer).not.toHaveBeenCalled();
+                expect(splitterInstance.resizeByKey).not.toHaveBeenCalled();
             });
         });
 
-        it('should clear timer on key up', () => {
-            const event = new KeyboardEvent('keyup');
-            vi.spyOn(splitterInstance, 'clearTimer').mockImplementation(() => {});
-            vi.spyOn(splitterInstance, 'resizeEnd').mockImplementation(() => {});
+        it('should clear the timer on key up without ending a resize that did not start', () => {
+            const event = new KeyboardEvent('keyup', { code: 'Tab' });
+            vi.spyOn(splitterInstance, 'clearTimer');
+            vi.spyOn(splitterInstance, 'saveState');
 
             gutterHandle.nativeElement.dispatchEvent(event);
 
             expect(splitterInstance.clearTimer).toHaveBeenCalled();
-            expect(splitterInstance.resizeEnd).toHaveBeenCalled();
+            expect(testComponent.resizeEndEvent).toBeUndefined();
+            expect(splitterInstance.saveState).not.toHaveBeenCalled();
+        });
+
+        it('should resize by one step at once when an arrow key is pressed and released quickly', async () => {
+            splitterEl.nativeElement.style.width = '1004px';
+            testComponent.step = 100;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowRight', bubbles: true }));
+            await testFixture.whenStable();
+
+            expect(gutterHandle.nativeElement.getAttribute('aria-valuenow')).toBe('60');
+            expect(testComponent.resizeEndEvent).toBeDefined();
+            // One 100px step on a 1004px splitter takes panel 1 from 50% to about 60%.
+            expect(testComponent.resizeEndEvent.sizes[0]).toBeCloseTo(59.76, 1);
+        });
+
+        it('should step a held arrow key at most every 40ms', () => {
+            const firstPress = new KeyboardEvent('keydown', { code: 'ArrowRight' });
+            const heldPress = new KeyboardEvent('keydown', { code: 'ArrowRight', repeat: true });
+            const now = vi.spyOn(Date, 'now');
+            vi.spyOn(splitterInstance, 'repeat').mockImplementation(() => {});
+
+            now.mockReturnValue(1000);
+            splitterInstance.resizeByKey(firstPress, 0, 5);
+            now.mockReturnValue(1030);
+            splitterInstance.resizeByKey(heldPress, 0, 5);
+            now.mockReturnValue(1060);
+            splitterInstance.resizeByKey(heldPress, 0, 5);
+            now.mockReturnValue(1090);
+            splitterInstance.resizeByKey(heldPress, 0, 5);
+
+            expect(splitterInstance.repeat).toHaveBeenCalledTimes(2);
+        });
+
+        it('should ignore arrow keys during a mouse drag', async () => {
+            splitterEl.nativeElement.style.width = '1004px';
+            await testFixture.whenStable();
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowRight', bubbles: true }));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, bubbles: true }));
+            await testFixture.whenStable();
+
+            expect(gutterHandle.nativeElement.getAttribute('aria-valuenow')).toBe('60');
+
+            document.dispatchEvent(new MouseEvent('mouseup', { clientX: 600, bubbles: true }));
+            await testFixture.whenStable();
         });
     });
 
@@ -537,6 +618,34 @@ describe('Splitter', () => {
             const restored = splitterInstance.restoreState();
             expect(restored).toBe(true);
             expect(splitterInstance._panelSizes).toEqual([20, 80]);
+        });
+
+        it('should not restore a state saved for another number of panels', async () => {
+            window.sessionStorage.setItem('test-restore-count', JSON.stringify([20, 30, 50]));
+
+            const fixture = TestBed.createComponent(TestSplitterComponent);
+            fixture.componentInstance.stateKey = 'test-restore-count';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const splitter = fixture.debugElement.query(By.directive(Splitter)).componentInstance as Splitter;
+            const handle = fixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement as HTMLElement;
+            expect(splitter.restoreState()).toBe(false);
+            expect(splitter._panelSizes).toEqual([50, 50]);
+            expect(handle.getAttribute('aria-valuenow')).toBe('50');
+        });
+
+        it('should not restore a state that is not a list of numbers', async () => {
+            testComponent.stateKey = 'test-restore-invalid';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            for (const stateString of ['not json', '{"a":1}', '[30,null]', '[30,"70"]']) {
+                window.sessionStorage.setItem('test-restore-invalid', stateString);
+                expect(splitterInstance.restoreState()).toBe(false);
+            }
+
+            expect(splitterInstance._panelSizes).toEqual([50, 50]);
         });
 
         it('should return false when no state exists', async () => {
@@ -756,6 +865,84 @@ describe('Splitter', () => {
                 await releaseAt(100);
 
                 expect(handle.getAttribute('aria-valuenow')).toBe('60');
+            });
+        });
+
+        describe('aria-valuenow per gutter handle', () => {
+            it('should announce the size of the panel before each handle', async () => {
+                const fixture = TestBed.createComponent(TestThreePanelSizesComponent);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                const handles = fixture.debugElement.queryAll(By.css('.p-splitter-gutter-handle')).map((handle) => handle.nativeElement as HTMLElement);
+
+                expect(handles.map((handle) => handle.getAttribute('aria-valuenow'))).toEqual(['20', '30']);
+            });
+
+            it('should only change the value of the handle that is dragged', async () => {
+                const fixture = TestBed.createComponent(TestThreePanelSizesComponent);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                const splitter = fixture.debugElement.query(By.directive(Splitter)).componentInstance as Splitter;
+                const gutters = fixture.debugElement.queryAll(By.css('.p-splitter-gutter')).map((gutter) => gutter.nativeElement as HTMLElement);
+                const handles = fixture.debugElement.queryAll(By.css('.p-splitter-gutter-handle')).map((handle) => handle.nativeElement as HTMLElement);
+
+                gutters[1].dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+                await fixture.whenStable();
+                document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, bubbles: true }));
+                await fixture.whenStable();
+
+                // 100px more on a 1008px splitter takes panel 2 from 30% to about 40%.
+                expect(splitter._panelSizes[1]).toBeCloseTo(39.68, 1);
+                expect(handles.map((handle) => handle.getAttribute('aria-valuenow'))).toEqual(['20', '40']);
+
+                document.dispatchEvent(new MouseEvent('mouseup', { clientX: 600, bubbles: true }));
+                await fixture.whenStable();
+
+                expect(handles.map((handle) => handle.getAttribute('aria-valuenow'))).toEqual(['20', '40']);
+            });
+
+            it('should announce the restored size when the state is restored', async () => {
+                window.sessionStorage.setItem('test-aria-restore', JSON.stringify([30, 70]));
+
+                const fixture = TestBed.createComponent(TestSplitterComponent);
+                fixture.componentInstance.stateKey = 'test-aria-restore';
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                const handle = fixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement as HTMLElement;
+                expect(handle.getAttribute('aria-valuenow')).toBe('30');
+            });
+
+            it('should keep the corrected sizes after panelSizes changes and a gutter is dragged', async () => {
+                const panelSizes = [0, 100];
+                testComponent.panelSizes = panelSizes;
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(splitterInstance._panelSizes).toEqual([50, 100]);
+
+                splitterEl.nativeElement.style.width = '1004px';
+                const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+                gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+                document.dispatchEvent(new MouseEvent('mousemove', { clientX: 510, bubbles: true }));
+                document.dispatchEvent(new MouseEvent('mouseup', { clientX: 510, bubbles: true }));
+                await testFixture.whenStable();
+
+                expect(panelSizes).toEqual([0, 100]);
+                expect(splitterInstance._panelSizes[0]).not.toBe(0);
+            });
+
+            it('should announce the new size when panelSizes changes', async () => {
+                const handle = testFixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement as HTMLElement;
+                expect(handle.getAttribute('aria-valuenow')).toBe('50');
+
+                testComponent.panelSizes = [30, 70];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(handle.getAttribute('aria-valuenow')).toBe('30');
             });
         });
     });
