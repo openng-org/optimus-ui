@@ -23,6 +23,7 @@ import {
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { equals, resolveFieldData } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
+import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
@@ -44,11 +45,12 @@ export const SELECTBUTTON_VALUE_ACCESSOR: any = {
 @Component({
     selector: 'p-selectButton, p-selectbutton, p-select-button',
     standalone: true,
-    imports: [ToggleButton, FormsModule, CommonModule, SharedModule, BindModule],
+    imports: [ToggleButton, FormsModule, CommonModule, SharedModule, BindModule, AutoFocus],
     template: `
         @for (option of options; track getOptionLabel(option); let i = $index) {
             <p-togglebutton
-                [autofocus]="autofocus"
+                [pAutoFocus]="getAutofocus(i)"
+                [tabindex]="tabindex"
                 [styleClass]="styleClass"
                 [ngModel]="isSelected(option)"
                 [ngModelOptions]="{ standalone: true }"
@@ -220,6 +222,10 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
         return this.optionValue ? resolveFieldData(option, this.optionValue) : this.optionLabel || option.value === undefined ? option : option.value;
     }
 
+    getAutofocus(index: number): boolean {
+        return !!this.autofocus && !this.$disabled() && index === (this.options ?? []).findIndex((option) => !this.isOptionDisabled(option));
+    }
+
     isOptionDisabled(option: any) {
         return this.optionDisabled ? resolveFieldData(option, this.optionDisabled) : option.disabled !== undefined ? option.disabled : false;
     }
@@ -293,7 +299,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
     }
 
     removeOption(option: any): void {
-        this.value = this.value.filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey || undefined));
+        this.value = (this.value ?? []).filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey || undefined));
         this.writeModelValue(this.value);
         this.onModelChange(this.value);
         this.cd.markForCheck();
