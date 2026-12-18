@@ -253,7 +253,7 @@ describe('Splitter', () => {
 
         it('should have proper ARIA attributes', () => {
             const handle = testFixture.debugElement.query(By.css('.p-splitter-gutter-handle'));
-            expect(handle.nativeElement.getAttribute('aria-orientation')).toBe('horizontal');
+            expect(handle.nativeElement.getAttribute('aria-orientation')).toBe('vertical');
             expect(handle.nativeElement.getAttribute('tabindex')).toBe('0');
         });
     });
@@ -673,20 +673,20 @@ describe('Splitter', () => {
             expect(handle.nativeElement.getAttribute('role')).toBe('separator');
         });
 
-        it('should set aria-orientation on handle', async () => {
+        it('should set aria-orientation on handle to the orientation of the divider', async () => {
             const handle = testFixture.debugElement.query(By.css('.p-splitter-gutter-handle'));
 
             testComponent.layout = 'horizontal';
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
             testFixture.detectChanges();
-            expect(handle.nativeElement.getAttribute('aria-orientation')).toBe('horizontal');
+            expect(handle.nativeElement.getAttribute('aria-orientation')).toBe('vertical');
 
             testComponent.layout = 'vertical';
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
             testFixture.detectChanges();
-            expect(handle.nativeElement.getAttribute('aria-orientation')).toBe('vertical');
+            expect(handle.nativeElement.getAttribute('aria-orientation')).toBe('horizontal');
         });
 
         it('should be keyboard navigable', () => {
@@ -698,11 +698,26 @@ describe('Splitter', () => {
             let gutter: HTMLElement;
             let handle: HTMLElement;
 
-            const drag = async (fromX: number, toX: number) => {
-                gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: fromX, bubbles: true }));
-                document.dispatchEvent(new MouseEvent('mousemove', { clientX: toX, bubbles: true }));
-                document.dispatchEvent(new MouseEvent('mouseup', { clientX: toX, bubbles: true }));
+            // Each step waits for change detection, as a browser delivers these events in separate tasks.
+            const pressAt = async (x: number) => {
+                gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: x, bubbles: true }));
                 await testFixture.whenStable();
+            };
+
+            const moveTo = async (x: number) => {
+                document.dispatchEvent(new MouseEvent('mousemove', { clientX: x, bubbles: true }));
+                await testFixture.whenStable();
+            };
+
+            const releaseAt = async (x: number) => {
+                document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, bubbles: true }));
+                await testFixture.whenStable();
+            };
+
+            const drag = async (fromX: number, toX: number) => {
+                await pressAt(fromX);
+                await moveTo(toX);
+                await releaseAt(toX);
             };
 
             beforeEach(async () => {
@@ -715,7 +730,12 @@ describe('Splitter', () => {
             it('should announce the size of the previous panel after an accepted resize', async () => {
                 expect(handle.getAttribute('aria-valuenow')).toBe('50');
 
-                await drag(500, 600);
+                await pressAt(500);
+                await moveTo(600);
+
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+
+                await releaseAt(600);
 
                 expect(handle.getAttribute('aria-valuenow')).toBe('60');
             });
@@ -728,7 +748,12 @@ describe('Splitter', () => {
                 await drag(500, 600);
                 expect(handle.getAttribute('aria-valuenow')).toBe('60');
 
-                await drag(600, 100);
+                await pressAt(600);
+                await moveTo(100);
+
+                expect(handle.getAttribute('aria-valuenow')).toBe('60');
+
+                await releaseAt(100);
 
                 expect(handle.getAttribute('aria-valuenow')).toBe('60');
             });
