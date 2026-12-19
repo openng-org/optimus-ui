@@ -20,6 +20,11 @@ const noUnusedVarsOptions = {
 export default defineConfig([
     includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url)), 'Imported .gitignore patterns'),
     {
+        linterOptions: {
+            reportUnusedDisableDirectives: 'error'
+        }
+    },
+    {
         files: ['**/*.{js,mjs}'],
         extends: [eslint.configs.recommended],
         languageOptions: {
