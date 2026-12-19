@@ -1070,6 +1070,23 @@ describe('DatePicker', () => {
 
             expect(inputElement).toBeTruthy();
         });
+
+        it('should not throw on End when the last day of the month is disabled', async () => {
+            testComponent.inline = true;
+            testComponent.maxDate = new Date(2023, 0, 20);
+            testComponent.selectedDate = new Date(2023, 0, 10);
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const datePicker: DatePicker = testFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+            const dateMeta = { day: 10, month: 0, year: 2023, selectable: true } as any;
+            const cell = testFixture.nativeElement.querySelector(`span[data-date='${datePicker.formatDateKey(new Date(2023, 0, 10))}']`);
+            const event = { which: 35, currentTarget: cell, preventDefault: vi.fn() };
+
+            expect(cell).toBeTruthy();
+            expect(() => datePicker.onDateCellKeydown(event, dateMeta, 0)).not.toThrow();
+            expect(event.preventDefault).toHaveBeenCalled();
+        });
     });
 
     describe('Locale and Internationalization', () => {
