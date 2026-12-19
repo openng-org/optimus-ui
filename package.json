@@ -34,6 +34,7 @@
         "format:check": "oxfmt --check \"packages/**/*.{js,mjs,ts,mts,d.ts,html}\" \"apps/**/*.{js,mjs,ts,mts,d.ts,html}\"",
         "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
         "lint:fix": "eslint . --fix --cache --cache-location node_modules/.cache/eslint/",
+        "lint:prune": "eslint . --prune-suppressions",
         "test:unit": "pnpm run build:optimus-ui && pnpm --filter @openng/optimus-ui test:unit",
         "test:coverage": "pnpm run build:optimus-ui && pnpm --filter @openng/optimus-ui test:unit:coverage",
         "test:mcp": "pnpm --filter @openng/optimus-ui-mcp test",

@@ -5,6 +5,8 @@ import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
 
+// Existing violations are recorded in eslint-suppressions.json, so that new ones fail lint.
+// Run `pnpm run lint:prune` after fixing some of them to remove their suppressions.
 const noUnusedVarsOptions = {
     // Event handlers bound in templates receive `$event` whether they use it or not.
     args: 'none',
