@@ -46,7 +46,7 @@ export interface SplitterResizeStartEvent {
      */
     originalEvent: TouchEvent | MouseEvent | KeyboardEvent;
     /**
-     * Sizes of the panels, can be percentages, pixels, rem, or other CSS units.
+     * Sizes of the panels in percent of the splitter. The component emits numbers; the string type is kept for compatibility.
      */
     sizes: (number | string)[];
 }
@@ -62,7 +62,7 @@ export interface SplitterResizeEndEvent {
      */
     originalEvent: TouchEvent | MouseEvent | KeyboardEvent | FocusEvent;
     /**
-     * Sizes of the panels, can be percentages, pixels, rem, or other CSS units.
+     * Sizes of the panels in percent of the splitter. The component emits numbers; the string type is kept for compatibility.
      */
     sizes: (number | string)[];
 }
