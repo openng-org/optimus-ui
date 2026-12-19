@@ -341,7 +341,6 @@ export class Dock extends BaseComponent<DockPassThrough> {
             }
 
             case 'Enter':
-
             case 'Space': {
                 this.onSpaceKey();
                 event.preventDefault();
