@@ -47,6 +47,11 @@ jobs:
               run: |
                   pnpm run format:check
 
+            # --quiet reports errors only; rules set to warn are skipped.
+            - name: Lint
+              run: |
+                  pnpm run lint
+
             - name: Security Audit
               run: |
                   pnpm run security:check

@@ -291,7 +291,6 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
         if (!this.$disabled() && !this.readonly) {
             switch (event.code) {
                 case 'ArrowRight':
-
                 case 'ArrowUp': {
                     event.preventDefault();
                     this.updateModelValue(this._value + 1);
@@ -299,7 +298,6 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
                 }
 
                 case 'ArrowLeft':
-
                 case 'ArrowDown': {
                     event.preventDefault();
                     this.updateModelValue(this._value - 1);

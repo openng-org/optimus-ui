@@ -135,7 +135,6 @@ export default ${JSON.stringify(doc, null, 4)} as Tokens;
 }
 
 run().catch((error) => {
-    // eslint-disable-next-line no-console
     console.error(error);
     process.exitCode = 1;
 });
