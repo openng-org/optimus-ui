@@ -281,6 +281,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     pickHue(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.hueViewChild) {
+            return;
+        }
+
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let top: number = this.hueViewChild?.nativeElement.getBoundingClientRect().top + ((this.document as any).defaultView.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
         this.value = this.validateHSB({
@@ -328,6 +332,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     pickColor(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.colorSelectorViewChild) {
+            return;
+        }
+
         let pageX = position ? position.pageX : (event as MouseEvent).pageX;
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let rect = this.colorSelectorViewChild?.nativeElement.getBoundingClientRect();
@@ -415,6 +423,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     hide() {
+        this.onDragEnd();
         this.overlayVisible = false;
         this.cd.markForCheck();
     }
@@ -675,6 +684,9 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     onDestroy() {
+        this.unbindDocumentMousemoveListener();
+        this.unbindDocumentMouseupListener();
+
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
             this.scrollHandler = null;
