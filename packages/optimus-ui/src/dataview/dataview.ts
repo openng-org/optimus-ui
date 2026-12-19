@@ -471,8 +471,10 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
 
         if (this.lazy()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
-        } else if (value && this.sortField()) {
-            this._sortedValue.set(this.sortData(value));
+        } else if (value) {
+            if (this.sortField()) {
+                this._sortedValue.set(this.sortData(value));
+            }
 
             if (this.hasFilter()) {
                 this.filter(this.filterValue() as string);

@@ -978,6 +978,22 @@ describe('DataView', () => {
             expect(fixture.debugElement.queryAll(By.css('.list-item'))[0].nativeElement.textContent).toContain('Product 5');
         });
 
+        it('should reapply the filter when sort() runs without a sortField', async () => {
+            component.filterBy = 'category';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Category A');
+            expect(dataview.filteredValue()!.length).toBe(2);
+
+            component.products.splice(0, 1);
+            component.sortOrder = -1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(dataview.filteredValue()!.map((p: any) => p.name)).toEqual(['Product 3']);
+        });
+
         it('should sort a frozen bound array', async () => {
             component.products = Object.freeze([...component.products]) as any;
             component.sortField = 'price';
