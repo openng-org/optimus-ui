@@ -30,24 +30,6 @@ export default defineConfig([
         }
     },
     {
-        files: ['**/*.{js,mjs,ts,mts}'],
-        rules: {
-            'padding-line-between-statements': [
-                'warn',
-                { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
-                { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
-                { blankLine: 'any', prev: ['case', 'default'], next: 'break' },
-                { blankLine: 'any', prev: 'case', next: 'case' },
-                { blankLine: 'always', prev: '*', next: 'return' },
-                { blankLine: 'always', prev: 'block', next: '*' },
-                { blankLine: 'always', prev: '*', next: 'block' },
-                { blankLine: 'always', prev: 'block-like', next: '*' },
-                { blankLine: 'always', prev: '*', next: 'block-like' },
-                { blankLine: 'always', prev: ['import'], next: ['const', 'let', 'var'] }
-            ]
-        }
-    },
-    {
         files: ['**/*.{ts,mts}'],
         extends: [eslint.configs.recommended, tseslint.configs.recommended, angular.configs.tsRecommended],
         processor: angular.processInlineTemplates,
@@ -82,12 +64,6 @@ export default defineConfig([
             '@typescript-eslint/no-inferrable-types': 'off',
             'arrow-body-style': ['warn', 'as-needed'],
             curly: 'off',
-            '@typescript-eslint/member-ordering': [
-                'warn',
-                {
-                    default: ['public-static-field', 'static-field', 'instance-field', 'public-instance-method']
-                }
-            ],
             'no-console': 'off',
             'prefer-const': 'off',
             // The library calls optional callbacks as `fn && fn()` and `cond ? a() : b()`.
