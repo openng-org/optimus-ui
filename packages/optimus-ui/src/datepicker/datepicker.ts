@@ -2810,22 +2810,27 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             minHoursExceeds12 = this.minDate!.getHours() >= 12;
         }
 
+        /* eslint-disable no-duplicate-case -- the repeated cases are reached only by falling through from the case above them */
         switch (
             true // intentional fall through
         ) {
             case isMinDate && minHoursExceeds12 && this.minDate!.getHours() === 12 && this.minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(this.minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour || 0;
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = this.minDate!.getMinutes();
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() === minute && this.minDate!.getSeconds() > second:
                 returnTimeTriple[2] = this.minDate!.getSeconds();
                 break;
             case isMinDate && !minHoursExceeds12 && this.minDate!.getHours() - 1 === convertedHour && this.minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(this.minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour || 0;
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = this.minDate!.getMinutes();
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() === minute && this.minDate!.getSeconds() > second:
                 returnTimeTriple[2] = this.minDate!.getSeconds();
                 break;
@@ -2833,28 +2838,35 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             case isMinDate && minHoursExceeds12 && this.minDate!.getHours() > convertedHour && convertedHour !== 12:
                 this.setCurrentHourPM(this.minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour || 0;
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = this.minDate!.getMinutes();
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() === minute && this.minDate!.getSeconds() > second:
                 returnTimeTriple[2] = this.minDate!.getSeconds();
                 break;
             case isMinDate && this.minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(this.minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour || 0;
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = this.minDate!.getMinutes();
+            // falls through
             case isMinDate && this.minDate!.getHours() === convertedHour && this.minDate!.getMinutes() === minute && this.minDate!.getSeconds() > second:
                 returnTimeTriple[2] = this.minDate!.getSeconds();
                 break;
             case isMaxDate && this.maxDate!.getHours() < convertedHour:
                 this.setCurrentHourPM(this.maxDate!.getHours());
                 returnTimeTriple[0] = this.currentHour || 0;
+            // falls through
             case isMaxDate && this.maxDate!.getHours() === convertedHour && this.maxDate!.getMinutes() < minute:
                 returnTimeTriple[1] = this.maxDate!.getMinutes();
+            // falls through
             case isMaxDate && this.maxDate!.getHours() === convertedHour && this.maxDate!.getMinutes() === minute && this.maxDate!.getSeconds() < second:
                 returnTimeTriple[2] = this.maxDate!.getSeconds();
                 break;
         }
+        /* eslint-enable no-duplicate-case */
 
         return returnTimeTriple;
     }
@@ -3643,14 +3655,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (doy > -1) {
             month = 1;
             day = doy;
-            do {
+            while (true) {
                 dim = this.getDaysCountInMonth(month - 1, year);
                 if (day <= dim) {
                     break;
                 }
                 month++;
                 day -= dim;
-            } while (true);
+            }
         }
 
         if (this.view === 'year') {
