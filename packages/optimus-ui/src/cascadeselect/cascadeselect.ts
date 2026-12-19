@@ -898,10 +898,14 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         if (changes.options || changes.optionGroupChildren) {
             this.processedOptions = this.createProcessedOptions(this.options || []);
             this.selectedPathRevision.update((revision) => revision + 1);
-        }
 
-        if (changes.options && (changes.options.firstChange || this.hasSelectedOption()) && isEmpty(this.findOptionPathByValue(this.modelValue()))) {
-            this.updateModel(null);
+            const valueInOptions = isNotEmpty(this.findOptionPathByValue(this.modelValue()));
+            // On the first options value, the form hasn't written its value yet, so the reset is a no-op that keeps the old init behaviour.
+            const shouldReset = !valueInOptions && (changes.options?.firstChange || this.hasSelectedOption());
+
+            if (shouldReset) {
+                this.updateModel(null);
+            }
         }
 
         if (changes.optionValue || changes.dataKey) {
