@@ -1057,9 +1057,8 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         // A new panelStyle can set flex-grow 0 itself, which looks like the override; it is still the value to restore.
         // Tracked on every sync by its entries, as ngStyle compares them, and only computed when they change.
         const previousPanelFlexGrow = this.syncedPanelFlexGrow;
-        const panelStyleKey = Object.entries(this.panelStyle ?? {})
-            .map(([key, value]) => key + ':' + String(value))
-            .join(';');
+        // Pairs as JSON, so separators inside a value cannot make two styles look the same; String also accepts BigInt.
+        const panelStyleKey = JSON.stringify(Object.entries(this.panelStyle ?? {}).map(([key, value]) => [key, String(value)]));
         if (panelStyleKey !== this.syncedPanelStyle) {
             this.syncedPanelStyle = panelStyleKey;
             this.syncedPanelFlexGrow = panelStyleFlexGrow(this.panelStyle, this.document);

@@ -1749,6 +1749,24 @@ describe('Splitter', () => {
                 expect(panels[1].style.flexGrow).toBe('0');
             });
 
+            it('should notice a panelStyle change whose values contain separators', async () => {
+                const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
+                testComponent.panelStyle = { '--note': 'x;flex-grow:0' };
+                testComponent.panelSizes = [0, 100];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                // Joined as text, both styles read "--note:x;flex-grow:0".
+                testComponent.panelStyle = { '--note': 'x', 'flex-grow': 0 };
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                testComponent.panelSizes = [50, 50];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(panels[0].style.flexGrow).toBe('0');
+            });
+
             it('should keep a collapsed panel closed and restore the newest panelStyle when panelStyle changes', async () => {
                 const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
                 testComponent.panelStyle = { 'flex-grow': '2' };
