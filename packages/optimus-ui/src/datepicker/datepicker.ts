@@ -2403,7 +2403,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
                 const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
-                if (lastDayDate) {
+                if (lastDayCell) {
                     lastDayCell.tabIndex = '0';
                     lastDayCell.focus();
                 }
