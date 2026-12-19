@@ -743,6 +743,67 @@ describe('ColorPicker', () => {
         });
     });
 
+    describe('Drag Tests', () => {
+        const mouseEvent = (type: string) => new MouseEvent(type, { bubbles: true, clientX: 10, clientY: 10 });
+
+        it('should end the drag when the overlay closes', async () => {
+            const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
+            const testComponent = testFixture.componentInstance;
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            testFixture.debugElement.query(By.css('input[type="text"]')).nativeElement.click();
+            await testFixture.whenStable();
+
+            document.querySelector('.p-colorpicker-color-selector')!.dispatchEvent(mouseEvent('mousedown'));
+            expect(colorPickerInstance.colorDragging).toBe(true);
+
+            const color = testComponent.color;
+            const changeSpy = vi.spyOn(colorPickerInstance.onChange, 'emit');
+            testFixture.debugElement.query(By.css('p-overlay')).componentInstance.hide();
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.colorDragging).toBe(false);
+
+            document.dispatchEvent(mouseEvent('mousemove'));
+            await testFixture.whenStable();
+
+            expect(changeSpy).not.toHaveBeenCalled();
+            expect(testComponent.color).toBe(color);
+        });
+
+        it('should remove the document listeners when destroyed during a drag', async () => {
+            const testFixture = TestBed.createComponent(TestInlineColorPickerComponent);
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            testFixture.nativeElement.querySelector('.p-colorpicker-hue').dispatchEvent(mouseEvent('mousedown'));
+            expect(colorPickerInstance.hueDragging).toBe(true);
+
+            const changeSpy = vi.spyOn(colorPickerInstance.onChange, 'emit');
+            testFixture.destroy();
+
+            expect(() => document.dispatchEvent(mouseEvent('mousemove'))).not.toThrow();
+            expect(changeSpy).not.toHaveBeenCalled();
+        });
+
+        it('should ignore a pick when the panel content is gone', async () => {
+            const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            const value = colorPickerInstance.value;
+            const changeSpy = vi.spyOn(colorPickerInstance.onChange, 'emit');
+
+            expect(colorPickerInstance.colorSelectorViewChild).toBeUndefined();
+            expect(colorPickerInstance.hueViewChild).toBeUndefined();
+            expect(() => colorPickerInstance.pickColor(mouseEvent('mousemove'))).not.toThrow();
+            expect(() => colorPickerInstance.pickHue(mouseEvent('mousemove'))).not.toThrow();
+            expect(changeSpy).not.toHaveBeenCalled();
+            expect(colorPickerInstance.value).toEqual(value);
+        });
+    });
+
     describe('Performance Tests', () => {
         it('should handle multiple color pickers efficiently', async () => {
             const multipleTestComponent = TestBed.createComponent(TestFormatColorPickerComponent);
