@@ -1244,7 +1244,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
     }
 
     onInit() {
-        this.autoUpdateModel();
+        this.keepAutoSelectedValue(() => this.autoUpdateModel());
 
         if (this.filterBy()) {
             this.filterOptions.set({
@@ -1279,8 +1279,8 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
     autoUpdateModel() {
         if (this.selectOnFocus() && this.autoOptionFocus() && !this.hasSelectedOption()) {
             this.focusedOptionIndex.set(this.findFirstFocusedOptionIndex());
-            const value = this.getOptionValue(this.visibleOptions()[this.focusedOptionIndex()]);
-            this.onOptionSelect({ originalEvent: null, option: [value] });
+            const option = this.visibleOptions()[this.focusedOptionIndex()];
+            option && this.onOptionSelect({ originalEvent: null, option });
         }
     }
 
