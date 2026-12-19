@@ -130,3 +130,5 @@
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
 - **Changed**: the host `focusout` handler moved from a `@HostListener` decorator to the component's `host` metadata. It is bound to the same event with the same argument, so nothing changes for templates; only tooling that reads the decorator from the class is affected.
+
+- **Fixed**: with `selectOnFocus` and `autoOptionFocus` and no initial value (single selection), the first option that is selected on init now reaches a bound `[formControl]`, `formControlName` or `[(ngModel)]`, and the control stays pristine. Before, the initial empty value of the form overwrote the selection, so the control and the listbox stayed empty. A non-empty initial form value is kept, and a later `reset()` or `setValue(null)` does not select the first option again.
