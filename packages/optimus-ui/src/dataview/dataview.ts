@@ -35,7 +35,7 @@ import { DataViewStyle } from './style/dataviewstyle';
             <div [pBind]="ptm('loading')" [class]="cx('loading')">
                 <div [pBind]="ptm('loadingOverlay')" [class]="cx('loadingOverlay')">
                     @if (loadingIcon()) {
-                        <i [class]="cn(cx('loadingIcon'), 'pi-spin' + loadingIcon())"></i>
+                        <i [class]="cn(cx('loadingIcon'), 'pi-spin', loadingIcon())"></i>
                     } @else {
                         <ng-container>
                             <svg [pBind]="ptm('loadingIcon')" data-p-icon="spinner" [spin]="true" [class]="cx('loadingIcon')" />
@@ -75,13 +75,13 @@ import { DataViewStyle } from './style/dataviewstyle';
                 [unstyled]="unstyled()"
             ></p-paginator>
         }
-        <div [pBind]="ptm('content')" [class]="cx('content')">
+        <div [pBind]="ptm('content')" [class]="cn(cx('content'), layout() === 'grid' ? gridStyleClass() : null)">
             @if (layout() === 'list') {
                 <ng-container
                     *ngTemplateOutlet="
                         listTemplate();
                         context: {
-                            $implicit: paginator() ? (filteredValue() || value() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || value()
+                            $implicit: paginator() ? (filteredValue() || _sortedValue() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || _sortedValue()
                         }
                     "
                 ></ng-container>
@@ -91,7 +91,7 @@ import { DataViewStyle } from './style/dataviewstyle';
                     *ngTemplateOutlet="
                         gridTemplate();
                         context: {
-                            $implicit: paginator() ? (filteredValue() || value() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || value()
+                            $implicit: paginator() ? (filteredValue() || _sortedValue() | slice: (lazy() ? 0 : _first()) : (lazy() ? 0 : _first()) + _rows()) : filteredValue() || _sortedValue()
                         }
                     "
                 ></ng-container>
@@ -300,11 +300,6 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
      */
     readonly gridStyleClass = input<string>('');
     /**
-     * Function to optimize the dom operations by delegating to ngForTrackBy, default algorithm checks for object identity.
-     * @group Props
-     */
-    readonly trackBy = input<Function>((index: number, item: any) => item);
-    /**
      * Comma separated list of fields in the object graph to search against.
      * @group Props
      */
@@ -346,6 +341,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
      * @group Props
      */
     readonly value = input<any[] | undefined>(undefined);
+
+    _sortedValue = linkedSignal<any[] | undefined>(() => this.value());
     /**
      * Defines the layout mode.
      * @group Props
@@ -475,19 +472,9 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
         if (this.lazy()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else if (value) {
-            value.sort((data1, data2) => {
-                let value1 = resolveFieldData(data1, this.sortField());
-                let value2 = resolveFieldData(data2, this.sortField());
-                let result: number;
-
-                if (value1 == null && value2 != null) result = -1;
-                else if (value1 != null && value2 == null) result = 1;
-                else if (value1 == null && value2 == null) result = 0;
-                else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2);
-                else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
-
-                return (this.sortOrder() as number) * result;
-            });
+            if (this.sortField()) {
+                this._sortedValue.set(this.sortData(value));
+            }
 
             if (this.hasFilter()) {
                 this.filter(this.filterValue() as string);
@@ -500,8 +487,24 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
         });
     }
 
+    private sortData(value: any[]) {
+        return [...value].sort((data1, data2) => {
+            let value1 = resolveFieldData(data1, this.sortField());
+            let value2 = resolveFieldData(data2, this.sortField());
+            let result: number;
+
+            if (value1 == null && value2 != null) result = -1;
+            else if (value1 != null && value2 == null) result = 1;
+            else if (value1 == null && value2 == null) result = 0;
+            else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2);
+            else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
+
+            return (this.sortOrder() as number) * result;
+        });
+    }
+
     isEmpty() {
-        let data = this.filteredValue() || this.value();
+        let data = this.filteredValue() || this._sortedValue();
         return data == null || data.length == 0;
     }
 
@@ -521,10 +524,17 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     filter(filter: string, filterMatchMode: string = 'contains') {
         this.filterValue.set(filter);
 
-        const value = this.value();
+        const boundValue = this.value();
 
-        if (value && value.length) {
-            let searchFields = (this.filterBy() as string).split(',');
+        if (boundValue && this.sortField() && !this.lazy() && this._sortedValue() !== boundValue) {
+            this._sortedValue.set(this.sortData(boundValue));
+        }
+
+        const value = this._sortedValue();
+        const filterBy = this.filterBy();
+
+        if (value && value.length && filterBy) {
+            let searchFields = filterBy.split(',');
             let filteredValue: Nullable<any[]> = this.filterService.filter(value, searchFields, filter, filterMatchMode, this.filterLocale());
 
             if (filteredValue.length === value.length) {
@@ -536,6 +546,15 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
             if (this.paginator()) {
                 this._first.set(0);
                 this._totalRecords.set(filteredValue ? filteredValue.length : value ? value.length : 0);
+            }
+
+            this.cd.markForCheck();
+        } else if (this.filteredValue()) {
+            this.filteredValue.set(null);
+
+            if (this.paginator() && !this.lazy()) {
+                this._first.set(0);
+                this._totalRecords.set(value ? value.length : 0);
             }
 
             this.cd.markForCheck();
