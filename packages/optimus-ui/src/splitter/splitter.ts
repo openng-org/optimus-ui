@@ -16,35 +16,46 @@ function isPanelSize(size: unknown): size is number {
 }
 
 /**
- * A panel of size 0 must not grow into the space that the gutters leave, or it shows as a sliver.
- * Other panels keep the flex-grow of the theme.
+ * Completes the panel sizes so that they add up to 100%.
+ * - Panels without a size share what the given sizes leave. When the given sizes leave nothing, each of them gets
+ *   an even share and all sizes are scaled down, so a panel without a size never disappears: [50, 50] for three
+ *   panels becomes [37.5, 37.5, 25].
+ * - Sizes that add up to more than 100% are scaled down to 100%.
+ * - When every size is 0, the panels are split evenly, so the splitter never shows only its gutters.
  */
-function panelFlexGrow(size: number): string {
-    return size === 0 ? '0' : '';
+function fillPanelSizes(givenSizes: (number | null)[]): number[] {
+    const evenShare = 100 / givenSizes.length;
+    // Only compared, so an overflow to Infinity is harmless here.
+    const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
+    const missingCount = givenSizes.filter((size) => size === null).length;
+    const leftover = 100 - givenTotal;
+    // A leftover of a rounding error, such as 1.4e-14, counts as nothing.
+    const missingSize = missingCount > 0 && leftover > 1e-9 ? leftover / missingCount : evenShare;
+    const panelSizes = givenSizes.map((size) => size ?? missingSize);
+
+    if (panelSizes.every((size) => size === 0)) {
+        return panelSizes.map(() => evenShare);
+    }
+
+    return scaleDownToHundred(panelSizes);
 }
 
 /**
- * Completes the panel sizes so that they add up to 100%. Panels without a size share what the given sizes leave.
- * Given sizes that add up to more than 100% are scaled down to 100%, and the panels without a size get 0.
+ * Scales sizes that add up to more than 100% down to 100%.
+ * Sizes relative to the largest one add up to at most the panel count, so huge sizes cannot overflow to Infinity or NaN.
  */
-function fillPanelSizes(givenSizes: (number | null)[]): number[] {
-    // Sizes relative to the largest one add up to at most the panel count, so huge sizes cannot overflow to Infinity or NaN.
-    const largest = givenSizes.reduce<number>((max, size) => Math.max(max, size ?? 0), 0);
+function scaleDownToHundred(panelSizes: number[]): number[] {
+    const largest = panelSizes.reduce((max, size) => Math.max(max, size), 0);
 
     if (largest > 0) {
-        const relativeTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0) / largest, 0);
+        const relativeTotal = panelSizes.reduce((total, size) => total + size / largest, 0);
 
         if (relativeTotal > 100 / largest) {
-            return givenSizes.map((size) => ((size ?? 0) / largest / relativeTotal) * 100);
+            return panelSizes.map((size) => (size / largest / relativeTotal) * 100);
         }
     }
 
-    const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
-
-    const missingCount = givenSizes.filter((size) => size === null).length;
-    const missingSize = missingCount > 0 ? (100 - givenTotal) / missingCount : 0;
-
-    return givenSizes.map((size) => size ?? missingSize);
+    return panelSizes;
 }
 
 /**
@@ -213,6 +224,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
      */
     private activeTouchId: number | null = null;
 
+    /**
+     * Panels collapsed to size 0, with the inline flex-grow they had before, so it comes back when they grow again.
+     */
+    private collapsedPanels = new WeakMap<HTMLElement, string>();
+
     size: Nullable<number>;
 
     gutterElement: Nullable<ElementRef | HTMLElement>;
@@ -300,6 +316,9 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     resizeStart(event: TouchEvent | MouseEvent, index: number, isKeyDown?: boolean) {
+        // Each step of a held arrow key starts again to measure the panels; only the first step starts a new resize.
+        const isNewResize = this.prevPanelIndex == null;
+
         // A key event comes from the gutter handle, so its gutter is the handle's parent.
         this.gutterElement = (isKeyDown ? (event.target as HTMLElement).parentElement : (event.currentTarget as HTMLElement) || (event.target as HTMLElement).parentElement) as HTMLElement;
         this.size = this.horizontal() ? getWidth((this.el as ElementRef).nativeElement) : getHeight((this.el as ElementRef).nativeElement);
@@ -325,7 +344,9 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.gutterElement.setAttribute('data-p-gutter-resizing', 'true');
         addClass((this.el as ElementRef).nativeElement, 'p-splitter-resizing');
         this.el.nativeElement.setAttribute('data-p-resizing', 'true');
-        this.onResizeStart.emit({ originalEvent: event, sizes: this._panelSizes as number[] });
+        if (isNewResize) {
+            this.onResizeStart.emit({ originalEvent: event, sizes: [...this._panelSizes] });
+        }
     }
 
     onResize(event: MouseEvent, step?: number, isKeyDown?: boolean) {
@@ -337,8 +358,10 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
         if (isKeyDown) {
             if (this.horizontal()) {
-                newPrevPanelSize = (100 * ((this.prevPanelSize ?? 0) + (step ?? 0))) / (this.size ?? 1);
-                newNextPanelSize = (100 * ((this.nextPanelSize ?? 0) - (step ?? 0))) / (this.size ?? 1);
+                // In RTL the first panel is on the right, so moving the gutter right shrinks it.
+                const signedStep = isRTL(this.el.nativeElement) ? -(step ?? 0) : (step ?? 0);
+                newPrevPanelSize = (100 * ((this.prevPanelSize ?? 0) + signedStep)) / (this.size ?? 1);
+                newNextPanelSize = (100 * ((this.nextPanelSize ?? 0) - signedStep)) / (this.size ?? 1);
             } else {
                 newPrevPanelSize = (100 * ((this.prevPanelSize ?? 0) - (step ?? 0))) / (this.size ?? 1);
                 newNextPanelSize = (100 * ((this.nextPanelSize ?? 0) + (step ?? 0))) / (this.size ?? 1);
@@ -358,16 +381,41 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             newNextPanelSize = (this.nextPanelSize as number) - newPos;
         }
 
-        if (this.validateResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex as number)) {
+        [newPrevPanelSize, newNextPanelSize] = this.clampResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex);
+
+        if (this.validateResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex)) {
             (this.prevPanelElement as HTMLElement).style.flexBasis = 'calc(' + newPrevPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
             (this.nextPanelElement as HTMLElement).style.flexBasis = 'calc(' + newNextPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
-            (this.prevPanelElement as HTMLElement).style.flexGrow = panelFlexGrow(newPrevPanelSize);
-            (this.nextPanelElement as HTMLElement).style.flexGrow = panelFlexGrow(newNextPanelSize);
-            this._panelSizes[this.prevPanelIndex as number] = newPrevPanelSize;
-            this._panelSizes[(this.prevPanelIndex as number) + 1] = newNextPanelSize;
-            this.appliedPanelSizes.set([...this._panelSizes]);
-            this.prevSizeInPercent.set(parseFloat(newPrevPanelSize));
+            this.updateCollapsedPanel(this.prevPanelElement as HTMLElement, newPrevPanelSize);
+            this.updateCollapsedPanel(this.nextPanelElement as HTMLElement, newNextPanelSize);
+
+            // A new array, so the sizes of an emitted event do not change with later resizes.
+            const panelSizes = [...this._panelSizes];
+            panelSizes[this.prevPanelIndex] = newPrevPanelSize;
+            panelSizes[this.prevPanelIndex + 1] = newNextPanelSize;
+            this._panelSizes = panelSizes;
+            this.appliedPanelSizes.set([...panelSizes]);
+            this.prevSizeInPercent.set(newPrevPanelSize);
         }
+    }
+
+    /**
+     * Keeps a resize inside the minSizes of the two panels and above 0, so a fast drag past the edge stops there
+     * instead of being dropped. When both minimums cannot fit, the sizes are returned unchanged and validateResize rejects them.
+     */
+    private clampResize(newPrevPanelSize: number, newNextPanelSize: number, prevPanelIndex: number): [number, number] {
+        const total = newPrevPanelSize + newNextPanelSize;
+        const prevMinSize = Math.max(0, this.minSizes[prevPanelIndex] || 0);
+        const nextMinSize = Math.max(0, this.minSizes[prevPanelIndex + 1] || 0);
+
+        if (!Number.isFinite(total) || prevMinSize + nextMinSize > total) {
+            return [newPrevPanelSize, newNextPanelSize];
+        }
+
+        const clampedPrevPanelSize = Math.min(Math.max(newPrevPanelSize, prevMinSize), total - nextMinSize);
+
+        // total - clampedPrevPanelSize can round to just below nextMinSize, which validateResize would reject.
+        return [clampedPrevPanelSize, Math.max(nextMinSize, total - clampedPrevPanelSize)];
     }
 
     resizeEnd(event: MouseEvent | TouchEvent | KeyboardEvent | FocusEvent) {
@@ -377,7 +425,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
                 this.saveState();
             }
         } finally {
-            this.onResizeEnd.emit({ originalEvent: event, sizes: this._panelSizes });
+            this.onResizeEnd.emit({ originalEvent: event, sizes: [...this._panelSizes] });
             removeClass(this.gutterElement as any, 'p-splitter-gutter-resizing');
             (this.gutterElement as HTMLElement | null)?.setAttribute('data-p-gutter-resizing', 'false');
             removeClass((this.el as ElementRef).nativeElement, 'p-splitter-resizing');
@@ -387,11 +435,21 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     onGutterMouseDown(event: MouseEvent, index: number) {
+        if (!this.canStartPointerResize(event)) {
+            return;
+        }
+
         this.resizeStart(event, index);
         this.bindMouseListeners();
     }
 
     onGutterTouchStart(event: TouchEvent, index: number) {
+        // A touch on a gutter never scrolls or zooms the page, also when a running drag refuses it.
+        if (event.cancelable && !this.canStartPointerResize(event)) {
+            event.preventDefault();
+            return;
+        }
+
         if (event.cancelable) {
             this.activeTouchId = event.changedTouches[0]?.identifier ?? null;
             this.resizeStart(event, index);
@@ -399,6 +457,23 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
             event.preventDefault();
         }
+    }
+
+    /**
+     * One resize runs at a time. A running mouse or touch drag keeps it, so a second finger or gutter is ignored.
+     * A running keyboard resize ends first, so its gutter does not stay marked as resizing.
+     */
+    private canStartPointerResize(event: MouseEvent | TouchEvent): boolean {
+        if (this.dragging) {
+            return false;
+        }
+
+        if (this.prevPanelIndex != null) {
+            this.clearTimer();
+            this.resizeEnd(event);
+        }
+
+        return true;
     }
 
     // A touch event is handled on the gutter, so an ancestor that stops it does not keep the resize open,
@@ -497,8 +572,13 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.repeat(event, index, step);
     }
 
-    onGutterKeyUp(event) {
-        this.endKeyboardResize(event);
+    onGutterKeyUp(event: KeyboardEvent) {
+        // Only releasing a key that resizes in this layout ends the resize; tapping another key while one is held does not.
+        const resizeKeys = this.horizontal() ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+
+        if (resizeKeys.includes(event.code)) {
+            this.endKeyboardResize(event);
+        }
     }
 
     /**
@@ -750,12 +830,30 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         const children = [...(this.el as ElementRef).nativeElement.children].filter((child) => child.getAttribute('data-pc-section') === 'panel');
         children.forEach((child, i) => {
             child.style.flexBasis = 'calc(' + panelSizes[i] + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
-            child.style.flexGrow = panelFlexGrow(panelSizes[i]);
+            this.updateCollapsedPanel(child, panelSizes[i]);
         });
 
         this._panelSizes = [...panelSizes];
         this.appliedPanelSizes.set([...panelSizes]);
         this.prevSizeInPercent.set(panelSizes[0]);
+    }
+
+    /**
+     * A panel of size 0 gets flex-grow 0, or it would grow into the space that the gutters leave and show as a sliver.
+     * Only collapsed panels are touched, so a flex-grow from panelStyle stays, and it comes back when the panel grows again.
+     */
+    private updateCollapsedPanel(panel: HTMLElement, size: number) {
+        if (size === 0) {
+            // A value other than 0 on a collapsed panel was set since it collapsed, for example by a new panelStyle: restore that one later.
+            if (!this.collapsedPanels.has(panel) || panel.style.flexGrow !== '0') {
+                this.collapsedPanels.set(panel, panel.style.flexGrow);
+            }
+
+            panel.style.flexGrow = '0';
+        } else if (this.collapsedPanels.has(panel)) {
+            panel.style.flexGrow = this.collapsedPanels.get(panel) as string;
+            this.collapsedPanels.delete(panel);
+        }
     }
 
     gutterStyle() {
