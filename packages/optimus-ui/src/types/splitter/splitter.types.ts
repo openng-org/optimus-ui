@@ -42,30 +42,23 @@ export type SplitterPassThrough<I = unknown> = PassThrough<I, SplitterPassThroug
  */
 export interface SplitterResizeStartEvent {
     /**
-     * Browser event: a mouse or touch event for a drag, or a keyboard event for an arrow key.
+     * Browser event: a mouse or touch event for a drag. An arrow key resize passes its KeyboardEvent;
+     * the type stays unchanged for compatibility until a major release.
      */
-    originalEvent: TouchEvent | MouseEvent | KeyboardEvent;
+    originalEvent: TouchEvent | MouseEvent;
     /**
      * Sizes of the panels in percent of the splitter. The component emits numbers; the string type is kept for compatibility.
      */
     sizes: (number | string)[];
 }
 /**
- * Custom panel resize end event.
+ * Custom panel resize end event. A keyboard resize passes its last arrow key event, also when focus leaves the handle
+ * or a pointer press ends it.
  * @see {@link Splitter.onResizeEnd}
+ * @extends {SplitterResizeStartEvent}
  * @group Events
  */
-export interface SplitterResizeEndEvent {
-    /**
-     * Browser event: a mouse or touch event for a drag, a keyboard event for an arrow key,
-     * or a focus event when focus leaves the handle during a keyboard resize.
-     */
-    originalEvent: TouchEvent | MouseEvent | KeyboardEvent | FocusEvent;
-    /**
-     * Sizes of the panels in percent of the splitter. The component emits numbers; the string type is kept for compatibility.
-     */
-    sizes: (number | string)[];
-}
+export interface SplitterResizeEndEvent extends SplitterResizeStartEvent {}
 
 /**
  * Defines valid templates in Splitter.

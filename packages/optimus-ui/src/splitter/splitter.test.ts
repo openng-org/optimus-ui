@@ -732,11 +732,66 @@ describe('Splitter', () => {
             gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
             gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
 
+            await Promise.resolve();
             expect(handleError).toHaveBeenCalledTimes(1);
             expect(splitterInstance.dragging).toBe(true);
             expect(splitterInstance.mouseMoveListener).not.toBeNull();
 
             document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
+        });
+
+        it('should start a mouse drag even when the ErrorHandler throws for a failed save', async () => {
+            testComponent.stateKey = 'test-press-handler-throws';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockImplementation(() => {
+                throw new Error('handler failed');
+            });
+            vi.spyOn(splitterInstance, 'saveState').mockImplementationOnce(() => {
+                throw new DOMException('Storage is full', 'QuotaExceededError');
+            });
+            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+
+            expect(splitterInstance.dragging).toBe(true);
+            expect(splitterInstance.mouseMoveListener).not.toBeNull();
+
+            // The failed report is logged instead of raising an uncaught error.
+            await Promise.resolve();
+            expect(consoleError).toHaveBeenCalledTimes(1);
+            document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
+        });
+
+        it('should end a keyboard resize with its last key event when a pointer press or a blur ends it', () => {
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+            const keydown = new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true });
+
+            gutterHandle.nativeElement.dispatchEvent(keydown);
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+
+            expect(testComponent.resizeEndEvent.originalEvent).toBe(keydown);
+            document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
+
+            const secondKeydown = new KeyboardEvent('keydown', { code: 'ArrowLeft', bubbles: true });
+            gutterHandle.nativeElement.focus();
+            gutterHandle.nativeElement.dispatchEvent(secondKeydown);
+            gutterHandle.nativeElement.blur();
+
+            expect(testComponent.resizeEndEvent.originalEvent).toBe(secondKeydown);
+        });
+
+        it('should end a keyboard resize started through repeat when the handle loses focus', () => {
+            gutterHandle.nativeElement.focus();
+            const keydown = new KeyboardEvent('keydown', { code: 'ArrowRight' });
+            Object.defineProperty(keydown, 'target', { value: gutterHandle.nativeElement });
+            splitterInstance.repeat(keydown as any, 0, 5);
+            gutterHandle.nativeElement.blur();
+
+            expect(splitterInstance.prevPanelIndex).toBeNull();
+            expect(testComponent.resizeEndEvent).toBeDefined();
         });
 
         it('should emit one resize start for a held arrow key', () => {
@@ -934,6 +989,9 @@ describe('Splitter', () => {
             const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
             gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
             document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
+            // The save runs after the mouseup has reached every handler, and the failure is reported after it.
+            await new Promise((resolve) => setTimeout(resolve));
+            await Promise.resolve();
 
             // The failure goes to the ErrorHandler instead of escaping from the document listener.
             expect(handleError).toHaveBeenCalledTimes(1);
@@ -958,6 +1016,57 @@ describe('Splitter', () => {
             const handle = fixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement as HTMLElement;
             expect(handle.getAttribute('aria-valuenow')).toBe('50');
             getStorage.mockRestore();
+        });
+
+        it('should save the layout that a mouseup handler of the app leaves', async () => {
+            testComponent.stateKey = 'test-save-after-handlers';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            const replace = () => {
+                splitterInstance.panelSizes = [20, 80];
+            };
+            splitterEl.nativeElement.addEventListener('mouseup', replace);
+
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, bubbles: true }));
+            gutter.dispatchEvent(new MouseEvent('mouseup', { clientX: 600, bubbles: true }));
+            splitterEl.nativeElement.removeEventListener('mouseup', replace);
+            await new Promise((resolve) => setTimeout(resolve));
+
+            expect(JSON.parse(window.sessionStorage.getItem('test-save-after-handlers') as string)).toEqual([20, 80]);
+        });
+
+        it('should save a mouse drag before onResizeEnd is emitted', async () => {
+            testComponent.stateKey = 'test-save-before-emit';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            const stored: (string | null)[] = [];
+            const subscription = splitterInstance.onResizeEnd.subscribe(() => {
+                stored.push(window.sessionStorage.getItem('test-save-before-emit'));
+            });
+
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, bubbles: true }));
+            document.dispatchEvent(new MouseEvent('mouseup', { clientX: 600, bubbles: true }));
+            subscription.unsubscribe();
+
+            expect(JSON.parse(stored[0] as string)[0]).toBeGreaterThan(55);
+            expect(JSON.parse(window.sessionStorage.getItem('test-save-before-emit') as string)[0]).toBeGreaterThan(55);
+        });
+
+        it('should keep decimal minimums that add up to 100 when restoring', async () => {
+            const fixture = TestBed.createComponent(TestThreePanelSizesComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const splitter = fixture.debugElement.query(By.directive(Splitter)).componentInstance as Splitter;
+            splitter.stateKey = 'test-restore-decimal-min';
+            splitter.minSizes = [0.2, 83.9, 15.9];
+            window.sessionStorage.setItem('test-restore-decimal-min', '[20,30,50]');
+
+            expect(splitter.restoreState()).toBe(true);
+            expect(splitter._panelSizes[1]).toBeCloseTo(83.9, 6);
         });
 
         it('should still report an invalid stateStorage value', () => {
@@ -1278,7 +1387,7 @@ describe('Splitter', () => {
                 const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
 
                 // With a 30.1% move, these sizes make total - (total - 39.1) round to 39.099999999999994.
-                Object.assign(splitterInstance, { prevPanelIndex: 0, prevPanelSize: 42.19757907114826, nextPanelSize: 66.49444963874443, size: 1000, startPos: 0, prevPanelElement: panels[0], nextPanelElement: panels[1] });
+                Object.assign(splitterInstance, { prevPanelIndex: 0, prevPanelSize: 42.19757907114826, nextPanelSize: 66.49444963874443, size: 1000, startPos: 0, prevPanelElement: panels[0], nextPanelElement: panels[1], dragHorizontal: true });
                 splitterInstance.onResize({ pageX: 301, pageY: 0 } as MouseEvent);
 
                 expect(splitterInstance._panelSizes[1]).toBe(39.1);
@@ -1292,11 +1401,82 @@ describe('Splitter', () => {
                 const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
 
                 // 100 - 89.9 is 10.099999999999994, below the minimum of 10.1.
-                Object.assign(splitterInstance, { prevPanelIndex: 0, prevPanelSize: 50, nextPanelSize: 50, size: 1000, startPos: 0, prevPanelElement: panels[0], nextPanelElement: panels[1] });
+                Object.assign(splitterInstance, { prevPanelIndex: 0, prevPanelSize: 50, nextPanelSize: 50, size: 1000, startPos: 0, prevPanelElement: panels[0], nextPanelElement: panels[1], dragHorizontal: true });
                 splitterInstance.onResize({ pageX: -450, pageY: 0 } as MouseEvent);
 
                 expect(splitterInstance._panelSizes).toEqual([10.1, 89.9]);
                 splitterInstance.clear();
+            });
+
+            it('should clamp against the total of the pair, not the rounded proposal', () => {
+                testComponent.minSizes = [21, 79];
+                testFixture.changeDetectorRef.markForCheck();
+                testFixture.detectChanges();
+                const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
+
+                // 20.2 + 79.8 moved by 5px of 1004px adds up to 99.99999999999999.
+                Object.assign(splitterInstance, { prevPanelIndex: 0, prevPanelSize: 20.2, nextPanelSize: 79.8, size: 1004, startPos: 0, prevPanelElement: panels[0], nextPanelElement: panels[1], dragHorizontal: true });
+                splitterInstance.onResize({ pageX: 5, pageY: 0 } as MouseEvent);
+
+                expect(splitterInstance._panelSizes).toEqual([21, 79]);
+                splitterInstance.clear();
+            });
+
+            it('should keep the listeners of a drag that an onResizeEnd subscriber starts', async () => {
+                const subscription = splitterInstance.onResizeEnd.subscribe(() => {
+                    subscription.unsubscribe();
+                    gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 600, bubbles: true }));
+                });
+
+                await pressAt(500);
+                await moveTo(600);
+                await releaseAt(600);
+
+                expect(splitterInstance.dragging).toBe(true);
+                expect(splitterInstance.mouseMoveListener).not.toBeNull();
+                await moveTo(500);
+                expect(handle.getAttribute('aria-valuenow')).toBe('50');
+                await releaseAt(500);
+                expect(splitterInstance.dragging).toBe(false);
+            });
+
+            it('should ignore moves after the layout changes axis during a drag', async () => {
+                await pressAt(500);
+                await moveTo(600);
+                testComponent.layout = 'vertical';
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                const sizes = [...splitterInstance._panelSizes];
+
+                testComponent.panelSizes = [30, 70];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                document.dispatchEvent(new MouseEvent('mousemove', { clientX: 650, clientY: 300, bubbles: true }));
+                await testFixture.whenStable();
+
+                expect(sizes).not.toEqual([30, 70]);
+                expect(splitterInstance._panelSizes).toEqual([30, 70]);
+                await releaseAt(650);
+                expect(splitterInstance.dragging).toBe(false);
+            });
+
+            it('should not continue from a replaced layout when the axis changes and changes back during a drag', async () => {
+                await pressAt(500);
+                await moveTo(600);
+                testComponent.layout = 'vertical';
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                testComponent.panelSizes = [30, 70];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                testComponent.layout = 'horizontal';
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                await moveTo(650);
+
+                expect(splitterInstance._panelSizes).toEqual([30, 70]);
+                expect(splitterInstance.dragging).toBe(false);
             });
 
             it('should continue a drag from the new sizes when panelSizes replaces the layout', async () => {
@@ -1519,6 +1699,56 @@ describe('Splitter', () => {
 
                 expect(panels[0].style.flexGrow).toBe('2');
                 expect(panels[1].style.flexGrow).toBe('2');
+            });
+
+            it('should make a collapsed panel inert and restore it when it reopens', async () => {
+                const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
+                testComponent.panelSizes = [0, 100];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(panels[0].hasAttribute('inert')).toBe(true);
+                expect(panels[1].hasAttribute('inert')).toBe(false);
+
+                testComponent.panelSizes = [50, 50];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(panels[0].hasAttribute('inert')).toBe(false);
+            });
+
+            it('should keep an inert attribute that the app set before the panel collapsed', async () => {
+                const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
+                panels[0].setAttribute('inert', '');
+                testComponent.panelSizes = [0, 100];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                testComponent.panelSizes = [50, 50];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(panels[0].hasAttribute('inert')).toBe(true);
+                panels[0].removeAttribute('inert');
+            });
+
+            it('should restore flex-grow 0 when panelStyle sets it while the panel is collapsed', async () => {
+                const panels = testFixture.debugElement.queryAll(By.css('.p-splitterpanel')).map((panel) => panel.nativeElement as HTMLElement);
+                testComponent.panelStyle = { 'flex-grow': '2' };
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                testComponent.panelSizes = [0, 100];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                testComponent.panelStyle = { flexGrow: 0 };
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+                testComponent.panelSizes = [50, 50];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                expect(panels[0].style.flexGrow).toBe('0');
+                expect(panels[1].style.flexGrow).toBe('0');
             });
 
             it('should keep a collapsed panel closed and restore the newest panelStyle when panelStyle changes', async () => {

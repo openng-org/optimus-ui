@@ -60,6 +60,32 @@ function fillPanelSizes(givenSizes: (number | null)[]): number[] {
 }
 
 /**
+ * The flex-grow that ngStyle sets on a panel for this panelStyle: '' when it sets none.
+ * Applied to a detached element the way ngStyle applies it, so camelCase keys, units and the flex shorthand count too.
+ */
+function panelStyleFlexGrow(panelStyle: { [key: string]: any } | null | undefined, document: Document): string {
+    const probe = document.createElement('div');
+
+    Object.entries(panelStyle ?? {}).forEach(([key, value]) => {
+        if (value == null) {
+            return;
+        }
+
+        const [name, unit] = key.split('.');
+        const styleValue = unit ? value + unit : String(value);
+
+        // As the Angular renderer: dash-case names through setProperty, others as style properties, vendor prefixes included.
+        if (name.includes('-')) {
+            probe.style.setProperty(name, styleValue);
+        } else {
+            (probe.style as any)[name] = styleValue;
+        }
+    });
+
+    return probe.style.flexGrow;
+}
+
+/**
  * Raises panels below their minimum to it. Unused space up to 100% pays for that first, then the room the other panels have above theirs.
  * Used for a restored layout, whose scaling could take a panel that ended a drag at its minimum just below it.
  * When the minimums cannot all fit, the sizes stay as they are.
@@ -72,7 +98,8 @@ function respectMinSizes(panelSizes: number[], minSizes: number[]): number[] {
     const deficit = Math.max(0, panelSizes.reduce((sum, size, i) => sum + Math.max(0, minimums[i] - size), 0) - Math.max(0, 100 - total));
     const room = panelSizes.reduce((sum, size, i) => sum + Math.max(0, size - minimums[i]), 0);
 
-    if (minimumTotal > 100 || panelSizes.every((size, i) => size >= minimums[i])) {
+    // Decimal minimums can add up to just over 100, for example 0.2 + 83.9 + 15.9; that still fits.
+    if (minimumTotal > 100 + 1e-9 || panelSizes.every((size, i) => size >= minimums[i])) {
         return panelSizes;
     }
 
@@ -317,6 +344,35 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     private errorHandler = inject(ErrorHandler);
 
     /**
+     * The last arrow key event of the running keyboard resize. Its end reports it, also when a blur or a pointer press ends it.
+     */
+    private lastKeyEvent: KeyboardEvent | null = null;
+
+    /**
+     * Whether the running pointer drag measures along the horizontal axis. A drag ignores moves after the layout changes axis.
+     */
+    private dragHorizontal: boolean | null = null;
+
+    /**
+     * Pending second save of a mouse drag, which runs after the mouseup has reached every handler, and the sizes saved first.
+     */
+    private pendingSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+    private pendingSaveSizes: number[] | null = null;
+
+    /**
+     * The panelStyle at the last sync, as JSON, and the flex-grow it gives a panel.
+     */
+    private syncedPanelStyle: string | null = null;
+
+    private syncedPanelFlexGrow = '';
+
+    /**
+     * Panels that were inert before they collapsed. They stay inert when they reopen.
+     */
+    private inertBeforeCollapse = new WeakSet<HTMLElement>();
+
+    /**
      * Size in percent of the panel before the gutter that was resized last.
      * Before any resize, and after the sizes are set or restored, it is the size of the first panel.
      */
@@ -388,12 +444,19 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.gutterElement = (isKeyDown ? (event.target as HTMLElement).parentElement : (event.currentTarget as HTMLElement) || (event.target as HTMLElement).parentElement) as HTMLElement;
         this.size = this.horizontal() ? getWidth((this.el as ElementRef).nativeElement) : getHeight((this.el as ElementRef).nativeElement);
 
+        if (isKeyDown) {
+            this.lastKeyEvent = event as unknown as KeyboardEvent;
+        }
+
         if (isNewResize) {
+            // A save that is still pending belongs to the previous resize, so it stores the sizes before this one.
+            this.flushPendingSave();
             this.resizeStartSizes = [...this._panelSizes];
         }
 
         if (!isKeyDown) {
             this.dragging = true;
+            this.dragHorizontal = this.horizontal();
             this.startPos = this.horizontal() ? (event instanceof MouseEvent ? event.pageX : event.changedTouches[0].pageX) : event instanceof MouseEvent ? event.pageY : event.changedTouches[0].pageY;
             this.lastPointerPos = this.startPos;
         }
@@ -426,6 +489,8 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
 
         let newPos, newPrevPanelSize, newNextPanelSize;
+        // The pair keeps the total it had at the start, so rounding the movement cannot make the minimums look infeasible.
+        let pairTotal = (this.prevPanelSize as number) + (this.nextPanelSize as number);
 
         if (isKeyDown) {
             const size = this.size ?? 1;
@@ -436,7 +501,13 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
             newPrevPanelSize = basePrevPanelSize + delta;
             newNextPanelSize = baseNextPanelSize - delta;
+            pairTotal = basePrevPanelSize + baseNextPanelSize;
         } else {
+            // The start position and size were measured along the old axis; the move handlers end such a drag.
+            if (this.dragHorizontal !== this.horizontal()) {
+                return;
+            }
+
             this.lastPointerPos = this.horizontal() ? event.pageX : event.pageY;
 
             if (this.horizontal()) {
@@ -453,7 +524,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             newNextPanelSize = (this.nextPanelSize as number) - newPos;
         }
 
-        [newPrevPanelSize, newNextPanelSize] = this.clampResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex);
+        [newPrevPanelSize, newNextPanelSize] = this.clampResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex, pairTotal);
 
         if (this.validateResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex)) {
             (this.prevPanelElement as HTMLElement).style.flexBasis = 'calc(' + newPrevPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
@@ -485,13 +556,13 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     /**
      * Keeps a resize inside the minSizes of the two panels and above 0, so a fast drag past the edge stops there
      * instead of being dropped. When both minimums cannot fit, the sizes are returned unchanged and validateResize rejects them.
+     * @param total The total of the pair at the start of the resize, which the two new sizes share.
      */
-    private clampResize(newPrevPanelSize: number, newNextPanelSize: number, prevPanelIndex: number): [number, number] {
-        const total = newPrevPanelSize + newNextPanelSize;
+    private clampResize(newPrevPanelSize: number, newNextPanelSize: number, prevPanelIndex: number, total: number): [number, number] {
         const prevMinSize = Math.max(0, this.minSizes[prevPanelIndex] || 0);
         const nextMinSize = Math.max(0, this.minSizes[prevPanelIndex + 1] || 0);
 
-        if (!Number.isFinite(total) || prevMinSize + nextMinSize > total) {
+        if (!Number.isFinite(total) || !Number.isFinite(newPrevPanelSize) || prevMinSize + nextMinSize > total + 1e-9) {
             return [newPrevPanelSize, newNextPanelSize];
         }
 
@@ -504,7 +575,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     /**
      * @param persist Whether to save the sizes when the splitter is stateful. A cancelled touch drag does not save.
      */
-    resizeEnd(event: MouseEvent | TouchEvent | KeyboardEvent | FocusEvent, persist = true) {
+    resizeEnd(event: MouseEvent | TouchEvent | KeyboardEvent | FocusEvent, persist = true, saveAgainAfterHandlers = false) {
         const sizes = [...this._panelSizes];
 
         // The resize ends even when the state cannot be saved, for example when the storage is full or access is denied.
@@ -514,8 +585,13 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
                 this.saveState();
             }
         } catch (error) {
-            this.errorHandler.handleError(error);
+            this.reportError(error);
         } finally {
+            // Scheduled before the emit, so a resize that a subscriber starts finds it and saves it first.
+            if (persist && saveAgainAfterHandlers) {
+                this.scheduleSave(sizes);
+            }
+
             removeClass(this.gutterElement as any, 'p-splitter-gutter-resizing');
             (this.gutterElement as HTMLElement | null)?.setAttribute('data-p-gutter-resizing', 'false');
             removeClass((this.el as ElementRef).nativeElement, 'p-splitter-resizing');
@@ -523,8 +599,65 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             this.clear();
 
             // Emitted last: a subscriber that moves focus blurs the handle, which must find the resize already ended.
-            this.onResizeEnd.emit({ originalEvent: event, sizes });
+            // The event type stays as it was for compatibility; a keyboard resize passes its KeyboardEvent, as it always did.
+            this.onResizeEnd.emit({ originalEvent: event as SplitterResizeEndEvent['originalEvent'], sizes });
         }
+    }
+
+    /**
+     * Reports an error after the current handler, so an ErrorHandler that throws cannot stop the press that is starting a drag.
+     */
+    private reportError(error: unknown) {
+        queueMicrotask(() => {
+            try {
+                this.errorHandler.handleError(error);
+            } catch (handlerError) {
+                // The ErrorHandler itself failed; keep both errors visible without raising an uncaught one.
+                console.error(error, handlerError);
+            }
+        });
+    }
+
+    /**
+     * Saves a mouse drag again once the mouseup has reached every handler, if the sizes changed since the end saved them.
+     * The mouseup is caught in the capture phase, before handlers that may still replace panelSizes.
+     */
+    private scheduleSave(savedSizes: number[]) {
+        if (!this.isStateful()) {
+            return;
+        }
+
+        this.clearPendingSave();
+        this.pendingSaveSizes = savedSizes;
+        this.pendingSaveTimer = setTimeout(() => this.flushPendingSave());
+    }
+
+    private flushPendingSave() {
+        if (this.pendingSaveTimer == null) {
+            return;
+        }
+
+        const savedSizes = this.pendingSaveSizes;
+        this.clearPendingSave();
+
+        if (!this.isStateful() || (savedSizes && savedSizes.length === this._panelSizes.length && savedSizes.every((size, i) => size === this._panelSizes[i]))) {
+            return;
+        }
+
+        try {
+            this.saveState();
+        } catch (error) {
+            this.reportError(error);
+        }
+    }
+
+    private clearPendingSave() {
+        if (this.pendingSaveTimer != null) {
+            clearTimeout(this.pendingSaveTimer);
+            this.pendingSaveTimer = null;
+        }
+
+        this.pendingSaveSizes = null;
     }
 
     onGutterMouseDown(event: MouseEvent, index: number) {
@@ -564,8 +697,8 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         if (this.prevPanelIndex != null) {
             this.clearTimer();
 
-            // A failed save is reported by resizeEnd, so this press still starts its drag.
-            this.resizeEnd(event);
+            // The keyboard resize ends with its own last key event, not with this press. A failed save is reported by resizeEnd, so the press still starts its drag.
+            this.resizeEnd(this.lastKeyEvent ?? event);
         }
 
         return true;
@@ -601,9 +734,25 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.lastTouchEvent = event;
         const touch = this.activeTouch(event);
 
-        if (touch) {
+        if (touch && !this.endDragOnAxisChange(event)) {
             this.onResize(touch as unknown as MouseEvent);
         }
+    }
+
+    /**
+     * Ends a drag at its next move once the layout changed axis: its start position and size were measured on the old axis.
+     */
+    private endDragOnAxisChange(event: MouseEvent | TouchEvent): boolean {
+        if (!this.dragging || this.dragHorizontal === this.horizontal()) {
+            return false;
+        }
+
+        this.activeTouchId = null;
+        this.unbindMouseListeners();
+        this.unbindTouchListeners();
+        this.resizeEnd(event);
+
+        return true;
     }
 
     private handleTouchEnd(event: TouchEvent) {
@@ -619,22 +768,21 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
         this.activeTouchId = null;
 
-        try {
-            // Only a touch drag that started ends here; a touch that never started one changes nothing.
-            if (this.dragging) {
-                // A cancelled touch is not a completed resize: the layout goes back to where it started, and nothing is saved.
-                if (event.type === 'touchcancel') {
-                    if (this.resizeStartSizes.length) {
-                        this.applyPanelSizes(this.resizeStartSizes);
-                    }
+        // Unbound first, so a drag that an onResizeEnd subscriber starts keeps the listeners it binds.
+        this.unbindTouchListeners();
 
-                    this.resizeEnd(event, false);
-                } else {
-                    this.resizeEnd(event);
+        // Only a touch drag that started ends here; a touch that never started one changes nothing.
+        if (this.dragging) {
+            // A cancelled touch is not a completed resize: the layout goes back to where it started, and nothing is saved.
+            if (event.type === 'touchcancel') {
+                if (this.resizeStartSizes.length) {
+                    this.applyPanelSizes(this.resizeStartSizes);
                 }
+
+                this.resizeEnd(event, false);
+            } else {
+                this.resizeEnd(event);
             }
-        } finally {
-            this.unbindTouchListeners();
         }
     }
 
@@ -695,10 +843,12 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     private endKeyboardResize(event: KeyboardEvent | FocusEvent) {
         this.clearTimer();
         this.heldResizeKeys.clear();
+        // A blur ends the resize with its last arrow key event, so the end event keeps the type of its start event.
+        const endEvent = event instanceof KeyboardEvent ? event : (this.lastKeyEvent ?? event);
 
         // Only end a resize that a key started: focusing the handle with Tab, or a key released during a mouse drag, must not end one.
         if (this.prevPanelIndex != null && !this.dragging) {
-            this.resizeEnd(event);
+            this.resizeEnd(endEvent);
         }
     }
 
@@ -773,18 +923,18 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     bindMouseListeners() {
         if (!this.mouseMoveListener) {
             this.mouseMoveListener = this.renderer.listen(this.document, 'mousemove', (event) => {
-                this.onResize(event);
+                if (!this.endDragOnAxisChange(event)) {
+                    this.onResize(event);
+                }
             });
         }
 
         if (!this.mouseUpListener) {
             // Listen in the capture phase, so an ancestor that stops mouseup cannot leave the drag open.
             const onMouseUp = (event: MouseEvent) => {
-                try {
-                    this.resizeEnd(event);
-                } finally {
-                    this.unbindMouseListeners();
-                }
+                // Unbound first, so a drag that an onResizeEnd subscriber starts keeps the listeners it binds.
+                this.unbindMouseListeners();
+                this.resizeEnd(event, true, true);
             };
             this.document.addEventListener('mouseup', onMouseUp, true);
             this.mouseUpListener = () => this.document.removeEventListener('mouseup', onMouseUp, true);
@@ -851,6 +1001,8 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.gutterElement = null;
         this.prevPanelIndex = null;
         this.lastPointerPos = null;
+        this.dragHorizontal = null;
+        this.lastKeyEvent = null;
         this.heldResizeKeys.clear();
     }
 
@@ -858,6 +1010,8 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         this.unbindMouseListeners();
         this.unbindTouchListeners();
         this.clearTimer();
+        // A drag that ended just before the splitter goes away is still saved.
+        this.flushPendingSave();
     }
 
     isStateful() {
@@ -961,7 +1115,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
 
         // A drag that runs while the layout is replaced continues from the new sizes, from where the pointer is now.
-        if (this.dragging && this.prevPanelIndex != null) {
+        // A drag whose axis changed has no pointer position on the new axis, so it is not rebased. It ends at its next move,
+        // also when the axis changes back first, as it could not continue from the replaced layout.
+        if (this.dragging && this.dragHorizontal !== this.horizontal()) {
+            this.dragHorizontal = null;
+        } else if (this.dragging && this.prevPanelIndex != null) {
             this.prevPanelSize = panelSizes[this.prevPanelIndex];
             this.nextPanelSize = panelSizes[this.prevPanelIndex + 1];
             this.startPos = this.lastPointerPos ?? this.startPos;
@@ -970,6 +1128,16 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     private syncCollapsedPanels() {
         const panelSizes = this.appliedPanelSizes();
+
+        // A new panelStyle can set flex-grow 0 itself, which looks like the override; it is still the value to restore.
+        // Tracked on every sync, and only computed when panelStyle changes.
+        const previousPanelFlexGrow = this.syncedPanelFlexGrow;
+        const panelStyleKey = JSON.stringify(this.panelStyle ?? null);
+        if (panelStyleKey !== this.syncedPanelStyle) {
+            this.syncedPanelStyle = panelStyleKey;
+            this.syncedPanelFlexGrow = panelStyleFlexGrow(this.panelStyle, this.document);
+        }
+        const panelFlexGrow = this.syncedPanelFlexGrow;
 
         // Runs after every view check, so it does no DOM work unless a panel is or was collapsed.
         if (!panelSizes.some((size) => size === 0) && !this.hasCollapsedPanels) {
@@ -981,6 +1149,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         children.forEach((child, i) => {
             if (panelSizes[i] !== undefined) {
                 this.updateCollapsedPanel(child, panelSizes[i]);
+
+                // Only a value that came from the old panelStyle follows the new one; one from elsewhere, such as a PT style, stays.
+                if (panelFlexGrow !== previousPanelFlexGrow && this.collapsedPanels.get(child) === previousPanelFlexGrow) {
+                    this.collapsedPanels.set(child, panelFlexGrow);
+                }
             }
         });
     }
@@ -988,17 +1161,32 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     /**
      * A panel of size 0 gets flex-grow 0, or it would grow into the space that the gutters leave and show as a sliver.
      * Only collapsed panels are touched, so a flex-grow from panelStyle stays, and it comes back when the panel grows again.
+     * A collapsed panel is also inert, so Tab cannot reach controls that cannot be seen. The gutters are not inside it.
      */
     private updateCollapsedPanel(panel: HTMLElement, size: number) {
         if (size === 0) {
             // A value other than 0 on a collapsed panel was set since it collapsed, for example by a new panelStyle: restore that one later.
+            if (!this.collapsedPanels.has(panel)) {
+                if (panel.hasAttribute('inert')) {
+                    this.inertBeforeCollapse.add(panel);
+                } else {
+                    this.inertBeforeCollapse.delete(panel);
+                }
+            }
+
             if (!this.collapsedPanels.has(panel) || panel.style.flexGrow !== '0') {
                 this.collapsedPanels.set(panel, panel.style.flexGrow);
             }
 
             panel.style.flexGrow = '0';
+            panel.setAttribute('inert', '');
         } else if (this.collapsedPanels.has(panel)) {
             panel.style.flexGrow = this.collapsedPanels.get(panel) as string;
+
+            if (!this.inertBeforeCollapse.has(panel)) {
+                panel.removeAttribute('inert');
+            }
+
             this.collapsedPanels.delete(panel);
         }
     }
