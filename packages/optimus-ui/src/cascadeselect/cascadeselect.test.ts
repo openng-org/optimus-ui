@@ -2247,7 +2247,7 @@ describe('CascadeSelect signal inputs', () => {
         expect(cascadeSelect.modelValue()).toBe(city);
         expect(cascadeSelect.processedOptions().length).toBe(mockCountries.length);
 
-        await update(() => (host.options = [...mockCountries]));
+        await update(() => (host.options = [mockCountries[1]]));
 
         expect(cascadeSelect.modelValue()).toBeNull();
         expect(host.value).toBeNull();
@@ -2274,7 +2274,7 @@ describe('CascadeSelect signal inputs', () => {
         expect(reactiveFixture.componentInstance.control.value).toBe(city);
         expect(reactiveFixture.componentInstance.control.dirty).toBe(false);
 
-        reactiveFixture.componentInstance.options = [...mockCountries];
+        reactiveFixture.componentInstance.options = [mockCountries[1]];
         reactiveFixture.changeDetectorRef.markForCheck();
         await reactiveFixture.whenStable();
 
@@ -2475,7 +2475,7 @@ describe('CascadeSelect form values written together with new options', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        fixture.componentInstance.options = [...mockCountries];
+        fixture.componentInstance.options = [mockCountries[1]];
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
 
@@ -2538,7 +2538,7 @@ describe('CascadeSelect form values written together with new options', () => {
         // Angular's cleanUpControl() registers a no-op that takes no value, without writing a value
         const detached = vi.fn(() => {});
         instance.registerOnChange(detached);
-        fixture.componentInstance.options = [...mockCountries];
+        fixture.componentInstance.options = [mockCountries[1]];
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
 
@@ -2589,7 +2589,7 @@ describe('CascadeSelect form values written together with new options', () => {
         // an ordinary write, then Angular detaches the control (`cleanUpControl()`), then new options
         cityControl.setValue(other);
         fixture.componentInstance.form.removeControl('city');
-        fixture.componentInstance.options = [...mockCountries];
+        fixture.componentInstance.options = [mockCountries[0]];
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
 
@@ -2620,7 +2620,7 @@ describe('CascadeSelect form values written together with new options', () => {
         await fixture.whenStable();
         const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
 
-        fixture.componentInstance.options = [...mockCountries];
+        fixture.componentInstance.options = [mockCountries[1]];
         fixture.changeDetectorRef.markForCheck();
         TestBed.inject(ApplicationRef).tick();
         input.dispatchEvent(new FocusEvent('blur'));
@@ -2653,7 +2653,7 @@ describe('CascadeSelect form values written together with new options', () => {
         const instance = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
         const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
 
-        fixture.componentInstance.options = [...mockCountries];
+        fixture.componentInstance.options = [mockCountries[1]];
         fixture.changeDetectorRef.markForCheck();
         TestBed.inject(ApplicationRef).tick();
         input.dispatchEvent(new FocusEvent('blur'));
@@ -2685,7 +2685,7 @@ describe('CascadeSelect form values written together with new options', () => {
         await fixture.whenStable();
         const input = fixture.nativeElement.querySelector('input[role="combobox"]') as HTMLInputElement;
 
-        fixture.componentInstance.options = [...mockCountries];
+        fixture.componentInstance.options = [mockCountries[1]];
         fixture.changeDetectorRef.markForCheck();
         TestBed.inject(ApplicationRef).tick();
         // the blur reaches the control before the queued reset does
@@ -2814,5 +2814,183 @@ describe('CascadeSelect overlay and keyboard details', () => {
         const rootItems = Array.from(document.querySelectorAll<HTMLElement>('ul[role="tree"] > li[role="treeitem"]'));
         const icon = rootItems[1].querySelector('svg[data-p-icon="angle-right"]');
         expect(icon?.getAttribute('data-group-index')).toBe('1');
+    });
+});
+
+describe('CascadeSelect options, selection and show events', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule, ReactiveFormsModule],
+        template: `
+            <p-cascadeselect
+                [options]="opts"
+                [formControl]="ctrl"
+                optionLabel="name"
+                optionValue="code"
+                optionGroupLabel="name"
+                [optionGroupChildren]="ogc"
+                [loading]="loading"
+                [loadingIcon]="loadingIcon"
+                (onChange)="changes.push($event.value)"
+                (onBeforeShow)="beforeShows = beforeShows + 1"
+                (onShow)="shows = shows + 1"
+            />
+        `
+    })
+    class OptionsHost {
+        opts: any[] = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        ctrl = new FormControl<any>('a');
+        ogc: any = ['items'];
+        loading = false;
+        loadingIcon: string | undefined;
+        changes: any[] = [];
+        beforeShows = 0;
+        shows = 0;
+    }
+
+    let fixture: ComponentFixture<OptionsHost>;
+    let host: OptionsHost;
+    let cascadeSelect: CascadeSelect;
+
+    const create = async (configure?: (host: OptionsHost) => void) => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(OptionsHost);
+        host = fixture.componentInstance;
+        configure?.(host);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        cascadeSelect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
+    };
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const label = () => (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+
+    it('should keep a value that is still in the new options', async () => {
+        await create();
+
+        await update(() => (host.opts = [...host.opts]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.ctrl.dirty).toBe(false);
+        expect(host.changes).toEqual([]);
+        expect(cascadeSelect.modelValue()).toBe('a');
+    });
+
+    it('should show the label of the new option for a kept value', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'Alpha', code: 'a' }]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(label()).toBe('Alpha');
+    });
+
+    it('should reset a value that is not in the new options', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'B', code: 'b' }]));
+
+        expect(host.ctrl.value).toBeNull();
+        expect(host.changes).toEqual([null]);
+    });
+
+    it('should keep a value that is set together with new options', async () => {
+        await create();
+
+        await update(() => {
+            host.opts = [...host.opts];
+            host.ctrl.setValue('b');
+        });
+
+        expect(host.ctrl.value).toBe('b');
+        expect(cascadeSelect.modelValue()).toBe('b');
+    });
+
+    it('should rebuild the option tree when optionGroupChildren changes', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }];
+            h.ogc = ['wrong'];
+        });
+        expect(cascadeSelect.processedOptions()[0].children.length).toBe(0);
+
+        await update(() => (host.ogc = ['items']));
+
+        expect(cascadeSelect.processedOptions()[0].children.length).toBe(1);
+        expect(label()).toBe('A');
+    });
+
+    it('should reset the value when new optionGroupChildren no longer contain it', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b' }] }];
+            h.ogc = ['items'];
+        });
+        expect(host.ctrl.value).toBe('a');
+
+        await update(() => (host.ogc = ['others']));
+
+        expect(host.ctrl.value).toBeNull();
+        expect(cascadeSelect.modelValue()).toBeNull();
+    });
+
+    it('should keep the value when new optionGroupChildren still contain it', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'A2', code: 'a' }] }];
+            h.ogc = ['items'];
+        });
+
+        await update(() => (host.ogc = ['others']));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.ctrl.dirty).toBe(false);
+        expect(label()).toBe('A2');
+    });
+
+    it('should mark the selected option with optionValue', async () => {
+        await create();
+
+        cascadeSelect.show();
+        await update(() => {});
+
+        const items = Array.from(document.querySelectorAll<HTMLElement>('li[role="treeitem"]'));
+        expect(items.map((item) => item.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+
+        cascadeSelect.hide();
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+    });
+
+    it('should emit onShow once per open', async () => {
+        await create();
+
+        fixture.nativeElement.querySelector('p-cascadeselect').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await fixture.whenStable();
+
+        expect(cascadeSelect.overlayVisible()).toBe(true);
+        expect(host.beforeShows).toBe(1);
+        expect(host.shows).toBe(1);
+
+        cascadeSelect.hide();
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+    });
+
+    it('should not render an undefined class on the default loading icon', async () => {
+        await create((h) => (h.loading = true));
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('undefined')).toBe(false);
+        expect(icon.classList.contains('pi-spinner')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
     });
 });
