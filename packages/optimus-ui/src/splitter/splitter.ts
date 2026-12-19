@@ -16,15 +16,30 @@ function isPanelSize(size: unknown): size is number {
 }
 
 /**
+ * A panel of size 0 must not grow into the space that the gutters leave, or it shows as a sliver.
+ * Other panels keep the flex-grow of the theme.
+ */
+function panelFlexGrow(size: number): string {
+    return size === 0 ? '0' : '';
+}
+
+/**
  * Completes the panel sizes so that they add up to 100%. Panels without a size share what the given sizes leave.
  * Given sizes that add up to more than 100% are scaled down to 100%, and the panels without a size get 0.
  */
 function fillPanelSizes(givenSizes: (number | null)[]): number[] {
-    const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
+    // Sizes relative to the largest one add up to at most the panel count, so huge sizes cannot overflow to Infinity or NaN.
+    const largest = givenSizes.reduce<number>((max, size) => Math.max(max, size ?? 0), 0);
 
-    if (givenTotal > 100) {
-        return givenSizes.map((size) => ((size ?? 0) * 100) / givenTotal);
+    if (largest > 0) {
+        const relativeTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0) / largest, 0);
+
+        if (relativeTotal > 100 / largest) {
+            return givenSizes.map((size) => ((size ?? 0) / largest / relativeTotal) * 100);
+        }
     }
+
+    const givenTotal = givenSizes.reduce<number>((total, size) => total + (size ?? 0), 0);
 
     const missingCount = givenSizes.filter((size) => size === null).length;
     const missingSize = missingCount > 0 ? (100 - givenTotal) / missingCount : 0;
@@ -193,6 +208,11 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
      */
     private lastTouchEvent: TouchEvent | null = null;
 
+    /**
+     * Identifier of the touch that started the drag. Other fingers neither move nor end it.
+     */
+    private activeTouchId: number | null = null;
+
     size: Nullable<number>;
 
     gutterElement: Nullable<ElementRef | HTMLElement>;
@@ -341,6 +361,8 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         if (this.validateResize(newPrevPanelSize, newNextPanelSize, this.prevPanelIndex as number)) {
             (this.prevPanelElement as HTMLElement).style.flexBasis = 'calc(' + newPrevPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
             (this.nextPanelElement as HTMLElement).style.flexBasis = 'calc(' + newNextPanelSize + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
+            (this.prevPanelElement as HTMLElement).style.flexGrow = panelFlexGrow(newPrevPanelSize);
+            (this.nextPanelElement as HTMLElement).style.flexGrow = panelFlexGrow(newNextPanelSize);
             this._panelSizes[this.prevPanelIndex as number] = newPrevPanelSize;
             this._panelSizes[(this.prevPanelIndex as number) + 1] = newNextPanelSize;
             this.appliedPanelSizes.set([...this._panelSizes]);
@@ -371,6 +393,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
 
     onGutterTouchStart(event: TouchEvent, index: number) {
         if (event.cancelable) {
+            this.activeTouchId = event.changedTouches[0]?.identifier ?? null;
             this.resizeStart(event, index);
             this.bindTouchListeners();
 
@@ -393,13 +416,24 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         if (event.cancelable) event.preventDefault();
     }
 
+    /**
+     * The touch of this event that started the drag, or undefined when the event is about other fingers.
+     */
+    private activeTouch(event: TouchEvent): Touch | undefined {
+        return Array.from(event.changedTouches).find((touch) => touch.identifier === this.activeTouchId);
+    }
+
     private handleTouchMove(event: TouchEvent) {
         if (event === this.lastTouchEvent) {
             return;
         }
 
         this.lastTouchEvent = event;
-        this.onResize(event.changedTouches[0] as unknown as MouseEvent);
+        const touch = this.activeTouch(event);
+
+        if (touch) {
+            this.onResize(touch as unknown as MouseEvent);
+        }
     }
 
     private handleTouchEnd(event: TouchEvent) {
@@ -408,6 +442,12 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
 
         this.lastTouchEvent = event;
+
+        if (!this.activeTouch(event)) {
+            return;
+        }
+
+        this.activeTouchId = null;
 
         try {
             // Only a touch drag that started ends here; a touch that never started one changes nothing.
@@ -553,13 +593,16 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         }
 
         if (!this.mouseUpListener) {
-            this.mouseUpListener = this.renderer.listen(this.document, 'mouseup', (event) => {
+            // Listen in the capture phase, so an ancestor that stops mouseup cannot leave the drag open.
+            const onMouseUp = (event: MouseEvent) => {
                 try {
                     this.resizeEnd(event);
                 } finally {
                     this.unbindMouseListeners();
                 }
-            });
+            };
+            this.document.addEventListener('mouseup', onMouseUp, true);
+            this.mouseUpListener = () => this.document.removeEventListener('mouseup', onMouseUp, true);
         }
     }
 
@@ -668,8 +711,9 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
     }
 
     /**
-     * Reads the stored sizes. Returns null unless they are valid JSON with one finite number for each panel,
+     * Reads the stored sizes. Returns null unless they are valid JSON with one finite, non-negative number for each panel,
      * so a state saved for another panel count, or a damaged one, falls back to the initial sizes.
+     * Sizes that add up to more than 100% are scaled down instead of rejected, so a saved layout is kept.
      */
     private readStoredPanelSizes(): number[] | null {
         const stateString = this.getStorage()?.getItem(this.stateKey as string);
@@ -686,7 +730,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
             return null;
         }
 
-        const isValid = Array.isArray(storedPanelSizes) && storedPanelSizes.length === this.panels.length && storedPanelSizes.every((size) => isPanelSize(size) && size <= 100);
+        const isValid = Array.isArray(storedPanelSizes) && storedPanelSizes.length === this.panels.length && storedPanelSizes.every((size) => isPanelSize(size));
 
         return isValid ? fillPanelSizes(storedPanelSizes as number[]) : null;
     }
@@ -706,6 +750,7 @@ export class Splitter extends BaseComponent<SplitterPassThrough> {
         const children = [...(this.el as ElementRef).nativeElement.children].filter((child) => child.getAttribute('data-pc-section') === 'panel');
         children.forEach((child, i) => {
             child.style.flexBasis = 'calc(' + panelSizes[i] + '% - ' + (this.panels.length - 1) * this.gutterSize + 'px)';
+            child.style.flexGrow = panelFlexGrow(panelSizes[i]);
         });
 
         this._panelSizes = [...panelSizes];
