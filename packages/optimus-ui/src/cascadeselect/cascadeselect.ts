@@ -1186,11 +1186,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     autoUpdateModel() {
         if (this.selectOnFocus && this.autoOptionFocus && !this.hasSelectedOption()) {
             this.focusedOptionInfo().index = this.findFirstFocusedOptionIndex();
+            const processedOption = this.visibleOptions()[this.focusedOptionInfo().index];
             this.onOptionChange({
                 originalEvent: null,
-                processedOption: this.visibleOptions()[this.focusedOptionInfo().index],
+                processedOption,
                 isHide: false
             });
+            processedOption && !this.isProccessedOptionGroup(processedOption) && this.onOptionSelect({ originalEvent: null, value: processedOption.option, isHide: false });
 
             !this.overlayVisible && this.focusedOptionInfo.set({ index: -1, level: 0, parentKey: '' });
         }
@@ -1562,7 +1564,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onInit() {
         this.id = this.id || uuid('pn_id_');
-        this.autoUpdateModel();
+        this.keepAutoSelectedValue(() => this.autoUpdateModel());
         this.bindMatchMediaListener();
     }
 

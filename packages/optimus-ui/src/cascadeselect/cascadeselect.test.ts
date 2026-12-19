@@ -2428,3 +2428,126 @@ describe('CascadeSelect options, selection and show events', () => {
         expect(icon.classList.contains('pi-spin')).toBe(true);
     });
 });
+
+describe('CascadeSelect auto-selection on init', () => {
+    const autoSelectInputs = `[options]="options" optionLabel="name" optionValue="code" [selectOnFocus]="true" [autoOptionFocus]="true"`;
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelect, ReactiveFormsModule],
+        template: `<p-cascadeselect ${autoSelectInputs} [formControl]="control"></p-cascadeselect>`
+    })
+    class TestAutoSelectFormControlComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        control = new FormControl<any>(null);
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelect, FormsModule],
+        template: `<p-cascadeselect ${autoSelectInputs} [(ngModel)]="model"></p-cascadeselect>`
+    })
+    class TestAutoSelectNgModelComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        model: any = null;
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelect],
+        template: `<p-cascadeselect ${autoSelectInputs}></p-cascadeselect>`
+    })
+    class TestAutoSelectNoFormComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+    }
+
+    const createAutoSelectFixture = async <T>(component: new () => T, init?: (instance: T) => void) => {
+        TestBed.configureTestingModule({
+            imports: [component],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        const fixture = TestBed.createComponent(component);
+        init?.(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const cascadeselect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+
+        return { fixture, cascadeselect };
+    };
+
+    it('should write the auto-selected value to the form control and keep it pristine', async () => {
+        const changes: any[] = [];
+        const { fixture, cascadeselect } = await createAutoSelectFixture(TestAutoSelectFormControlComponent, (host) => host.control.valueChanges.subscribe((value) => changes.push(value)));
+        const control = fixture.componentInstance.control;
+
+        expect(control.value).toBe('a');
+        expect(cascadeselect.modelValue()).toBe('a');
+        expect(control.pristine).toBe(true);
+        expect(changes).toEqual(['a']);
+    });
+
+    it('should write the auto-selected value to the ngModel binding', async () => {
+        const { fixture, cascadeselect } = await createAutoSelectFixture(TestAutoSelectNgModelComponent);
+
+        expect(fixture.componentInstance.model).toBe('a');
+        expect(cascadeselect.modelValue()).toBe('a');
+        expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    it('should keep a non-empty initial form value', async () => {
+        const changes: any[] = [];
+        const { fixture, cascadeselect } = await createAutoSelectFixture(TestAutoSelectFormControlComponent, (host) => {
+            host.control.setValue('b');
+            host.control.valueChanges.subscribe((value) => changes.push(value));
+        });
+
+        expect(fixture.componentInstance.control.value).toBe('b');
+        expect(cascadeselect.modelValue()).toBe('b');
+        expect(changes).toEqual([]);
+    });
+
+    it('should keep a non-empty initial ngModel value', async () => {
+        const { fixture, cascadeselect } = await createAutoSelectFixture(TestAutoSelectNgModelComponent, (host) => (host.model = 'b'));
+
+        expect(fixture.componentInstance.model).toBe('b');
+        expect(cascadeselect.modelValue()).toBe('b');
+    });
+
+    it('should not auto-select again when the form control is reset after init', async () => {
+        const { fixture, cascadeselect } = await createAutoSelectFixture(TestAutoSelectFormControlComponent);
+        const control = fixture.componentInstance.control;
+
+        control.reset();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(control.value).toBeNull();
+        expect(cascadeselect.modelValue()).toBeNull();
+
+        control.setValue('b');
+        control.setValue(null);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(control.value).toBeNull();
+        expect(cascadeselect.modelValue()).toBeNull();
+    });
+
+    it('should auto-select the first option value without a form binding', async () => {
+        const { cascadeselect } = await createAutoSelectFixture(TestAutoSelectNoFormComponent);
+
+        expect(cascadeselect.modelValue()).toBe('a');
+    });
+});
