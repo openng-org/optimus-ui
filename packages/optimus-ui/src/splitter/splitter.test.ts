@@ -1062,6 +1062,7 @@ describe('Splitter', () => {
         });
 
         it('should size sparse panelSizes the same whether panels render at once or one by one', async () => {
+            // eslint-disable-next-line no-sparse-arrays -- the hole is what this test is about
             const sparseSizes = [, 75] as number[];
 
             const atOnce = TestBed.createComponent(TestDynamicPanelsSplitterComponent);
@@ -1089,6 +1090,7 @@ describe('Splitter', () => {
         });
 
         it('should rebuild sparse panelSizes when the rendered panel count changes', async () => {
+            // eslint-disable-next-line no-sparse-arrays -- the hole is what this test is about
             const sparseSizes = [, 150] as number[];
 
             const atOnce = TestBed.createComponent(TestDynamicPanelsSplitterComponent);
