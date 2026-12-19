@@ -2927,6 +2927,32 @@ describe('CascadeSelect options, selection and show events', () => {
         expect(label()).toBe('A');
     });
 
+    it('should reset the value when new optionGroupChildren no longer contain it', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b' }] }];
+            h.ogc = ['items'];
+        });
+        expect(host.ctrl.value).toBe('a');
+
+        await update(() => (host.ogc = ['others']));
+
+        expect(host.ctrl.value).toBeNull();
+        expect(cascadeSelect.modelValue()).toBeNull();
+    });
+
+    it('should keep the value when new optionGroupChildren still contain it', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'A2', code: 'a' }] }];
+            h.ogc = ['items'];
+        });
+
+        await update(() => (host.ogc = ['others']));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.ctrl.dirty).toBe(false);
+        expect(label()).toBe('A2');
+    });
+
     it('should mark the selected option with optionValue', async () => {
         await create();
 
