@@ -765,6 +765,22 @@ describe('Splitter', () => {
             document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
         });
 
+        it('should ignore a press when an onResizeEnd subscriber starts a drag while the press ends a keyboard resize', () => {
+            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
+            const subscription = splitterInstance.onResizeEnd.subscribe(() => {
+                subscription.unsubscribe();
+                gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 600, bubbles: true }));
+            });
+
+            gutterHandle.nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
+
+            // The drag that the subscriber started keeps its start position.
+            expect(splitterInstance.dragging).toBe(true);
+            expect(splitterInstance.startPos).toBe(600);
+            document.dispatchEvent(new MouseEvent('mouseup', { clientX: 600, bubbles: true }));
+        });
+
         it('should end a keyboard resize with its last key event when a pointer press or a blur ends it', () => {
             const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
             const keydown = new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true });
@@ -989,8 +1005,7 @@ describe('Splitter', () => {
             const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
             gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
             document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }));
-            // The save runs after the mouseup has reached every handler, and the failure is reported after it.
-            await new Promise((resolve) => setTimeout(resolve));
+            // The failure is reported after the current handler.
             await Promise.resolve();
 
             // The failure goes to the ErrorHandler instead of escaping from the document listener.
@@ -1016,25 +1031,6 @@ describe('Splitter', () => {
             const handle = fixture.debugElement.query(By.css('.p-splitter-gutter-handle')).nativeElement as HTMLElement;
             expect(handle.getAttribute('aria-valuenow')).toBe('50');
             getStorage.mockRestore();
-        });
-
-        it('should save the layout that a mouseup handler of the app leaves', async () => {
-            testComponent.stateKey = 'test-save-after-handlers';
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-            const replace = () => {
-                splitterInstance.panelSizes = [20, 80];
-            };
-            splitterEl.nativeElement.addEventListener('mouseup', replace);
-
-            const gutter = testFixture.debugElement.query(By.css('.p-splitter-gutter')).nativeElement as HTMLElement;
-            gutter.dispatchEvent(new MouseEvent('mousedown', { clientX: 500, bubbles: true }));
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, bubbles: true }));
-            gutter.dispatchEvent(new MouseEvent('mouseup', { clientX: 600, bubbles: true }));
-            splitterEl.nativeElement.removeEventListener('mouseup', replace);
-            await new Promise((resolve) => setTimeout(resolve));
-
-            expect(JSON.parse(window.sessionStorage.getItem('test-save-after-handlers') as string)).toEqual([20, 80]);
         });
 
         it('should save a mouse drag before onResizeEnd is emitted', async () => {
@@ -1476,7 +1472,9 @@ describe('Splitter', () => {
                 await moveTo(650);
 
                 expect(splitterInstance._panelSizes).toEqual([30, 70]);
+                await releaseAt(650);
                 expect(splitterInstance.dragging).toBe(false);
+                expect(splitterInstance._panelSizes).toEqual([30, 70]);
             });
 
             it('should continue a drag from the new sizes when panelSizes replaces the layout', async () => {
