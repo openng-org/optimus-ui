@@ -4432,3 +4432,126 @@ describe('MultiSelect empty template fallback and label data-p', () => {
         expect(labelDataP().split(' ')).not.toContain('empty');
     });
 });
+
+describe('MultiSelect auto-selection on init', () => {
+    const autoSelectInputs = `[options]="options" optionLabel="name" optionValue="code" [selectOnFocus]="true" [autoOptionFocus]="true"`;
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect, ReactiveFormsModule],
+        template: `<p-multiselect ${autoSelectInputs} [formControl]="control"></p-multiselect>`
+    })
+    class TestAutoSelectFormControlComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        control = new FormControl<any>(null);
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect, FormsModule],
+        template: `<p-multiselect ${autoSelectInputs} [(ngModel)]="model"></p-multiselect>`
+    })
+    class TestAutoSelectNgModelComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        model: any = null;
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect],
+        template: `<p-multiselect ${autoSelectInputs}></p-multiselect>`
+    })
+    class TestAutoSelectNoFormComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+    }
+
+    const createAutoSelectFixture = async <T>(component: new () => T, init?: (instance: T) => void) => {
+        TestBed.configureTestingModule({
+            imports: [component],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        const fixture = TestBed.createComponent(component);
+        init?.(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const multiselect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance as MultiSelect;
+
+        return { fixture, multiselect };
+    };
+
+    it('should write the auto-selected value to the form control and keep it pristine', async () => {
+        const changes: any[] = [];
+        const { fixture, multiselect } = await createAutoSelectFixture(TestAutoSelectFormControlComponent, (host) => host.control.valueChanges.subscribe((value) => changes.push(value)));
+        const control = fixture.componentInstance.control;
+
+        expect(control.value).toEqual(['a']);
+        expect(multiselect.modelValue()).toEqual(['a']);
+        expect(control.pristine).toBe(true);
+        expect(changes).toEqual([['a']]);
+    });
+
+    it('should write the auto-selected value to the ngModel binding', async () => {
+        const { fixture, multiselect } = await createAutoSelectFixture(TestAutoSelectNgModelComponent);
+
+        expect(fixture.componentInstance.model).toEqual(['a']);
+        expect(multiselect.modelValue()).toEqual(['a']);
+        expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    it('should keep a non-empty initial form value', async () => {
+        const changes: any[] = [];
+        const { fixture, multiselect } = await createAutoSelectFixture(TestAutoSelectFormControlComponent, (host) => {
+            host.control.setValue(['b']);
+            host.control.valueChanges.subscribe((value) => changes.push(value));
+        });
+
+        expect(fixture.componentInstance.control.value).toEqual(['b']);
+        expect(multiselect.modelValue()).toEqual(['b']);
+        expect(changes).toEqual([]);
+    });
+
+    it('should keep a non-empty initial ngModel value', async () => {
+        const { fixture, multiselect } = await createAutoSelectFixture(TestAutoSelectNgModelComponent, (host) => (host.model = ['b']));
+
+        expect(fixture.componentInstance.model).toEqual(['b']);
+        expect(multiselect.modelValue()).toEqual(['b']);
+    });
+
+    it('should not auto-select again when the form control is reset after init', async () => {
+        const { fixture, multiselect } = await createAutoSelectFixture(TestAutoSelectFormControlComponent);
+        const control = fixture.componentInstance.control;
+
+        control.reset();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(control.value).toBeNull();
+        expect(multiselect.modelValue()).toBeNull();
+
+        control.setValue(['b']);
+        control.setValue(null);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(control.value).toBeNull();
+        expect(multiselect.modelValue()).toBeNull();
+    });
+
+    it('should auto-select the first option value without a form binding', async () => {
+        const { multiselect } = await createAutoSelectFixture(TestAutoSelectNoFormComponent);
+
+        expect(multiselect.modelValue()).toEqual(['a']);
+    });
+});
