@@ -77,6 +77,8 @@
 - **Removed**: the `hover`, `panel`, `dimensionsUpdated`, `hoveredItem`, `searchIndex`, `previousSearchChar`, `currentSearchChar`, `labelId` and `listId` properties (dead — never assigned and never read), the `$pcSelectItem` property of `SelectItem` (dead — nothing read it; its private token was removed with it), and the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The `pTemplate` templates are resolved by `computed()`s; the host pass-through attributes are registered once through `Bind.setAttrsSource()`; the overlay re-alignment and the scroll to the selected option run from `afterEveryRender()`.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
+- **Fixed**: with `selectOnFocus` and `autoOptionFocus` and no initial value, the first option that is selected on init now reaches a bound `[formControl]`, `formControlName` or `[(ngModel)]`, and the control stays pristine. Before, the initial empty value of the form overwrote the selection, so the control and the select stayed empty. A non-empty initial form value is kept, and a later `reset()` or `setValue(null)` does not select the first option again.
+
 ## Breaking change: `SelectItem`
 
 - **Changed**: every input (`id`, `option`, `selected`, `focused`, `label`, `disabled`, `visible`, `itemSize`, `ariaPosInset`, `ariaSetSize`, `template`, `checkmark`, `index` and `scrollerOptions`) is now a signal input.
