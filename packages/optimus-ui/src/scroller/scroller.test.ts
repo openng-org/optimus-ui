@@ -1362,6 +1362,27 @@ describe('Scroller', () => {
             const disabledContent = fixture.debugElement.query(By.css('.disabled-content'));
             expect(disabledContent).toBeTruthy();
         });
+
+        it('should ignore scrollToIndex while disabled', async () => {
+            @Component({
+                changeDetection: ChangeDetectionStrategy.Eager,
+                imports: [Scroller],
+                template: `<p-scroller [items]="items" [itemSize]="50" [disabled]="true" />`
+            })
+            class TestDisabledScrollToIndexComponent {
+                items = Array.from({ length: 100 }, (_, i) => i);
+            }
+
+            TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+            const fixture = TestBed.createComponent(TestDisabledScrollToIndexComponent);
+            await fixture.whenStable();
+
+            const scroller: Scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
+            const first = scroller.first();
+
+            expect(() => scroller.scrollToIndex(20)).not.toThrow();
+            expect(scroller.first()).toBe(first);
+        });
     });
 
     describe('Virtual Scrolling Functionality Tests', () => {
