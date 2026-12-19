@@ -323,10 +323,10 @@ export class CascadeSelectSub extends BaseComponent {
                 }
                 @if (!loadingIconTemplate && !_loadingIconTemplate) {
                     @if (loadingIcon) {
-                        <span [class]="cn(cx('loadingIcon'), loadingIcon + 'pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
+                        <span [class]="cn(cx('loadingIcon'), loadingIcon, 'pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
                     }
                     @if (!loadingIcon) {
-                        <span [class]="cn(cx('loadingIcon'), loadingIcon + ' pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
+                        <span [class]="cn(cx('loadingIcon'), 'pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
                     }
                 }
             } @else {
@@ -355,7 +355,7 @@ export class CascadeSelectSub extends BaseComponent {
             [motionOptions]="motionOptions()"
             (onAfterLeave)="onOverlayAfterLeave()"
             (onBeforeShow)="onBeforeShow.emit($event)"
-            (onShow)="show($event)"
+            (onShow)="onShow.emit($event)"
             (onBeforeHide)="onBeforeHide.emit($event)"
             (onHide)="hide($event)"
         >
@@ -830,6 +830,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     });
 
     label = computed(() => {
+        this.selectedPathRevision();
         const label = this.placeholder || 'p-emptylabel';
 
         if (this.hasSelectedOption()) {
@@ -894,9 +895,17 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     onChanges(changes: SimpleChanges): void {
-        if (changes.options) {
-            this.processedOptions = this.createProcessedOptions(changes.options.currentValue || []);
-            this.updateModel(null);
+        if (changes.options || changes.optionGroupChildren) {
+            this.processedOptions = this.createProcessedOptions(this.options || []);
+            this.selectedPathRevision.update((revision) => revision + 1);
+
+            const valueInOptions = isNotEmpty(this.findOptionPathByValue(this.modelValue()));
+            // On the first options value, the form hasn't written its value yet, so the reset is a no-op that keeps the old init behaviour.
+            const shouldReset = !valueInOptions && (changes.options?.firstChange || this.hasSelectedOption());
+
+            if (shouldReset) {
+                this.updateModel(null);
+            }
         }
 
         if (changes.optionValue || changes.dataKey) {
@@ -1406,7 +1415,6 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     show(event?, isFocus = false) {
-        this.onShow.emit(event);
         this.overlayVisible = true;
         const activeOptionPath = this.hasSelectedOption() ? this.findOptionPathByValue(this.modelValue()) : this.activeOptionPath();
         this.activeOptionPath.set(activeOptionPath);
