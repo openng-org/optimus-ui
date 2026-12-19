@@ -984,14 +984,14 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 break;
 
             case 'Home':
-                if (this.min()) {
+                if (this.min() != null) {
                     this.updateModel(event, this.min());
                     event.preventDefault();
                 }
                 break;
 
             case 'End':
-                if (this.max()) {
+                if (this.max() != null) {
                     this.updateModel(event, this.max());
                     event.preventDefault();
                 }
