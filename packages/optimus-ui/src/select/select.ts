@@ -1102,7 +1102,7 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
 
     onInit() {
         this.id = this.id || uuid('pn_id_');
-        this.autoUpdateModel();
+        this.keepAutoSelectedValue(() => this.autoUpdateModel());
 
         if (this.filterBy) {
             this.filterOptions = {
