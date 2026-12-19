@@ -50,7 +50,7 @@ jobs:
             # --quiet reports errors only; rules set to warn are skipped.
             - name: Lint
               run: |
-                  pnpm run lint --quiet
+                  pnpm run lint
 
             - name: Security Audit
               run: |

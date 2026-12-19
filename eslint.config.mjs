@@ -5,9 +5,8 @@ import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
 
-// Rules set to 'warn' have existing violations. They report as warnings until the code
-// is cleaned up, so that lint can run in CI now. The library's selectors cannot be
-// renamed without breaking its API, so the selector rules only warn as well.
+// Existing violations are recorded in eslint-suppressions.json, so that new ones fail lint.
+// Run `pnpm run lint:prune` after fixing some of them to remove their suppressions.
 const noUnusedVarsOptions = {
     // Event handlers bound in templates receive `$event` whether they use it or not.
     args: 'none',
@@ -31,7 +30,7 @@ export default defineConfig([
             globals: globals.node
         },
         rules: {
-            'no-unused-vars': ['warn', noUnusedVarsOptions]
+            'no-unused-vars': ['error', noUnusedVarsOptions]
         }
     },
     {
@@ -40,7 +39,7 @@ export default defineConfig([
         processor: angular.processInlineTemplates,
         rules: {
             '@angular-eslint/component-selector': [
-                'warn',
+                'error',
                 {
                     type: 'element',
                     prefix: 'p',
@@ -48,7 +47,7 @@ export default defineConfig([
                 }
             ],
             '@angular-eslint/directive-selector': [
-                'warn',
+                'error',
                 {
                     type: 'attribute',
                     prefix: 'p',
@@ -67,39 +66,16 @@ export default defineConfig([
             '@typescript-eslint/no-wrapper-object-types': 'off',
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/no-inferrable-types': 'off',
-            'arrow-body-style': ['warn', 'as-needed'],
+            'arrow-body-style': ['error', 'as-needed'],
             curly: 'off',
             'no-console': 'off',
             'prefer-const': 'off',
             // The library calls optional callbacks as `fn && fn()` and `cond ? a() : b()`.
-            '@typescript-eslint/no-unused-expressions': ['warn', { allowShortCircuit: true, allowTernary: true }],
-            '@typescript-eslint/no-unused-vars': ['warn', noUnusedVarsOptions],
+            '@typescript-eslint/no-unused-expressions': ['error', { allowShortCircuit: true, allowTernary: true }],
+            '@typescript-eslint/no-unused-vars': ['error', noUnusedVarsOptions],
+            '@angular-eslint/use-lifecycle-interface': 'error',
             // Inline templates may render a non-breaking space on purpose.
-            'no-irregular-whitespace': ['error', { skipTemplates: true }],
-            '@typescript-eslint/no-unsafe-declaration-merging': 'warn',
-            '@angular-eslint/prefer-inject': 'warn',
-            '@angular-eslint/prefer-on-push-component-change-detection': 'warn',
-            '@angular-eslint/prefer-standalone': 'warn',
-            '@typescript-eslint/ban-ts-comment': 'warn',
-            '@typescript-eslint/no-non-null-asserted-optional-chain': 'warn',
-            '@typescript-eslint/no-require-imports': 'warn',
-            '@angular-eslint/no-empty-lifecycle-method': 'warn',
-            '@angular-eslint/no-input-rename': 'warn',
-            '@angular-eslint/no-output-native': 'warn',
-            '@angular-eslint/no-output-rename': 'warn'
-        }
-    },
-    {
-        files: ['**/*.{js,mjs,ts,mts}'],
-        rules: {
-            'no-case-declarations': 'warn',
-            'no-empty': 'warn',
-            'no-extra-boolean-cast': 'warn',
-            'no-prototype-builtins': 'warn',
-            'no-regex-spaces': 'warn',
-            'no-useless-assignment': 'warn',
-            'no-useless-escape': 'warn',
-            'no-var': 'warn'
+            'no-irregular-whitespace': ['error', { skipTemplates: true }]
         }
     },
     {
@@ -107,12 +83,11 @@ export default defineConfig([
         extends: [angular.configs.templateRecommended],
         rules: {
             '@angular-eslint/template/eqeqeq': [
-                'warn',
+                'error',
                 {
                     allowNullOrUndefined: true
                 }
-            ],
-            '@angular-eslint/template/prefer-control-flow': 'warn'
+            ]
         }
     },
     {
