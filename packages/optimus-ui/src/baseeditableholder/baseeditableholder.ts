@@ -1,5 +1,6 @@
 import { booleanAttribute, computed, Directive, input, signal } from '@angular/core';
-import { ControlValueAccessor } from '@angular/forms';
+import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { isEmpty, isNotEmpty } from '@openng/optimus-ui-utils';
 import { BaseModelHolder } from '@openng/optimus-ui/basemodelholder';
 
 @Directive({ standalone: true })
@@ -37,6 +38,8 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
 
     onModelTouched: Function = () => {};
 
+    private autoSelectedValue: { value: any } | null = null;
+
     writeDisabledState(value: boolean) {
         this._disabled.set(value);
     }
@@ -45,8 +48,40 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
         // NOOP - this method should be overridden in the derived classes
     }
 
+    protected keepAutoSelectedValue(autoSelect: () => void) {
+        const value = this.modelValue();
+
+        autoSelect();
+
+        if (this.modelValue() !== value && isNotEmpty(this.modelValue())) {
+            this.autoSelectedValue = { value: this.modelValue() };
+            Promise.resolve().then(() => Promise.resolve().then(() => this.pushAutoSelectedValue()));
+        }
+    }
+
+    private pushAutoSelectedValue() {
+        const autoSelected = this.autoSelectedValue;
+        this.autoSelectedValue = null;
+
+        if (!autoSelected || this.modelValue() !== autoSelected.value) {
+            return;
+        }
+
+        const control = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
+        const pristine = control?.pristine;
+
+        this.onModelChange(autoSelected.value);
+        pristine && control?.markAsPristine();
+        this.cd.markForCheck();
+    }
+
     /**** Angular ControlValueAccessors ****/
     writeValue(value: any) {
+        if (this.autoSelectedValue && isEmpty(value)) {
+            return;
+        }
+
+        this.autoSelectedValue = null;
         this.writeControlValue(value, this.writeModelValue.bind(this));
     }
 
