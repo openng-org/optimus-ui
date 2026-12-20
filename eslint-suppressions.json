@@ -1714,9 +1714,6 @@
     }
   },
   "apps/docs/scripts/build-demo-code.mjs": {
-    "no-regex-spaces": {
-      "count": 2
-    },
     "no-unused-vars": {
       "count": 1
     },
