@@ -1689,31 +1689,13 @@
       "count": 5
     }
   },
-  "apps/docs/scripts/build-apidoc.mjs": {
-    "no-unused-vars": {
-      "count": 5
-    }
-  },
   "apps/docs/scripts/build-demo-code.mjs": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "no-useless-escape": {
       "count": 3
     }
   },
   "apps/docs/scripts/fetch-demo-assets.mjs": {
     "no-useless-escape": {
-      "count": 1
-    }
-  },
-  "apps/docs/scripts/test-demo-code.mjs": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "apps/docs/scripts/test-stackblitz-e2e.mjs": {
-    "no-unused-vars": {
       "count": 1
     }
   },
