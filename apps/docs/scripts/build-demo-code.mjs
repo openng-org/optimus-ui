@@ -287,11 +287,11 @@ function extractClassProperties(content) {
     for (const line of lines) {
         // Match lines that start with exactly 4 spaces and a word character (property declaration)
         // Pattern 1: With type annotation - name: Type = value;
-        let propMatch = line.match(/^    ([\w]+)([!?]?):\s*([A-Za-z][\w<>\[\]|, ]*(?:\s*\|\s*[\w\[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
+        let propMatch = line.match(/^ {4}([\w]+)([!?]?):\s*([A-Za-z][\w<>\[\]|, ]*(?:\s*\|\s*[\w\[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
 
         // Pattern 2: Without type annotation - name = value;
         if (!propMatch) {
-            const noTypeMatch = line.match(/^    ([\w]+)\s*=\s*(.+);?\s*$/);
+            const noTypeMatch = line.match(/^ {4}([\w]+)\s*=\s*(.+);?\s*$/);
             if (noTypeMatch) {
                 const defaultVal = noTypeMatch[2].trim().replace(/;$/, '');
                 let inferredType = 'any';
