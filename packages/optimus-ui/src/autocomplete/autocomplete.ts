@@ -961,7 +961,8 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     get selectedItemsLabel(): string {
-        return this.config.getTranslation(TranslationKeys.ARIA)['selectedItems'];
+        // A locale replaces the whole `aria` object, so one without this key also drops its default.
+        return this.config.getTranslation(TranslationKeys.ARIA)['selectedItems'] ?? 'Selected Items';
     }
 
     get virtualScrollerDisabled() {
@@ -1593,7 +1594,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     onBackspaceKey(event) {
         if (this.multiple) {
-            if (isNotEmpty(this.modelValue()) && !this.inputEL?.nativeElement?.value) {
+            if (!this.readonly && isNotEmpty(this.modelValue()) && !this.inputEL?.nativeElement?.value) {
                 const removedValue = this.modelValue()[this.modelValue().length - 1];
                 const newValue = this.modelValue().slice(0, -1);
                 this.updateModel(newValue);
@@ -1666,6 +1667,10 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     removeOption(event, index) {
         event.stopPropagation();
 
+        if (this.readonly) {
+            return;
+        }
+
         const removedOption = this.modelValue()[index];
         const value = (this.modelValue() as string[]).filter((_, i) => i !== index);
 
@@ -1679,16 +1684,33 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     private splitBySeparator(text: string): string[] {
-        return (this.separator ? text.split(this.separator) : [text]).map((value) => value.trim()).filter((value) => value.length > 0);
+        const values = this.separator instanceof RegExp ? this.splitByRegExp(text, this.separator) : this.separator ? text.split(this.separator) : [text];
+
+        return values.map((value) => value.trim()).filter((value) => value.length > 0);
+    }
+
+    /** Splits at every full match. `String.split` would also return the capture groups of the separator. */
+    private splitByRegExp(text: string, separator: RegExp): string[] {
+        const values: string[] = [];
+        let start = 0;
+
+        for (const match of text.matchAll(new RegExp(separator, `${separator.flags.replace(/[gy]/g, '')}g`))) {
+            values.push(text.slice(start, match.index));
+            start = match.index + match[0].length;
+        }
+
+        return [...values, text.slice(start)];
     }
 
     /** Returns whether anything was actually added to the model. */
     private addSeparatedValues(values: string[], event: Event): boolean {
         const added: string[] = [];
         const newValues = [...(this.modelValue() || [])];
+        // Separated text never equals an option object, so it is compared with the labels as well.
+        const selectedLabels = newValues.map((option) => this.getOptionLabel(option));
 
         values.forEach((value) => {
-            if (this.isSelected(value) || (this.unique && added.includes(value))) {
+            if (this.isSelected(value) || (this.unique && (selectedLabels.includes(value) || added.includes(value)))) {
                 return;
             }
 

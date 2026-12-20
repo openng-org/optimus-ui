@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { SharedModule } from '@openng/optimus-ui/api';
+import { Optimus } from '@openng/optimus-ui/config';
 import { AutoCompleteCompleteEvent, AutoCompleteDropdownClickEvent, AutoCompleteSelectEvent, AutoCompleteUnselectEvent } from '@openng/optimus-ui/types/autocomplete';
 import { BehaviorSubject } from 'rxjs';
 import type { Mock } from 'vitest';
@@ -1498,6 +1499,21 @@ describe('AutoComplete', () => {
             expect(chipContainer.nativeElement.getAttribute('aria-label')).toBe(autocompleteInstance.selectedItemsLabel);
             expect(chipContainer.nativeElement.getAttribute('aria-label')).toBe('Selected Items');
         });
+
+        it.each([
+            { description: 'fall back to the default name when the locale omits the key', aria: { listLabel: 'Optionsliste' }, expected: 'Selected Items' },
+            { description: 'use the translated name when the locale provides the key', aria: { selectedItems: 'Ausgewählte Elemente' }, expected: 'Ausgewählte Elemente' }
+        ])('should $description for the chip container', async ({ aria, expected }) => {
+            TestBed.inject(Optimus).setTranslation({ aria });
+            testComponent.multiple = true;
+            testComponent.selectedValue = [{ name: 'Item 1' }];
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const chipContainer = testFixture.debugElement.query(By.css('ul.p-autocomplete-input-multiple'));
+
+            expect(chipContainer.nativeElement.getAttribute('aria-label')).toBe(expected);
+        });
     });
 
     describe('Complex Situations and Edge Cases', () => {
@@ -1642,6 +1658,53 @@ describe('AutoComplete', () => {
             expect(testFixture.debugElement.queryAll(By.css('.p-chip-remove-icon')).length).toBe(0);
             expect(chips.every((chip) => chip.nativeElement.style.display !== 'none')).toBe(true);
             expect(autocompleteInstance.modelValue().length).toBe(2);
+        });
+
+        describe('removing chips with the keyboard', () => {
+            const pressKey = async (element: HTMLElement, code: string) => {
+                element.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+                await testFixture.whenStable();
+            };
+
+            const setup = async (readonly: boolean) => {
+                testComponent.multiple = true;
+                testComponent.readonly = readonly;
+                testComponent.selectedValue = [{ name: 'Item 1' }, { name: 'Item 2' }];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                return {
+                    input: testFixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement,
+                    chipContainer: testFixture.debugElement.query(By.css('ul.p-autocomplete-input-multiple')).nativeElement as HTMLElement
+                };
+            };
+
+            it.each([
+                { readonly: true, expected: [{ name: 'Item 1' }, { name: 'Item 2' }] },
+                { readonly: false, expected: [{ name: 'Item 1' }] }
+            ])('should handle Backspace in an empty input when readonly is $readonly', async ({ readonly, expected }) => {
+                const { input } = await setup(readonly);
+
+                await pressKey(input, 'Backspace');
+
+                expect(testComponent.selectedValue).toEqual(expected);
+                expect(testComponent.unselectEvent === null).toBe(readonly);
+            });
+
+            it.each([
+                { readonly: true, expected: [{ name: 'Item 1' }, { name: 'Item 2' }] },
+                { readonly: false, expected: [{ name: 'Item 1' }] }
+            ])('should handle Backspace on a focused chip when readonly is $readonly', async ({ readonly, expected }) => {
+                const { input, chipContainer } = await setup(readonly);
+
+                await pressKey(input, 'ArrowLeft');
+                expect(testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance.focusedMultipleOptionIndex()).toBe(1);
+
+                await pressKey(chipContainer, 'Backspace');
+
+                expect(testComponent.selectedValue).toEqual(expected);
+                expect(testComponent.unselectEvent === null).toBe(readonly);
+            });
         });
 
         it('should still remove a chip when the remove icon is clicked outside readonly mode', async () => {
@@ -2164,6 +2227,44 @@ describe('AutoComplete', () => {
 
                 expect(testComponent.selectedValue).toEqual(['Item1']);
                 expect(inputElement.nativeElement.value).toBe('');
+            });
+
+            it.each([
+                { description: 'an optional capture group that did not match', text: 'abde', expected: ['e'] },
+                { description: 'a populated capture group', text: 'xabcdy', expected: ['x', 'y'] }
+            ])('should not add the captures of a regex separator with $description', async ({ text, expected }) => {
+                testComponent.separator = /,|ab(c)?d/;
+                testComponent.selectedValue = [];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                const inputElement = testFixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
+
+                inputElement.value = text;
+                inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: ',', bubbles: true, cancelable: true }));
+                await testFixture.whenStable();
+
+                expect(testComponent.selectedValue).toEqual(expected);
+                expect(inputElement.value).toBe('');
+            });
+
+            it.each([
+                { unique: true, expected: [{ name: 'Albania', code: 'AL' }, 'Algeria'] },
+                { unique: false, expected: [{ name: 'Albania', code: 'AL' }, 'Albania', 'Algeria'] }
+            ])('should compare separated text with the labels of selected options when unique is $unique', async ({ unique, expected }) => {
+                testComponent.unique = unique;
+                testComponent.selectedValue = [{ name: 'Albania', code: 'AL' }];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                const inputElement = testFixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
+
+                inputElement.value = 'Albania,Algeria';
+                inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: ',', bubbles: true, cancelable: true }));
+                await testFixture.whenStable();
+
+                expect(testComponent.selectedValue).toEqual(expected);
+                expect(inputElement.value).toBe('');
             });
 
             it('should not leave pasted separators in the input when nothing new is added', async () => {
