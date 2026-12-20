@@ -21,7 +21,7 @@ interface Column {
             <p>The removable sort can be implemented using the <i>customSort</i> property.</p>
         </app-docsectiontext>
         <div class="card">
-            <p-deferred-demo (load)="loadDemoData()">
+            <p-deferred-demo (loaded)="loadDemoData()">
                 <p-treetable
                     #tt
                     [value]="files"

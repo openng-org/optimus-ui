@@ -25,7 +25,7 @@ export class DeferredDemo implements OnInit {
 
     @Input() options: any;
 
-    @Output() load: EventEmitter<boolean> = new EventEmitter<boolean>();
+    @Output() loaded: EventEmitter<void> = new EventEmitter<void>();
 
     constructor(
         public el: ElementRef,
@@ -41,7 +41,7 @@ export class DeferredDemo implements OnInit {
                     this.timeout = setTimeout(() => {
                         this.visible = true;
                         this.observer.unobserve(this.el?.nativeElement);
-                        this.load.emit();
+                        this.loaded.emit();
                     }, 350);
                 }
             }, this.options);

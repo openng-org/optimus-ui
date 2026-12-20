@@ -10,7 +10,7 @@ import { TableModule } from '@openng/optimus-ui/table';
     selector: 'columnresizescrollablemode-doc',
     standalone: true,
     imports: [CommonModule, TableModule, AppCode, DeferredDemo],
-    template: ` <p-deferred-demo (load)="loadDemoData()">
+    template: ` <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table [value]="customers" showGridlines [scrollable]="true" scrollHeight="400px" [resizableColumns]="true" [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header>

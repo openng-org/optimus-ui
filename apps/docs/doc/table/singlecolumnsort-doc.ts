@@ -21,7 +21,7 @@ import { TableModule } from '@openng/optimus-ui/table';
                 property to "multiple" and use metakey when clicking on another column.
             </p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table [value]="products" [tableStyle]="{ 'min-width': '60rem' }">
                     <ng-template #header>
