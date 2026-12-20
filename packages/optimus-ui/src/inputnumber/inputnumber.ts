@@ -1284,7 +1284,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     updateValue(event: Event, valueStr: Nullable<string>, insertedValueStr: Nullable<string>, operation: Nullable<string>) {
         let currentValue = this.input?.nativeElement.value;
-        let newValue: any = null;
+        let newValue: any;
 
         if (valueStr != null) {
             newValue = this.parseValue(valueStr);

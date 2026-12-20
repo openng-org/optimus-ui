@@ -137,9 +137,7 @@ export class DomHandler {
             top: -1 * windowScrollTop,
             left: -1 * windowScrollLeft
         };
-        let top: number,
-            left: number,
-            origin: string = 'top';
+        let top: number, left: number, origin: string;
 
         if (targetOffset.top + targetHeight + elementDimensions.height > viewport.height) {
             top = targetOffset.top - relativeElementOffset.top - elementDimensions.height;

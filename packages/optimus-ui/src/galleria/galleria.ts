@@ -1289,7 +1289,7 @@ export class GalleriaThumbnails extends BaseComponent<GalleriaPassThrough> {
     }
 
     onAfterContentChecked() {
-        let totalShiftedItems = this.totalShiftedItems;
+        let totalShiftedItems: number;
 
         if ((this._oldNumVisible !== this.d_numVisible || this._oldactiveIndex !== this._activeIndex) && this.itemsContainer) {
             if (this._activeIndex <= this.getMedianItemIndex()) {
@@ -1440,7 +1440,7 @@ export class GalleriaThumbnails extends BaseComponent<GalleriaPassThrough> {
         let selectedItemIndex = index;
         if (selectedItemIndex !== this._activeIndex) {
             const diff = selectedItemIndex + this.totalShiftedItems;
-            let dir = 0;
+            let dir: number;
             if (selectedItemIndex < this._activeIndex) {
                 dir = this.d_numVisible - diff - 1 - this.getMedianItemIndex();
                 if (dir > 0 && -1 * this.totalShiftedItems !== 0) {

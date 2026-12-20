@@ -763,9 +763,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             const calculateFirst = (_index = 0, _numT) => (_index <= _numT ? 0 : _index);
             const calculateCoord = (_first, _size, _cpos) => _first * _size + _cpos;
             const scrollTo = (left = 0, top = 0) => this.scrollTo({ left, top, behavior });
-            let newFirst = this.both ? { rows: 0, cols: 0 } : 0;
-            let isRangeChanged = false,
-                isScrollChanged = false;
+            let newFirst: number | { rows: number; cols: number };
+            let isRangeChanged: boolean, isScrollChanged: boolean;
 
             if (this.both) {
                 newFirst = {

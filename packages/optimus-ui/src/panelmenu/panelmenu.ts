@@ -761,7 +761,7 @@ export class PanelMenuList extends BaseComponent {
     searchItems(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let matchedItem = null;
+        let matchedItem;
         let matched = false;
 
         if (isNotEmpty(this.focusedItem())) {

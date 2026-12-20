@@ -861,8 +861,8 @@ export class Password extends BaseInput<PasswordPassThrough> {
     }
 
     updateUI(value: string) {
-        let label = null;
-        let meter: { strength: string; width: string } | null = null;
+        let label: string;
+        let meter: { strength: string; width: string } | null;
 
         switch (this.testStrength(value)) {
             case 1:
