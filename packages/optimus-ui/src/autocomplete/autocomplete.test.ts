@@ -2371,6 +2371,28 @@ describe('AutoComplete', () => {
                 expect(inputElement.nativeElement.value).toBe('');
                 expect(testComponent.selectedValue).toEqual(['Alpha', 'Beta']);
             });
+
+            it.each([
+                { readonly: true, expected: ['Item1'], added: null },
+                { readonly: false, expected: ['Item1', 'Alpha', 'Beta'], added: 'Beta' }
+            ])('should handle pasted values when readonly is $readonly', async ({ readonly, expected, added }) => {
+                testComponent.readonly = readonly;
+                testComponent.selectedValue = ['Item1'];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                const input = testFixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', 'Alpha,Beta');
+                const pasteEvent = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
+
+                input.dispatchEvent(pasteEvent);
+                await testFixture.whenStable();
+
+                expect(pasteEvent.defaultPrevented).toBe(true);
+                expect(testComponent.selectedValue).toEqual(expected);
+                expect(testComponent.addEvent?.value ?? null).toBe(added);
+            });
         });
 
         describe('combined addOnBlur and separator features', () => {

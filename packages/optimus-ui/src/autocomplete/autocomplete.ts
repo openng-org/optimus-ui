@@ -1348,6 +1348,10 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
         // paste has committed something, so a paste that adds nothing leaves any typed text alone.
         event.preventDefault();
 
+        if (this.readonly) {
+            return;
+        }
+
         if (this.addSeparatedValues(this.splitBySeparator(pastedData), event)) {
             this.clearMultipleInput(event);
         }
