@@ -1315,7 +1315,7 @@ describe('MultiSelect', () => {
             expect(removeIcon.nativeElement.getAttribute('class')).toContain('pi-times');
         });
 
-        it('should keep honouring the deprecated chipIcon on the chip remove icon', async () => {
+        it('should render chipIcon as the icon of the chip and keep the default remove icon', async () => {
             component.display = 'chip';
             component.chipIcon = 'pi pi-map';
             component.selectedCities = [component.options[0]];
@@ -1323,13 +1323,17 @@ describe('MultiSelect', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
+            const chipIcon = fixture.debugElement.query(By.css('.p-chip-icon'));
             const removeIcon = fixture.debugElement.query(By.css('.p-chip-remove-icon'));
 
+            expect(chipIcon).toBeTruthy();
+            expect(chipIcon.nativeElement.getAttribute('class')).toContain('pi-map');
             expect(removeIcon).toBeTruthy();
-            expect(removeIcon.nativeElement.getAttribute('class')).toContain('pi-map');
+            expect(removeIcon.nativeElement.getAttribute('class')).not.toContain('pi-map');
+            expect(removeIcon.nativeElement.getAttribute('data-p-icon')).toBe('times-circle');
         });
 
-        it('should let chipRemoveIcon win over the deprecated chipIcon', async () => {
+        it('should render chipIcon and chipRemoveIcon in their own slots', async () => {
             component.display = 'chip';
             component.chipIcon = 'pi pi-map';
             component.chipRemoveIcon = 'pi pi-times';
@@ -1338,10 +1342,13 @@ describe('MultiSelect', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            const removeIcon = fixture.debugElement.query(By.css('.p-chip-remove-icon'));
+            const chipIconClass = fixture.debugElement.query(By.css('.p-chip-icon')).nativeElement.getAttribute('class');
+            const removeIconClass = fixture.debugElement.query(By.css('.p-chip-remove-icon')).nativeElement.getAttribute('class');
 
-            expect(removeIcon.nativeElement.getAttribute('class')).toContain('pi-times');
-            expect(removeIcon.nativeElement.getAttribute('class')).not.toContain('pi-map');
+            expect(chipIconClass).toContain('pi-map');
+            expect(chipIconClass).not.toContain('pi-times');
+            expect(removeIconClass).toContain('pi-times');
+            expect(removeIconClass).not.toContain('pi-map');
         });
     });
 
@@ -1802,7 +1809,7 @@ describe('MultiSelect Content Child Templates', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-multiselect [options]="options" [(ngModel)]="selectedCities" optionLabel="name" display="chip">
+        <p-multiselect [options]="options" [(ngModel)]="selectedCities" optionLabel="name" display="chip" [chipIcon]="chipIcon">
             <ng-template #chipicon>
                 <span class="content-child-chip-icon"></span>
             </ng-template>
@@ -1820,6 +1827,8 @@ class TestChipIconMultiSelectComponent {
     ];
 
     selectedCities: City[] = [];
+
+    chipIcon: string | undefined;
 }
 
 describe('MultiSelect Chip Icon Templates', () => {
@@ -1849,6 +1858,17 @@ describe('MultiSelect Chip Icon Templates', () => {
 
         expect(chipIcon).toBeTruthy();
         expect(chipIcon.nativeElement.closest('.p-chip-remove-icon')).toBeNull();
+    });
+
+    it('should render only the chipicon template when chipIcon is set as well', async () => {
+        component.chipIcon = 'pi pi-map';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.debugElement.query(By.directive(MultiSelect)).componentInstance.chipIcon).toBe('pi pi-map');
+        expect(fixture.debugElement.query(By.css('.content-child-chip-icon'))).toBeTruthy();
+        expect(fixture.debugElement.query(By.css('.p-chip-icon'))).toBeNull();
     });
 
     it('should render the chipremoveicon template inside the chip remove icon', () => {

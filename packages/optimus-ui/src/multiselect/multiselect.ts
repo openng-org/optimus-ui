@@ -245,7 +245,8 @@ export class MultiSelectItem extends BaseComponent {
                                     [label]="getLabelByValue(item)"
                                     [removable]="!$disabled() && !readonly"
                                     (onRemove)="removeOption(item, $event)"
-                                    [removeIcon]="chipRemoveIcon ?? chipIcon"
+                                    [icon]="chipIconTemplate || _chipIconTemplate ? undefined : chipIcon"
+                                    [removeIcon]="chipRemoveIcon"
                                 >
                                     <span *ngIf="chipIconTemplate || _chipIconTemplate" [class]="cx('chipIcon')" [attr.aria-hidden]="true" [pBind]="ptm('chipIcon')">
                                         <ng-container *ngTemplateOutlet="chipIconTemplate || _chipIconTemplate; context: { class: cx('chipIcon') }"></ng-container>
@@ -631,9 +632,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
      */
     @Input() dropdownIcon: string | undefined;
     /**
-     * Icon class of the chip remove icon.
-     * @deprecated Use `chipRemoveIcon` instead. Despite its name this has always styled the
-     * chip's remove icon, never an icon displayed inside the chip.
+     * Icon class of the chip icon, displayed inside the chip next to its label. Use `chipRemoveIcon` for the remove icon.
      * @group Props
      */
     @Input() chipIcon: string | undefined;
