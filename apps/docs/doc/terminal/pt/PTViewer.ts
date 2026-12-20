@@ -5,7 +5,6 @@ import { TerminalModule, TerminalService } from '@openng/optimus-ui/terminal';
 
 @Component({
     selector: 'terminal-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TerminalModule],
     providers: [TerminalService],
     template: `

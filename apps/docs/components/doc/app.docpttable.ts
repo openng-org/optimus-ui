@@ -28,7 +28,6 @@ type PtTableData = PtOptionItem[] | DocData[];
 
 @Component({
     selector: 'app-docpttable',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, RouterModule],
     template: `
         @if (normalizedData().length > 0) {

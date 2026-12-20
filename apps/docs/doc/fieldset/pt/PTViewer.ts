@@ -5,7 +5,6 @@ import { FieldsetModule } from '@openng/optimus-ui/fieldset';
 
 @Component({
     selector: 'fieldset-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, FieldsetModule],
     template: `
         <app-docptviewer [docs]="docs">

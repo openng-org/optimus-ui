@@ -18,7 +18,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [ptDocs]="ptComponent"
         themeDocs="paginator"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     styles: `
         .image-gallery {

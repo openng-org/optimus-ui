@@ -7,7 +7,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'badge-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, AvatarModule, BadgeModule, RouterModule],
     template: `
         <app-docsectiontext>

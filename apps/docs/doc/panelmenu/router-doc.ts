@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'router-doc',
-    standalone: true,
     imports: [PanelMenu, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -6,7 +6,6 @@ import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 
 @Component({
     selector: 'multiselect-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, MultiSelectModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

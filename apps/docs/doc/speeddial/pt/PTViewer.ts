@@ -7,7 +7,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'speeddial-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, SpeedDialModule, ToastModule],
     template: `
         <app-docptviewer [docs]="docs">

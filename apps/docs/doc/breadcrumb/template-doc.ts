@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [BreadcrumbModule, RouterModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

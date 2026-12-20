@@ -6,7 +6,6 @@ import { KeyFilterModule } from '@openng/optimus-ui/keyfilter';
 
 @Component({
     selector: 'regex-doc',
-    standalone: true,
     imports: [InputTextModule, KeyFilterModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -5,7 +5,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 import { TimelineModule } from '@openng/optimus-ui/timeline';
 
 @Component({
-    standalone: true,
     imports: [CommonModule, TagModule, TimelineModule],
     template: `
         <div>

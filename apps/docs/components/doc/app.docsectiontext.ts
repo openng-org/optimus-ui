@@ -2,7 +2,6 @@ import { CommonModule, Location } from '@angular/common';
 import { Component, ElementRef, Input, numberAttribute } from '@angular/core';
 @Component({
     selector: 'app-docsectiontext',
-    standalone: true,
     imports: [CommonModule],
     template: `
         <h2 class="doc-section-label" *ngIf="level === 2">

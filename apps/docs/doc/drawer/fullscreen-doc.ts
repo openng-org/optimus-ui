@@ -7,7 +7,6 @@ import { DrawerModule } from '@openng/optimus-ui/drawer';
 
 @Component({
     selector: 'fullscreen-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, DrawerModule, ButtonModule, FormsModule],
     template: `
         <app-docsectiontext>

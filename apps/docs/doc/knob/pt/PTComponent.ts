@@ -7,7 +7,6 @@ import { PTViewer } from './PTViewer';
 
 @Component({
     selector: 'knob-pt-component',
-    standalone: true,
     imports: [CommonModule, AppDocSection],
     template: `<div class="doc-main">
         <div class="doc-intro">

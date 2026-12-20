@@ -6,7 +6,6 @@ import { StepperModule } from '@openng/optimus-ui/stepper';
 
 @Component({
     selector: 'stepper-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, StepperModule, ButtonModule],
     template: `
         <app-docptviewer [docs]="docs">

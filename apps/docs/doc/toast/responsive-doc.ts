@@ -7,7 +7,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'responsive-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ToastModule, ButtonModule],
     template: `
         <app-docsectiontext>

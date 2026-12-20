@@ -5,7 +5,6 @@ import { MenuModule } from '@openng/optimus-ui/menu';
 
 @Component({
     selector: 'menu-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, MenuModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -6,7 +6,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'link-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, ButtonModule, RouterModule],
     template: `
         <app-docsectiontext>

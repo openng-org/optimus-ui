@@ -11,7 +11,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'clear-icon-doc',
-    standalone: true,
     imports: [FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>When <i>showClear</i> is enabled, a clear icon is displayed to clear the value.</p>

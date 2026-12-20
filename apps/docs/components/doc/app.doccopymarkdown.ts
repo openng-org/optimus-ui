@@ -8,7 +8,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'app-doccopymarkdown',
-    standalone: true,
     imports: [CommonModule, SplitButtonModule, ToastModule],
     providers: [MessageService],
     template: `

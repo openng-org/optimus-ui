@@ -5,7 +5,6 @@ import { Component, Input } from '@angular/core';
 
 @Component({
     selector: 'accessibility-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText],
     template: ` <app-docsectiontext>
             <h3>Screen Reader</h3>

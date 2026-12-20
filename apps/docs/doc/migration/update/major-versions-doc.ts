@@ -6,7 +6,6 @@ import { AppVersionCompatibility } from '@/components/doc/app.versioncompatibili
 
 @Component({
     selector: 'update-major-versions-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, AppVersionCompatibility],
     template: `
         <app-docsectiontext>

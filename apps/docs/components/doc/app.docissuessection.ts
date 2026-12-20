@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, Input, ViewEncapsulation } from '@a
 
 @Component({
     selector: 'app-docissuessection',
-    standalone: true,
     template: ` <div class="doc-main">
         <div class="doc-intro">
             <h1 class="m-0">Known Issues</h1>

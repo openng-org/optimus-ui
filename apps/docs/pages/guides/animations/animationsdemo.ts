@@ -9,7 +9,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
     selector: 'animations',
-    standalone: true,
     imports: [AppDoc],
     template: `<app-doc
         docTitle="Animations - Optimus UI"

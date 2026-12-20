@@ -9,7 +9,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'loadingskeleton-doc',
-    standalone: true,
     imports: [TreeTableModule, AppDocSectionText, AppCode, DeferredDemo, SkeletonModule],
     template: ` <app-docsectiontext>
             <p>Skeleton component can be used as a placeholder during the loading process.</p>

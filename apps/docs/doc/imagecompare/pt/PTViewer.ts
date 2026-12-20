@@ -5,7 +5,6 @@ import { ImageCompareModule } from '@openng/optimus-ui/imagecompare';
 
 @Component({
     selector: 'imagecompare-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ImageCompareModule],
     template: `
         <app-docptviewer [docs]="docs">

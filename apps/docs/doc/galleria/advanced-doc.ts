@@ -8,7 +8,6 @@ import { Galleria, GalleriaModule } from '@openng/optimus-ui/galleria';
 
 @Component({
     selector: 'advanced-doc',
-    standalone: true,
     imports: [CommonModule, GalleriaModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

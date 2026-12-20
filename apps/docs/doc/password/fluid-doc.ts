@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'fluid-doc',
-    standalone: true,
     imports: [FormsModule, PasswordModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

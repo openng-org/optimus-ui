@@ -6,7 +6,6 @@ import { TreeModule } from '@openng/optimus-ui/tree';
 
 @Component({
     selector: 'multiple-drag-drop-doc',
-    standalone: true,
     imports: [TreeModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

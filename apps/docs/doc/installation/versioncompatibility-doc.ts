@@ -5,7 +5,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'installation-version-compatibility-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppVersionCompatibility, RouterModule],
     template: `
         <app-docsectiontext>

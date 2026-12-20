@@ -8,7 +8,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'customization-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, RouterModule],
     template: `
         <app-docsectiontext>

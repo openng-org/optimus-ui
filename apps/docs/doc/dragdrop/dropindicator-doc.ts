@@ -7,7 +7,6 @@ import { DragDropModule } from '@openng/optimus-ui/dragdrop';
 
 @Component({
     selector: 'dropindicator-doc',
-    standalone: true,
     imports: [CommonModule, DragDropModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -10,7 +10,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'positioned-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, GalleriaModule, RadioButtonModule, CheckboxModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -4,7 +4,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'colorpalette-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText],
     template: `
         <app-docsectiontext> <p>Optimus UI color palette as utility classes.</p></app-docsectiontext>

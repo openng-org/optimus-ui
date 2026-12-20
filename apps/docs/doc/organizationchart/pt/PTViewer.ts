@@ -5,7 +5,6 @@ import { OrganizationChartModule } from '@openng/optimus-ui/organizationchart';
 
 @Component({
     selector: 'organizationchart-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, OrganizationChartModule],
     template: `
         <app-docptviewer [docs]="docs">

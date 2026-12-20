@@ -13,7 +13,6 @@ interface City {
 
 @Component({
     selector: 'example-doc',
-    standalone: true,
     imports: [AppDocSectionText, FormsModule, RouterModule, AppCode, ButtonModule],
     template: `
         <app-docsectiontext>

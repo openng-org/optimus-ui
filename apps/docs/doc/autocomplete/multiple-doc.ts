@@ -11,7 +11,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'multiple-doc',
-    standalone: true,
     imports: [FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>Enable multiple selection mode using the <i>⁠multiple</i> property to allow users to select more than one value from the autocomplete. When enabled, the value reference must be an array.</p>

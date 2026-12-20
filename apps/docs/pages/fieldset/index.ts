@@ -8,7 +8,6 @@ import { ToggleableDoc } from '@/doc/fieldset/toggleable-doc';
 import { Component } from '@angular/core';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: `
         <app-doc

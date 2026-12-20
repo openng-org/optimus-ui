@@ -10,7 +10,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'datatable-doc',
-    standalone: true,
     imports: [CommonModule, DragDropModule, TableModule, TagModule, AppCode, AppDocSectionText],
     providers: [ProductService],
     template: `

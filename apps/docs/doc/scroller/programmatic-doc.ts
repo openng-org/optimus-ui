@@ -7,7 +7,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'programmatic-doc',
-    standalone: true,
     imports: [ScrollerModule, ButtonModule, AppCode, AppDocSectionText, CommonModule],
     template: `
         <app-docsectiontext>

@@ -7,7 +7,6 @@ import { FluidModule } from '@openng/optimus-ui/fluid';
 
 @Component({
     selector: 'icon-doc',
-    standalone: true,
     imports: [FormsModule, DatePickerModule, FluidModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

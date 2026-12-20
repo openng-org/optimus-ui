@@ -6,7 +6,6 @@ import { BreadcrumbModule } from '@openng/optimus-ui/breadcrumb';
 
 @Component({
     selector: 'breadcrumb-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, BreadcrumbModule],
     template: `
         <app-docptviewer [docs]="docs">

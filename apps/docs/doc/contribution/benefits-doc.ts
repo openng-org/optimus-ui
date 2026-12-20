@@ -4,7 +4,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'benefits-doc',
-    standalone: true,
     imports: [RouterModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

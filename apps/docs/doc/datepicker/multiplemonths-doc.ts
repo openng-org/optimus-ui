@@ -6,7 +6,6 @@ import { DatePickerModule } from '@openng/optimus-ui/datepicker';
 
 @Component({
     selector: 'multiplemonths-doc',
-    standalone: true,
     imports: [FormsModule, DatePickerModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

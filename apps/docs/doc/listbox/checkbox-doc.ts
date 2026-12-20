@@ -11,7 +11,6 @@ interface City {
 
 @Component({
     selector: 'checkbox-doc',
-    standalone: true,
     imports: [FormsModule, ListboxModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

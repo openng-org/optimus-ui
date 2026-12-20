@@ -12,7 +12,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'columnselection-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, ButtonModule, ToastModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Row selection with an element inside a column is implemented with templating.</p>

@@ -17,7 +17,6 @@ interface City {
 
 @Component({
     selector: 'reactiveforms-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, ReactiveFormsModule, SelectModule, ToastModule, MessageModule, ButtonModule],
     template: `
         <app-docsectiontext>

@@ -7,7 +7,6 @@ import { PickListModule } from '@openng/optimus-ui/picklist';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [PickListModule, AppCode, AppDocSectionText],
     providers: [ProductService],
     template: `

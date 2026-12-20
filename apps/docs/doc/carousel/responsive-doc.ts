@@ -10,7 +10,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'responsive-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, CarouselModule, ButtonModule, TagModule],
     template: `
         <app-docsectiontext>

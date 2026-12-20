@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'responsive-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, ImageCompareModule],
     template: `
         <app-docsectiontext>

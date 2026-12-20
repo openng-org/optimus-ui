@@ -37,7 +37,6 @@ interface ExportColumn {
 
 @Component({
     selector: 'products-doc',
-    standalone: true,
     imports: [
         CommonModule,
         IconFieldModule,

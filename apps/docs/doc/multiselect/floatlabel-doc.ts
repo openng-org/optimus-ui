@@ -13,7 +13,6 @@ interface City {
 
 @Component({
     selector: 'floatlabel-doc',
-    standalone: true,
     imports: [FormsModule, RouterModule, MultiSelectModule, FloatLabelModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

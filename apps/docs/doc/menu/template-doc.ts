@@ -10,7 +10,6 @@ import { Ripple } from '@openng/optimus-ui/ripple';
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [CommonModule, MenuModule, BadgeModule, AvatarModule, Ripple, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -19,8 +19,7 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         componentName="Popover"
     ></app-doc>`,
-    imports: [AppDoc],
-    standalone: true
+    imports: [AppDoc]
 })
 export class PopoverDemo {
     ptComponent = PTComponent;

@@ -9,7 +9,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'presort-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo, CommonModule],
     template: `
         <app-docsectiontext>

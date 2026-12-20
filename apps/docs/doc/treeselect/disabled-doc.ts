@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'disabled-doc',
-    standalone: true,
     imports: [TreeSelectModule, FormsModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

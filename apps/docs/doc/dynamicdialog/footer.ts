@@ -4,7 +4,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     selector: 'footer',
-    standalone: true,
     imports: [ButtonModule],
     template: `
         <div class="flex w-full justify-end mt-4">

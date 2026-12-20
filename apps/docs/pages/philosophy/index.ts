@@ -8,7 +8,6 @@ import { PhilosophyTrademarkDoc } from '@/doc/philosophy/trademark-doc';
 import { Component } from '@angular/core';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: `<app-doc docTitle="Philosophy - Optimus UI" header="Philosophy" description="Why Optimus UI exists, what it commits to, and where it stops." [docs]="docs" docType="page"></app-doc>`
 })

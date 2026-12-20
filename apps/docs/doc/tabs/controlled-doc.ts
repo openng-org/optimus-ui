@@ -6,7 +6,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     selector: 'controlled-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, TabsModule, ButtonModule],
     template: `
         <app-docsectiontext>

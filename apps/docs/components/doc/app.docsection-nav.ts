@@ -10,7 +10,6 @@ import { fromEvent } from 'rxjs';
 
 @Component({
     selector: 'app-docsection-nav',
-    standalone: true,
     imports: [CommonModule, ButtonModule, RouterLink],
     template: `
         <div class="doc-section-nav-container">

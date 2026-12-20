@@ -6,7 +6,6 @@ import { CascadeSelectModule } from '@openng/optimus-ui/cascadeselect';
 
 @Component({
     selector: 'cascadeselect-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, CascadeSelectModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

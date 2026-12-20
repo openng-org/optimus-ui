@@ -10,7 +10,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'flexiblescroll-doc',
-    standalone: true,
     imports: [TableModule, ButtonModule, DialogModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>

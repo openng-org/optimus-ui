@@ -5,7 +5,6 @@ import { StepperModule } from '@openng/optimus-ui/stepper';
 
 @Component({
     selector: 'stepsonly',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, StepperModule],
     template: `
         <app-docsectiontext>

@@ -39,7 +39,6 @@ import { MenuItem } from './app.menu.component';
             </ol>
         </div>
     `,
-    standalone: true,
     imports: [CommonModule, StyleClass, RouterModule, Tag]
 })
 export class AppMenuItemComponent {

@@ -10,7 +10,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, SpeedDialModule, ToastModule, ButtonModule],
     template: `
         <app-docsectiontext>

@@ -5,7 +5,6 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
     selector: 'disabled-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, TabsModule],
     template: `
         <app-docsectiontext>

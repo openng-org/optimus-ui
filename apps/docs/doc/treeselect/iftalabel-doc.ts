@@ -9,7 +9,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'iftalabel-doc',
-    standalone: true,
     imports: [FormsModule, RouterModule, TreeSelectModule, IftaLabelModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

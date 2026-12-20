@@ -4,7 +4,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'import-doc',
-    standalone: true,
     imports: [AppCode],
     template: ` <app-code [code]="code" [hideToggleCode]="true"></app-code> `
 })

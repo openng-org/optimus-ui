@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'dynamic-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, RadioButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

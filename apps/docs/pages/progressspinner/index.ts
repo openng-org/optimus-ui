@@ -16,7 +16,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [apiDocs]="['ProgressSpinner']"
         themeDocs="progressspinner"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ProgressSpinnerDemo {

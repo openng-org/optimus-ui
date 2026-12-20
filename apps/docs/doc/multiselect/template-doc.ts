@@ -12,7 +12,6 @@ interface Country {
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [FormsModule, MultiSelectModule, ButtonModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

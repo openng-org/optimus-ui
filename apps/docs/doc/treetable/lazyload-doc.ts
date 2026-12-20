@@ -13,7 +13,6 @@ interface Column {
 
 @Component({
     selector: 'lazyload-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

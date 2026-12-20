@@ -11,7 +11,6 @@ import { ToggleButtonModule } from '@openng/optimus-ui/togglebutton';
 
 @Component({
     selector: 'frozencolumns-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, ToggleButtonModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Certain columns can be frozen by using the <i>pFrozenColumn</i> directive of the table component. In addition, <i>alignFrozen</i> is available to define whether the column should be fixed on the left or right.</p>

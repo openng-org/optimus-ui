@@ -8,7 +8,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'clearicon-doc',
-    standalone: true,
     imports: [TreeSelectModule, FormsModule, RouterModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

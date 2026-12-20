@@ -19,7 +19,6 @@ interface Product {
 
 @Component({
     selector: 'orderlist-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, OrderListModule],
     template: `
         <app-docptviewer [docs]="docs">

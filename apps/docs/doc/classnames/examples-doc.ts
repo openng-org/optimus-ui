@@ -6,7 +6,6 @@ import { ClassNamesModule } from '@openng/optimus-ui/classnames';
 
 @Component({
     selector: 'examples-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ClassNamesModule, CommonModule],
     template: `
         <app-docsectiontext>

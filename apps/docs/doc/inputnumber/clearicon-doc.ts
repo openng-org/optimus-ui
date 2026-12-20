@@ -7,7 +7,6 @@ import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 
 @Component({
     selector: 'clearicon-doc',
-    standalone: true,
     imports: [FormsModule, RouterModule, InputNumberModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

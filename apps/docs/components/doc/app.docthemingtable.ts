@@ -18,7 +18,6 @@ interface TokenItem {
 
 @Component({
     selector: 'app-docthemingtable',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText],
     template: `
         @if (data() && data().length > 0) {

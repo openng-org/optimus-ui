@@ -5,7 +5,6 @@ import { FileUploadModule } from '@openng/optimus-ui/fileupload';
 
 @Component({
     selector: 'fileupload-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, FileUploadModule],
     template: `
         <app-docptviewer [docs]="docs">

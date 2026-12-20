@@ -16,7 +16,6 @@ interface EventItem {
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, TimelineModule, CardModule, ButtonModule, AppCode],
     template: `
         <app-docsectiontext>

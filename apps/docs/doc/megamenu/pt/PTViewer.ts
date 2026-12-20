@@ -5,7 +5,6 @@ import { MegaMenuModule } from '@openng/optimus-ui/megamenu';
 
 @Component({
     selector: 'megamenu-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, MegaMenuModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'inline-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, ColorPickerModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

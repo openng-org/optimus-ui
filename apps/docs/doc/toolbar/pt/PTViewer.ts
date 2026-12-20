@@ -9,7 +9,6 @@ import { ToolbarModule } from '@openng/optimus-ui/toolbar';
 
 @Component({
     selector: 'toolbar-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ToolbarModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule],
     template: `
         <app-docptviewer [docs]="docs">

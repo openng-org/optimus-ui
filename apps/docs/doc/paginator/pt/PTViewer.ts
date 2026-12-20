@@ -5,7 +5,6 @@ import { PaginatorModule } from '@openng/optimus-ui/paginator';
 
 @Component({
     selector: 'paginator-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, PaginatorModule],
     template: `
         <app-docptviewer [docs]="docs">

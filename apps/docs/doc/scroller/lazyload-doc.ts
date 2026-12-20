@@ -10,7 +10,6 @@ interface LazyEvent {
 }
 @Component({
     selector: 'lazyload-doc',
-    standalone: true,
     imports: [ScrollerModule, AppCode, AppDocSectionText, CommonModule],
     template: `
         <app-docsectiontext>

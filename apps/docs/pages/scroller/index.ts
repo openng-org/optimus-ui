@@ -23,7 +23,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [ptDocs]="ptComponent"
         themeDocs="scroller"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     styleUrl: './scrollerdemo.scss'
 })

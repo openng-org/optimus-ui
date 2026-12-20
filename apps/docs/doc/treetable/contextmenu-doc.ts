@@ -16,7 +16,6 @@ interface Column {
 
 @Component({
     selector: 'contextmenu-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, ToastModule, ContextMenuModule, AppCode, AppDocSectionText, DeferredDemo],
     template: `
         <app-docsectiontext>

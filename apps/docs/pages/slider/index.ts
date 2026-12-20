@@ -22,7 +22,6 @@ import { Component } from '@angular/core';
         themeDocs="slider"
         [ptDocs]="ptComponent"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class SliderDemo {

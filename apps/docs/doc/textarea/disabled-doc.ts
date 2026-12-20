@@ -5,7 +5,6 @@ import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 @Component({
     selector: 'disabled-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, TextareaModule],
     template: `
         <app-docsectiontext>

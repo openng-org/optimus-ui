@@ -155,7 +155,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     providers: [DialogService, MessageService, ProductService],
-    standalone: true,
     imports: [TableModule, ButtonModule],
     template: \`<div class="flex justify-end mt-1 mb-4">
             <p-button icon="pi pi-external-link" label="Nested Dialog" [outlined]="true" severity="success" (click)="showInfo()" />
@@ -237,7 +236,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     providers: [DialogService, MessageService],
-    standalone: true,
     imports:[ButtonModule],
     template: \`<div>
     <p>
@@ -283,7 +281,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     selector: 'footer',
-    standalone: true,
     imports: [ButtonModule],
     template:  \`
         <div class="flex w-full justify-end mt-4">

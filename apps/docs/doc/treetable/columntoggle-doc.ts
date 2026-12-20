@@ -16,7 +16,6 @@ interface Column {
 
 @Component({
     selector: 'columntoggle-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TreeTableModule, MultiSelectModule, DeferredDemo, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

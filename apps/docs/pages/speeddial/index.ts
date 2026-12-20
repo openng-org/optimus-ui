@@ -21,7 +21,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="speeddial"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     styleUrl: './speeddialdemo.scss'
 })

@@ -5,7 +5,6 @@ import { PaginatorModule, PaginatorState } from '@openng/optimus-ui/paginator';
 
 @Component({
     selector: 'images-doc',
-    standalone: true,
     imports: [PaginatorModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

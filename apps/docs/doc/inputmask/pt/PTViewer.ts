@@ -7,7 +7,6 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 
 @Component({
     selector: 'inputmask-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, InputMaskModule, InputText, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

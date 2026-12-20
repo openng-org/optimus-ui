@@ -8,7 +8,6 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
 @Component({
     selector: 'dialog-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, DialogModule, ButtonModule, InputTextModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -5,7 +5,6 @@ import { FieldsetModule } from '@openng/optimus-ui/fieldset';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [FieldsetModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

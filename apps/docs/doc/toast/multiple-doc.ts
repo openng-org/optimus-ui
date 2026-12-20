@@ -8,7 +8,6 @@ import { Ripple } from '@openng/optimus-ui/ripple';
 
 @Component({
     selector: 'multiple-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ToastModule, ButtonModule, Ripple],
     template: `
         <app-docsectiontext>

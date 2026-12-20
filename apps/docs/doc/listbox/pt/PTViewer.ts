@@ -11,7 +11,6 @@ interface City {
 
 @Component({
     selector: 'listbox-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, Listbox, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

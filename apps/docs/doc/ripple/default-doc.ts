@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'default-doc',
-    standalone: true,
     imports: [RippleModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -18,7 +18,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [ptDocs]="ptComponent"
         themeDocs="menubar"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class MenubarDemo {

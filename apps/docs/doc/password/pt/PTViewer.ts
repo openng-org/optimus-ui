@@ -6,7 +6,6 @@ import { PasswordModule } from '@openng/optimus-ui/password';
 
 @Component({
     selector: 'password-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, PasswordModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

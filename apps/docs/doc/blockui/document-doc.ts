@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'document-doc',
-    standalone: true,
     imports: [BlockUIModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

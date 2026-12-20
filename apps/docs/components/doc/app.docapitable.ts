@@ -5,7 +5,6 @@ import { AppDocSectionText } from './app.docsectiontext';
 
 @Component({
     selector: 'app-docapitable',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText],
     template: `
         @if (data()) {

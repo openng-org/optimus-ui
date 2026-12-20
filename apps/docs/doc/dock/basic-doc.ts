@@ -10,7 +10,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, DockModule, RadioButtonModule, TooltipModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

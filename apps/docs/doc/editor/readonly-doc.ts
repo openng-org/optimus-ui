@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'readonly-doc',
-    standalone: true,
     imports: [FormsModule, EditorModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

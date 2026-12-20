@@ -3,7 +3,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogService, DynamicDialog, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 
 @Component({
-    standalone: true,
     imports: [ButtonModule],
     template: `
         <div>

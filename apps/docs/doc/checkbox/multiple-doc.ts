@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'multiple-doc',
-    standalone: true,
     imports: [FormsModule, CheckboxModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

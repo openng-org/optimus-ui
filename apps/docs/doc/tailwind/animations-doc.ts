@@ -9,7 +9,6 @@ import { SelectModule } from '@openng/optimus-ui/select';
 
 @Component({
     selector: 'animations-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, AppDocSectionText, AppCode, SelectModule, RouterModule],
     template: `
         <app-docsectiontext>

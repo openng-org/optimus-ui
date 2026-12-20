@@ -12,7 +12,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>

@@ -5,7 +5,6 @@ import { ProgressBarModule } from '@openng/optimus-ui/progressbar';
 
 @Component({
     selector: 'progressbar-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ProgressBarModule],
     template: `
         <app-docptviewer [docs]="docs">

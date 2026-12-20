@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'image-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, InplaceModule],
     template: `
         <app-docsectiontext>

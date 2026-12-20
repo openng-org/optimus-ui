@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'command-doc',
-    standalone: true,
     imports: [MenubarModule, ToastModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

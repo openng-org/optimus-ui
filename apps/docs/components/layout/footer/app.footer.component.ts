@@ -4,7 +4,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'app-footer',
-    standalone: true,
     imports: [RouterModule],
     template: `
         <div class="layout-footer">

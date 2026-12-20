@@ -19,7 +19,6 @@ interface Column {
 
 @Component({
     selector: 'filter-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TreeTableModule, SelectButtonModule, InputTextModule, IconFieldModule, InputIconModule, AppCode, AppDocSectionText, DeferredDemo],
     template: `
         <app-docsectiontext>

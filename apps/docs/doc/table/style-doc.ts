@@ -10,7 +10,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'style-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo, BadgeModule],
     template: ` <app-docsectiontext>
             <p>Certain rows or cells can easily be styled based on conditions.</p>

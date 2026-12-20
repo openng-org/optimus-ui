@@ -9,7 +9,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'columnresizefitmode-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Columns can be resized using drag drop by setting the <i>resizableColumns</i> to <i>true</i>. Fit mode is the default one and the overall table width does not change when a column is resized.</p>

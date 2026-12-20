@@ -9,7 +9,6 @@ import { TreeModule } from '@openng/optimus-ui/tree';
 
 @Component({
     selector: 'event-doc',
-    standalone: true,
     imports: [TreeModule, FormsModule, ToastModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>
