@@ -287,7 +287,7 @@ function extractClassProperties(content) {
     for (const line of lines) {
         // Match lines that start with exactly 4 spaces and a word character (property declaration)
         // Pattern 1: With type annotation - name: Type = value;
-        let propMatch = line.match(/^ {4}([\w]+)([!?]?):\s*([A-Za-z][\w<>\[\]|, ]*(?:\s*\|\s*[\w\[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
+        let propMatch = line.match(/^ {4}([\w]+)([!?]?):\s*([A-Za-z][\w<>[\]|, ]*(?:\s*\|\s*[\w[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
 
         // Pattern 2: Without type annotation - name = value;
         if (!propMatch) {
@@ -529,7 +529,7 @@ function extractOtherMethods(content) {
     const searchContent = beforeCode + '\n' + betweenCodeAndExtFiles;
 
     // Match method definitions
-    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^\{]+))?\s*\{([\s\S]*?)\n\s{4}\}/gm;
+    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^{]+))?\s*\{([\s\S]*?)\n\s{4}\}/gm;
     let match;
 
     const skipMethods = ['ngOnInit', 'loadDemoData', 'constructor', 'ngAfterViewChecked', 'ngAfterViewInit'];

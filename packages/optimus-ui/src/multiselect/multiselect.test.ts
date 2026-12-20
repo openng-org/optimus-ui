@@ -3449,7 +3449,7 @@ describe('MultiSelect Complex Edge Cases', () => {
 
         it('should handle malicious javascript URLs', () => {
             const javascriptOption = component.xssTestOptions.find((opt) => opt.code === 'XSS2');
-            expect(javascriptOption?.name).toBe('javascript:alert(\"xss\")');
+            expect(javascriptOption?.name).toBe('javascript:alert("xss")');
         });
 
         it('should handle malicious HTML attributes', () => {

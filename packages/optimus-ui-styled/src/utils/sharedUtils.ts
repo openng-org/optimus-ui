@@ -1,7 +1,7 @@
 import { getKeyValue, isArray, isNotEmpty, isNumber, isObject, isString, matchRegex, omit, toKebabCase } from '@openng/optimus-ui-utils/object';
 
 export const EXPR_REGEX = /{([^}]*)}/g; // Exp: '{a}', '{a.b}', '{a.b.c}' etc.
-export const CALC_REGEX = /(\d+\s+[\+\-\*\/]\s+\d+)/g;
+export const CALC_REGEX = /(\d+\s+[+\-*/]\s+\d+)/g;
 export const VAR_REGEX = /var\([^)]+\)/g;
 
 export function toTokenKey(str: string): string {

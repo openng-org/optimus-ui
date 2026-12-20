@@ -1697,14 +1697,6 @@
   "apps/docs/scripts/build-demo-code.mjs": {
     "no-unused-vars": {
       "count": 1
-    },
-    "no-useless-escape": {
-      "count": 3
-    }
-  },
-  "apps/docs/scripts/fetch-demo-assets.mjs": {
-    "no-useless-escape": {
-      "count": 1
     }
   },
   "apps/docs/scripts/test-demo-code.mjs": {
@@ -1740,9 +1732,6 @@
   "packages/optimus-ui-styled/src/utils/sharedUtils.ts": {
     "no-prototype-builtins": {
       "count": 2
-    },
-    "no-useless-escape": {
-      "count": 3
     }
   },
   "packages/optimus-ui-tailwindcss/src/v3/theme.ts": {
@@ -2183,9 +2172,6 @@
     },
     "arrow-body-style": {
       "count": 2
-    },
-    "no-useless-escape": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/dialog/style/dialogstyle.ts": {
@@ -2236,9 +2222,6 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "no-useless-escape": {
-      "count": 3
     }
   },
   "packages/optimus-ui/src/dragdrop/dragdrop.ts": {
@@ -3009,9 +2992,6 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "no-useless-escape": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/knob/knob.test.ts": {
@@ -3159,9 +3139,6 @@
       "count": 5
     },
     "arrow-body-style": {
-      "count": 2
-    },
-    "no-useless-escape": {
       "count": 2
     }
   },
