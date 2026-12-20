@@ -1720,9 +1720,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                         multiSortMeta: this.multiSortMeta
                     });
                 } else {
-                    this.value.sort((data1, data2) => {
-                        return this.multisortField(data1, data2, <SortMeta[]>this.multiSortMeta, 0);
-                    });
+                    this.value.sort((data1, data2) => this.multisortField(data1, data2, <SortMeta[]>this.multiSortMeta, 0));
 
                     this._value = [...this.value];
                 }
@@ -5898,12 +5896,10 @@ export class ColumnFilter extends BaseComponent {
     };
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke on overlay is shown.
      * @param {AnimationEvent} originalEvent - animation event.
@@ -6081,12 +6077,10 @@ export class ColumnFilter extends BaseComponent {
     generateMatchModeOptions() {
         this.matchModes =
             this.matchModeOptions ||
-            (this.config as any).filterMatchModeOptions[this.type]?.map((key: any) => {
-                return {
-                    label: this.config.getTranslation(key),
-                    value: key
-                };
-            });
+            (this.config as any).filterMatchModeOptions[this.type]?.map((key: any) => ({
+                label: this.config.getTranslation(key),
+                value: key
+            }));
     }
 
     generateOperatorOptions() {

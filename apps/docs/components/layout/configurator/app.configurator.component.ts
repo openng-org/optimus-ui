@@ -271,9 +271,7 @@ export class AppConfiguratorComponent {
         }
     ];
 
-    selectedPrimaryColor = computed(() => {
-        return this.configService.appState().primary;
-    });
+    selectedPrimaryColor = computed(() => this.configService.appState().primary);
 
     selectedSurfaceColor = computed(() => this.configService.appState().surface);
 

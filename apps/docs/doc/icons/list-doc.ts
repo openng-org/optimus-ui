@@ -51,8 +51,8 @@ export class ListDoc {
         if (!searchText) {
             this.filteredIcons = this.icons;
         } else {
-            this.filteredIcons = this.icons.filter((icon) => {
-                return (
+            this.filteredIcons = this.icons.filter(
+                (icon) =>
                     icon.icon.tags.some((tag) =>
                         tag
                             .replace(/[^\w\s]/gi, '')
@@ -64,8 +64,7 @@ export class ListDoc {
                         .replace(/\s/g, '')
                         .toLowerCase()
                         .includes(sanitizedInput.toLowerCase())
-                );
-            });
+            );
         }
     }
 }

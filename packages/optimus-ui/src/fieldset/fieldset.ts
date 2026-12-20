@@ -168,12 +168,10 @@ export class Fieldset extends BaseComponent<FieldsetPassThrough> implements Bloc
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Emits when the collapsed state changes.
      * @param {boolean} value - New value.

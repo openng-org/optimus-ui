@@ -892,9 +892,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    visibleOptions = computed(() => {
-        return this.group ? this.flatOptions(this._suggestions()) : this._suggestions() || [];
-    });
+    visibleOptions = computed(() => (this.group ? this.flatOptions(this._suggestions()) : this._suggestions() || []));
 
     inputValue = computed(() => {
         const modelValue = this.modelValue();

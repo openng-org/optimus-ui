@@ -1223,12 +1223,10 @@ describe('Tabs', () => {
 
         it('should use instance variables in PT functions', async () => {
             ptComponent.pt = {
-                root: ({ instance }) => {
-                    return {
-                        class: instance?.scrollable() ? 'SCROLLABLE' : 'NON_SCROLLABLE',
-                        'data-lazy': instance?.lazy()
-                    };
-                }
+                root: ({ instance }) => ({
+                    class: instance?.scrollable() ? 'SCROLLABLE' : 'NON_SCROLLABLE',
+                    'data-lazy': instance?.lazy()
+                })
             };
             ptFixture.detectChanges();
             await new Promise((resolve) => setTimeout(resolve, 100));
