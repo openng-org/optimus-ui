@@ -1098,14 +1098,12 @@ describe('ScrollTop', () => {
         it('should apply pt based on instance target', () => {
             component.target = 'parent';
             component.pt = {
-                host: ({ instance }: any) => {
-                    return {
-                        class: {
-                            TARGET_PARENT: instance?.target === 'parent',
-                            TARGET_WINDOW: instance?.target === 'window'
-                        }
-                    };
-                }
+                host: ({ instance }: any) => ({
+                    class: {
+                        TARGET_PARENT: instance?.target === 'parent',
+                        TARGET_WINDOW: instance?.target === 'window'
+                    }
+                })
             };
             fixture.detectChanges();
             fixture.detectChanges();
@@ -1120,13 +1118,11 @@ describe('ScrollTop', () => {
         it('should apply pt style based on instance threshold', () => {
             component.threshold = 500;
             component.pt = {
-                root: ({ instance }: any) => {
-                    return {
-                        style: {
-                            opacity: instance?.threshold > 400 ? '1' : '0.5'
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    style: {
+                        opacity: instance?.threshold > 400 ? '1' : '0.5'
+                    }
+                })
             };
             fixture.detectChanges();
             fixture.detectChanges();

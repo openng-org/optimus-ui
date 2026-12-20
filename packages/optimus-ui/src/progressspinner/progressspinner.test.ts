@@ -653,11 +653,9 @@ describe('ProgressSpinner', () => {
                 fixture.detectChanges();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.strokeWidth === '4' ? 'THICK_STROKE' : 'THIN_STROKE'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.strokeWidth === '4' ? 'THICK_STROKE' : 'THIN_STROKE'
+                    })
                 });
                 fixture.detectChanges();
 
@@ -669,11 +667,9 @@ describe('ProgressSpinner', () => {
                 fixture.detectChanges();
 
                 fixture.componentRef.setInput('pt', {
-                    circle: ({ instance }: any) => {
-                        return {
-                            'data-fill': instance?.fill
-                        };
-                    }
+                    circle: ({ instance }: any) => ({
+                        'data-fill': instance?.fill
+                    })
                 });
                 fixture.detectChanges();
 
@@ -686,13 +682,11 @@ describe('ProgressSpinner', () => {
                 fixture.detectChanges();
 
                 fixture.componentRef.setInput('pt', {
-                    spin: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'animation-duration': instance?.animationDuration
-                            }
-                        };
-                    }
+                    spin: ({ instance }: any) => ({
+                        style: {
+                            'animation-duration': instance?.animationDuration
+                        }
+                    })
                 });
                 fixture.detectChanges();
 

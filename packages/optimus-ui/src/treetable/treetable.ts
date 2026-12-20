@@ -1346,9 +1346,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 multiSortMeta: this.multiSortMeta
             });
         } else {
-            nodes.sort((node1, node2) => {
-                return this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0);
-            });
+            nodes.sort((node1, node2) => this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0));
         }
 
         for (let node of nodes) {
