@@ -1,4 +1,5 @@
 import { Code, ExtFile, RouteFile } from '@/domain/code';
+import packageJson from '@/package.json';
 import { services } from './services';
 
 export interface Props {
@@ -10,7 +11,7 @@ export interface Props {
     routeFiles?: RouteFile[];
     selector?: string;
 }
-const version = require('@/package.json').version;
+const version = packageJson.version;
 
 const dependencies = {
     '@angular/cdk': '^22.0.0',

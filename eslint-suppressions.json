@@ -71,9 +71,6 @@
     }
   },
   "apps/docs/components/doc/codeeditor/templates.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
     "arrow-body-style": {
       "count": 1
     }
@@ -85,11 +82,6 @@
   },
   "apps/docs/components/layout/configurator/app.configurator.component.ts": {
     "arrow-body-style": {
-      "count": 1
-    }
-  },
-  "apps/docs/components/layout/footer/app.footer.component.ts": {
-    "@typescript-eslint/no-require-imports": {
       "count": 1
     }
   },
