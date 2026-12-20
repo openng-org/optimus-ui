@@ -162,7 +162,6 @@ export class Chip extends BaseComponent<ChipPassThrough> {
         this._chipProps = val;
 
         if (val && typeof val === 'object') {
-            //@ts-ignore
             Object.entries(val).forEach(([k, v]) => this[`_${k}`] !== v && (this[`_${k}`] = v));
         }
     }
