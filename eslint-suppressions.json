@@ -2236,9 +2236,6 @@
   "packages/optimus-ui/src/dock/dock.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "no-empty": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/dock/style/dockstyle.ts": {
