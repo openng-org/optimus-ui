@@ -139,7 +139,6 @@ class TestSkeletonDynamicComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Skeleton],
     template: `<p-skeleton class="custom-skeleton"></p-skeleton>`
 })

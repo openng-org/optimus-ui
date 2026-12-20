@@ -19,7 +19,6 @@ export const PARENT_INSTANCE = new InjectionToken<BaseComponent>('PARENT_INSTANC
 const loadedStyleNamesContext: { document?: Document; theme?: unknown; pt?: unknown } = {};
 
 @Directive({
-    standalone: true,
     providers: [BaseComponentStyle, BaseStyle]
 })
 export class BaseComponent<PT = any> implements Lifecycle {

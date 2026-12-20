@@ -7,7 +7,6 @@ import { provideOptimus } from '@openng/optimus-ui/config';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [IftaLabel, FormsModule],
     template: `
         <p-iftalabel>
@@ -22,7 +21,6 @@ class TestBasicIftaLabelComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [IftaLabel, FormsModule],
     template: `
         <p-iftalabel>

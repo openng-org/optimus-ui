@@ -25,7 +25,6 @@ function toEventName(key: string): string {
  */
 @Directive({
     selector: '[pBind]',
-    standalone: true,
     host: {
         '[style]': 'styles()',
         '[class]': 'classes()'

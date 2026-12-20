@@ -17,7 +17,6 @@ const MOTION_INSTANCE = new InjectionToken<Motion>('MOTION_INSTANCE');
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-motion',
-    standalone: true,
     imports: [BindModule],
     template: `
         @if (rendered()) {

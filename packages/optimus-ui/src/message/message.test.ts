@@ -1775,7 +1775,6 @@ describe('Message', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Message, PrimeTemplate],
     template: `
         <p-message>

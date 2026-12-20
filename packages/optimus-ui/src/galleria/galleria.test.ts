@@ -1539,7 +1539,6 @@ describe('Galleria', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [GalleriaModule, SharedModule],
     template: `
         <p-galleria [value]="items" [showIndicators]="showIndicators">

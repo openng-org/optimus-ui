@@ -798,7 +798,6 @@ describe('Stepper', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [StepperModule, SharedModule],
     template: `
         <p-stepper [value]="1">
@@ -815,7 +814,6 @@ describe('Stepper', () => {
 class StepperListQueryApiHostComponent {}
 
 @Component({
-    standalone: true,
     imports: [StepperModule, SharedModule],
     template: `
         <p-stepper [value]="1">

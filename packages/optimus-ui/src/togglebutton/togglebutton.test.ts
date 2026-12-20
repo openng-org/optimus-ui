@@ -122,7 +122,6 @@ class TestIconToggleButtonComponent {
 // ToggleButton pTemplate component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [ToggleButton, FormsModule, CommonModule, SharedModule],
     template: `
         <p-togglebutton [(ngModel)]="checked">
@@ -147,7 +146,6 @@ class TestToggleButtonPTemplateComponent {
 // ToggleButton #template reference component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [ToggleButton, FormsModule, CommonModule, SharedModule],
     template: `
         <p-togglebutton [(ngModel)]="checked">
@@ -1227,7 +1225,6 @@ describe('ToggleButton', () => {
         describe('Case 1: Simple string classes', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleButton, FormsModule],
                 template: `<p-togglebutton [(ngModel)]="checked" [pt]="pt"></p-togglebutton>`
             })
@@ -1265,7 +1262,6 @@ describe('ToggleButton', () => {
         describe('Case 2: Objects with class, style, and attributes', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleButton, FormsModule],
                 template: `<p-togglebutton [(ngModel)]="checked" onIcon="pi pi-check" offIcon="pi pi-times" [pt]="pt"></p-togglebutton>`
             })
@@ -1332,7 +1328,6 @@ describe('ToggleButton', () => {
         describe('Case 3: Mixed object and string values', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleButton, FormsModule],
                 template: `<p-togglebutton [(ngModel)]="checked" onIcon="pi pi-check" [pt]="pt"></p-togglebutton>`
             })
@@ -1380,7 +1375,6 @@ describe('ToggleButton', () => {
         describe('Case 4: Use variables from instance', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleButton, FormsModule],
                 template: `<p-togglebutton [(ngModel)]="checked" [disabled]="disabled" [pt]="pt"></p-togglebutton>`
             })
@@ -1441,7 +1435,6 @@ describe('ToggleButton', () => {
         describe('Case 5: Event binding', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleButton, FormsModule],
                 template: `<p-togglebutton [(ngModel)]="checked" [pt]="pt"></p-togglebutton>`
             })
@@ -1485,7 +1478,6 @@ describe('ToggleButton', () => {
             it('should apply inline string PT', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [ToggleButton, FormsModule],
                     template: `<p-togglebutton [(ngModel)]="checked" [pt]="{ root: 'INLINE_ROOT_CLASS' }"></p-togglebutton>`
                 })
@@ -1510,7 +1502,6 @@ describe('ToggleButton', () => {
             it('should apply inline object PT', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [ToggleButton, FormsModule],
                     template: `<p-togglebutton [(ngModel)]="checked" [pt]="{ root: { class: 'INLINE_OBJECT_CLASS', style: { border: '2px solid red' } } }"></p-togglebutton>`
                 })
@@ -1538,7 +1529,6 @@ describe('ToggleButton', () => {
             it('should apply global PT configuration', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [ToggleButton, FormsModule],
                     template: `<p-togglebutton [(ngModel)]="checked1"></p-togglebutton><p-togglebutton [(ngModel)]="checked2"></p-togglebutton>`
                 })
@@ -1599,7 +1589,6 @@ describe('ToggleButton', () => {
 
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [ToggleButton, FormsModule],
                     template: `<p-togglebutton [(ngModel)]="checked" [pt]="pt"></p-togglebutton>`
                 })
@@ -1646,7 +1635,6 @@ describe('ToggleButton', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [ToggleButton, PrimeTemplate],
     template: `
         <p-togglebutton>

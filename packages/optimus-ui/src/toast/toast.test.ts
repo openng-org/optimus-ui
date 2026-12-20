@@ -2205,7 +2205,6 @@ describe('ToastItem', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Toast, PrimeTemplate],
     template: `
         <p-toast>

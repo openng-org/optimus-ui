@@ -1326,7 +1326,6 @@ describe('ColorPicker', () => {
         it('PT Case 7: should work with inline PT binding - string values', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ColorPicker, FormsModule],
                 template: `
                     <p-colorpicker
@@ -1364,7 +1363,6 @@ describe('ColorPicker', () => {
         it('PT Case 7: should work with inline PT binding - object values', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ColorPicker, FormsModule],
                 template: `
                     <p-colorpicker
@@ -1540,7 +1538,6 @@ describe('ColorPicker', () => {
         it('PT Case 8d: should apply to multiple instances from global config', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ColorPicker, FormsModule],
                 template: `
                     <p-colorpicker [inline]="true" id="picker1"></p-colorpicker>
@@ -1760,7 +1757,6 @@ describe('ColorPicker', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [ColorPicker, SharedModule],
     template: ` <p-colorpicker [inline]="true"> </p-colorpicker> `
 })

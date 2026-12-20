@@ -1284,7 +1284,6 @@ describe('Tabs', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [TabsModule, SharedModule],
     template: `
         <p-tabs [value]="1">

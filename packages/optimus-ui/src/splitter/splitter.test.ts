@@ -1468,7 +1468,6 @@ describe('Splitter', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Splitter, SharedModule],
     template: `
         <p-splitter>

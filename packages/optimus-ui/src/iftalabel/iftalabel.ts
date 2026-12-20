@@ -15,7 +15,6 @@ const IFTALABEL_INSTANCE = new InjectionToken<IftaLabel>('IFTALABEL_INSTANCE');
  */
 @Component({
     selector: 'p-iftalabel, p-iftaLabel, p-ifta-label',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content> `,
     changeDetection: ChangeDetectionStrategy.OnPush,

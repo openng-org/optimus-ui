@@ -71,7 +71,6 @@ export interface StepPanelContentTemplateContext {
 
 @Component({
     selector: 'p-step-list',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,7 +102,6 @@ export class StepList extends BaseComponent<StepListPassThrough> {
  */
 @Component({
     selector: 'p-stepper-separator',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,7 +132,6 @@ export class StepperSeparator extends BaseComponent<StepperSeparatorPassThrough>
  */
 @Component({
     selector: 'p-step-item',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -192,7 +189,6 @@ export class StepItem extends BaseComponent<StepItemPassThrough> {
  */
 @Component({
     selector: 'p-step',
-    standalone: true,
     imports: [CommonModule, StepperSeparator, SharedModule, BindModule],
     template: `
         @if (!content() && !_contentTemplate) {
@@ -316,7 +312,6 @@ export class Step extends BaseComponent<StepPassThrough> {
  */
 @Component({
     selector: 'p-step-panel',
-    standalone: true,
     imports: [CommonModule, StepperSeparator, SharedModule, BindModule, MotionModule],
     template: `
         <p-motion [visible]="active()" name="p-collapsible" [disabled]="!isVertical()" [options]="computedMotionOptions()">
@@ -420,7 +415,6 @@ export class StepPanel extends BaseComponent<StepPanelPassThrough> {
 
 @Component({
     selector: 'p-step-panels',
-    standalone: true,
     imports: [SharedModule, BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -451,7 +445,6 @@ export class StepPanels extends BaseComponent<StepPanelsPassThrough> {
  */
 @Component({
     selector: 'p-stepper',
-    standalone: true,
     imports: [SharedModule, BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
