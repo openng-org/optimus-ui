@@ -1994,9 +1994,6 @@
     },
     "arrow-body-style": {
       "count": 8
-    },
-    "no-extra-boolean-cast": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/cascadeselect/cascadeselect.ts": {
@@ -2267,9 +2264,6 @@
     },
     "no-case-declarations": {
       "count": 3
-    },
-    "no-extra-boolean-cast": {
-      "count": 1
     },
     "no-prototype-builtins": {
       "count": 1
