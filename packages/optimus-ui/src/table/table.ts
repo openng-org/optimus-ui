@@ -6177,8 +6177,8 @@ export class ColumnFilter extends BaseComponent {
         let item = <HTMLLIElement>event.target;
 
         switch (event.key) {
-            case 'ArrowDown':
-                var nextItem = this.findNextItem(item);
+            case 'ArrowDown': {
+                const nextItem = this.findNextItem(item);
                 if (nextItem) {
                     item.removeAttribute('tabindex');
                     nextItem.tabIndex = '0';
@@ -6187,9 +6187,10 @@ export class ColumnFilter extends BaseComponent {
 
                 event.preventDefault();
                 break;
+            }
 
-            case 'ArrowUp':
-                var prevItem = this.findPrevItem(item);
+            case 'ArrowUp': {
+                const prevItem = this.findPrevItem(item);
                 if (prevItem) {
                     item.removeAttribute('tabindex');
                     prevItem.tabIndex = '0';
@@ -6198,6 +6199,7 @@ export class ColumnFilter extends BaseComponent {
 
                 event.preventDefault();
                 break;
+            }
         }
     }
 

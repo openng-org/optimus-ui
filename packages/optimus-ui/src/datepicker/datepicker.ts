@@ -2423,8 +2423,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             case 38:
             case 40: {
                 cell.tabIndex = '-1';
-                var cells = cell.parentElement.children;
-                var cellIndex = getIndex(cell);
+                let cells = cell.parentElement.children;
+                let cellIndex = getIndex(cell);
                 let nextCell = cells[event.which === 40 ? cellIndex + 3 : cellIndex - 3];
                 if (nextCell) {
                     nextCell.tabIndex = '0';
@@ -2505,8 +2505,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             case 38:
             case 40: {
                 cell.tabIndex = '-1';
-                var cells = cell.parentElement.children;
-                var cellIndex = getIndex(cell);
+                let cells = cell.parentElement.children;
+                let cellIndex = getIndex(cell);
                 let nextCell = cells[event.which === 40 ? cellIndex + 2 : cellIndex - 2];
                 if (nextCell) {
                     nextCell.tabIndex = '0';

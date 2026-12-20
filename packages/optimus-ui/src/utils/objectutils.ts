@@ -16,7 +16,7 @@ export class ObjectUtils {
         if (obj1 === obj2) return true;
 
         if (obj1 && obj2 && typeof obj1 == 'object' && typeof obj2 == 'object') {
-            var arrA = Array.isArray(obj1),
+            let arrA = Array.isArray(obj1),
                 arrB = Array.isArray(obj2),
                 i,
                 length,
@@ -31,17 +31,17 @@ export class ObjectUtils {
 
             if (arrA != arrB) return false;
 
-            var dateA = this.isDate(obj1),
+            let dateA = this.isDate(obj1),
                 dateB = this.isDate(obj2);
             if (dateA != dateB) return false;
             if (dateA && dateB) return obj1.getTime() == obj2.getTime();
 
-            var regexpA = obj1 instanceof RegExp,
+            let regexpA = obj1 instanceof RegExp,
                 regexpB = obj2 instanceof RegExp;
             if (regexpA != regexpB) return false;
             if (regexpA && regexpB) return obj1.toString() == obj2.toString();
 
-            var keys = Object.keys(obj1);
+            let keys = Object.keys(obj1);
             length = keys.length;
 
             if (length !== Object.keys(obj2).length) return false;
@@ -239,7 +239,7 @@ export class ObjectUtils {
         if (a === b) return true;
 
         if (a && b && typeof a == 'object' && typeof b == 'object') {
-            var arrA = Array.isArray(a),
+            let arrA = Array.isArray(a),
                 arrB = Array.isArray(b),
                 i,
                 length,
@@ -255,19 +255,19 @@ export class ObjectUtils {
 
             if (arrA != arrB) return false;
 
-            var dateA = a instanceof Date,
+            let dateA = a instanceof Date,
                 dateB = b instanceof Date;
 
             if (dateA != dateB) return false;
             if (dateA && dateB) return a.getTime() == b.getTime();
 
-            var regexpA = a instanceof RegExp,
+            let regexpA = a instanceof RegExp,
                 regexpB = b instanceof RegExp;
 
             if (regexpA != regexpB) return false;
             if (regexpA && regexpB) return a.toString() == b.toString();
 
-            var keys = Object.keys(a);
+            let keys = Object.keys(a);
 
             length = keys.length;
 

@@ -272,7 +272,7 @@ export class PasswordDirective extends BaseEditableHolder {
                 label = this.promptLabel;
                 meterPos = '0px 0px';
             } else {
-                var score = this.testStrength(value);
+                let score = this.testStrength(value);
 
                 if (score < 30) {
                     label = this.weakLabel;
