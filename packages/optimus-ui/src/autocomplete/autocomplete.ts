@@ -1164,7 +1164,10 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
      * the option object itself or the value resolved through `optionValue`.
      */
     private isOptionEqualToValue(option: any, value: any): boolean {
-        return equals(value, option, this.equalityKey()) || (this.isResolvedOptionValue(value) && equals(this.getOptionValue(option), value));
+        // Free text has no `dataKey`: comparing by it would make any two texts equal.
+        const key = typeof option === 'object' && typeof value === 'object' ? this.equalityKey() : undefined;
+
+        return equals(value, option, key) || (this.isResolvedOptionValue(value) && equals(this.getOptionValue(option), value));
     }
 
     isOptionMatched(option, value) {

@@ -28,6 +28,7 @@ const mockItems = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5'];
             [suggestions]="suggestions"
             [optionLabel]="optionLabel"
             [optionValue]="optionValue"
+            [dataKey]="dataKey"
             [optionGroupLabel]="optionGroupLabel"
             [optionDisabled]="optionDisabled"
             [multiple]="multiple"
@@ -109,6 +110,7 @@ class TestAutocompleteComponent {
     // Options configuration
     optionLabel: string | ((item: any) => string) = 'name';
     optionValue: string | ((item: any) => any) | undefined;
+    dataKey: string | undefined;
     optionGroupLabel: string = 'label';
     optionDisabled: string | ((item: any) => boolean) = 'disabled';
 
@@ -2265,6 +2267,37 @@ describe('AutoComplete', () => {
 
                 expect(testComponent.selectedValue).toEqual(expected);
                 expect(inputElement.value).toBe('');
+            });
+
+            it.each([
+                { description: 'add text that differs from the selected text', selected: ['Foo'], text: 'Bar', expected: ['Foo', 'Bar'] },
+                { description: 'skip text that is already selected', selected: ['Foo'], text: 'Foo', expected: ['Foo'] },
+                { description: 'add text next to an option without the key', selected: [{ name: 'Albania' }], text: 'Bar', expected: [{ name: 'Albania' }, 'Bar'] }
+            ])('should $description when a dataKey is set', async ({ selected, text, expected }) => {
+                testComponent.dataKey = 'code';
+                testComponent.selectedValue = selected;
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                const inputElement = testFixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement as HTMLInputElement;
+
+                inputElement.value = text;
+                inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: ',', bubbles: true, cancelable: true }));
+                await testFixture.whenStable();
+
+                expect(testComponent.selectedValue).toEqual(expected);
+            });
+
+            it('should still match options by their dataKey', async () => {
+                testComponent.dataKey = 'code';
+                testComponent.selectedValue = [{ name: 'Albania', code: 'AL' }];
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                const autocompleteComponent = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
+
+                expect(autocompleteComponent.isSelected({ name: 'Shqipëria', code: 'AL' })).toBe(true);
+                expect(autocompleteComponent.isSelected({ name: 'Albania', code: 'DZ' })).toBe(false);
             });
 
             it('should not leave pasted separators in the input when nothing new is added', async () => {
