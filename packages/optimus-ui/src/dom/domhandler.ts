@@ -733,7 +733,7 @@ export class DomHandler {
 
                 if (type === 'string') {
                     return document.querySelector(target);
-                } else if (type === 'object' && target.hasOwnProperty('nativeElement')) {
+                } else if (type === 'object' && Object.hasOwn(target, 'nativeElement')) {
                     return this.isExist(target.nativeElement) ? target.nativeElement : undefined;
                 }
 

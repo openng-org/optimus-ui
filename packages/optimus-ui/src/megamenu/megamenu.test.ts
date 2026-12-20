@@ -1736,7 +1736,7 @@ describe('MegaMenu', () => {
                 fixture.detectChanges();
 
                 if (contextStates) {
-                    expect(contextStates.hasOwnProperty('active') || contextStates.hasOwnProperty('focused') || contextStates.hasOwnProperty('disabled')).toBe(true);
+                    expect(Object.hasOwn(contextStates, 'active') || Object.hasOwn(contextStates, 'focused') || Object.hasOwn(contextStates, 'disabled')).toBe(true);
                 }
             });
         });

@@ -504,7 +504,7 @@ export class BaseComponent<PT = any> implements Lifecycle {
             return (checkSameKey ? (_key !== _cKey ? computedValue?.[_key] : undefined) : computedValue?.[_key]) ?? computedValue;
         };
 
-        return pt?.hasOwnProperty('_usept')
+        return pt && Object.hasOwn(pt, '_usept')
             ? {
                   _usept: pt['_usept'],
                   originalValue: getValue(pt.originalValue),
@@ -516,7 +516,7 @@ export class BaseComponent<PT = any> implements Lifecycle {
     private _usePT(pt: any, callback: any, key: any, params?: any) {
         const fn = (value) => callback?.call(this, value, key, params);
 
-        if (pt?.hasOwnProperty('_usept')) {
+        if (pt && Object.hasOwn(pt, '_usept')) {
             const { mergeSections = true, mergeProps: useMergeProps = false } = pt['_usept'] || this.config?.['ptOptions']() || {};
             const originalValue = fn(pt.originalValue);
             const value = fn(pt.value);
