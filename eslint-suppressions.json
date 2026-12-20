@@ -1,8 +1,5 @@
 {
   "apps/docs/components/demo/deferreddemo.ts": {
-    "@angular-eslint/no-output-native": {
-      "count": 1
-    },
     "@angular-eslint/prefer-inject": {
       "count": 2
     },

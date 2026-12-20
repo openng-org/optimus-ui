@@ -17,7 +17,7 @@ import { ToastModule } from '@openng/optimus-ui/toast';
     template: ` <app-docsectiontext>
             <p>Row selection with an element inside a column is implemented with templating.</p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-toast />
                 <p-table [value]="products" [tableStyle]="{ 'min-width': '50rem' }">
