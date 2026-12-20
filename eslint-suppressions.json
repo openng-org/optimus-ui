@@ -3194,9 +3194,6 @@
     }
   },
   "packages/optimus-ui/src/orderlist/orderlist.ts": {
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
     "no-useless-assignment": {
       "count": 2
     }
@@ -3320,9 +3317,6 @@
   "packages/optimus-ui/src/picklist/picklist.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 36
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 2
     },
     "no-useless-assignment": {
       "count": 4
