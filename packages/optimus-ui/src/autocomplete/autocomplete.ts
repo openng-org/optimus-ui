@@ -584,7 +584,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     /**
-     * Property name or getter function to use as the label of an option.
+     * Property name or getter function to use as the label of an option. If it resolves to null or undefined for a selected object, the input is rendered empty.
      * @group Props
      */
     @Input() optionLabel: string | ((item: T) => string) | undefined;
@@ -911,7 +911,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
                 const label = this.getOptionLabel(selectedOption);
 
-                return label != null ? label : modelValue;
+                return label != null ? label : typeof modelValue === 'object' ? '' : modelValue;
             } else {
                 return modelValue;
             }
@@ -1643,7 +1643,8 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     onOptionMouseEnter(event, index) {
-        if (this.focusOnHover) {
+        // mouseEnter might still fire after the dropdown has already been closed
+        if (this.focusOnHover && this.overlayVisible) {
             this.changeFocusedOptionIndex(event, index);
         }
     }

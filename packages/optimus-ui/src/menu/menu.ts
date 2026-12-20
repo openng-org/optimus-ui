@@ -212,63 +212,66 @@ export class MenuItemContent extends BaseComponent {
                     (keydown)="onListKeyDown($event)"
                 >
                     @if (hasSubMenu()) {
-                        @for (submenu of model; track submenu; let i = $index) {
-                            @if (submenu.separator && submenu.visible !== false) {
-                                <li [class]="cx('separator')" [pBind]="ptm('separator')" role="separator" [attr.data-pc-section]="'separator'"></li>
-                            }
-                            @if (!submenu.separator) {
-                                <li
-                                    [class]="cx('submenuLabel')"
-                                    [pBind]="ptm('submenuLabel')"
-                                    [attr.data-automationid]="submenu.automationId"
-                                    pTooltip
-                                    [tooltipOptions]="submenu.tooltipOptions"
-                                    [pTooltipUnstyled]="unstyled()"
-                                    role="none"
-                                    [attr.id]="menuitemId(submenu, id, i)"
-                                    [attr.data-pc-section]="'submenulabel'"
-                                >
-                                    @if (!submenuHeaderTemplate && !_submenuHeaderTemplate) {
-                                        @if (submenu.escape !== false) {
-                                            <span>{{ submenu.label }}</span>
-                                        } @else {
-                                            <span [innerHTML]="submenu.label | safeHtml"></span>
-                                        }
-                                    }
-                                    <ng-container *ngTemplateOutlet="submenuHeaderTemplate ?? _submenuHeaderTemplate; context: { $implicit: submenu }"></ng-container>
-                                </li>
-                            }
-                            @for (item of submenu.items; track item; let j = $index) {
-                                @if (item.separator && (item.visible !== false || submenu.visible !== false)) {
+                        @for (submenu of model; track submenu.id ?? submenu; let i = $index) {
+                            @if (submenu.visible !== false) {
+                                @if (submenu.separator) {
                                     <li [class]="cx('separator')" [pBind]="ptm('separator')" role="separator" [attr.data-pc-section]="'separator'"></li>
-                                }
-                                @if (!item.separator && item.visible !== false && (item.visible !== undefined || submenu.visible !== false)) {
+                                } @else {
                                     <li
-                                        [class]="cn(cx('item', { item, id: menuitemId(item, id, i, j) }), item?.styleClass)"
-                                        [pBind]="ptm('item')"
-                                        [pMenuItemContent]="item"
-                                        [itemTemplate]="itemTemplate ?? _itemTemplate"
-                                        [idx]="j"
-                                        [menuitemId]="menuitemId(item, id, i, j)"
-                                        [style]="item.style"
-                                        (onMenuItemClick)="itemClick($event, menuitemId(item, id, i, j))"
+                                        [class]="cx('submenuLabel')"
+                                        [pBind]="ptm('submenuLabel')"
+                                        [attr.data-automationid]="submenu.automationId"
                                         pTooltip
-                                        [tooltipOptions]="item.tooltipOptions"
+                                        [tooltipOptions]="submenu.tooltipOptions"
                                         [pTooltipUnstyled]="unstyled()"
-                                        [unstyled]="unstyled()"
-                                        role="menuitem"
-                                        [attr.aria-label]="label(item.label)"
-                                        [attr.data-p-focused]="isItemFocused(menuitemId(item, id, i, j))"
-                                        [attr.data-p-disabled]="disabled(item.disabled)"
-                                        [attr.aria-disabled]="disabled(item.disabled)"
-                                        [attr.id]="menuitemId(item, id, i, j)"
-                                    ></li>
+                                        role="none"
+                                        [attr.id]="menuitemId(submenu, id, i)"
+                                        [attr.data-pc-section]="'submenulabel'"
+                                    >
+                                        @let submenuHeader = submenuHeaderTemplate ?? _submenuHeaderTemplate;
+                                        @if (submenuHeader) {
+                                            <ng-container *ngTemplateOutlet="submenuHeader; context: { $implicit: submenu }"></ng-container>
+                                        } @else {
+                                            @if (submenu.escape !== false) {
+                                                <span>{{ submenu.label }}</span>
+                                            } @else {
+                                                <span [innerHTML]="submenu.label ?? '' | safeHtml"></span>
+                                            }
+                                        }
+                                    </li>
+                                }
+                                @for (item of submenu.items; track item.id ?? item; let j = $index) {
+                                    @if (item.separator && item.visible !== false) {
+                                        <li [class]="cx('separator')" [pBind]="ptm('separator')" role="separator" [attr.data-pc-section]="'separator'"></li>
+                                    }
+                                    @if (!item.separator && item.visible !== false) {
+                                        <li
+                                            [class]="cn(cx('item', { item, id: menuitemId(item, id, i, j) }), item?.styleClass)"
+                                            [pBind]="ptm('item')"
+                                            [pMenuItemContent]="item"
+                                            [itemTemplate]="itemTemplate ?? _itemTemplate"
+                                            [idx]="j"
+                                            [menuitemId]="menuitemId(item, id, i, j)"
+                                            [style]="item.style"
+                                            (onMenuItemClick)="itemClick($event, menuitemId(item, id, i, j))"
+                                            pTooltip
+                                            [tooltipOptions]="item.tooltipOptions"
+                                            [pTooltipUnstyled]="unstyled()"
+                                            [unstyled]="unstyled()"
+                                            role="menuitem"
+                                            [attr.aria-label]="label(item.label)"
+                                            [attr.data-p-focused]="isItemFocused(menuitemId(item, id, i, j))"
+                                            [attr.data-p-disabled]="disabled(item.disabled)"
+                                            [attr.aria-disabled]="disabled(item.disabled)"
+                                            [attr.id]="menuitemId(item, id, i, j)"
+                                        ></li>
+                                    }
                                 }
                             }
                         }
                     }
                     @if (!hasSubMenu()) {
-                        @for (item of model; track item; let i = $index) {
+                        @for (item of model; track item.id ?? item; let i = $index) {
                             @if (item.separator && item.visible !== false) {
                                 <li [class]="cx('separator')" [pBind]="ptm('separator')" role="separator" [attr.data-pc-section]="'separator'"></li>
                             }

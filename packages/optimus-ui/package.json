@@ -1,6 +1,6 @@
 {
     "name": "@openng/optimus-ui",
-    "version": "2.0.2",
+    "version": "2.2.3",
     "author": "OpenNg",
     "description": "Optimus UI is a community-maintained, MIT licensed UI library for Angular with 80+ accessible components and design-agnostic theming, including Aura, Material, Lara and Nora presets.",
     "homepage": "https://www.openng.org/",
@@ -38,6 +38,7 @@
         "packageGroup": [
             "@openng/optimus-ui",
             "@openng/optimus-ui-locale",
+            "@openng/optimus-ui-mcp",
             "@openng/optimus-ui-motion",
             "@openng/optimus-ui-styled",
             "@openng/optimus-ui-styles",
@@ -54,21 +55,20 @@
         "build:schematics": "node ./scripts/build-schematics.mjs",
         "test:schematics": "node ./scripts/build-schematics.mjs && vitest run --config vitest.schematics.config.mts",
         "dev:link": "pnpm link --global && npm link",
-        "lint": "ng lint",
         "test:unit": "ng run optimus-ui:test-vitest --watch=false",
         "test:unit:watch": "ng run optimus-ui:test-vitest --watch",
         "test:unit:coverage": "ng run optimus-ui:test-vitest --watch=false --coverage"
     },
     "devDependencies": {
-        "@angular-devkit/schematics": "^22.1.6",
+        "@angular-devkit/schematics": "^22.3.1",
         "@angular/build": "catalog:angular22",
-        "@schematics/angular": "^22.1.6",
-        "@types/node": "^26.2.0",
-        "@vitest/browser-playwright": "^4.1.11",
-        "@vitest/coverage-v8": "^4.1.11",
-        "tslib": "^2.8.1",
+        "@schematics/angular": "^22.3.1",
+        "@types/node": "^26.6.12",
+        "@vitest/browser-playwright": "^5.1.2",
+        "@vitest/coverage-v8": "^5.1.2",
+        "tslib": "^2.9.1",
         "typescript": "catalog:angular22",
-        "vitest": "^4.1.11"
+        "vitest": "^5.1.2"
     },
     "peerDependencies": {
         "@angular/cdk": "catalog:angular22",
@@ -77,6 +77,7 @@
         "@angular/forms": "catalog:angular22",
         "@angular/platform-browser": "catalog:angular22",
         "@angular/router": "catalog:angular22",
+        "chart.js": "^4.0.0",
         "rxjs": "^6.0.0 || ^7.8.1"
     },
     "dependencies": {
@@ -84,5 +85,10 @@
         "@openng/optimus-ui-styled": "workspace:*",
         "@openng/optimus-ui-styles": "workspace:*",
         "@openng/optimus-ui-utils": "workspace:*"
+    },
+    "peerDependenciesMeta": {
+        "chart.js": {
+            "optional": true
+        }
     }
 }

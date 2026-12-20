@@ -44,6 +44,12 @@ import { DialogStyle } from './style/dialogstyle';
 const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
 
 /**
+ * Dialogs that currently block the scroll of the page. The scroll is released when the last one stops blocking it,
+ * which does not depend on when the masks of the other dialogs are removed from the DOM.
+ */
+const scrollBlockers = new Set<Dialog>();
+
+/**
  * Dialog is a container to display content in an overlay window.
  * @group Components
  */
@@ -89,8 +95,8 @@ const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
                         [attr.aria-modal]="true"
                         [attr.data-p]="dataP"
                     >
-                        <ng-container *ngIf="_headlessTemplate || headlessTemplate || headlessT; else notHeadless">
-                            <ng-container *ngTemplateOutlet="_headlessTemplate || headlessTemplate || headlessT"></ng-container>
+                        <ng-container *ngIf="$headlessTemplate(); else notHeadless">
+                            <ng-container *ngTemplateOutlet="$headlessTemplate()"></ng-container>
                         </ng-container>
 
                         <ng-template #notHeadless>
@@ -565,7 +571,17 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
 
     headerId = computed<string | null>(() => (this.header() !== null ? this.id + '_header' : null));
 
-    computedAriaLabelledBy = computed<string | null>(() => this.ariaLabelledBy() ?? this.headerId());
+    /**
+     * Resolved headless template of any of the supported sources, kept in sync in `onAfterContentChecked`.
+     */
+    $headlessTemplate = signal<TemplateRef<void> | undefined>(undefined);
+
+    /**
+     * Mirror of the `showHeader` input, kept in sync in `onAfterContentChecked`.
+     */
+    $showHeader = signal<boolean>(true);
+
+    computedAriaLabelledBy = computed<string | null>(() => this.ariaLabelledBy() ?? (this.$headlessTemplate() || !this.$showHeader() ? null : this.headerId()));
 
     documentDragListener: VoidListener;
 
@@ -697,6 +713,12 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         });
     }
 
+    onAfterContentChecked() {
+        // the template sources are plain fields, so they are mirrored into signals to keep `computedAriaLabelledBy` in sync
+        this.$headlessTemplate.set(this._headlessTemplate || this.headlessTemplate || this.headlessT);
+        this.$showHeader.set(this.showHeader);
+    }
+
     parseDurationToMilliseconds(durationString: string): number | undefined {
         const transitionTimeRegex = /([\d\.]+)(ms|s)\b/g;
         let totalMilliseconds = 0;
@@ -761,6 +783,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
 
         if (this.modal) {
+            scrollBlockers.add(this);
             blockBodyScroll();
         }
     }
@@ -771,10 +794,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
                 this.unbindMaskClickListener();
             }
 
-            // for nested dialogs w/modal
-            const scrollBlockers = document.querySelectorAll('[data-p-scrollblocker-active="true"]');
-
-            if (this.modal && scrollBlockers && scrollBlockers.length == 1) {
+            if (this.modal && this.releaseScrollBlock()) {
                 unblockBodyScroll();
             }
 
@@ -784,13 +804,24 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
     }
 
+    /**
+     * Stops this dialog from blocking the scroll of the page.
+     * @returns Whether the scroll can be released, i.e. no other dialog blocks it, as with nested dialogs.
+     */
+    private releaseScrollBlock(): boolean {
+        scrollBlockers.delete(this);
+
+        return scrollBlockers.size === 0;
+    }
+
     maximize() {
         this.maximized = !this.maximized;
 
         if (!this.modal && !this.blockScroll) {
             if (this.maximized) {
+                scrollBlockers.add(this);
                 blockBodyScroll();
-            } else {
+            } else if (this.releaseScrollBlock()) {
                 unblockBodyScroll();
             }
         }
@@ -1076,8 +1107,12 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
     }
 
     appendContainer() {
-        if (this.$appendTo() !== 'self') {
-            appendChild(this.document.body, this.wrapper as HTMLElement);
+        if (this.$appendTo() && this.$appendTo() !== 'self') {
+            if (this.$appendTo() === 'body') {
+                appendChild(this.document.body, this.wrapper as HTMLElement);
+            } else {
+                appendChild(this.$appendTo(), this.wrapper as HTMLElement);
+            }
         }
     }
 
@@ -1139,9 +1174,14 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         this.unbindGlobalListeners();
         this.dragging = false;
 
+        const scrollBlocked = !this.releaseScrollBlock();
+
         if (this.maximized) {
-            removeClass(this.document.body, 'p-overflow-hidden');
-            this.document.body.style.removeProperty('--scrollbar-width');
+            if (!scrollBlocked) {
+                removeClass(this.document.body, 'p-overflow-hidden');
+                this.document.body.style.removeProperty('--scrollbar-width');
+            }
+
             this.maximized = false;
         }
 
@@ -1149,7 +1189,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.disableModality();
         }
 
-        if (hasClass(this.document.body, 'p-overflow-hidden')) {
+        if (!scrollBlocked && hasClass(this.document.body, 'p-overflow-hidden')) {
             removeClass(this.document.body, 'p-overflow-hidden');
         }
 
@@ -1178,6 +1218,8 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.restoreAppend();
             this.onContainerDestroy();
         }
+
+        scrollBlockers.delete(this);
 
         this.destroyStyle();
     }

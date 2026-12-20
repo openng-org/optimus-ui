@@ -18,25 +18,23 @@ catalog:
 
 catalogs:
   angular22:
-    "@angular-devkit/build-angular": ^22.1.6
-    "@angular/animations": ^22.1.4
-    "@angular/build": ^22.1.6
-    "@angular/cdk": ^22.1.4
-    "@angular/cli": ^22.1.6
-    "@angular/common": ^22.1.4
-    "@angular/compiler": ^22.1.4
-    "@angular/compiler-cli": ^22.1.4
-    "@angular/core": ^22.1.4
-    "@angular/forms": ^22.1.4
-    "@angular/platform-browser": ^22.1.4
-    "@angular/platform-browser-dynamic": ^22.1.4
-    "@angular/platform-server": ^22.1.4
-    "@angular/router": ^22.1.4
-    "@angular/ssr": ^22.1.6
-    "@angular-eslint/eslint-plugin": ^22.1.0
-    "@angular-eslint/eslint-plugin-template": ^22.1.0
-    "@angular-eslint/schematics": ^22.1.0
-    "@angular-eslint/template-parser": ^22.1.0
+    "@angular-devkit/build-angular": ^22.3.0
+    "@angular/animations": ^22.3.3
+    "@angular/build": ^22.3.1
+    "@angular/cdk": ^22.3.3
+    "@angular/cli": ^22.3.1
+    "@angular/common": ^22.3.3
+    "@angular/compiler": ^22.3.3
+    "@angular/compiler-cli": ^22.3.3
+    "@angular/core": ^22.3.3
+    "@angular/forms": ^22.3.3
+    "@angular/platform-browser": ^22.3.3
+    "@angular/platform-browser-dynamic": ^22.3.3
+    "@angular/platform-server": ^22.3.3
+    "@angular/router": ^22.3.3
+    "@angular/ssr": ^22.3.1
+    "@angular-eslint/schematics": ^22.8.0
+    angular-eslint: ^22.8.0
     "ng-packagr": ^22.1.1
     "typescript": ^6.0.0
 
@@ -54,3 +52,28 @@ minimumReleaseAgeExclude:
   - '@angular/platform-browser@22.1.4'
   - '@angular/platform-server@22.1.4'
   - '@angular/router@22.1.4'
+  - '@oxfmt/binding-android-arm-eabi@0.83.0'
+  - '@oxfmt/binding-android-arm64@0.83.0'
+  - '@oxfmt/binding-darwin-arm64@0.83.0'
+  - '@oxfmt/binding-darwin-x64@0.83.0'
+  - '@oxfmt/binding-freebsd-x64@0.83.0'
+  - '@oxfmt/binding-linux-arm-gnueabihf@0.83.0'
+  - '@oxfmt/binding-linux-arm-musleabihf@0.83.0'
+  - '@oxfmt/binding-linux-arm64-gnu@0.83.0'
+  - '@oxfmt/binding-linux-arm64-musl@0.83.0'
+  - '@oxfmt/binding-linux-ppc64-gnu@0.83.0'
+  - '@oxfmt/binding-linux-riscv64-gnu@0.83.0'
+  - '@oxfmt/binding-linux-riscv64-musl@0.83.0'
+  - '@oxfmt/binding-linux-s390x-gnu@0.83.0'
+  - '@oxfmt/binding-linux-x64-gnu@0.83.0'
+  - '@oxfmt/binding-linux-x64-musl@0.83.0'
+  - '@oxfmt/binding-openharmony-arm64@0.83.0'
+  - '@oxfmt/binding-win32-arm64-msvc@0.83.0'
+  - '@oxfmt/binding-win32-ia32-msvc@0.83.0'
+  - '@oxfmt/binding-win32-x64-msvc@0.83.0'
+  - oxfmt@0.83.0
+
+overrides:
+  express@5.2.1>body-parser: ^2.4.0
+  # GHSA-mrhx-c7xc-m3w5 (high): pulled in by @angular/forms, which declares zod ^4.0.10.
+  zod: ^4.6.6

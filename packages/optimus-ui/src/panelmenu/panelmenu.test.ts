@@ -976,6 +976,67 @@ describe('PanelMenu', () => {
     });
 
     describe('Dynamic Model Changes', () => {
+        it('should keep the sub-list DOM nodes when another panel header is clicked', async () => {
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            component.multiple = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const headers = () => fixture.debugElement.queryAll(By.css('[data-pc-section="header"]'));
+            const itemElements = () => Array.from(panelMenuElement.querySelectorAll<HTMLElement>('li.p-panelmenu-item'));
+
+            headers()[0].nativeElement.click();
+            await fixture.whenStable();
+
+            const before = itemElements();
+            expect(before.length).toBeGreaterThan(0);
+            warnSpy.mockClear();
+
+            headers()[1].nativeElement.click();
+            await fixture.whenStable();
+
+            const after = itemElements();
+            before.forEach((element) => expect(after).toContain(element));
+            expect(warnSpy.mock.calls.some((args) => String(args[0]).includes('NG0956'))).toBe(false);
+
+            warnSpy.mockRestore();
+        });
+
+        it('should keep the panels and their sub-lists when the model is replaced by copies with the same ids', async () => {
+            component.model = [
+                {
+                    id: 'documents',
+                    label: 'Documents',
+                    expanded: true,
+                    items: [
+                        { id: 'work', label: 'Work' },
+                        { id: 'personal', label: 'Personal' }
+                    ]
+                },
+                { id: 'profile', label: 'Profile', expanded: false, items: [{ id: 'settings', label: 'Settings' }] }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const panels = () => Array.from(panelMenuElement.querySelectorAll<HTMLElement>('[data-pc-section="panel"]'));
+            const itemElements = () => Array.from(panelMenuElement.querySelectorAll<HTMLElement>('li.p-panelmenu-item'));
+            const panelsBefore = panels();
+            const itemsBefore = itemElements();
+
+            expect(panelsBefore.length).toBe(2);
+            expect(itemsBefore.length).toBeGreaterThan(0);
+
+            component.model = component.model!.map((item) => ({ ...item, items: item.items!.map((child) => ({ ...child })) }));
+            component.model[0].label = 'Renamed';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(panels().length).toBe(2);
+            panels().forEach((panel, index) => expect(panel).toBe(panelsBefore[index]));
+            itemsBefore.forEach((element) => expect(itemElements()).toContain(element));
+            expect(panels()[0].textContent).toContain('Renamed');
+        });
+
         it('should handle dynamic model updates', async () => {
             const dynamicFixture = TestBed.createComponent(TestDynamicPanelMenuComponent);
             const dynamicComponent = dynamicFixture.componentInstance;
@@ -1411,5 +1472,59 @@ describe('PanelMenu', () => {
                 expect(hostElement.classList.contains('HOOK_TEST_CLASS')).toBe(true);
             });
         });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+})
+class TestLeafRootPanelMenuComponent {
+    model: MenuItem[] = [{ label: 'Shipments' }, { label: 'Orders', items: [{ label: 'Pending' }] }];
+}
+
+describe('PanelMenu root item without children', () => {
+    let fixture: ComponentFixture<TestLeafRootPanelMenuComponent>;
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+    const headers = () => fixture.debugElement.queryAll(By.css('.p-panelmenu-header'));
+
+    const contentContainers = () => fixture.nativeElement.querySelectorAll('.p-panelmenu-content-container') as NodeListOf<HTMLElement>;
+
+    const clickHeader = async (index: number) => {
+        const header = headers()[index];
+
+        header.triggerEventHandler('click', { currentTarget: header.nativeElement });
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestLeafRootPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestLeafRootPanelMenuComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+    });
+
+    it('should not show an empty content area when the item is clicked', async () => {
+        await clickHeader(0);
+
+        expect(getComputedStyle(contentContainers()[0]).display).toBe('none');
+    });
+
+    it('should still show the content of an item with children when it is clicked', async () => {
+        await clickHeader(1);
+
+        expect(getComputedStyle(contentContainers()[1]).display).not.toBe('none');
     });
 });

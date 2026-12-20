@@ -66,7 +66,7 @@ const SCROLLER_INSTANCE = new InjectionToken<Scroller>('SCROLLER_INSTANCE');
                 @if (!loaderDisabled && _showLoader && d_loading) {
                     <div [class]="cx('loader')" [pBind]="ptm('loader')">
                         @if (loaderTemplate || _loaderTemplate) {
-                            @for (item of loaderArr; track item; let index = $index) {
+                            @for (item of loaderArr; track $index; let index = $index) {
                                 <ng-container
                                     *ngTemplateOutlet="
                                         loaderTemplate || _loaderTemplate;
@@ -511,6 +511,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     windowResizeListener: VoidListener;
 
+    visibilityObserver: ResizeObserver | undefined;
+
     defaultWidth: number | undefined;
 
     defaultHeight: number | undefined;
@@ -671,6 +673,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     onDestroy() {
         this.unbindResizeListener();
+        this.unbindVisibilityObserver();
 
         this.contentEl = null;
         this.initialized = false;
@@ -679,6 +682,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     viewInit() {
         if (isPlatformBrowser(this.platformId) && !this.initialized) {
             if (isVisible(this.elementViewChild?.nativeElement)) {
+                this.unbindVisibilityObserver();
                 this.setInitialState();
                 this.setContentEl(this.contentEl);
                 this.init();
@@ -688,6 +692,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                 this.defaultContentWidth = getWidth(this.contentEl);
                 this.defaultContentHeight = getHeight(this.contentEl);
                 this.initialized = true;
+            } else {
+                this.bindVisibilityObserver();
             }
         }
     }
@@ -743,8 +749,14 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         const valid = this.both ? (index as number[]).every((i) => i > -1) : (index as number) > -1;
 
         if (valid) {
+            const element = this.elementViewChild?.nativeElement;
+
+            if (!element) {
+                return;
+            }
+
             const first = this.first;
-            const { scrollTop = 0, scrollLeft = 0 } = this.elementViewChild?.nativeElement;
+            const { scrollTop = 0, scrollLeft = 0 } = element;
             const { numToleratedItems } = this.calculateNumItems();
             const contentPos = this.getContentPosition();
             const itemSize = this.itemSize;
@@ -906,9 +918,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                     this.contentEl.style.position = 'relative';
                     (<ElementRef>this.elementViewChild).nativeElement.style.contain = 'none';
 
-                    const [contentWidth, contentHeight] = [getWidth(this.contentEl), getHeight(this.contentEl)];
-                    contentWidth !== this.defaultContentWidth && ((<ElementRef>this.elementViewChild).nativeElement.style.width = '');
-                    contentHeight !== this.defaultContentHeight && ((<ElementRef>this.elementViewChild).nativeElement.style.height = '');
+                    // Drop the size of the scrolled axis so that the element is measured at the size of its content.
+                    (this.both || this.horizontal) && ((<ElementRef>this.elementViewChild).nativeElement.style.width = '');
+                    (this.both || this.vertical) && ((<ElementRef>this.elementViewChild).nativeElement.style.height = '');
 
                     const [width, height] = [getWidth((<ElementRef>this.elementViewChild).nativeElement), getHeight((<ElementRef>this.elementViewChild).nativeElement)];
                     (this.both || this.horizontal) && ((<ElementRef>this.elementViewChild).nativeElement.style.width = width < <number>this.defaultWidth ? width + 'px' : this._scrollWidth || this.defaultWidth + 'px');
@@ -930,9 +942,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (this.contentEl) {
             const style = getComputedStyle(this.contentEl);
             const left = parseFloat(style.paddingLeft) + Math.max(parseFloat(style.left) || 0, 0);
-            const right = parseFloat(style.paddingRight) + Math.max(parseFloat(style.right) || 0, 0);
+            const right = parseFloat(style.paddingRight);
             const top = parseFloat(style.paddingTop) + Math.max(parseFloat(style.top) || 0, 0);
-            const bottom = parseFloat(style.paddingBottom) + Math.max(parseFloat(style.bottom) || 0, 0);
+            const bottom = parseFloat(style.paddingBottom);
 
             return { left, right, top, bottom, x: left + right, y: top + bottom };
         }
@@ -1162,6 +1174,37 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (this.windowResizeListener) {
             this.windowResizeListener();
             this.windowResizeListener = null;
+        }
+    }
+
+    bindVisibilityObserver() {
+        if (this.visibilityObserver || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        const element = this.elementViewChild?.nativeElement;
+
+        if (!element) {
+            return;
+        }
+
+        this.zone.runOutsideAngular(() => {
+            this.visibilityObserver = new ResizeObserver(() => {
+                // `viewInit` disconnects this observer as soon as it initializes, so there is
+                // nothing to guard against here: the callback cannot run once initialized.
+                if (isVisible(element)) {
+                    this.zone.run(() => this.viewInit());
+                }
+            });
+
+            this.visibilityObserver.observe(element);
+        });
+    }
+
+    unbindVisibilityObserver() {
+        if (this.visibilityObserver) {
+            this.visibilityObserver.disconnect();
+            this.visibilityObserver = undefined;
         }
     }
 

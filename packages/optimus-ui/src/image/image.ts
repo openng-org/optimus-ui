@@ -66,7 +66,15 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
         <ng-container *ngTemplateOutlet="imageTemplate || _imageTemplate; context: { errorCallback: imageError.bind(this) }"></ng-container>
 
         @if (preview) {
-            <button [attr.aria-label]="zoomImageAriaLabel" type="button" [class]="cx('previewMask')" (click)="onImageClick()" #previewButton [ngStyle]="{ height: height + 'px', width: width + 'px' }" [pBind]="ptm('previewMask')">
+            <button
+                [attr.aria-label]="zoomImageAriaLabel"
+                type="button"
+                [class]="cx('previewMask')"
+                (click)="onImageClick()"
+                #previewButton
+                [ngStyle]="{ height: height ? height + 'px' : null, width: width ? width + 'px' : null }"
+                [pBind]="ptm('previewMask')"
+            >
                 @if (indicatorTemplate || _indicatorTemplate) {
                     <ng-container *ngTemplateOutlet="indicatorTemplate || _indicatorTemplate"></ng-container>
                 } @else {
@@ -380,6 +388,14 @@ export class Image extends BaseComponent<ImagePassThrough> {
 
     wrapper: Nullable<HTMLElement>;
 
+    private wrapperContainer: HTMLElement | null = null;
+
+    private bodyScrollBlocked = false;
+
+    private previewButtonFocusTimeout: ReturnType<typeof setTimeout> | undefined;
+
+    private closeButtonFocusTimeout: ReturnType<typeof setTimeout> | undefined;
+
     _componentStyle = inject(ImageStyle);
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
@@ -470,6 +486,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
             this.renderMask.set(true);
             this.renderPreview.set(true);
             blockBodyScroll();
+            this.bodyScrollBlocked = true;
         }
     }
 
@@ -485,7 +502,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         switch (event.code) {
             case 'Escape':
                 this.onMaskClick();
-                setTimeout(() => {
+                this.previewButtonFocusTimeout = setTimeout(() => {
                     focus(this.previewButton?.nativeElement);
                 }, 25);
                 event.preventDefault();
@@ -528,7 +545,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         this.appendContainer();
         this.moveOnTop();
         this.onShow.emit({});
-        setTimeout(() => {
+        this.closeButtonFocusTimeout = setTimeout(() => {
             focus(this.closeButton?.nativeElement);
         }, 25);
     }
@@ -548,9 +565,11 @@ export class Image extends BaseComponent<ImagePassThrough> {
         ZIndexUtils.clear(this.wrapper);
         this.container = null;
         this.wrapper = null;
+        this.wrapperContainer = null;
         this.rotate = 0;
         this.scale = this.zoomSettings.default;
         unblockBodyScroll();
+        this.bodyScrollBlocked = false;
         this.onHide.emit({});
         this.cd.markForCheck();
     }
@@ -563,8 +582,10 @@ export class Image extends BaseComponent<ImagePassThrough> {
         if (this.$appendTo() && this.$appendTo() !== 'self') {
             if (this.$appendTo() === 'body' && this.wrapper) {
                 this.document.body.appendChild(this.wrapper as HTMLElement);
+                this.wrapperContainer = this.document.body;
             } else if (this.wrapper) {
                 appendChild(this.$appendTo(), this.wrapper);
+                this.wrapperContainer = this.wrapper.parentElement;
             }
         }
     }
@@ -607,6 +628,26 @@ export class Image extends BaseComponent<ImagePassThrough> {
 
     closeAriaLabel() {
         return this.config.translation.aria ? this.config.translation.aria.close : undefined;
+    }
+
+    onDestroy() {
+        clearTimeout(this.previewButtonFocusTimeout);
+        clearTimeout(this.closeButtonFocusTimeout);
+
+        if (this.wrapper) {
+            ZIndexUtils.clear(this.wrapper);
+        }
+        if (this.wrapperContainer && this.wrapper) {
+            this.renderer.removeChild(this.wrapperContainer, this.wrapper);
+        }
+        this.wrapperContainer = null;
+        this.wrapper = null;
+        this.container = null;
+
+        if (this.bodyScrollBlocked) {
+            unblockBodyScroll();
+            this.bodyScrollBlocked = false;
+        }
     }
 
     @HostListener('document:keydown.escape') onKeydownHandler() {

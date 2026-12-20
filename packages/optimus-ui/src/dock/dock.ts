@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -219,6 +219,8 @@ export class Dock extends BaseComponent<DockPassThrough> {
 
     matchMediaListener: any;
 
+    unlistenMatchMedia: (() => void) | undefined;
+
     query: any;
 
     queryMatches = signal<boolean>(false);
@@ -339,7 +341,6 @@ export class Dock extends BaseComponent<DockPassThrough> {
             }
 
             case 'Enter':
-
             case 'Space': {
                 this.onSpaceKey();
                 event.preventDefault();
@@ -434,7 +435,7 @@ export class Dock extends BaseComponent<DockPassThrough> {
     }
 
     bindMatchMediaListener() {
-        if (!this.matchMediaListener) {
+        if (isPlatformBrowser(this.platformId) && !this.matchMediaListener) {
             const query = window.matchMedia(`(max-width: ${this.breakpoint})`);
             this.query = query;
             this.queryMatches.set(query.matches);
@@ -444,13 +445,14 @@ export class Dock extends BaseComponent<DockPassThrough> {
                 this.mobileActive.set(false);
             };
 
-            this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
+            this.unlistenMatchMedia = this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
         }
     }
 
     unbindMatchMediaListener() {
         if (this.matchMediaListener) {
-            this.matchMediaListener();
+            this.unlistenMatchMedia?.();
+            this.unlistenMatchMedia = undefined;
             this.matchMediaListener = null;
             this.query = null;
         }

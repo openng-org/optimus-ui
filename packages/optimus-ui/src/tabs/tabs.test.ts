@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideOptimus } from '@openng/optimus-ui/config';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { TabList } from './tablist';
 import { Tabs } from './tabs';
 import { TabsModule } from './tabs.module';
@@ -13,7 +15,7 @@ import { TabsModule } from './tabs.module';
             <p-tablist>
                 <p-tab [value]="1">Tab 1</p-tab>
                 <p-tab [value]="2">Tab 2</p-tab>
-                <p-tab [value]="3" [disabled]="tab3Disabled">Tab 3</p-tab>
+                <p-tab [value]="3" [disabled]="tab3Disabled" pTooltip="Unavailable tab">Tab 3</p-tab>
             </p-tablist>
             <p-tabpanels>
                 <p-tabpanel [value]="1">
@@ -191,9 +193,9 @@ describe('Tabs', () => {
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            imports: [TabsModule],
+            imports: [TabsModule, Tooltip],
             declarations: [TestTabsComponent, TestScrollableTabsComponent, TestLazyTabsComponent, TestContentChildIconsTabsComponent, TestPTTabsComponent],
-            providers: [provideZonelessChangeDetection()]
+            providers: [provideZonelessChangeDetection(), provideOptimus({ theme: { preset: {} } })]
         });
 
         fixture = TestBed.createComponent(TestTabsComponent);
@@ -376,6 +378,37 @@ describe('Tabs', () => {
     });
 
     describe('Disabled Tabs', () => {
+        it('should show tooltips on mouse enter for disabled tabs', async () => {
+            component.tab3Disabled = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            const tab3 = fixture.debugElement.queryAll(By.css('p-tab'))[2];
+            expect(getComputedStyle(tab3.nativeElement).pointerEvents).toBe('auto');
+
+            tab3.nativeElement.dispatchEvent(new MouseEvent('mouseenter'));
+            await fixture.whenStable();
+
+            const tooltip = tab3.injector.get(Tooltip);
+            expect(tooltip.container).toBeTruthy();
+            expect(tooltip.container.textContent).toContain('Unavailable tab');
+            expect(tooltip.container.style.display).toBe('inline-block');
+        });
+
+        it('should cancel mousedown on disabled tabs', async () => {
+            component.tab3Disabled = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            const tab3 = fixture.debugElement.queryAll(By.css('p-tab'))[2];
+            const mouseDownEvent = new MouseEvent('mousedown', { cancelable: true });
+            tab3.nativeElement.dispatchEvent(mouseDownEvent);
+
+            expect(mouseDownEvent.defaultPrevented).toBe(true);
+        });
+
         it('should disable specific tabs', async () => {
             component.tab3Disabled = true;
             fixture.changeDetectorRef.markForCheck();
@@ -1014,6 +1047,72 @@ describe('Tabs', () => {
 
             // After destroy, resizeObserver should be null (as per component logic)
             expect(tabList.resizeObserver).toBeNull();
+        });
+    });
+
+    describe('Ink Bar', () => {
+        let tabList: TabList;
+        let activeTab: HTMLElement;
+
+        const nextAnimationFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        // mutation observer callbacks are delivered in a microtask queued before this one
+        const deliverMutations = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
+        beforeEach(async () => {
+            // let the ink bar update of the initial value pass before watching for new ones
+            await new Promise((resolve) => setTimeout(resolve));
+            await fixture.whenStable();
+            await nextAnimationFrame();
+
+            tabList = fixture.debugElement.query(By.directive(TabList)).componentInstance;
+            activeTab = fixture.nativeElement.querySelector('p-tab[data-p-active="true"]');
+        });
+
+        it('should update the ink bar once per animation frame for any number of mutations of the active tab', async () => {
+            const scheduleSpy = vi.spyOn(tabList, 'scheduleInkBarUpdate');
+            const updateSpy = vi.spyOn(tabList, 'updateInkBar');
+            const inkbar = tabList.inkbar.nativeElement;
+            const widthBefore = inkbar.style.width;
+
+            const words = [' with', ' a', ' longer'].map((word) => document.createTextNode(word));
+            words.forEach((word) => activeTab.appendChild(word));
+            await deliverMutations();
+            words[2].appendData(' label');
+            await deliverMutations();
+
+            expect(scheduleSpy).toHaveBeenCalledTimes(2);
+            expect(updateSpy).not.toHaveBeenCalled();
+
+            await nextAnimationFrame();
+
+            expect(updateSpy).toHaveBeenCalledTimes(1);
+            expect(inkbar.style.width).not.toBe(widthBefore);
+            expect(inkbar.style.width).toBe(`${activeTab.offsetWidth}px`);
+            expect(parseFloat(inkbar.style.left)).toBeCloseTo(activeTab.getBoundingClientRect().left - tabList.tabs.nativeElement.getBoundingClientRect().left);
+        });
+
+        it('should not update the ink bar for mutations of an inactive tab', async () => {
+            const updateSpy = vi.spyOn(tabList, 'updateInkBar');
+            const inactiveTab: HTMLElement = fixture.nativeElement.querySelector('p-tab[data-p-active="false"]');
+
+            inactiveTab.appendChild(document.createTextNode(' changed'));
+            await deliverMutations();
+            await nextAnimationFrame();
+
+            expect(updateSpy).not.toHaveBeenCalled();
+        });
+
+        it('should cancel a pending ink bar update on destroy', async () => {
+            const scheduleSpy = vi.spyOn(tabList, 'scheduleInkBarUpdate');
+            const updateSpy = vi.spyOn(tabList, 'updateInkBar');
+
+            activeTab.appendChild(document.createTextNode(' changed'));
+            await deliverMutations();
+            fixture.destroy();
+            await nextAnimationFrame();
+
+            expect(scheduleSpy).toHaveBeenCalledTimes(1);
+            expect(updateSpy).not.toHaveBeenCalled();
         });
     });
 

@@ -47,6 +47,10 @@ jobs:
               run: |
                   pnpm run format:check
 
+            - name: Lint
+              run: |
+                  pnpm run lint
+
             - name: Security Audit
               run: |
                   pnpm run security:check
@@ -121,3 +125,17 @@ jobs:
                   NODE_ENV: production
               run: |
                   pnpm run build:packages
+
+            - name: Test consumer template types
+              run: |
+                  pnpm exec ngc -p packages/optimus-ui/tsconfig.type-tests.json
+
+            # The manifest tests read the library typings and API docs the build just generated
+            - name: Test manifest
+              run: |
+                  pnpm --filter docs test:manifest
+
+            # The MCP server tests read the manifest the build just generated
+            - name: Test MCP server
+              run: |
+                  pnpm run test:mcp

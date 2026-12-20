@@ -87,6 +87,15 @@ import { TableStyle } from './style/tablestyle';
 
 const TABLE_INSTANCE = new InjectionToken<Table>('TABLE_INSTANCE');
 
+// Negative match modes and their positive counterparts. The global filter checks several fields, and a
+// row passes a negative mode only when none of them matches the positive one.
+const NEGATED_GLOBAL_MATCH_MODES: Record<string, string> = {
+    [FilterMatchMode.NOT_CONTAINS]: FilterMatchMode.CONTAINS,
+    [FilterMatchMode.NOT_EQUALS]: FilterMatchMode.EQUALS,
+    [FilterMatchMode.IS_NOT]: FilterMatchMode.IS,
+    [FilterMatchMode.DATE_IS_NOT]: FilterMatchMode.DATE_IS
+};
+
 @Injectable()
 export class TableService {
     private sortSource = new Subject<SortMeta | SortMeta[] | null>();
@@ -2308,14 +2317,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                     }
 
                     if (this.filters['global'] && !globalMatch && globalFilterFieldsArray) {
-                        for (let j = 0; j < globalFilterFieldsArray.length; j++) {
-                            let globalFilterField = globalFilterFieldsArray[j].field || globalFilterFieldsArray[j];
-                            globalMatch = (<any>this.filterService).filters[(<any>this.filters['global']).matchMode](ObjectUtils.resolveFieldData(this.value[i], globalFilterField), (<FilterMetadata>this.filters['global']).value, this.filterLocale);
-
-                            if (globalMatch) {
-                                break;
-                            }
-                        }
+                        globalMatch = this.executeGlobalFilter(globalFilterFieldsArray, this.value[i], <FilterMetadata>this.filters['global']);
                     }
 
                     let matches: boolean;
@@ -2360,6 +2362,16 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         if (this.scrollable) {
             this.resetScrollTop();
         }
+    }
+
+    executeGlobalFilter(fields: any[], rowData: any, filterMeta: FilterMetadata): boolean {
+        const filterValue = filterMeta.value;
+        // A blank value is left to the negative constraint itself: negating its positive counterpart would drop every row.
+        const positiveMatchMode = this.isFilterBlank(filterValue) ? undefined : NEGATED_GLOBAL_MATCH_MODES[filterMeta.matchMode!];
+        const filterConstraint = (<any>this.filterService).filters[positiveMatchMode || filterMeta.matchMode!];
+        const anyFieldMatches = fields.some((field) => filterConstraint(ObjectUtils.resolveFieldData(rowData, field.field || field), filterValue, this.filterLocale));
+
+        return positiveMatchMode ? !anyFieldMatches : anyFieldMatches;
     }
 
     executeLocalFilter(field: string, rowData: any, filterMeta: FilterMetadata): boolean {
@@ -2730,7 +2742,13 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     private _totalTableWidth(): number[] {
         let widths = [];
         const tableHead = DomHandler.findSingle(this.el.nativeElement, '[data-pc-section="thead"]');
-        let headers = DomHandler.find(tableHead, 'tr > th');
+        const resizeHeaderRow = this.resizeColumnElement?.parentElement;
+        let headers = resizeHeaderRow ? DomHandler.find(resizeHeaderRow, 'th') : DomHandler.find(tableHead, 'tr:last-child > th');
+
+        if (!headers.length) {
+            headers = DomHandler.find(tableHead, 'tr > th');
+        }
+
         headers.forEach((header) => (widths as any[]).push(DomHandler.getOuterWidth(header)));
 
         return widths;
@@ -3069,17 +3087,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     }
 
     saveColumnWidths(state: any) {
-        let widths: any[] = [];
-        let headers: any[] = [];
-
-        const container = this.el?.nativeElement;
-
-        if (container) {
-            headers = DomHandler.find(container, '[data-pc-section="thead"] > tr > th');
-        }
-
-        headers.forEach((header) => (widths as any[]).push(DomHandler.getOuterWidth(header)));
-        state.columnWidths = widths.join(',');
+        state.columnWidths = this._totalTableWidth().join(',');
 
         if (this.columnResizeMode === 'expand' && this.tableViewChild) {
             state.tableWidth = DomHandler.getOuterWidth(this.tableViewChild.nativeElement);
@@ -3426,7 +3434,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         @if (dataTable.loading) {
             <ng-container *ngTemplateOutlet="dataTable.loadingBodyTemplate || dataTable._loadingBodyTemplate; context: { $implicit: columns, frozen: frozen }"></ng-container>
         }
-        @if (dataTable.isEmpty() && !dataTable.loading) {
+        @if (!frozen && dataTable.isEmpty() && !dataTable.loading) {
             <ng-container *ngTemplateOutlet="dataTable.emptyMessageTemplate || dataTable._emptyMessageTemplate; context: { $implicit: columns, frozen: frozen }"></ng-container>
         }
     `,
@@ -5047,7 +5055,7 @@ export class CellEditor extends BaseComponent {
         [disabled]="disabled()"
         [inputId]="inputId()"
         [name]="name()"
-        [ariaLabel]="ariaLabel"
+        [ariaLabel]="resolvedAriaLabel()"
         [binary]="true"
         [value]="value"
         (onClick)="onClick($event)"
@@ -5064,11 +5072,23 @@ export class TableRadioButton extends BaseComponent {
     readonly inputId = input<string | undefined>();
     readonly name = input<string | undefined>();
 
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>();
+
+    readonly resolvedAriaLabel = computed(() => {
+        const ariaLabel = this.ariaLabel();
+
+        if (ariaLabel) {
+            return ariaLabel;
+        }
+
+        const aria = this.dataTable.config.translation.aria;
+
+        return (this.checked() ? aria?.selectRow : aria?.unselectRow) ?? null;
+    });
 
     @ViewChild('rb') inputViewChild: Nullable<RadioButton>;
 
-    checked: boolean | undefined;
+    checked = signal<boolean | undefined>(undefined);
 
     subscription: Subscription;
 
@@ -5078,15 +5098,13 @@ export class TableRadioButton extends BaseComponent {
     ) {
         super();
         this.subscription = this.dataTable.tableService.selectionSource$.subscribe(() => {
-            this.checked = this.dataTable.isSelected(this.value);
-
-            this.ariaLabel = this.ariaLabel || (this.dataTable.config.translation.aria ? (this.checked ? this.dataTable.config.translation.aria.selectRow : this.dataTable.config.translation.aria.unselectRow) : undefined);
+            this.checked.set(this.dataTable.isSelected(this.value));
             this.cd.markForCheck();
         });
     }
 
     onInit() {
-        this.checked = this.dataTable.isSelected(this.value);
+        this.checked.set(this.dataTable.isSelected(this.value));
     }
 
     onClick(event: RadioButtonClickEvent) {
@@ -5124,12 +5142,12 @@ export class TableRadioButton extends BaseComponent {
             [disabled]="disabled()"
             [inputId]="inputId()"
             [name]="name()"
-            [ariaLabel]="ariaLabel"
+            [ariaLabel]="resolvedAriaLabel()"
             [unstyled]="unstyled()"
         >
             @if (dataTable.checkboxIconTemplate || dataTable._checkboxIconTemplate; as template) {
                 <ng-template pTemplate="icon">
-                    <ng-template *ngTemplateOutlet="template; context: { $implicit: checked }" />
+                    <ng-template *ngTemplateOutlet="template; context: { $implicit: checked() }" />
                 </ng-template>
             }
         </p-checkbox>
@@ -5146,9 +5164,21 @@ export class TableCheckbox extends BaseComponent {
     readonly inputId = input<string | undefined>();
     readonly name = input<string | undefined>();
 
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>();
 
-    checked: boolean | undefined;
+    readonly resolvedAriaLabel = computed(() => {
+        const ariaLabel = this.ariaLabel();
+
+        if (ariaLabel) {
+            return ariaLabel;
+        }
+
+        const aria = this.dataTable.config.translation.aria;
+
+        return (this.checked() ? aria?.selectRow : aria?.unselectRow) ?? null;
+    });
+
+    checked = signal<boolean | undefined>(undefined);
 
     subscription: Subscription;
 
@@ -5158,14 +5188,13 @@ export class TableCheckbox extends BaseComponent {
     ) {
         super();
         this.subscription = this.dataTable.tableService.selectionSource$.subscribe(() => {
-            this.checked = this.dataTable.isSelected(this.value);
-            this.ariaLabel = this.ariaLabel || (this.dataTable.config.translation.aria ? (this.checked ? this.dataTable.config.translation.aria.selectRow : this.dataTable.config.translation.aria.unselectRow) : undefined);
+            this.checked.set(this.dataTable.isSelected(this.value));
             this.cd.markForCheck();
         });
     }
 
     onInit() {
-        this.checked = this.dataTable.isSelected(this.value);
+        this.checked.set(this.dataTable.isSelected(this.value));
     }
 
     onClick({ originalEvent }: CheckboxChangeEvent) {
@@ -5201,12 +5230,12 @@ export class TableCheckbox extends BaseComponent {
             [disabled]="isDisabled()"
             [inputId]="inputId()"
             [name]="name()"
-            [ariaLabel]="ariaLabel"
+            [ariaLabel]="resolvedAriaLabel()"
             [unstyled]="unstyled()"
         >
             @if (dataTable.headerCheckboxIconTemplate || dataTable._headerCheckboxIconTemplate; as template) {
                 <ng-template pTemplate="icon">
-                    <ng-template *ngTemplateOutlet="template; context: { $implicit: checked }" />
+                    <ng-template *ngTemplateOutlet="template; context: { $implicit: checked() }" />
                 </ng-template>
             }
         </p-checkbox>
@@ -5228,9 +5257,21 @@ export class TableHeaderCheckbox extends BaseComponent {
     readonly inputId = input<string | undefined>();
     readonly name = input<string | undefined>();
 
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>();
 
-    checked: boolean | undefined;
+    readonly resolvedAriaLabel = computed(() => {
+        const ariaLabel = this.ariaLabel();
+
+        if (ariaLabel) {
+            return ariaLabel;
+        }
+
+        const aria = this.dataTable.config.translation.aria;
+
+        return (this.checked() ? aria?.selectAll : aria?.unselectAll) ?? null;
+    });
+
+    checked = signal<boolean | undefined>(undefined);
 
     selectionChangeSubscription: Subscription;
 
@@ -5242,23 +5283,22 @@ export class TableHeaderCheckbox extends BaseComponent {
     ) {
         super();
         this.valueChangeSubscription = this.dataTable.tableService.valueSource$.subscribe(() => {
-            this.checked = this.updateCheckedState();
-            this.ariaLabel = this.ariaLabel || (this.dataTable.config.translation.aria ? (this.checked ? this.dataTable.config.translation.aria.selectAll : this.dataTable.config.translation.aria.unselectAll) : undefined);
+            this.checked.set(this.updateCheckedState());
         });
 
         this.selectionChangeSubscription = this.dataTable.tableService.selectionSource$.subscribe(() => {
-            this.checked = this.updateCheckedState();
+            this.checked.set(this.updateCheckedState());
         });
     }
 
     onInit() {
-        this.checked = this.updateCheckedState();
+        this.checked.set(this.updateCheckedState());
     }
 
     onClick(event: CheckboxChangeEvent) {
         if (!this.disabled()) {
             if (this.dataTable.value && this.dataTable.value.length > 0) {
-                this.dataTable.toggleRowsWithCheckbox(event, this.checked || false);
+                this.dataTable.toggleRowsWithCheckbox(event, this.checked() ?? false);
             }
         }
 

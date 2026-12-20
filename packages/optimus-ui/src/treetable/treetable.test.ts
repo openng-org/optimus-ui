@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, ViewChild, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { calculateScrollbarWidth } from '@openng/optimus-ui-utils';
 import { of } from 'rxjs';
 import { TreeTable, TreeTableModule } from './treetable';
 
@@ -3858,5 +3859,305 @@ describe('TreeTable Inline PT', () => {
 
         const host = fixture.nativeElement.querySelector('p-treetable');
         expect(host?.classList.contains('INLINE_HOST_CLASS')).toBe(true);
+    });
+});
+
+describe('TreeTableCellEditor templates', () => {
+    const editorNodes: TreeNode[] = [{ data: { name: 'Root 1' } }];
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: true,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode">
+                        <td ttEditableColumn [ttEditableColumnField]="'name'">
+                            <p-treeTableCellEditor>
+                                <ng-template #input><input class="editor-input" type="text" [value]="rowData.name" /></ng-template>
+                                <ng-template #output><span class="editor-output">{{ rowData.name }}</span></ng-template>
+                            </p-treeTableCellEditor>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class NamedTemplatesCellEditorComponent {
+        nodes = editorNodes;
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: true,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template pTemplate="body" let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode">
+                        <td ttEditableColumn [ttEditableColumnField]="'name'">
+                            <p-treeTableCellEditor>
+                                <ng-template pTemplate="input"><input class="editor-input" type="text" [value]="rowData.name" /></ng-template>
+                                <ng-template pTemplate="output"><span class="editor-output">{{ rowData.name }}</span></ng-template>
+                            </p-treeTableCellEditor>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class PTemplateCellEditorComponent {
+        nodes = editorNodes;
+    }
+
+    async function render<T>(component: new (...args: any[]) => T): Promise<ComponentFixture<T>> {
+        await TestBed.configureTestingModule({
+            imports: [component],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(component);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        return fixture;
+    }
+
+    async function openCell(fixture: ComponentFixture<unknown>) {
+        const cell: HTMLElement = fixture.nativeElement.querySelector('td');
+        cell.click();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    }
+
+    it('should render #output and #input named templates', async () => {
+        const fixture = await render(NamedTemplatesCellEditorComponent);
+
+        const output = fixture.nativeElement.querySelector('.editor-output');
+        expect(output).toBeTruthy();
+        expect(output.textContent.trim()).toBe('Root 1');
+        expect(fixture.nativeElement.querySelector('.editor-input')).toBeNull();
+
+        await openCell(fixture);
+
+        expect(fixture.nativeElement.querySelector('.editor-input')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('.editor-output')).toBeNull();
+    });
+
+    it('should still render legacy pTemplate="output" and pTemplate="input" templates', async () => {
+        const fixture = await render(PTemplateCellEditorComponent);
+
+        expect(fixture.nativeElement.querySelector('.editor-output')?.textContent.trim()).toBe('Root 1');
+        expect(fixture.nativeElement.querySelector('.editor-input')).toBeNull();
+
+        await openCell(fixture);
+
+        expect(fixture.nativeElement.querySelector('.editor-input')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('.editor-output')).toBeNull();
+    });
+});
+
+describe('TreeTable scrollable layout', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [scrollable]="true" [scrollHeight]="scrollHeight()" [frozenColumns]="frozen() ? frozenColumns : undefined" [unstyled]="unstyled()">
+                <ng-template #body let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #footer>
+                    <tr>
+                        <td>Footer</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ScrollableTreeTableComponent {
+        readonly scrollHeight = input('120px');
+        readonly frozen = input(false);
+        readonly unstyled = input(false);
+        readonly nodes = Array.from({ length: 20 }, (_, index) => ({ data: { name: 'Row ' + index } }));
+        readonly frozenColumns = [{ field: 'name' }];
+    }
+
+    describe.each([false, true])('with unstyled=%s', (unstyled) => {
+        it.each([
+            { scrollHeight: '120px', frozen: false },
+            { scrollHeight: '120px', frozen: true },
+            { scrollHeight: 'flex', frozen: false },
+            { scrollHeight: 'flex', frozen: true }
+        ])('respects scroll styles with scrollHeight=$scrollHeight and frozen columns=$frozen', ({ scrollHeight, frozen }) => {
+            const fixture = TestBed.createComponent(ScrollableTreeTableComponent);
+            fixture.componentRef.setInput('scrollHeight', scrollHeight);
+            fixture.componentRef.setInput('frozen', frozen);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.detectChanges();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const bodies = host.querySelectorAll<HTMLElement>('[data-pc-section="scrollablebody"]');
+            const headers = host.querySelectorAll<HTMLElement>('[data-pc-section="scrollableheaderbox"]');
+            const footers = host.querySelectorAll<HTMLElement>('[data-pc-section="scrollablefooterbox"]');
+            const regularIndex = frozen ? 1 : 0;
+            const regularBody = bodies[regularIndex];
+            const expectedMaxHeight = scrollHeight === 'flex' ? '' : scrollHeight;
+            const expectedPadding = unstyled ? '' : calculateScrollbarWidth() + 'px';
+
+            expect(bodies).toHaveLength(regularIndex + 1);
+            expect.soft(regularBody.style.overflowY).toBe(unstyled ? '' : 'scroll');
+            expect.soft(regularBody.style.maxHeight).toBe(expectedMaxHeight);
+            expect.soft(headers[regularIndex].style.paddingRight).toBe(expectedPadding);
+            expect.soft(footers[regularIndex].style.paddingRight).toBe(expectedPadding);
+
+            if (frozen) {
+                const frozenBody = bodies[0];
+                expect.soft(frozenBody.style.overflowY).toBe('');
+                expect.soft(frozenBody.style.maxHeight).toBe(expectedMaxHeight);
+                expect.soft(headers[0].style.paddingRight).toBe('');
+                expect.soft(footers[0].style.paddingRight).toBe('');
+
+                // Give both panes a scrollable area independently of the theme or viewport height.
+                frozenBody.style.height = regularBody.style.height = '60px';
+                frozenBody.style.overflowY = 'hidden';
+                regularBody.style.overflowY = 'auto';
+                regularBody.scrollTop = 30;
+                regularBody.dispatchEvent(new Event('scroll'));
+
+                expect(regularBody.scrollTop).toBe(30);
+                expect(frozenBody.scrollTop).toBe(30);
+            }
+        });
+    });
+
+    it('updates inline scroll styles when switching between styled and unstyled', () => {
+        const fixture = TestBed.createComponent(ScrollableTreeTableComponent);
+        fixture.detectChanges();
+
+        const host: HTMLElement = fixture.nativeElement;
+        const body = host.querySelector<HTMLElement>('[data-pc-section="scrollablebody"]')!;
+        const header = host.querySelector<HTMLElement>('[data-pc-section="scrollableheaderbox"]')!;
+        const footer = host.querySelector<HTMLElement>('[data-pc-section="scrollablefooterbox"]')!;
+        const scrollbarPadding = calculateScrollbarWidth() + 'px';
+
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.detectChanges();
+        expect.soft(body.style.overflowY).toBe('');
+        expect.soft(header.style.paddingRight).toBe('');
+        expect.soft(footer.style.paddingRight).toBe('');
+
+        fixture.componentRef.setInput('unstyled', false);
+        fixture.detectChanges();
+        expect(body.style.overflowY).toBe('scroll');
+        expect(header.style.paddingRight).toBe(scrollbarPadding);
+        expect(footer.style.paddingRight).toBe(scrollbarPadding);
+    });
+});
+
+describe('TTRow keyboard navigation with frozen columns', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: true,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [columns]="scrollableCols" [frozenColumns]="frozenCols" [scrollable]="true" scrollHeight="250px" frozenWidth="200px" (onNodeExpand)="expanded.push($event.node)">
+                <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                    <tr [ttRow]="rowNode">
+                        @for (col of columns; track col.field) {
+                            <td>{{ rowData[col.field] }}</td>
+                        }
+                    </tr>
+                </ng-template>
+                <ng-template #frozenbody let-rowNode let-rowData="rowData">
+                    <tr [ttRow]="rowNode">
+                        <td>
+                            <p-treetable-toggler [rowNode]="rowNode" />
+                            {{ rowData.name }}
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class FrozenColumnsTreeTableComponent {
+        nodes: TreeNode[] = [
+            {
+                data: { name: 'Root 1', size: '100KB', type: 'Folder' },
+                children: [{ data: { name: 'Child 1.1', size: '50KB', type: 'File' } }]
+            },
+            { data: { name: 'Root 2', size: '200KB', type: 'File' } }
+        ];
+
+        frozenCols = [{ field: 'name', header: 'Name' }];
+
+        scrollableCols = [
+            { field: 'size', header: 'Size' },
+            { field: 'type', header: 'Type' }
+        ];
+
+        expanded: TreeNode[] = [];
+    }
+
+    let fixture: ComponentFixture<FrozenColumnsTreeTableComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [FrozenColumnsTreeTableComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(FrozenColumnsTreeTableComponent);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    });
+
+    function scrollableRows(): HTMLTableRowElement[] {
+        return Array.from(fixture.nativeElement.querySelectorAll('.p-treetable-scrollable-view:not(.p-treetable-frozen-view) .p-treetable-tbody > tr'));
+    }
+
+    function pressArrowRight(row: HTMLElement) {
+        const event = new KeyboardEvent('keydown', { code: 'ArrowRight', key: 'ArrowRight', bubbles: true, cancelable: true });
+        row.dispatchEvent(event);
+        return event;
+    }
+
+    it('should render the scrollable rows without a toggler', () => {
+        const rows = scrollableRows();
+
+        expect(rows.length).toBe(2);
+        expect(rows[0].querySelector('button')).toBeNull();
+    });
+
+    it('should expand a parent node on ArrowRight from a row of the scrollable view', async () => {
+        const component = fixture.componentInstance;
+
+        const event = pressArrowRight(scrollableRows()[0]);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(component.nodes[0].expanded).toBe(true);
+        expect(component.expanded).toEqual([component.nodes[0]]);
+        expect(scrollableRows().length).toBe(3);
+    });
+
+    it('should not expand a leaf node on ArrowRight from a row of the scrollable view', async () => {
+        const component = fixture.componentInstance;
+
+        const event = pressArrowRight(scrollableRows()[1]);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(component.nodes[1].expanded).toBeFalsy();
+        expect(component.expanded).toEqual([]);
+        expect(scrollableRows().length).toBe(2);
     });
 });
