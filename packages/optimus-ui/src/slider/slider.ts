@@ -315,7 +315,7 @@ export class Slider extends BaseEditableHolder<SliderPassThrough> {
 
         this.el.nativeElement.setAttribute('data-p-sliding', true);
 
-        var touchobj = event.changedTouches[0];
+        let touchobj = event.changedTouches[0];
         this.startHandleValue = this.range ? this.handleValues[index as number] : this.handleValue;
         this.dragging = true;
         if (this.range && this.handleValues && this.handleValues[0] === this.max) {
@@ -344,7 +344,7 @@ export class Slider extends BaseEditableHolder<SliderPassThrough> {
             return;
         }
 
-        var touchobj = event.changedTouches[0],
+        let touchobj = event.changedTouches[0],
             handleValue = 0;
 
         if (this.orientation === 'horizontal') {

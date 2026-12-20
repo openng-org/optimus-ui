@@ -1141,9 +1141,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 2
-    },
-    "no-var": {
-      "count": 2
     }
   },
   "apps/docs/doc/table/radiobuttonselection-doc.ts": {
@@ -1749,9 +1746,6 @@
   "apps/docs/service/productservice.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "no-var": {
-      "count": 1
     }
   },
   "packages/optimus-ui-styled/src/helpers/dt.ts": {
@@ -2064,9 +2058,6 @@
   "packages/optimus-ui/src/colorpicker/colorpicker.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "no-var": {
-      "count": 10
     }
   },
   "packages/optimus-ui/src/colorpicker/style/colorpickerstyle.ts": {
@@ -2187,9 +2178,6 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "no-var": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/datepicker/style/datepickerstyle.ts": {
@@ -2276,9 +2264,6 @@
     },
     "no-useless-escape": {
       "count": 3
-    },
-    "no-var": {
-      "count": 11
     }
   },
   "packages/optimus-ui/src/dragdrop/dragdrop.ts": {
@@ -2987,9 +2972,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-var": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/inputmask/style/inputmaskstyle.ts": {
@@ -3282,9 +3264,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    },
-    "no-var": {
-      "count": 3
     }
   },
   "packages/optimus-ui/src/paginator/style/paginatorstyle.ts": {
@@ -3348,9 +3327,6 @@
     },
     "no-useless-assignment": {
       "count": 2
-    },
-    "no-var": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/password/style/passwordstyle.ts": {
@@ -3558,9 +3534,6 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "no-var": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/slider/style/sliderstyle.ts": {
@@ -3703,9 +3676,6 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "no-var": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/tabs/style/tabliststyle.ts": {
@@ -3985,14 +3955,6 @@
       "count": 1
     },
     "no-useless-assignment": {
-      "count": 1
-    },
-    "no-var": {
-      "count": 8
-    }
-  },
-  "packages/optimus-ui/src/utils/uniquecomponentid.ts": {
-    "no-var": {
       "count": 1
     }
   },
