@@ -730,11 +730,6 @@
       "count": 3
     }
   },
-  "apps/docs/doc/message/icon-doc.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    }
-  },
   "apps/docs/doc/metergroup/template-doc.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 1
