@@ -2154,9 +2154,6 @@
     "arrow-body-style": {
       "count": 4
     },
-    "no-case-declarations": {
-      "count": 6
-    },
     "no-useless-assignment": {
       "count": 1
     }
@@ -2227,9 +2224,6 @@
   "packages/optimus-ui/src/dom/domhandler.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-case-declarations": {
-      "count": 3
     },
     "no-prototype-builtins": {
       "count": 1
@@ -2983,9 +2977,6 @@
   "packages/optimus-ui/src/inputotp/inputotp.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-case-declarations": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/inputotp/style/inputotpstyle.ts": {
