@@ -2498,6 +2498,27 @@ describe('CascadeSelect options, selection and show events', () => {
             expect(cascadeSelect.focusedOptionInfo()).toEqual({ index: -1, level: 0, parentKey: '' });
         });
 
+        it('should not expand the remaining one of two groups with the same label', async () => {
+            const twins = () => groups().map((group) => ({ ...group, name: 'G1' }));
+            await open((h) => (h.opts = twins()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [twins()[1]]));
+            await press('Enter');
+
+            expect(cascadeSelect.activeOptionPath()).toEqual([]);
+            expect(host.ctrl.value).toBeNull();
+        });
+
+        it('should ignore ArrowLeft when the focused group is gone', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+            await update(() => (host.opts = [host.opts[1]]));
+
+            expect(() => cascadeSelect.onArrowLeftKey(new KeyboardEvent('keydown'))).not.toThrow();
+            expect(cascadeSelect.focusedOptionInfo().index).toBe(-1);
+        });
+
         it('should move the focus back to the root when the expanded group is gone', async () => {
             await open((h) => (h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }]));
             await press('ArrowDown');
