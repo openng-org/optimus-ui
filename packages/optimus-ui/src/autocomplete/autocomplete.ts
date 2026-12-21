@@ -134,6 +134,7 @@ export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
             [attr.data-p]="inputMultipleDataP"
             [tabindex]="-1"
             role="listbox"
+            [attr.aria-label]="selectedItemsLabel"
             [attr.aria-orientation]="'horizontal'"
             [attr.aria-activedescendant]="focused ? focusedMultipleOptionId : undefined"
             (focus)="onMultipleContainerFocus($event)"
@@ -157,8 +158,8 @@ export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
                     [class]="cx('pcChip')"
                     [label]="!selectedItemTemplate && !_selectedItemTemplate && getOptionLabel(option)"
                     [disabled]="$disabled()"
-                    [removable]="true"
-                    (onRemove)="!readonly ? removeOption($event, i) : ''"
+                    [removable]="!readonly && !$disabled()"
+                    (onRemove)="removeOption($event, i)"
                     [unstyled]="unstyled()"
                 >
                     <ng-container *ngTemplateOutlet="selectedItemTemplate || _selectedItemTemplate; context: { $implicit: option }"></ng-container>
@@ -957,6 +958,11 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
         return this.config.getTranslation(TranslationKeys.ARIA)['listLabel'];
     }
 
+    get selectedItemsLabel(): string {
+        // A locale replaces the whole `aria` object, so one without this key also drops its default.
+        return this.config.getTranslation(TranslationKeys.ARIA)['selectedItems'] ?? 'Selected Items';
+    }
+
     get virtualScrollerDisabled() {
         return !this.virtualScroll;
     }
@@ -1156,7 +1162,10 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
      * the option object itself or the value resolved through `optionValue`.
      */
     private isOptionEqualToValue(option: any, value: any): boolean {
-        return equals(value, option, this.equalityKey()) || (this.isResolvedOptionValue(value) && equals(this.getOptionValue(option), value));
+        // Free text has no `dataKey`: comparing by it would make any two texts equal.
+        const key = typeof option === 'object' && typeof value === 'object' ? this.equalityKey() : undefined;
+
+        return equals(value, option, key) || (this.isResolvedOptionValue(value) && equals(this.getOptionValue(option), value));
     }
 
     isOptionMatched(option, value) {
@@ -1321,35 +1330,28 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     onInputPaste(event) {
-        if (this.separator && this.multiple && !this.typeahead) {
-            const pastedData = (event.clipboardData || (window as any)['clipboardData'])?.getData('Text');
-            if (pastedData) {
-                const values = pastedData.split(this.separator);
-                const newValues = [...(this.modelValue() || [])];
-
-                values.forEach((value: string) => {
-                    const trimmedValue = value.trim();
-                    if (trimmedValue && !this.isSelected(trimmedValue)) {
-                        newValues.push(trimmedValue);
-                    }
-                });
-
-                if (newValues.length > (this.modelValue() || []).length) {
-                    const addedValues = newValues.slice((this.modelValue() || []).length);
-                    this.updateModel(newValues);
-                    addedValues.forEach((addedValue) => {
-                        this.onAdd.emit({ originalEvent: event, value: addedValue });
-                    });
-                    if (this.multiInputEl?.nativeElement) {
-                        this.multiInputEl.nativeElement.value = '';
-                    } else {
-                        event.target.value = '';
-                    }
-                    event.preventDefault();
-                }
-            }
-        } else {
+        if (!this.isSeparatorMode()) {
             this.onKeyDown(event);
+            return;
+        }
+
+        const pastedData = (event.clipboardData || (window as any)['clipboardData'])?.getData('Text');
+
+        if (!pastedData) {
+            return;
+        }
+
+        // Same reasoning as handleSeparatorKey: the raw text must never reach the input, or its
+        // separators are left behind when every pasted value is a duplicate. Only clear once the
+        // paste has committed something, so a paste that adds nothing leaves any typed text alone.
+        event.preventDefault();
+
+        if (this.readonly) {
+            return;
+        }
+
+        if (this.addSeparatedValues(this.splitBySeparator(pastedData), event)) {
+            this.clearMultipleInput(event);
         }
     }
 
@@ -1429,21 +1431,21 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     handleSeparatorKey(event) {
-        if (this.separator && this.multiple && !this.typeahead) {
-            if (this.separator === event.key || (typeof this.separator === 'string' && event.key === this.separator) || (this.separator instanceof RegExp && event.key.match(this.separator))) {
-                const inputValue = (this.multiInputEl?.nativeElement?.value || event.target.value || '').trim();
-                if (inputValue && !this.isSelected(inputValue)) {
-                    this.updateModel([...(this.modelValue() || []), inputValue]);
-                    this.onAdd.emit({ originalEvent: event, value: inputValue });
-                    if (this.multiInputEl?.nativeElement) {
-                        this.multiInputEl.nativeElement.value = '';
-                    } else {
-                        event.target.value = '';
-                    }
-                    event.preventDefault();
-                }
-            }
+        if (!this.isSeparatorMode()) {
+            return;
         }
+
+        const isSeparatorKey = this.separator instanceof RegExp ? !!event.key.match(this.separator) : event.key === this.separator;
+
+        if (!isSeparatorKey) {
+            return;
+        }
+
+        // The separator is a delimiter, never a character: swallow it and clear the input even when
+        // nothing is added, otherwise it is left behind and ends up inside the next chip.
+        event.preventDefault();
+        this.addSeparatedValues(this.splitBySeparator(this.multiInputEl?.nativeElement?.value || event.target.value || ''), event);
+        this.clearMultipleInput(event);
     }
 
     onArrowDownKey(event) {
@@ -1597,7 +1599,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     onBackspaceKey(event) {
         if (this.multiple) {
-            if (isNotEmpty(this.modelValue()) && !this.inputEL?.nativeElement?.value) {
+            if (!this.readonly && isNotEmpty(this.modelValue()) && !this.inputEL?.nativeElement?.value) {
                 const removedValue = this.modelValue()[this.modelValue().length - 1];
                 const newValue = this.modelValue().slice(0, -1);
                 this.updateModel(newValue);
@@ -1670,12 +1672,73 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     removeOption(event, index) {
         event.stopPropagation();
 
+        if (this.readonly) {
+            return;
+        }
+
         const removedOption = this.modelValue()[index];
         const value = (this.modelValue() as string[]).filter((_, i) => i !== index);
 
         this.updateModel(value);
         this.onUnselect.emit({ originalEvent: event, value: removedOption });
         focus(this.inputEL?.nativeElement);
+    }
+
+    private isSeparatorMode(): boolean {
+        return !!this.separator && !!this.multiple && !this.typeahead;
+    }
+
+    private splitBySeparator(text: string): string[] {
+        const values = this.separator instanceof RegExp ? this.splitByRegExp(text, this.separator) : this.separator ? text.split(this.separator) : [text];
+
+        return values.map((value) => value.trim()).filter((value) => value.length > 0);
+    }
+
+    /** Splits at every full match. `String.split` would also return the capture groups of the separator. */
+    private splitByRegExp(text: string, separator: RegExp): string[] {
+        const values: string[] = [];
+        let start = 0;
+
+        for (const match of text.matchAll(new RegExp(separator, `${separator.flags.replace(/[gy]/g, '')}g`))) {
+            values.push(text.slice(start, match.index));
+            start = match.index + match[0].length;
+        }
+
+        return [...values, text.slice(start)];
+    }
+
+    /** Returns whether anything was actually added to the model. */
+    private addSeparatedValues(values: string[], event: Event): boolean {
+        const added: string[] = [];
+        const newValues = [...(this.modelValue() || [])];
+        // Separated text never equals an option object, so it is compared with the labels as well.
+        const selectedLabels = newValues.map((option) => this.getOptionLabel(option));
+
+        values.forEach((value) => {
+            if (this.isSelected(value) || (this.unique && (selectedLabels.includes(value) || added.includes(value)))) {
+                return;
+            }
+
+            newValues.push(value);
+            added.push(value);
+        });
+
+        if (!added.length) {
+            return false;
+        }
+
+        this.updateModel(newValues);
+        added.forEach((value) => this.onAdd.emit({ originalEvent: event, value }));
+
+        return true;
+    }
+
+    private clearMultipleInput(event: Event): void {
+        if (this.multiInputEl?.nativeElement) {
+            this.multiInputEl.nativeElement.value = '';
+        } else if ((event.target as HTMLInputElement)?.value !== undefined) {
+            (event.target as HTMLInputElement).value = '';
+        }
     }
 
     updateModel(options) {

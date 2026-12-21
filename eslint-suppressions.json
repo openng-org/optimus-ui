@@ -2933,7 +2933,7 @@
       "count": 1
     },
     "@angular-eslint/template/prefer-control-flow": {
-      "count": 40
+      "count": 39
     },
     "no-useless-assignment": {
       "count": 2
