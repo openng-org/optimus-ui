@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, ViewEncapsulation } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -153,6 +153,32 @@ class TestPTemplateImageComponent {
     alt: string = 'PTemplate Test Image';
     width: string = '250';
     previewImageSrc: string = mockPreviewImageSrc;
+}
+
+@Component({
+    template: `
+        <div class="target" #target></div>
+        @if (show()) {
+            <p-image [src]="src" [preview]="true" [appendTo]="target" (onHide)="hideCount.set(hideCount() + 1)" />
+        }
+    `,
+    styles: `
+        @keyframes test-mask-leave {
+            to {
+                opacity: 0;
+            }
+        }
+        .p-overlay-mask-leave-active {
+            animation: test-mask-leave 200ms;
+        }
+    `,
+    encapsulation: ViewEncapsulation.None,
+    imports: [ImageModule]
+})
+class TestDestroyedImageComponent {
+    show = signal(true);
+    src = mockImageSrc;
+    hideCount = signal(0);
 }
 
 describe('Image', () => {
@@ -672,6 +698,55 @@ describe('Image', () => {
 
             expect(closeFocus).not.toHaveBeenCalled();
             expect(previewFocus).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Destroy by a parent @if', () => {
+        let hostFixture: ComponentFixture<TestDestroyedImageComponent>;
+        let host: TestDestroyedImageComponent;
+        let target: HTMLElement;
+        let zIndexBefore: number;
+
+        beforeEach(async () => {
+            hostFixture = TestBed.createComponent(TestDestroyedImageComponent);
+            host = hostFixture.componentInstance;
+            hostFixture.detectChanges();
+            target = hostFixture.nativeElement.querySelector('.target');
+            zIndexBefore = ZIndexUtils.getCurrent();
+
+            (hostFixture.nativeElement.querySelector('p-image button') as HTMLButtonElement).click();
+            hostFixture.detectChanges();
+            await vi.waitFor(() => expect(target.querySelector('.p-image-mask')).toBeTruthy());
+        });
+
+        afterEach(() => document.body.classList.remove('p-overflow-hidden'));
+
+        const expectReleasedWithoutHide = () => {
+            expect(target.children.length).toBe(0);
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(host.hideCount()).toBe(0);
+        };
+
+        it('should remove the open preview from a custom appendTo without emitting onHide', () => {
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            host.show.set(false);
+            hostFixture.detectChanges();
+
+            expectReleasedWithoutHide();
+        });
+
+        it('should not emit onHide when destroyed while the close animation runs', async () => {
+            (target.querySelector('.p-image-close-button') as HTMLButtonElement).click();
+            await vi.waitFor(() => expect(target.querySelector('.p-overlay-mask-leave-active')).toBeTruthy());
+
+            host.show.set(false);
+            hostFixture.detectChanges();
+            expectReleasedWithoutHide();
+
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            expectReleasedWithoutHide();
         });
     });
 
