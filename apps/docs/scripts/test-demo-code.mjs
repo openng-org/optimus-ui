@@ -303,11 +303,13 @@ function testContentMatching(demos) {
             const hasPrimeNGComponent = /p-[\w-]+/.test(typescript);
             allPassed &= logTest('Template contains Optimus UI component', hasPrimeNGComponent);
 
-            // Check that every (click) handler in the template is defined in the class
-            const handlers = [...typescript.matchAll(/\(click\)="\s*(\w+)\(/g)].map((m) => m[1]);
-            // Only the class body, so a line in the inline template can't count as a declaration
-            const classBody = typescript.slice(typescript.indexOf('export class'));
-            const missing = handlers.filter((name) => !new RegExp(`^\\s+(?:async\\s+)?${name}\\s*\\(`, 'm').test(classBody));
+            // Every call in every (click) expression, except member calls like `$event.stopPropagation()`
+            const clickExpressions = [...typescript.matchAll(/\(click\)="([^"]*)"/g)].map((m) => m[1]);
+            const handlers = clickExpressions.flatMap((expression) => [...expression.matchAll(/(?<![.\w$])(\w+)\s*\(/g)].map((m) => m[1]));
+            // Class-level methods only: the generator indents them by 4 spaces, after the line that starts the class
+            const classStart = typescript.search(/^export class /m);
+            const classBody = classStart === -1 ? '' : typescript.slice(classStart);
+            const missing = handlers.filter((name) => !new RegExp(`^ {4}(?:async\\s+)?${name}\\s*\\(`, 'm').test(classBody));
             allPassed &= logTest('Click handlers are defined in the class', missing.length === 0, missing.join(', '));
         }
 
