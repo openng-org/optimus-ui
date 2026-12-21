@@ -1259,16 +1259,21 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         return !!processedOption && !this.isProccessedOptionGroup(processedOption);
     }
 
+    private previousProcessedOptions: any = [];
+
     private findRebuiltOption(processedOption) {
-        const siblings: any[] = (processedOption.parentKey === '' ? this.processedOptions() : this.findRebuiltOption(processedOption.parent)?.children) ?? [];
+        const root = processedOption.parentKey === '';
+        const previousSiblings: any[] = root ? this.previousProcessedOptions : processedOption.parent.children;
+        const siblings: any[] = (root ? this.processedOptions() : this.findRebuiltOption(processedOption.parent)?.children) ?? [];
         const sameOption = siblings.find((sibling) => sibling.option === processedOption.option);
 
         if (sameOption) return sameOption;
 
         const label = this.getProccessedOptionLabel(processedOption);
-        const sameLabel = isNotEmpty(label) ? siblings.filter((sibling) => this.getProccessedOptionLabel(sibling) === label) : [];
+        const withSameLabel = (options: any[]) => options.filter((option) => this.getProccessedOptionLabel(option) === label);
+        const matches = withSameLabel(siblings);
 
-        return sameLabel.length === 1 ? sameLabel[0] : undefined;
+        return isNotEmpty(label) && matches.length === 1 && withSameLabel(previousSiblings).length === 1 ? matches[0] : undefined;
     }
 
     private syncNavigationState() {
@@ -1281,6 +1286,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             .filter((processedOption) => this.isProccessedOptionGroup(processedOption) || selectedOptionPath?.includes(processedOption));
 
         this.activeOptionPath.set(activeOptionPath);
+        this.previousProcessedOptions = this.processedOptions();
 
         const parentActive = isEmpty(parentKey) || activeOptionPath.includes(rebuiltFocusedParent);
 
