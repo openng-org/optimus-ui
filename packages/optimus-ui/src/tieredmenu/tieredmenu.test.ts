@@ -191,6 +191,16 @@ describe('TieredMenu', () => {
     let tieredMenuElement: HTMLElement;
     let tieredMenu: TieredMenu;
 
+    // Tests dispatch their own events. A headless browser may rest the real pointer at the top-left
+    // corner, where the fixtures render, and hover them on its own.
+    beforeEach(() => {
+        document.body.style.pointerEvents = 'none';
+    });
+
+    afterEach(() => {
+        document.body.style.pointerEvents = '';
+    });
+
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
