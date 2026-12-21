@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, NgForm, NgModel, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -4474,6 +4475,19 @@ describe('MultiSelect auto-selection on init', () => {
         ];
     }
 
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect, FormField],
+        template: `<p-multiselect ${autoSelectInputs} [formField]="form.codes"></p-multiselect>`
+    })
+    class TestAutoSelectSignalFormComponent {
+        options = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        form = form(signal<{ codes: any }>({ codes: null }));
+    }
+
     const createAutoSelectFixture = async <T>(component: new () => T, init?: (instance: T) => void) => {
         TestBed.configureTestingModule({
             imports: [component],
@@ -4547,6 +4561,29 @@ describe('MultiSelect auto-selection on init', () => {
 
         expect(control.value).toBeNull();
         expect(multiselect.modelValue()).toBeNull();
+    });
+
+    for (const component of [TestAutoSelectNoFormComponent, TestAutoSelectFormControlComponent]) {
+        it(`should let a clear right after init win (${component === TestAutoSelectNoFormComponent ? 'no form' : 'form control'})`, async () => {
+            TestBed.configureTestingModule({ imports: [component], providers: [provideZonelessChangeDetection()] });
+            const fixture = TestBed.createComponent<any>(component);
+            fixture.detectChanges();
+            const multiselect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance as MultiSelect;
+            expect(multiselect.modelValue()).toEqual(['a']);
+
+            multiselect.clear(new MouseEvent('click'));
+            await fixture.whenStable();
+
+            expect(multiselect.modelValue()).toBeNull();
+            expect(fixture.componentInstance.control?.value ?? null).toBeNull();
+        });
+    }
+
+    it('should write the auto-selected value to a signal form field', async () => {
+        const { fixture, multiselect } = await createAutoSelectFixture(TestAutoSelectSignalFormComponent);
+
+        expect(fixture.componentInstance.form.codes().value()).toEqual(['a']);
+        expect(multiselect.modelValue()).toEqual(['a']);
     });
 
     it('should auto-select the first option value without a form binding', async () => {

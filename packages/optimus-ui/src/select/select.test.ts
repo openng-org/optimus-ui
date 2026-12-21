@@ -4948,6 +4948,47 @@ describe('Select auto-selection on init', () => {
         expect(select.modelValue()).toBeNull();
     });
 
+    describe('before the auto-selected value reaches the form', () => {
+        const createUnsettled = <T>(component: new () => T) => {
+            TestBed.configureTestingModule({ imports: [component], providers: [provideZonelessChangeDetection()] });
+            const fixture = TestBed.createComponent(component);
+            fixture.detectChanges();
+
+            return { fixture, select: fixture.debugElement.query(By.directive(Select)).componentInstance as Select };
+        };
+
+        it('should let a reset of the form control win', async () => {
+            const { fixture, select } = createUnsettled(TestAutoSelectFormControlComponent);
+
+            fixture.componentInstance.control.reset();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.control.value).toBeNull();
+            expect(select.modelValue()).toBeNull();
+        });
+
+        it('should let a clear win with ngModel', async () => {
+            const { fixture, select } = createUnsettled(TestAutoSelectNgModelComponent);
+
+            select.clear();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.model).toBeNull();
+            expect(select.modelValue()).toBeNull();
+        });
+    });
+
+    it('should commit the auto-selected value of a control that updates on blur', async () => {
+        const { fixture } = await createAutoSelectFixture(TestAutoSelectFormControlComponent, (host) => (host.control = new FormControl<any>(null, { updateOn: 'blur' })));
+        const control = fixture.componentInstance.control;
+
+        expect(control.value).toBe('a');
+        expect(control.pristine).toBe(true);
+        expect(control.untouched).toBe(true);
+    });
+
     it('should auto-select the first option value without a form binding', async () => {
         const { select } = await createAutoSelectFixture(TestAutoSelectNoFormComponent);
 
