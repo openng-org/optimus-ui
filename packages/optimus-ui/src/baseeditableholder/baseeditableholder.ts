@@ -1,4 +1,4 @@
-import { booleanAttribute, computed, Directive, input, signal } from '@angular/core';
+import { booleanAttribute, computed, DestroyRef, Directive, input, signal } from '@angular/core';
 import { AbstractControl, ControlValueAccessor, NgControl, NgModel } from '@angular/forms';
 import { isEmpty, isNotEmpty } from '@openng/optimus-ui-utils';
 import { BaseModelHolder } from '@openng/optimus-ui/basemodelholder';
@@ -59,6 +59,7 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
 
         if (ngControl && this.modelValue() !== value && isNotEmpty(this.modelValue())) {
             this.autoSelectedValue = { value: this.modelValue(), ngControl, pendingFormWrites: this.formConnected ? 0 : ngControl instanceof NgModel ? 2 : 1 };
+            this.injector.get(DestroyRef).onDestroy(() => (this.autoSelectedValue = null));
             Promise.resolve().then(() => Promise.resolve().then(() => this.pushAutoSelectedValue()));
         }
     }
@@ -72,10 +73,15 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
         }
 
         const { value, ngControl } = autoSelected;
+        const { control } = ngControl;
 
-        if (ngControl.control instanceof AbstractControl) {
-            ngControl.control.setValue(value, { emitModelToViewChange: false });
-            ngControl.viewToModelUpdate(value);
+        if (control instanceof AbstractControl) {
+            if (isNotEmpty(control.value)) {
+                return;
+            }
+
+            control.setValue(value, { emitModelToViewChange: false });
+            ngControl.viewToModelUpdate(control.value);
         } else {
             this.onModelChange(value);
         }
