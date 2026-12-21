@@ -12,7 +12,6 @@ import { OverlayModule } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPickerPassThrough } from '@openng/optimus-ui/types/colorpicker';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { ColorPickerStyle } from './style/colorpickerstyle';
 
 export const COLORPICKER_VALUE_ACCESSOR: any = {
@@ -57,6 +56,7 @@ const COLORPICKER_INSTANCE = new InjectionToken<ColorPicker>('COLORPICKER_INSTAN
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
             [options]="overlayOptions()"
+            [autoZIndex]="autoZIndex ? undefined : false"
             [target]="'@parent'"
             [inline]="inline"
             [appendTo]="$appendTo()"
@@ -366,7 +366,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
                 break;
 
             case 'hsb':
-                val = this.value;
+                val = { ...this.value };
                 break;
         }
 
@@ -671,7 +671,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
                     break;
 
                 case 'hsb':
-                    this.value = value;
+                    this.value = { ...value };
                     break;
             }
         } else {
@@ -690,10 +690,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
             this.scrollHandler = null;
-        }
-
-        if (this.overlayViewChild?.nativeElement && this.autoZIndex) {
-            ZIndexUtils.clear(this.overlayViewChild?.nativeElement);
         }
     }
 }
