@@ -16,7 +16,7 @@ import { ProgressBarStyle } from './style/progressbarstyle';
     imports: [CommonModule, SharedModule, Bind],
     template: `
         @if (mode() === 'determinate') {
-            <div [class]="cn(cx('value'), valueStyleClass())" [pBind]="ptm('value')" [style.width]="value() + '%'" [style.display]="'flex'" [style.background]="color()" [attr.data-p]="dataP()">
+            <div [class]="cn(cx('value'), valueStyleClass())" [pBind]="ptm('value')" [style.width]="value() != null ? value() + '%' : null" [style.display]="'flex'" [style.background]="color()" [attr.data-p]="dataP()">
                 <div [class]="cx('label')" [pBind]="ptm('label')" [attr.data-p]="dataP()">
                     @if (showValue() && !contentTemplate() && !_contentTemplate()) {
                         <div [style.display]="value() != null && value() !== 0 ? 'flex' : 'none'">{{ value() }}{{ unit() }}</div>
@@ -37,7 +37,7 @@ import { ProgressBarStyle } from './style/progressbarstyle';
         '[attr.aria-valuemin]': '0',
         '[attr.aria-valuenow]': 'value()',
         '[attr.aria-valuemax]': '100',
-        '[attr.aria-level]': 'value() + unit()',
+        '[attr.aria-valuetext]': 'value() != null ? value() + unit() : null',
         '[class]': "cx('root')",
         '[attr.data-p]': 'dataP()'
     },
