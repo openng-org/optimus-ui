@@ -3,7 +3,7 @@ import { Observable, Subject } from 'rxjs';
  * Dynamic Dialog instance.
  * @group Components
  */
-export class DynamicDialogRef<ComponentType = any, CloseResult = any, MaximizeResult = any> {
+export class DynamicDialogRef<ComponentType = any, CloseResult = any> {
     /**
      * Closes dialog.
      * @group Method
@@ -56,10 +56,10 @@ export class DynamicDialogRef<ComponentType = any, CloseResult = any, MaximizeRe
     }
     /**
      * Callback to invoke on dialog is maximized.
-     * @param {*} value - Size value.
+     * @param {{ maximized: boolean }} value - Size value.
      * @group Method
      */
-    maximize(value: MaximizeResult) {
+    maximize(value: { maximized: boolean }) {
         this._onMaximize.next(value);
     }
 
@@ -109,13 +109,13 @@ export class DynamicDialogRef<ComponentType = any, CloseResult = any, MaximizeRe
      */
     onResizeEnd: Observable<MouseEvent> = this._onResizeEnd.asObservable();
 
-    private readonly _onMaximize = new Subject<MaximizeResult>();
+    private readonly _onMaximize = new Subject<{ maximized: boolean }>();
     /**
      * Event triggered on dialog is maximized.
-     * @param {*} value - Size value.
+     * @param {{ maximized: boolean }} value - Size value.
      * @group Events
      */
-    onMaximize: Observable<MaximizeResult> = this._onMaximize.asObservable();
+    onMaximize: Observable<{ maximized: boolean }> = this._onMaximize.asObservable();
 
     /**
      * Event triggered on child component load.
