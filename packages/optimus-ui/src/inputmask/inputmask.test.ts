@@ -1839,7 +1839,7 @@ describe('InputMaskDirective', () => {
 
             // Simulate input completion
             if (directive.isCompleted()) {
-                directive.onCompleteEvent.emit();
+                directive.onComplete.emit();
             }
 
             fixture.detectChanges();
