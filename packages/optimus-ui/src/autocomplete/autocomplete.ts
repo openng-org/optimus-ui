@@ -59,10 +59,10 @@ import { AutoCompleteStyle } from './style/autocompletestyle';
 
 const AUTOCOMPLETE_INSTANCE = new InjectionToken<AutoComplete>('AUTOCOMPLETE_INSTANCE');
 
-const optionalNumberAttribute = (value: unknown): number | undefined => {
+function optionalNumberAttribute(value: unknown): number | undefined {
     const result = numberAttribute(value);
     return isNaN(result) ? undefined : result;
-};
+}
 
 export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
