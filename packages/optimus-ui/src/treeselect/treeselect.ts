@@ -763,7 +763,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
             // the filter input is rendered by the child p-tree, not by this template
             this.filterInputAutoFocus && this.treeViewChild?.filterViewChild?.nativeElement.focus();
         } else {
-            let focusableElements = <any>getFocusableElements(this.panelEl?.nativeElement!);
+            let focusableElements = this.panelEl ? <any>getFocusableElements(this.panelEl.nativeElement) : undefined;
 
             if (focusableElements && focusableElements.length > 0) {
                 focusableElements[0].focus();

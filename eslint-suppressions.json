@@ -2148,9 +2148,6 @@
     "@typescript-eslint/ban-ts-comment": {
       "count": 1
     },
-    "@typescript-eslint/no-non-null-asserted-optional-chain": {
-      "count": 1
-    },
     "arrow-body-style": {
       "count": 4
     },
@@ -3631,9 +3628,6 @@
     "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     },
-    "@typescript-eslint/no-non-null-asserted-optional-chain": {
-      "count": 3
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
     },
@@ -3834,9 +3828,6 @@
     },
     "@angular-eslint/template/eqeqeq": {
       "count": 1
-    },
-    "@typescript-eslint/no-non-null-asserted-optional-chain": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/treeselect/style/treeselectstyle.ts": {
@@ -3851,9 +3842,6 @@
   },
   "packages/optimus-ui/src/treeselect/treeselect.ts": {
     "@angular-eslint/template/prefer-control-flow": {
-      "count": 1
-    },
-    "@typescript-eslint/no-non-null-asserted-optional-chain": {
       "count": 1
     }
   },

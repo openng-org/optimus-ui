@@ -3520,7 +3520,7 @@ export class TableBody extends BaseComponent {
     }
 
     shouldRenderRowspan(value: any, rowData: any, i: number) {
-        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy!);
+        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy || '');
         let prevRowData = value[i - 1];
         if (prevRowData) {
             let previousRowFieldData = ObjectUtils.resolveFieldData(prevRowData, this.dataTable?.groupRowsBy || '');
@@ -3531,7 +3531,7 @@ export class TableBody extends BaseComponent {
     }
 
     calculateRowGroupSize(value: any, rowData: any, index: number) {
-        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy!);
+        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy || '');
         let nextRowFieldData = currentRowFieldData;
         let groupRowSpan = 0;
 
@@ -3802,7 +3802,8 @@ export class SortableColumn extends BaseComponent {
     }
 
     isFilterElement(element: HTMLElement) {
-        return this.isFilterElementIconOrButton(element) || this.isFilterElementIconOrButton(element?.parentElement?.parentElement!);
+        const grandparent = element?.parentElement?.parentElement;
+        return this.isFilterElementIconOrButton(element) || (!!grandparent && this.isFilterElementIconOrButton(grandparent));
     }
 
     private isFilterElementIconOrButton(element: HTMLElement) {
