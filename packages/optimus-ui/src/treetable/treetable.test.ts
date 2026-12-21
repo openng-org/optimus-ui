@@ -4161,3 +4161,81 @@ describe('TTRow keyboard navigation with frozen columns', () => {
         expect(scrollableRows().length).toBe(2);
     });
 });
+
+describe('TreeTable row checkbox focus (#2408)', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys">
+                <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                    <tr [ttRow]="rowNode">
+                        @for (col of columns; track col; let i = $index) {
+                            <td>
+                                @if (i === 0) {
+                                    <p-treetable-checkbox [value]="rowNode" />
+                                }
+                                {{ rowData[col.field] }}
+                            </td>
+                        }
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class CheckboxRowTreeTableComponent {
+        nodes: TreeNode[] = [
+            { key: '0', data: { name: 'Root 1' } },
+            { key: '1', data: { name: 'Root 2' } }
+        ];
+        columns = [{ field: 'name', header: 'Name' }];
+        selectionKeys: any = {};
+    }
+
+    let fixture: ComponentFixture<CheckboxRowTreeTableComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [CheckboxRowTreeTableComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(CheckboxRowTreeTableComponent);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    });
+
+    function firstRow(): HTMLTableRowElement {
+        return fixture.nativeElement.querySelector('.p-treetable-tbody > tr');
+    }
+
+    function pressKey(row: HTMLElement, code: string) {
+        const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true });
+        row.dispatchEvent(event);
+        return event;
+    }
+
+    it('should keep the native row checkbox input out of the tab order', () => {
+        const input = firstRow().querySelector('p-treetable-checkbox input[type="checkbox"]');
+
+        expect(input?.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('should toggle the node checkbox on Space and Enter for a row with only [ttRow]', async () => {
+        const row = firstRow();
+
+        const spaceEvent = pressKey(row, 'Space');
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(spaceEvent.defaultPrevented).toBe(true);
+        expect(fixture.componentInstance.selectionKeys['0']?.checked).toBe(true);
+
+        pressKey(row, 'Enter');
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.selectionKeys['0']?.checked).toBeFalsy();
+    });
+});

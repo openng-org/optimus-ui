@@ -3389,7 +3389,7 @@ export class TTContextMenuRow extends BaseComponent {
             [disabled]="disabled"
             [indeterminate]="partialChecked"
             [styleClass]="cx('pcNodeCheckbox')"
-            [tabIndex]="-1"
+            [tabindex]="-1"
             [unstyled]="unstyled()"
         >
             @if (tt.checkboxIconTemplate || tt._checkboxIconTemplate) {
@@ -3871,6 +3871,11 @@ export class TTRow extends BaseComponent {
     @HostListener('keydown', ['$event'])
     onKeyDown(event: KeyboardEvent) {
         switch (event.code) {
+            case 'Enter':
+            case 'Space':
+                this.onEnterKey(event);
+                break;
+
             case 'ArrowDown':
                 this.onArrowDownKey(event);
                 break;
@@ -3901,6 +3906,27 @@ export class TTRow extends BaseComponent {
 
             default:
                 break;
+        }
+    }
+
+    onEnterKey(event: KeyboardEvent) {
+        // Rows with only [ttRow] have no TTSelectableRow to toggle the node's
+        // checkbox, so Space/Enter does it here in checkbox selection mode,
+        // following the same selectionKeys branching as TTCheckbox.onClick.
+        if (this.tt.selectionMode === 'checkbox') {
+            if (this.tt.selectionKeys) {
+                this.tt.toggleCheckbox({
+                    originalEvent: event,
+                    check: !this.tt.isNodeSelected(this.rowNode.node),
+                    rowNode: this.rowNode
+                });
+            } else {
+                this.tt.toggleNodeWithCheckbox({
+                    originalEvent: event,
+                    rowNode: this.rowNode
+                });
+            }
+            event.preventDefault();
         }
     }
 
