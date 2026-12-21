@@ -1281,6 +1281,8 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const { index, level, parentKey } = this.focusedOptionInfo();
         const focusedParent = this.activeOptionPath().find((p) => p.key === parentKey);
         const rebuiltFocusedParent = focusedParent && this.findRebuiltOption(focusedParent);
+        const focusedOption = (focusedParent?.children ?? this.previousProcessedOptions)[index];
+        const rebuiltFocusedOption = focusedOption && this.findRebuiltOption(focusedOption);
         const activeOptionPath = this.activeOptionPath()
             .map((processedOption) => this.findRebuiltOption(processedOption))
             .filter((processedOption) => this.isProccessedOptionGroup(processedOption) || selectedOptionPath?.includes(processedOption));
@@ -1290,11 +1292,9 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
         const parentActive = isEmpty(parentKey) || activeOptionPath.includes(rebuiltFocusedParent);
 
-        this.focusedOptionInfo.set(parentActive ? { index, level, parentKey: rebuiltFocusedParent?.key ?? '' } : { index: -1, level: 0, parentKey: '' });
+        const focusedIndex = this.isValidOption(rebuiltFocusedOption) ? rebuiltFocusedOption.index : -1;
 
-        if (this.focusedOptionInfo().index !== -1 && !this.isValidOption(this.visibleOptions()[index])) {
-            this.focusedOptionInfo.set({ index: -1, level: 0, parentKey: '' });
-        }
+        this.focusedOptionInfo.set(parentActive ? { index: focusedIndex, level, parentKey: rebuiltFocusedParent?.key ?? '' } : { index: -1, level: 0, parentKey: '' });
     }
 
     findFirstOptionIndex() {

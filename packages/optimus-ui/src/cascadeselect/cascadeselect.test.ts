@@ -3012,6 +3012,10 @@ describe('CascadeSelect options, selection and show events', () => {
 
             await update(() => (host.opts = [{ name: 'B', code: 'b' }]));
             await press('Enter');
+            expect(host.ctrl.value).toBeNull();
+
+            await press('ArrowDown');
+            await press('Enter');
 
             expect(host.ctrl.value).toBe('b');
         });
@@ -3029,13 +3033,17 @@ describe('CascadeSelect options, selection and show events', () => {
             await update(() => (host.ogc = ['others']));
             expect(cascadeSelect.activeOptionPath().map((p) => p.key)).toEqual(['0']);
             await press('Enter');
+            expect(host.ctrl.value).toBeNull();
+
+            await press('ArrowDown');
+            await press('Enter');
 
             expect(host.ctrl.value).toBe('b');
         });
 
         it('should not keep the focus on a disabled option', async () => {
             await open((h) => {
-                h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b', disabled: true }] }];
+                h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'A', code: 'a', disabled: true }] }];
                 h.ogc = ['items'];
             });
             await press('ArrowDown');
@@ -3079,6 +3087,30 @@ describe('CascadeSelect options, selection and show events', () => {
 
             expect(cascadeSelect.activeOptionPath().map((p) => p.option.name)).toEqual(['G1']);
             expect(cascadeSelect.focusedOptionInfo().parentKey).toBe('1');
+        });
+
+        it('should keep the focus on the same option when the options of a group are reordered', async () => {
+            const items = [
+                { name: 'A', code: 'a' },
+                { name: 'B', code: 'b' }
+            ];
+            await open((h) => (h.opts = [{ name: 'G1', items }]));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [{ name: 'G1', items: [...items].reverse() }]));
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('a');
+        });
+
+        it('should not focus an option of another group that reuses the label', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [{ name: 'G1', items: [{ name: 'X', code: 'x' }] }]));
+            await press('Enter');
+
+            expect(host.ctrl.value).toBeNull();
         });
 
         it('should not expand another group at the position of a removed one', async () => {
