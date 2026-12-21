@@ -71,6 +71,7 @@ export const SELECT_VALUE_ACCESSOR: any = {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-selectItem',
     standalone: true,
     imports: [CommonModule, SharedModule, Ripple, CheckIcon, BlankIcon, BindModule],

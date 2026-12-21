@@ -532,6 +532,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'div[pGalleriaContent]',
     standalone: false,
     template: `
@@ -742,6 +743,7 @@ export class GalleriaContent extends BaseComponent<GalleriaPassThrough> {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'div[pGalleriaItemSlot]',
     standalone: false,
     template: `
@@ -880,6 +882,7 @@ export class GalleriaItemSlot extends BaseComponent<GalleriaPassThrough> {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'div[pGalleriaItem]',
     standalone: false,
     template: `
@@ -1134,6 +1137,7 @@ export class GalleriaItem extends BaseComponent<GalleriaPassThrough> {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'div[pGalleriaThumbnails]',
     standalone: false,
     template: `

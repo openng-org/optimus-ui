@@ -55,6 +55,7 @@ import { FileUploadStyle } from './style/fileuploadstyle';
 const FILEUPLOAD_INSTANCE = new InjectionToken<FileUpload>('FILEUPLOAD_INSTANCE');
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: '[pFileContent]',
     standalone: true,
     template: `@for (file of files(); track file?.name + '-' + $index; let index = $index) {
