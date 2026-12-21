@@ -171,10 +171,10 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get autoZIndex(): boolean {
-        const value = this._autoZIndex || this.overlayOptions?.autoZIndex;
+        const value = this._autoZIndex ?? this.overlayOptions?.autoZIndex;
         return value === undefined ? true : value;
     }
-    set autoZIndex(value: boolean) {
+    set autoZIndex(value: boolean | undefined) {
         this._autoZIndex = value;
     }
     /**
