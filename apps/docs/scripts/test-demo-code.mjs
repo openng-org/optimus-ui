@@ -20,7 +20,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 // Test configuration
 const DEMOS_JSON_PATH = path.join(ROOT_DIR, 'public', 'demos.json');
-const TEST_SELECTORS = ['select-basic-demo', 'table-filter-advanced-demo', 'autocomplete-basic-demo', 'button-basic-demo'];
+const TEST_SELECTORS = ['select-basic-demo', 'table-filter-advanced-demo', 'autocomplete-basic-demo', 'button-basic-demo', 'toast-sticky-demo'];
 
 // Colors for console output
 const colors = {
@@ -302,6 +302,11 @@ function testContentMatching(demos) {
             // Check for Optimus UI component in template
             const hasPrimeNGComponent = /p-[\w-]+/.test(typescript);
             allPassed &= logTest('Template contains Optimus UI component', hasPrimeNGComponent);
+
+            // Check that every (click) handler in the template is defined in the class
+            const handlers = [...typescript.matchAll(/\(click\)="(\w+)\(/g)].map((m) => m[1]);
+            const missing = handlers.filter((name) => !new RegExp(`^\\s+${name}\\(`, 'm').test(typescript));
+            allPassed &= logTest('Click handlers are defined in the class', missing.length === 0, missing.join(', '));
         }
 
         // Test: Component class name matches selector

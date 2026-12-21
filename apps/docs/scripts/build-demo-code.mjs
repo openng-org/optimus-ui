@@ -529,7 +529,8 @@ function extractOtherMethods(content) {
     const searchContent = beforeCode + '\n' + betweenCodeAndExtFiles;
 
     // Match method definitions
-    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^\{]+))?\s*\{([\s\S]*?)\n\s{4}\}/gm;
+    // An empty `{}` body ends the match, so a one-line `constructor(...) {}` does not swallow the method after it
+    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^\{]+))?\s*\{(?:\s*\}|([\s\S]*?)\n\s{4}\})/gm;
     let match;
 
     const skipMethods = ['ngOnInit', 'loadDemoData', 'constructor', 'ngAfterViewChecked', 'ngAfterViewInit'];
@@ -541,7 +542,7 @@ function extractOtherMethods(content) {
         seenMethods.add(methodName);
 
         // Normalize the method body indentation
-        const rawBody = match[4].trim();
+        const rawBody = (match[4] ?? '').trim();
         const normalizedBody = normalizeCodeIndent(rawBody);
 
         methods.push({
