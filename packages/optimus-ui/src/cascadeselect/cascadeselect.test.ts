@@ -2828,6 +2828,7 @@ describe('CascadeSelect options, selection and show events', () => {
                 optionLabel="name"
                 optionValue="code"
                 optionGroupLabel="name"
+                optionDisabled="disabled"
                 [optionGroupChildren]="ogc"
                 [loading]="loading"
                 [loadingIcon]="loadingIcon"
@@ -2979,10 +2980,14 @@ describe('CascadeSelect options, selection and show events', () => {
     it('should keep the value when an option inside a group with the same value matches it', async () => {
         await create();
 
-        await update(() => (host.opts = [{ name: 'Group', code: 'a', items: [{ name: 'A', code: 'a' }] }]));
+        await update(() => (host.opts = [{ name: 'Group', code: 'a', items: [{ name: 'New A', code: 'a' }] }]));
 
         expect(host.ctrl.value).toBe('a');
         expect(host.changes).toEqual([]);
+        expect(label()).toBe('New A');
+
+        cascadeSelect.show();
+        expect(cascadeSelect.focusedOptionInfo()).toEqual({ index: 0, level: 1, parentKey: '0' });
     });
 
     describe('new options while the panel is open', () => {
@@ -3026,6 +3031,64 @@ describe('CascadeSelect options, selection and show events', () => {
             await press('Enter');
 
             expect(host.ctrl.value).toBe('b');
+        });
+
+        it('should not keep the focus on a disabled option', async () => {
+            await open((h) => {
+                h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b', disabled: true }] }];
+                h.ogc = ['items'];
+            });
+            await press('ArrowDown');
+            await press('ArrowRight');
+            await press('ArrowRight');
+
+            await update(() => (host.ogc = ['others']));
+            await press('Enter');
+
+            expect(host.ctrl.value).toBeNull();
+        });
+
+        const groups = () => [
+            { name: 'G1', items: [{ name: 'A', code: 'a' }] },
+            { name: 'G2', items: [{ name: 'B', code: 'b' }] }
+        ];
+
+        const expandFirstGroup = async () => {
+            await press('ArrowDown');
+            await press('ArrowRight');
+            await press('ArrowRight');
+            expect(cascadeSelect.activeOptionPath().map((p) => p.option.name)).toEqual(['G1']);
+        };
+
+        it('should keep the same group expanded when the options are reordered', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [...host.opts].reverse()));
+            expect(cascadeSelect.activeOptionPath().map((p) => p.key)).toEqual(['1']);
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('a');
+        });
+
+        it('should keep the same group expanded when the option objects are replaced', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = groups().reverse()));
+
+            expect(cascadeSelect.activeOptionPath().map((p) => p.option.name)).toEqual(['G1']);
+            expect(cascadeSelect.focusedOptionInfo().parentKey).toBe('1');
+        });
+
+        it('should not expand another group at the position of a removed one', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [host.opts[1]]));
+
+            expect(cascadeSelect.activeOptionPath()).toEqual([]);
+            expect(cascadeSelect.focusedOptionInfo()).toEqual({ index: -1, level: 0, parentKey: '' });
         });
 
         it('should move the focus back to the root when the expanded group is gone', async () => {
