@@ -86,7 +86,7 @@ const PAGINATOR_INSTANCE = new InjectionToken<Paginator>('PAGINATOR_INSTANCE');
                         type="button"
                         [class]="cx('page', { pageLink })"
                         [attr.aria-label]="getPageAriaLabel(pageLink)"
-                        [attr.aria-current]="pageLink - 1 == getPage() ? 'page' : undefined"
+                        [attr.aria-current]="pageLink - 1 === getPage() ? 'page' : undefined"
                         (click)="onPageLinkClick($event, pageLink - 1)"
                         pRipple
                     >

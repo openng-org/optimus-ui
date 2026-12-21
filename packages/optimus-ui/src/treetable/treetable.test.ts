@@ -3144,7 +3144,7 @@ class TestBasicTreeTableComponent {
                 <tr [ttRow]="rowNode">
                     @for (col of columns; track col; let i = $index) {
                         <td [ttEditableColumn]="rowData" [ttEditableColumnField]="col.field">
-                            @if (i == 0) {
+                            @if (i === 0) {
                                 <p-treeTableToggler [rowNode]="rowNode"></p-treeTableToggler>
                             }
                             {{ rowData[col.field] }}

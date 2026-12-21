@@ -96,7 +96,7 @@ export const INPUTNUMBER_VALUE_ACCESSOR: any = {
             [fluid]="hasFluid"
             [attr.data-p]="dataP"
         />
-        @if (buttonLayout != 'vertical' && showClear && value) {
+        @if (buttonLayout !== 'vertical' && showClear && value) {
             @if (!clearIconTemplate && !_clearIconTemplate) {
                 <svg data-p-icon="times" [pBind]="ptm('clearIcon')" [class]="cx('clearIcon')" (click)="clear()" />
             }

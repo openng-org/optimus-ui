@@ -1547,9 +1547,6 @@
     "@angular-eslint/prefer-inject": {
       "count": 1
     },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 3
     }
@@ -2125,11 +2122,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/dataview/dataview.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/dataview/style/dataviewstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
@@ -2137,9 +2129,6 @@
   },
   "packages/optimus-ui/src/datepicker/datepicker.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 2
-    },
-    "@angular-eslint/template/eqeqeq": {
       "count": 2
     },
     "@angular-eslint/template/prefer-control-flow": {
@@ -2963,9 +2952,6 @@
     "@angular-eslint/prefer-inject": {
       "count": 1
     },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    },
     "no-useless-assignment": {
       "count": 1
     }
@@ -3231,9 +3217,6 @@
     }
   },
   "packages/optimus-ui/src/paginator/paginator.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
     }
@@ -3498,9 +3481,6 @@
     }
   },
   "packages/optimus-ui/src/slider/slider.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 8
-    },
     "no-useless-assignment": {
       "count": 1
     }
@@ -3621,9 +3601,6 @@
     },
     "@angular-eslint/prefer-standalone": {
       "count": 25
-    },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 2
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 15
@@ -3832,9 +3809,6 @@
     "@angular-eslint/prefer-inject": {
       "count": 1
     },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-asserted-optional-chain": {
       "count": 2
     }
@@ -3863,9 +3837,6 @@
     }
   },
   "packages/optimus-ui/src/treetable/treetable.test.ts": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
@@ -3891,9 +3862,6 @@
     },
     "@angular-eslint/prefer-standalone": {
       "count": 16
-    },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 2
     },
     "@typescript-eslint/ban-ts-comment": {
       "count": 2
