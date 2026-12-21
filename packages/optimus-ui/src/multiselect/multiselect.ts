@@ -1397,7 +1397,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
     public updateModel(value, event?) {
         this.value = value;
         this.onModelChange(value);
-        this.writeValue(value);
+        this.writeControlValue(value, this.writeModelValue.bind(this));
     }
 
     onInputClick(event) {
