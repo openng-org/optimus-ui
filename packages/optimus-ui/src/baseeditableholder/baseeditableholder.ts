@@ -1,5 +1,5 @@
 import { booleanAttribute, computed, Directive, input, signal } from '@angular/core';
-import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { AbstractControl, ControlValueAccessor, NgControl, NgModel } from '@angular/forms';
 import { isEmpty, isNotEmpty } from '@openng/optimus-ui-utils';
 import { BaseModelHolder } from '@openng/optimus-ui/basemodelholder';
 
@@ -38,7 +38,9 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
 
     onModelTouched: Function = () => {};
 
-    private autoSelectedValue: { value: any } | null = null;
+    private autoSelectedValue: { value: any; ngControl: NgControl; pendingFormWrites: number } | null = null;
+
+    private formConnected = false;
 
     writeDisabledState(value: boolean) {
         this._disabled.set(value);
@@ -53,8 +55,10 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
 
         autoSelect();
 
-        if (this.modelValue() !== value && isNotEmpty(this.modelValue())) {
-            this.autoSelectedValue = { value: this.modelValue() };
+        const ngControl = this.injector.get(NgControl, null, { self: true, optional: true });
+
+        if (ngControl && this.modelValue() !== value && isNotEmpty(this.modelValue())) {
+            this.autoSelectedValue = { value: this.modelValue(), ngControl, pendingFormWrites: this.formConnected ? 0 : ngControl instanceof NgModel ? 2 : 1 };
             Promise.resolve().then(() => Promise.resolve().then(() => this.pushAutoSelectedValue()));
         }
     }
@@ -67,17 +71,21 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
             return;
         }
 
-        const control = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
-        const pristine = control?.pristine;
+        const { value, ngControl } = autoSelected;
 
-        this.onModelChange(autoSelected.value);
-        pristine && control?.markAsPristine();
+        if (ngControl.control instanceof AbstractControl) {
+            ngControl.control.setValue(value, { emitModelToViewChange: false });
+            ngControl.viewToModelUpdate(value);
+        } else {
+            this.onModelChange(value);
+        }
+
         this.cd.markForCheck();
     }
 
     /**** Angular ControlValueAccessors ****/
     writeValue(value: any) {
-        if (this.autoSelectedValue && isEmpty(value)) {
+        if (this.autoSelectedValue && isEmpty(value) && this.autoSelectedValue.pendingFormWrites-- > 0) {
             return;
         }
 
@@ -87,6 +95,7 @@ export class BaseEditableHolder<PT = any> extends BaseModelHolder<PT> implements
 
     registerOnChange(fn: Function) {
         this.onModelChange = fn;
+        this.formConnected = true;
     }
 
     registerOnTouched(fn: Function) {
