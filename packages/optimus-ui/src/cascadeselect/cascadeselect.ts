@@ -1250,6 +1250,37 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
     }
 
+    private isLeafValue(value, processedOptions: any = this.processedOptions()): boolean {
+        return (
+            isNotEmpty(value) &&
+            processedOptions.some((processedOption) => (this.isProccessedOptionGroup(processedOption) ? this.isLeafValue(value, processedOption.children) : equals(value, this.getOptionValue(processedOption.option), this.equalityKey())))
+        );
+    }
+
+    private findProcessedOptionByKey(key: string, processedOptions: any = this.processedOptions()) {
+        for (const processedOption of processedOptions) {
+            const match = processedOption.key === key ? processedOption : this.findProcessedOptionByKey(key, processedOption.children);
+
+            if (match) return match;
+        }
+    }
+
+    private syncNavigationState() {
+        const selectedOptionPath = this.findOptionPathByValue(this.modelValue());
+        const activeOptionPath = this.activeOptionPath()
+            .map(({ key }) => this.findProcessedOptionByKey(key))
+            .filter((processedOption) => this.isProccessedOptionGroup(processedOption) || selectedOptionPath?.includes(processedOption));
+
+        this.activeOptionPath.set(activeOptionPath);
+
+        const { index, parentKey } = this.focusedOptionInfo();
+        const parentActive = isEmpty(parentKey) || activeOptionPath.some((p) => p.key === parentKey);
+
+        if (!parentActive || index >= this.visibleOptions().length) {
+            this.focusedOptionInfo.set({ index: -1, level: 0, parentKey: '' });
+        }
+    }
+
     findFirstOptionIndex() {
         return this.visibleOptions().findIndex((processedOption) => this.isValidOption(processedOption));
     }
@@ -1462,7 +1493,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const blurred = this.blurredWhileResetPending;
         this.blurredWhileResetPending = false;
 
-        const valueInOptions = isNotEmpty(this.findOptionPathByValue(this.modelValue()));
+        const valueInOptions = this.isLeafValue(this.modelValue());
 
         if (!this.hasSelectedOption() || valueInOptions) {
             return;
@@ -1557,8 +1588,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     // applies it in a microtask, so that a changed `ngModel` binding, which `NgModel` writes in a microtask, cancels it too.
     onChanges(changes: SimpleChanges): void {
         // a control connected earlier in the same update, e.g. by a replaced parent `[formGroup]`, keeps its value as well
-        if ((changes.options || changes.optionGroupChildren) && !this.controlConnected) {
-            this.optionsResetPending.set(true);
+        if (changes.options || changes.optionGroupChildren) {
+            if (!this.controlConnected) {
+                this.optionsResetPending.set(true);
+            }
+
+            this.syncNavigationState();
         }
     }
 
@@ -1572,7 +1607,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         if (this.optionsResetPending()) {
             this.optionsResetPending.set(false);
 
-            if (isEmpty(this.findOptionPathByValue(this.modelValue()))) {
+            if (!this.isLeafValue(this.modelValue())) {
                 this.updateModel(null);
             }
         }
