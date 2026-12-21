@@ -4563,8 +4563,12 @@ describe('MultiSelect auto-selection on init', () => {
         expect(multiselect.modelValue()).toBeNull();
     });
 
-    for (const component of [TestAutoSelectNoFormComponent, TestAutoSelectFormControlComponent]) {
-        it(`should let a clear right after init win (${component === TestAutoSelectNoFormComponent ? 'no form' : 'form control'})`, async () => {
+    for (const [name, component] of [
+        ['no form', TestAutoSelectNoFormComponent],
+        ['form control', TestAutoSelectFormControlComponent],
+        ['ngModel', TestAutoSelectNgModelComponent]
+    ] as const) {
+        it(`should let a clear right after init win (${name})`, async () => {
             TestBed.configureTestingModule({ imports: [component], providers: [provideZonelessChangeDetection()] });
             const fixture = TestBed.createComponent<any>(component);
             fixture.detectChanges();
@@ -4572,10 +4576,11 @@ describe('MultiSelect auto-selection on init', () => {
             expect(multiselect.modelValue()).toEqual(['a']);
 
             multiselect.clear(new MouseEvent('click'));
+            expect(multiselect.modelValue()).toBeNull();
             await fixture.whenStable();
 
             expect(multiselect.modelValue()).toBeNull();
-            expect(fixture.componentInstance.control?.value ?? null).toBeNull();
+            expect(fixture.componentInstance.control?.value ?? fixture.componentInstance.model ?? null).toBeNull();
         });
     }
 
