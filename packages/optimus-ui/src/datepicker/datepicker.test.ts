@@ -2172,6 +2172,7 @@ describe('DatePicker keyboard tab stop', () => {
                 [disabledDates]="disabledDates"
                 [disabledDays]="disabledDays"
                 [disabled]="disabled"
+                [selectOtherMonths]="selectOtherMonths"
             />
         `
     })
@@ -2186,6 +2187,7 @@ describe('DatePicker keyboard tab stop', () => {
         disabledDates: Date[] = [];
         disabledDays: number[] = [];
         disabled = false;
+        selectOtherMonths = false;
     }
 
     let fixture: ComponentFixture<TestTabStopDatePickerComponent>;
@@ -2288,8 +2290,8 @@ describe('DatePicker keyboard tab stop', () => {
             await press(day('2026-2-31'), 34);
 
             expect(datePicker.currentMonth).toBe(3);
-            expect(focused()).toBe('2026-3-1');
-            expect(tabStops()).toEqual(['2026-3-1']);
+            expect(focused()).toBe('2026-3-30');
+            expect(tabStops()).toEqual(['2026-3-30']);
         });
     });
 
@@ -2372,6 +2374,52 @@ describe('DatePicker keyboard tab stop', () => {
         await press(cell, keyCode);
 
         expect(tabStops()).toEqual([target]);
+    });
+
+    it.each<[string, number, Date, string, Partial<TestTabStopDatePickerComponent>]>([
+        ['Page Down to a shorter month', 34, new Date(2026, 2, 31), '2026-3-30', {}],
+        ['Page Up to a shorter month', 33, new Date(2026, 2, 31), '2026-1-28', {}],
+        ['Page Down to a disabled day', 34, new Date(2027, 0, 10), '2027-1-1', { disabledDates: [new Date(2027, 1, 10)] }],
+        ['Page Up to a disabled day', 33, new Date(2027, 1, 10), '2027-0-31', { disabledDates: [new Date(2027, 0, 10)] }],
+        ['Page Down to a disabled month', 34, new Date(2027, 0, 10), '2027-0-31', { maxDate: new Date(2027, 0, 31) }]
+    ])('should focus the right day when days of other months are selectable with %s', async (_, keyCode, value, to, options) => {
+        await setup({ value, selectOtherMonths: true, ...options });
+        await press(day(`${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`), keyCode);
+
+        expect(datePicker.currentMonth).not.toBe(value.getMonth());
+        expect(focused()).toBe(to);
+        expect(tabStops()).toEqual([to]);
+    });
+
+    it('should be on an enabled day when a date template renders its own elements', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [DatePicker],
+            template: `
+                <p-datepicker inline [defaultDate]="defaultDate" [minDate]="minDate" [disabledDates]="disabledDates">
+                    <ng-template #date let-date><span>{{ date.day }}</span></ng-template>
+                </p-datepicker>
+            `
+        })
+        class TestTemplateDatePickerComponent {
+            defaultDate = new Date(2026, 2, 10);
+            minDate: Date | null = new Date(2026, 2, 12);
+            disabledDates: Date[] = [];
+        }
+
+        const templated = TestBed.createComponent(TestTemplateDatePickerComponent);
+        await templated.whenStable();
+        const stops = () => Array.from((templated.nativeElement as HTMLElement).querySelectorAll('td [tabindex="0"]'));
+
+        expect(stops().map((el) => el.getAttribute('data-date'))).toEqual(['2026-2-12']);
+
+        const today = new Date();
+        Object.assign(templated.componentInstance, { defaultDate: today, minDate: null, disabledDates: [today] });
+        templated.changeDetectorRef.markForCheck();
+        await templated.whenStable();
+
+        expect(stops()).toHaveLength(1);
+        expect(stops()[0].matches('.p-datepicker-day:not(.p-disabled)')).toBe(true);
     });
 
     describe('with several months', () => {
