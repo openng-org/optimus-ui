@@ -2385,9 +2385,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             //home
-            case 36:
+            case 36: {
                 cellContent.tabIndex = '-1';
-                const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const firstDayOfWeek = +this.getFirstDateOfWeek();
+                const weekStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - ((currentDate.getDay() - firstDayOfWeek + 7) % 7));
+                // The grid has no focusable cells in the neighbouring months, so clamp to this month.
+                const firstDayDate = weekStart.getMonth() === currentDate.getMonth() ? weekStart : new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
                 const firstDayDateKey = this.formatDateKey(firstDayDate);
                 const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}']:not(.p-disabled):not(.p-ink)`);
                 if (firstDayCell) {
@@ -2396,11 +2399,15 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
                 event.preventDefault();
                 break;
+            }
 
             //end
-            case 35:
+            case 35: {
                 cellContent.tabIndex = '-1';
-                const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                const firstDayOfWeek = +this.getFirstDateOfWeek();
+                const weekEnd = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - ((currentDate.getDay() - firstDayOfWeek + 7) % 7) + 6);
+                // The grid has no focusable cells in the neighbouring months, so clamp to this month.
+                const lastDayDate = weekEnd.getMonth() === currentDate.getMonth() ? weekEnd : new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
                 const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
                 if (lastDayCell) {
@@ -2409,6 +2416,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
                 event.preventDefault();
                 break;
+            }
 
             default:
                 //no op
