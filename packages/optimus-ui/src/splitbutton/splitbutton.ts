@@ -61,7 +61,7 @@ type SplitButtonIconPosition = 'left' | 'right';
                 [icon]="icon"
                 [iconPos]="iconPos"
                 (click)="onDefaultButtonClick($event)"
-                [disabled]="disabled"
+                [disabled]="disabled || buttonDisabled"
                 [attr.tabindex]="tabindex"
                 [attr.aria-label]="buttonProps?.['ariaLabel'] || label"
                 [pAutoFocus]="autofocus"
@@ -148,7 +148,8 @@ type SplitButtonIconPosition = 'left' | 'right';
     encapsulation: ViewEncapsulation.None,
     host: {
         '[class]': "cn(cx('root'), styleClass)",
-        '[attr.data-p-severity]': 'severity'
+        '[attr.data-p-severity]': 'severity',
+        '[attr.dir]': 'dir'
     },
     hostDirectives: [Bind]
 })
