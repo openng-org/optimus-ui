@@ -2155,3 +2155,226 @@ describe('DatePicker overlay alignment when its size changes', () => {
         expect(parsedDate2.getDate()).toEqual(10);
     });
 });
+
+describe('DatePicker keyboard tab stop', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [DatePicker, FormsModule],
+        template: `
+            <p-datepicker [(ngModel)]="value" [inline]="inline" [view]="view" [selectionMode]="selectionMode" [numberOfMonths]="numberOfMonths" [minDate]="minDate" [maxDate]="maxDate" [disabledDates]="disabledDates" [disabledDays]="disabledDays" />
+        `
+    })
+    class TestTabStopDatePickerComponent {
+        value: Date | Date[] | null = new Date(2026, 2, 10);
+        inline = false;
+        view: 'date' | 'month' | 'year' = 'date';
+        selectionMode: 'single' | 'multiple' | 'range' = 'single';
+        numberOfMonths = 1;
+        minDate: Date | null = null;
+        maxDate: Date | null = null;
+        disabledDates: Date[] = [];
+        disabledDays: number[] = [];
+    }
+
+    let fixture: ComponentFixture<TestTabStopDatePickerComponent>;
+    let datePicker: DatePicker;
+
+    const settle = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        datePicker.cd.markForCheck();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await fixture.whenStable();
+    };
+
+    const setup = async (options: Partial<TestTabStopDatePickerComponent> = {}) => {
+        fixture = TestBed.createComponent(TestTabStopDatePickerComponent);
+        document.body.appendChild(fixture.nativeElement);
+        Object.assign(fixture.componentInstance, options);
+        datePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        await settle();
+
+        if (!options.inline) {
+            datePicker.showOverlay();
+            await settle();
+        }
+    };
+
+    const update = async (options: Partial<TestTabStopDatePickerComponent>) => {
+        Object.assign(fixture.componentInstance, options);
+        await settle();
+    };
+
+    const panel = () => datePicker.contentViewChild.nativeElement as HTMLElement;
+    const label = (cell: Element) => cell.getAttribute('data-date') ?? cell.childNodes[0].textContent!.trim();
+    const tabStops = () => Array.from(panel().querySelectorAll('.p-datepicker-day[tabindex="0"], .p-datepicker-month[tabindex="0"], .p-datepicker-year[tabindex="0"]')).map(label);
+    const day = (date: string) => panel().querySelector<HTMLElement>(`.p-datepicker-day[data-date="${date}"]`)!;
+    const focused = () => label(document.activeElement!);
+
+    const press = async (cell: HTMLElement, keyCode: number) => {
+        cell.tabIndex = 0;
+        cell.focus();
+        const event = new KeyboardEvent('keydown', { keyCode, which: keyCode, bubbles: true, cancelable: true } as KeyboardEventInit);
+        cell.dispatchEvent(event);
+        await settle();
+        return event;
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTabStopDatePickerComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    describe.each([false, true])('with inline set to %s', (inline) => {
+        it('should be on the selected day', async () => {
+            await setup({ inline });
+
+            expect(tabStops()).toEqual(['2026-2-10']);
+        });
+
+        it('should be on the start of the selected range', async () => {
+            await setup({ inline, selectionMode: 'range', value: [new Date(2026, 2, 10), new Date(2026, 2, 14)] });
+
+            expect(tabStops()).toEqual(['2026-2-10']);
+        });
+
+        it('should be on the selected month', async () => {
+            await setup({ inline, view: 'month' });
+
+            expect(tabStops()).toEqual(['Mar']);
+        });
+
+        it('should be on the selected year', async () => {
+            await setup({ inline, view: 'year' });
+
+            expect(tabStops()).toEqual(['2026']);
+        });
+
+        it.each<[string, Partial<TestTabStopDatePickerComponent>]>([
+            ['minDate', { minDate: new Date(2026, 2, 5) }],
+            ['maxDate', { maxDate: new Date(2026, 2, 25) }],
+            ['disabledDates', { disabledDates: [new Date(2026, 2, 20)] }],
+            ['disabledDays', { disabledDays: [0] }]
+        ])('should stay on the selected day when %s changes', async (_, change) => {
+            await setup({ inline });
+            await update(change);
+
+            expect(tabStops()).toEqual(['2026-2-10']);
+        });
+
+        it('should move to the first enabled day when the selected day becomes disabled', async () => {
+            await setup({ inline });
+            await update({ minDate: new Date(2026, 2, 12) });
+
+            expect(tabStops()).toEqual(['2026-2-12']);
+        });
+
+        it('should follow keyboard navigation to another month', async () => {
+            await setup({ inline });
+            await press(day('2026-2-31'), 34);
+
+            expect(datePicker.currentMonth).toBe(3);
+            expect(focused()).toBe('2026-3-1');
+            expect(tabStops()).toEqual(['2026-3-1']);
+        });
+    });
+
+    it('should not take the focus when an inline DatePicker is rendered or updated', async () => {
+        const activeElement = document.activeElement;
+
+        await setup({ inline: true });
+        await update({ minDate: new Date(2026, 2, 5) });
+
+        expect(document.activeElement).toBe(activeElement);
+    });
+
+    it('should be on the selected month or year when an inline DatePicker switches view', async () => {
+        await setup({ inline: true });
+
+        panel().querySelector<HTMLElement>('.p-datepicker-select-month')!.click();
+        await settle();
+        expect(tabStops()).toEqual(['Mar']);
+
+        panel().querySelector<HTMLElement>('.p-datepicker-select-year')!.click();
+        await settle();
+        expect(tabStops()).toEqual(['2026']);
+    });
+
+    it.each(['date', 'month', 'year'] as const)('should let Tab leave an inline DatePicker in the %s view', async (view) => {
+        await setup({ inline: true, view });
+        const event = await press(panel().querySelector<HTMLElement>(`.p-datepicker-${view === 'date' ? 'day' : view}[tabindex="0"]`)!, 9);
+
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it.each([
+        ['End', 35, '2026-2-31'],
+        ['Home', 36, '2026-2-1']
+    ])('should stay on the focused day when %s targets a disabled day', async (_, keyCode, target) => {
+        const [year, month, date] = target.split('-').map(Number);
+        await setup({ disabledDates: [new Date(year, month, date)] });
+        await press(day('2026-2-10'), keyCode);
+
+        expect(focused()).toBe('2026-2-10');
+        expect(tabStops()).toEqual(['2026-2-10']);
+    });
+
+    it.each([
+        ['month', 38, 'Jan'],
+        ['month', 40, 'Dec'],
+        ['year', 38, '2020'],
+        ['year', 40, '2029']
+    ] as const)('should stay on the focused cell at the edge of the %s view (key %i)', async (view, keyCode, target) => {
+        await setup({ view });
+        const cell = Array.from(panel().querySelectorAll<HTMLElement>(`.p-datepicker-${view}`)).find((el) => label(el) === target)!;
+        panel()
+            .querySelectorAll<HTMLElement>(`.p-datepicker-${view}`)
+            .forEach((el) => (el.tabIndex = -1));
+        await press(cell, keyCode);
+
+        expect(tabStops()).toEqual([target]);
+    });
+
+    describe('with several months', () => {
+        it.each([
+            ['Right', 39, '2026-2-31', '2026-3-1'],
+            ['Page Down', 34, '2026-2-10', '2026-3-10'],
+            ['Left', 37, '2026-3-1', '2026-2-31'],
+            ['Page Up', 33, '2026-3-10', '2026-2-10']
+        ])('should move to the month next to it with %s', async (_, keyCode, from, to) => {
+            await setup({ numberOfMonths: 3 });
+            await press(day(from), keyCode);
+
+            expect(focused()).toBe(to);
+            expect(datePicker.currentMonth).toBe(2);
+        });
+
+        it.each([
+            ['Page Down', 34, '2026-2-10', '2026-3-10', '2026-3-1'],
+            ['Page Up', 33, '2026-3-10', '2026-2-10', '2026-2-31']
+        ])('should move to an enabled day when %s targets a disabled day', async (_, keyCode, from, disabled, to) => {
+            const [year, month, date] = disabled.split('-').map(Number);
+            await setup({ numberOfMonths: 2, value: new Date(2026, 2, 5), disabledDates: [new Date(year, month, date)] });
+            await press(day(from), keyCode);
+
+            expect(focused()).toBe(to);
+        });
+
+        it('should stay on the focused day when the next month is disabled', async () => {
+            await setup({ numberOfMonths: 2, maxDate: new Date(2026, 2, 31) });
+            await press(day('2026-2-31'), 39);
+
+            expect(focused()).toBe('2026-2-31');
+        });
+    });
+
+    it('should pass the keyboard event on when navigating to another month', async () => {
+        await setup();
+        const navForward = vi.spyOn(datePicker, 'navForward');
+        const event = await press(day('2026-2-31'), 34);
+
+        expect(navForward).toHaveBeenCalledWith(event);
+    });
+});
