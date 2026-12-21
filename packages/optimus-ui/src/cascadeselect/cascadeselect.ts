@@ -899,13 +899,15 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.processedOptions = this.createProcessedOptions(this.options || []);
             this.selectedPathRevision.update((revision) => revision + 1);
 
-            const valueInOptions = isNotEmpty(this.findOptionPathByValue(this.modelValue()));
+            const valueInOptions = this.isLeafValue(this.modelValue());
             // On the first options value, the form hasn't written its value yet, so the reset is a no-op that keeps the old init behaviour.
             const shouldReset = !valueInOptions && (changes.options?.firstChange || this.hasSelectedOption());
 
             if (shouldReset) {
                 this.updateModel(null);
             }
+
+            this.syncNavigationState();
         }
 
         if (changes.optionValue || changes.dataKey) {
@@ -1308,6 +1310,37 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
                 return matchedOptions;
             }
+        }
+    }
+
+    private isLeafValue(value, processedOptions: any = this.processedOptions): boolean {
+        return (
+            isNotEmpty(value) &&
+            processedOptions.some((processedOption) => (this.isProccessedOptionGroup(processedOption) ? this.isLeafValue(value, processedOption.children) : equals(value, this.getOptionValue(processedOption.option), this.equalityKey())))
+        );
+    }
+
+    private findProcessedOptionByKey(key: string, processedOptions: any = this.processedOptions) {
+        for (const processedOption of processedOptions) {
+            const match = processedOption.key === key ? processedOption : this.findProcessedOptionByKey(key, processedOption.children);
+
+            if (match) return match;
+        }
+    }
+
+    private syncNavigationState() {
+        const selectedOptionPath = this.findOptionPathByValue(this.modelValue());
+        const activeOptionPath = this.activeOptionPath()
+            .map(({ key }) => this.findProcessedOptionByKey(key))
+            .filter((processedOption) => this.isProccessedOptionGroup(processedOption) || selectedOptionPath?.includes(processedOption));
+
+        this.activeOptionPath.set(activeOptionPath);
+
+        const { index, parentKey } = this.focusedOptionInfo();
+        const parentActive = isEmpty(parentKey) || activeOptionPath.some((p) => p.key === parentKey);
+
+        if (!parentActive || index >= this.visibleOptions().length) {
+            this.focusedOptionInfo.set({ index: -1, level: 0, parentKey: '' });
         }
     }
 
