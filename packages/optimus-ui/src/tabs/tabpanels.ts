@@ -12,7 +12,6 @@ const TABPANELS_INSTANCE = new InjectionToken<TabPanels>('TABPANELS_INSTANCE');
  */
 @Component({
     selector: 'p-tabpanels',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,7 +32,9 @@ export class TabPanels extends BaseComponent<TabPanelsPassThrough> {
 
     _componentStyle = inject(TabPanelsStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 }
