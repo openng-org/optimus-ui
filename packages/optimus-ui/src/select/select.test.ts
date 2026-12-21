@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DebugElement, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, FormsModule, NgModel, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { BehaviorSubject, timer } from 'rxjs';
@@ -4662,6 +4662,42 @@ describe('Select auto-selection on init', () => {
 
         return { fixture, select };
     };
+
+    it('should keep a value set on the control without updating the view', async () => {
+        TestBed.configureTestingModule({ imports: [TestAutoSelectFormControlComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestAutoSelectFormControlComponent);
+        fixture.detectChanges();
+
+        fixture.componentInstance.control.setValue('b', { emitModelToViewChange: false });
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(fixture.componentInstance.control.value).toBe('b');
+    });
+
+    it('should not write to the form control after the component is destroyed', async () => {
+        TestBed.configureTestingModule({ imports: [TestAutoSelectFormControlComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestAutoSelectFormControlComponent);
+        fixture.detectChanges();
+        const { control } = fixture.componentInstance;
+
+        fixture.destroy();
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(control.value).toBeNull();
+    });
+
+    it('should give ngModel the value a valueChanges subscriber sets during the write', async () => {
+        TestBed.configureTestingModule({ imports: [TestAutoSelectNgModelComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestAutoSelectNgModelComponent);
+        fixture.detectChanges();
+        const { control } = fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel);
+        control.valueChanges.subscribe((value) => value === 'a' && control.setValue('b'));
+
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(control.value).toBe('b');
+        expect(fixture.componentInstance.model).toBe('b');
+    });
 
     it('should write the auto-selected value to the form control and keep it pristine', async () => {
         const changes: any[] = [];
