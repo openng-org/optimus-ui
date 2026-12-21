@@ -2205,7 +2205,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                     if (this.timeOnly) {
                         return;
                     } else {
-                        if (element == headerElements?.children[headerElements?.children?.length! - 1]) {
+                        if (element == headerElements?.children[headerElements?.children?.length - 1]) {
                             this.initFocusableCell();
                         }
                     }
