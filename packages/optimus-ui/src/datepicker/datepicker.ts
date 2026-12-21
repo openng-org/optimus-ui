@@ -1428,7 +1428,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     createWeekDays() {
         this.weekDays = [];
-        const firstDayIndex = this.getFirstDateOfWeek();
+        const firstDayIndex = +this.getFirstDateOfWeek();
         let dayLabels = this.getTranslation(TranslationKeys.DAY_NAMES_MIN);
         for (let i = 0; i < 7; i++) {
             this.weekDays.push(dayLabels[(firstDayIndex + i) % 7]);
