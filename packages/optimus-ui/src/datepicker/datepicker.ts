@@ -18,6 +18,7 @@ import {
     contentChildren,
     output,
     afterNextRender,
+    afterRenderEffect,
     DestroyRef,
     effect,
     linkedSignal,
@@ -1262,6 +1263,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
             });
         });
+
+        // the cells are re-created whenever the months or the view change, which drops the tab stop
+        afterRenderEffect(() => {
+            this.months();
+            this.currentView();
+
+            if (this.contentViewChild()) {
+                untracked(() => this.setTabStop(this.findInitialCell()));
+            }
+        });
     }
 
     onInit() {
@@ -2202,7 +2213,6 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         switch (event.which) {
             //down arrow
             case 40: {
-                cellContent.tabIndex = '-1';
                 let cellIndex = getIndex(cell);
                 let nextRow = cell.parentElement.nextElementSibling;
                 if (nextRow) {
@@ -2211,8 +2221,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                         this.navigationState.set({ backward: false });
                         this.navForward(event);
                     } else {
-                        nextRow.children[cellIndex].children[0].tabIndex = '0';
-                        nextRow.children[cellIndex].children[0].focus();
+                        this.focusCell(focusCell);
                     }
                 } else {
                     this.navigationState.set({ backward: false });
@@ -2224,7 +2233,6 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //up arrow
             case 38: {
-                cellContent.tabIndex = '-1';
                 let cellIndex = getIndex(cell);
                 let prevRow = cell.parentElement.previousElementSibling;
                 if (prevRow) {
@@ -2233,8 +2241,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                         this.navigationState.set({ backward: true });
                         this.navBackward(event);
                     } else {
-                        focusCell.tabIndex = '0';
-                        focusCell.focus();
+                        this.focusCell(focusCell);
                     }
                 } else {
                     this.navigationState.set({ backward: true });
@@ -2246,18 +2253,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //left arrow
             case 37: {
-                cellContent.tabIndex = '-1';
                 let prevCell = cell.previousElementSibling;
                 if (prevCell) {
                     let focusCell = prevCell.children[0];
                     if (hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
-                        this.navigateToMonth(true, groupIndex);
+                        this.navigateToMonth(event, true, groupIndex);
                     } else {
-                        focusCell.tabIndex = '0';
-                        focusCell.focus();
+                        this.focusCell(focusCell);
                     }
                 } else {
-                    this.navigateToMonth(true, groupIndex);
+                    this.navigateToMonth(event, true, groupIndex);
                 }
                 event.preventDefault();
                 break;
@@ -2265,18 +2270,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //right arrow
             case 39: {
-                cellContent.tabIndex = '-1';
                 let nextCell = cell.nextElementSibling;
                 if (nextCell) {
                     let focusCell = nextCell.children[0];
                     if (hasClass(focusCell, 'p-disabled')) {
-                        this.navigateToMonth(false, groupIndex);
+                        this.navigateToMonth(event, false, groupIndex);
                     } else {
-                        focusCell.tabIndex = '0';
-                        focusCell.focus();
+                        this.focusCell(focusCell);
                     }
                 } else {
-                    this.navigateToMonth(false, groupIndex);
+                    this.navigateToMonth(event, false, groupIndex);
                 }
                 event.preventDefault();
                 break;
@@ -2309,47 +2312,37 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             // page up
             case 33: {
-                cellContent.tabIndex = '-1';
                 const dateToFocus = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, currentDate.getDate());
                 const focusKey = this.formatDateKey(dateToFocus);
-                this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
+                this.navigateToMonth(event, true, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
                 event.preventDefault();
                 break;
             }
 
             // page down
             case 34: {
-                cellContent.tabIndex = '-1';
                 const dateToFocus = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, currentDate.getDate());
                 const focusKey = this.formatDateKey(dateToFocus);
-                this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
+                this.navigateToMonth(event, false, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
                 event.preventDefault();
                 break;
             }
 
             //home
             case 36:
-                cellContent.tabIndex = '-1';
                 const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
                 const firstDayDateKey = this.formatDateKey(firstDayDate);
                 const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}']:not(.p-disabled):not(.p-ink)`);
-                if (firstDayCell) {
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                }
+                this.focusCell(firstDayCell);
                 event.preventDefault();
                 break;
 
             //end
             case 35:
-                cellContent.tabIndex = '-1';
                 const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
                 const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
-                if (lastDayDate) {
-                    lastDayCell.tabIndex = '0';
-                    lastDayCell.focus();
-                }
+                this.focusCell(lastDayCell);
                 event.preventDefault();
                 break;
 
@@ -2365,25 +2358,19 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             //arrows
             case 38:
             case 40: {
-                cell.tabIndex = '-1';
                 var cells = cell.parentElement.children;
                 var cellIndex = getIndex(cell);
                 let nextCell = cells[event.which === 40 ? cellIndex + 3 : cellIndex - 3];
-                if (nextCell) {
-                    nextCell.tabIndex = '0';
-                    nextCell.focus();
-                }
+                this.focusCell(nextCell);
                 event.preventDefault();
                 break;
             }
 
             //left arrow
             case 37: {
-                cell.tabIndex = '-1';
                 let prevCell = cell.previousElementSibling;
                 if (prevCell) {
-                    prevCell.tabIndex = '0';
-                    prevCell.focus();
+                    this.focusCell(prevCell);
                 } else {
                     this.navigationState.set({ backward: true });
                     this.navBackward(event);
@@ -2395,11 +2382,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //right arrow
             case 39: {
-                cell.tabIndex = '-1';
                 let nextCell = cell.nextElementSibling;
                 if (nextCell) {
-                    nextCell.tabIndex = '0';
-                    nextCell.focus();
+                    this.focusCell(nextCell);
                 } else {
                     this.navigationState.set({ backward: false });
                     this.navForward(event);
@@ -2447,25 +2432,19 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             //arrows
             case 38:
             case 40: {
-                cell.tabIndex = '-1';
                 var cells = cell.parentElement.children;
                 var cellIndex = getIndex(cell);
                 let nextCell = cells[event.which === 40 ? cellIndex + 2 : cellIndex - 2];
-                if (nextCell) {
-                    nextCell.tabIndex = '0';
-                    nextCell.focus();
-                }
+                this.focusCell(nextCell);
                 event.preventDefault();
                 break;
             }
 
             //left arrow
             case 37: {
-                cell.tabIndex = '-1';
                 let prevCell = cell.previousElementSibling;
                 if (prevCell) {
-                    prevCell.tabIndex = '0';
-                    prevCell.focus();
+                    this.focusCell(prevCell);
                 } else {
                     this.navigationState.set({ backward: true });
                     this.navBackward(event);
@@ -2477,11 +2456,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //right arrow
             case 39: {
-                cell.tabIndex = '-1';
                 let nextCell = cell.nextElementSibling;
                 if (nextCell) {
-                    nextCell.tabIndex = '0';
-                    nextCell.focus();
+                    this.focusCell(nextCell);
                 } else {
                     this.navigationState.set({ backward: false });
                     this.navForward(event);
@@ -2510,7 +2487,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //tab
             case 9: {
-                this.trapFocus(event);
+                if (!this.inline()) {
+                    this.trapFocus(event);
+                }
                 break;
             }
 
@@ -2520,42 +2499,40 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
-    navigateToMonth(prev: boolean, groupIndex: number, focusKey?: string) {
-        if (prev) {
-            if (this.numberOfMonths() === 1 || groupIndex === 0) {
-                this.navigationState.set({ backward: true });
-                this._focusKey.set(focusKey);
-                this.navBackward(event);
-            } else {
-                let prevMonthContainer = this.contentViewChild()!.nativeElement.children[groupIndex - 1];
-                if (focusKey) {
-                    const firstDayCell = <any>findSingle(prevMonthContainer, focusKey);
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                } else {
-                    let cells = <any>find(prevMonthContainer, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-                    let focusCell = cells[cells.length - 1];
-                    focusCell.tabIndex = '0';
-                    focusCell.focus();
-                }
-            }
+    navigateToMonth(event: any, prev: boolean, groupIndex: number, focusKey?: string) {
+        const isOutsideView = this.numberOfMonths() === 1 || groupIndex === (prev ? 0 : this.numberOfMonths() - 1);
+
+        if (isOutsideView) {
+            this.navigationState.set({ backward: prev });
+            this._focusKey.set(focusKey);
+
+            if (prev) this.navBackward(event);
+            else this.navForward(event);
         } else {
-            if (this.numberOfMonths() === 1 || groupIndex === this.numberOfMonths() - 1) {
-                this.navigationState.set({ backward: false });
-                this._focusKey.set(focusKey);
-                this.navForward(event);
-            } else {
-                let nextMonthContainer = this.contentViewChild()!.nativeElement.children[groupIndex + 1];
-                if (focusKey) {
-                    const firstDayCell = <any>findSingle(nextMonthContainer, focusKey);
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                } else {
-                    let focusCell = <any>findSingle(nextMonthContainer, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-                    focusCell.tabIndex = '0';
-                    focusCell.focus();
-                }
-            }
+            const monthContainer = find(this.contentViewChild()!.nativeElement, '.p-datepicker-calendar')[prev ? groupIndex - 1 : groupIndex + 1];
+
+            this.focusCell(this.findDayCell(monthContainer, prev, focusKey));
+        }
+    }
+
+    private findDayCell(container: any, last: boolean, focusKey?: Nullable<string>): any {
+        const cells = find(container, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
+
+        return (focusKey && findSingle(container, focusKey)) || cells[last ? cells.length - 1 : 0];
+    }
+
+    private setTabStop(cell: any) {
+        find(this.contentViewChild()?.nativeElement, '.p-datepicker-day[tabindex="0"], .p-datepicker-month[tabindex="0"], .p-datepicker-year[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+
+        if (cell) {
+            cell.tabIndex = '0';
+        }
+    }
+
+    private focusCell(cell: any) {
+        if (cell) {
+            this.setTabStop(cell);
+            cell.focus();
         }
     }
 
@@ -2569,34 +2546,17 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (this.navigationState()!.backward) (findSingle(this.contentViewChild()!.nativeElement, '.p-datepicker-prev-button') as any).focus();
                 else (findSingle(this.contentViewChild()!.nativeElement, '.p-datepicker-next-button') as any).focus();
             } else {
-                if (this.navigationState()!.backward) {
-                    let cells;
+                const contentEl = this.contentViewChild()!.nativeElement;
+                const backward = !!this.navigationState()!.backward;
 
-                    if (this.currentView() === 'month') {
-                        cells = find(this.contentViewChild()!.nativeElement, '.p-datepicker-month-view .p-datepicker-month:not(.p-disabled)');
-                    } else if (this.currentView() === 'year') {
-                        cells = find(this.contentViewChild()!.nativeElement, '.p-datepicker-year-view .p-datepicker-year:not(.p-disabled)');
-                    } else {
-                        cells = find(this.contentViewChild()!.nativeElement, this._focusKey() || '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-                    }
-
-                    if (cells && cells.length > 0) {
-                        cell = cells[cells.length - 1];
-                    }
+                if (this.currentView() === 'date') {
+                    cell = this.findDayCell(contentEl, backward, this._focusKey());
                 } else {
-                    if (this.currentView() === 'month') {
-                        cell = findSingle(this.contentViewChild()!.nativeElement, '.p-datepicker-month-view .p-datepicker-month:not(.p-disabled)');
-                    } else if (this.currentView() === 'year') {
-                        cell = findSingle(this.contentViewChild()!.nativeElement, '.p-datepicker-year-view .p-datepicker-year:not(.p-disabled)');
-                    } else {
-                        cell = findSingle(this.contentViewChild()!.nativeElement, this._focusKey() || '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-                    }
+                    const cells = find(contentEl, `.p-datepicker-${this.currentView()}-view .p-datepicker-${this.currentView()}:not(.p-disabled)`);
+                    cell = cells[backward ? cells.length - 1 : 0];
                 }
 
-                if (cell) {
-                    cell.tabIndex = '0';
-                    cell.focus();
-                }
+                this.focusCell(cell);
             }
 
             this.navigationState.set(null);
@@ -2622,42 +2582,28 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         );
     }
 
-    initFocusableCell() {
+    private findInitialCell(): any {
         const contentEl = this.contentViewChild()?.nativeElement;
-        let cell!: any;
 
-        if (this.currentView() === 'month') {
-            let cells = find(contentEl, '.p-datepicker-month-view .p-datepicker-month:not(.p-disabled)');
-            let selectedCell = <any>findSingle(contentEl, '.p-datepicker-month-view .p-datepicker-month.p-highlight');
-            cells.forEach((cell: any) => (cell.tabIndex = -1));
-            cell = selectedCell || cells[0];
-
-            if (cells.length === 0) {
-                let disabledCells = find(contentEl, '.p-datepicker-month-view .p-datepicker-month.p-disabled[tabindex = "0"]');
-                disabledCells.forEach((cell: any) => (cell.tabIndex = -1));
-            }
-        } else if (this.currentView() === 'year') {
-            let cells = find(contentEl, '.p-datepicker-year-view .p-datepicker-year:not(.p-disabled)');
-            let selectedCell = findSingle(contentEl, '.p-datepicker-year-view .p-datepicker-year.p-highlight');
-            cells.forEach((cell: any) => (cell.tabIndex = -1));
-            cell = selectedCell || cells[0];
-
-            if (cells.length === 0) {
-                let disabledCells = find(contentEl, '.p-datepicker-year-view .p-datepicker-year.p-disabled[tabindex = "0"]');
-                disabledCells.forEach((cell: any) => (cell.tabIndex = -1));
-            }
-        } else {
-            cell = findSingle(contentEl, 'span.p-highlight');
-            if (!cell) {
-                let todayCell = findSingle(contentEl, 'td.p-datepicker-today span:not(.p-disabled):not(.p-ink)');
-                if (todayCell) cell = todayCell;
-                else cell = findSingle(contentEl, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-            }
+        if (this.currentView() === 'date') {
+            return (
+                findSingle(contentEl, '.p-datepicker-day-selected:not(.p-disabled), .p-datepicker-day-selected-range:not(.p-disabled)') ||
+                findSingle(contentEl, 'td.p-datepicker-today span:not(.p-disabled):not(.p-ink)') ||
+                this.findDayCell(contentEl, false)
+            );
         }
 
-        if (cell) {
-            cell.tabIndex = '0';
+        const cell = `.p-datepicker-${this.currentView()}-view .p-datepicker-${this.currentView()}`;
 
+        return findSingle(contentEl, `${cell}-selected:not(.p-disabled)`) || findSingle(contentEl, `${cell}:not(.p-disabled)`);
+    }
+
+    initFocusableCell() {
+        const cell = this.findInitialCell();
+
+        this.setTabStop(cell);
+
+        if (cell) {
             if (!this.preventFocus() && (!this.navigationState() || !this.navigationState()!.button)) {
                 setTimeout(() => {
                     if (!this.$disabled()) {
