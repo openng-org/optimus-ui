@@ -304,8 +304,10 @@ function testContentMatching(demos) {
             allPassed &= logTest('Template contains Optimus UI component', hasPrimeNGComponent);
 
             // Check that every (click) handler in the template is defined in the class
-            const handlers = [...typescript.matchAll(/\(click\)="(\w+)\(/g)].map((m) => m[1]);
-            const missing = handlers.filter((name) => !new RegExp(`^\\s+${name}\\(`, 'm').test(typescript));
+            const handlers = [...typescript.matchAll(/\(click\)="\s*(\w+)\(/g)].map((m) => m[1]);
+            // Only the class body, so a line in the inline template can't count as a declaration
+            const classBody = typescript.slice(typescript.indexOf('export class'));
+            const missing = handlers.filter((name) => !new RegExp(`^\\s+(?:async\\s+)?${name}\\s*\\(`, 'm').test(classBody));
             allPassed &= logTest('Click handlers are defined in the class', missing.length === 0, missing.join(', '));
         }
 
