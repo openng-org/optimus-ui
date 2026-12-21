@@ -1886,3 +1886,74 @@ describe('ColorPicker signal state', () => {
         expect(host.classList.contains('p-colorpicker-dragging')).toBe(false);
     });
 });
+
+describe('ColorPicker overlay z-index', () => {
+    const openPanel = async (inputs: Record<string, unknown>) => {
+        TestBed.configureTestingModule({ imports: [ColorPicker], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(ColorPicker);
+        Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
+        await fixture.whenStable();
+
+        fixture.nativeElement.querySelector('input').click();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        return document.querySelector('.p-colorpicker-panel')!.closest<HTMLElement>('.p-overlay')!;
+    };
+
+    it('should manage the z-index by default', async () => {
+        expect((await openPanel({})).style.zIndex).not.toBe('');
+    });
+
+    it('should not manage the z-index with [autoZIndex]="false"', async () => {
+        expect((await openPanel({ autoZIndex: false })).style.zIndex).toBe('');
+    });
+
+    it('should still follow overlayOptions.autoZIndex', async () => {
+        expect((await openPanel({ overlayOptions: { autoZIndex: false } })).style.zIndex).toBe('');
+    });
+});
+
+describe('ColorPicker hsb format', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [ColorPicker, ReactiveFormsModule],
+        template: `<p-colorpicker format="hsb" [inline]="true" [formControl]="control" (onChange)="changes.push($event.value)"></p-colorpicker>`
+    })
+    class TestHsbColorPickerComponent {
+        control = new FormControl<any>({ h: 10, s: 50, b: 50 });
+        changes: any[] = [];
+    }
+
+    const create = async () => {
+        TestBed.configureTestingModule({ imports: [TestHsbColorPickerComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestHsbColorPickerComponent);
+        await fixture.whenStable();
+
+        return { host: fixture.componentInstance, picker: fixture.debugElement.query(By.directive(ColorPicker)).componentInstance as ColorPicker };
+    };
+
+    it('should not follow changes to the bound object', async () => {
+        const { host, picker } = await create();
+
+        host.control.value.h = 120;
+
+        expect(picker.value()).toEqual({ h: 10, s: 50, b: 50 });
+    });
+
+    it('should emit a new object for each change', async () => {
+        const { host, picker } = await create();
+        const pick = () => picker.pickHue(new MouseEvent('mousedown'));
+
+        pick();
+        const first = host.control.value;
+        pick();
+
+        expect(first).not.toBe(picker.value());
+        expect(host.control.value).not.toBe(first);
+        expect(host.control.value).not.toBe(picker.value());
+        expect(host.changes).toHaveLength(2);
+        host.changes.forEach((value) => expect(value).not.toBe(picker.value()));
+        expect(host.control.value).toEqual(picker.value());
+    });
+});
