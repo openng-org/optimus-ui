@@ -479,6 +479,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
      * Header template.
      * @group Templates
      */
+    // eslint-disable-next-line @angular-eslint/no-input-rename -- content is the long-standing public template name; renaming the property to content would misname the header template
     @Input('content') headerTemplate: TemplateRef<void> | undefined;
     /**
      * Content template.

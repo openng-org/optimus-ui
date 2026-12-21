@@ -44,8 +44,8 @@ const PANEL_INSTANCE = new InjectionToken<Panel>('PANEL_INSTANCE');
     template: `
         @if (showHeader) {
             <div [pBind]="ptm('header')" [class]="cx('header')" (click)="onHeaderClick($event)" [attr.id]="id + '-titlebar'" [attr.data-p]="dataP">
-                @if (_header) {
-                    <span [pBind]="ptm('title')" [class]="cx('title')" [attr.id]="id + '_header'">{{ _header }}</span>
+                @if (header) {
+                    <span [pBind]="ptm('title')" [class]="cx('title')" [attr.id]="id + '_header'">{{ header }}</span>
                 }
                 <ng-content select="p-header"></ng-content>
                 <ng-container *ngTemplateOutlet="headerTemplate || _headerTemplate"></ng-container>
@@ -150,7 +150,7 @@ export class Panel extends BaseComponent<PanelPassThrough> implements BlockableU
      * Header text of the panel.
      * @group Props
      */
-    @Input('header') _header: string | undefined;
+    @Input() header: string | undefined;
 
     /**
      * Internal collapsed state
@@ -302,7 +302,7 @@ export class Panel extends BaseComponent<PanelPassThrough> implements BlockableU
     @ViewChild('contentWrapper') contentWrapperViewChild: ElementRef;
 
     get buttonAriaLabel() {
-        return this._header;
+        return this.header;
     }
 
     onHeaderClick(event: MouseEvent) {
