@@ -26,9 +26,6 @@
     },
     "@angular-eslint/use-lifecycle-interface": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "apps/docs/components/doc/app.docsection.ts": {
@@ -1101,9 +1098,6 @@
   "apps/docs/doc/table/removablesort-doc.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "apps/docs/doc/table/reorder-doc.ts": {
@@ -1614,9 +1608,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 3
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "apps/docs/doc/treetable/sortsinglecolumn-doc.ts": {
@@ -1683,21 +1674,6 @@
     },
     "no-useless-escape": {
       "count": 3
-    }
-  },
-  "packages/optimus-ui-utils/src/dom/methods/nestedPosition.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "packages/optimus-ui-utils/src/dom/methods/toElement.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "packages/optimus-ui-utils/src/object/methods/compare.ts": {
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/accordion/style/accordionstyle.ts": {
@@ -1836,9 +1812,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 17
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/carousel/style/carouselstyle.ts": {
@@ -1859,9 +1832,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   },
@@ -1973,9 +1943,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 18
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/contextmenu/style/contextmenustyle.ts": {
@@ -2009,9 +1976,6 @@
       "count": 55
     },
     "@typescript-eslint/ban-ts-comment": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   },
@@ -2071,9 +2035,6 @@
       "count": 1
     },
     "no-prototype-builtins": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     },
     "no-useless-escape": {
@@ -2198,9 +2159,6 @@
       "count": 5
     },
     "@typescript-eslint/ban-ts-comment": {
-      "count": 2
-    },
-    "no-useless-assignment": {
       "count": 2
     }
   },
@@ -2751,9 +2709,6 @@
     },
     "@angular-eslint/template/eqeqeq": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/inputnumber/style/inputnumberstyle.ts": {
@@ -2790,9 +2745,6 @@
     "@angular-eslint/prefer-inject": {
       "count": 3
     },
-    "no-useless-assignment": {
-      "count": 1
-    },
     "no-useless-escape": {
       "count": 4
     }
@@ -2818,9 +2770,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 22
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/megamenu/megamenu.test.ts": {
@@ -2833,9 +2782,6 @@
   },
   "packages/optimus-ui/src/megamenu/megamenu.ts": {
     "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   },
@@ -2870,9 +2816,6 @@
       "count": 6
     },
     "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   },
@@ -2934,18 +2877,10 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 40
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/multiselect/style/multiselectstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/orderlist/orderlist.ts": {
-    "no-useless-assignment": {
       "count": 2
     }
   },
@@ -3015,9 +2950,6 @@
     },
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/panelmenu/style/panelmenustyle.ts": {
@@ -3036,9 +2968,6 @@
     },
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/password/style/passwordstyle.ts": {
@@ -3049,9 +2978,6 @@
   "packages/optimus-ui/src/picklist/picklist.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 36
-    },
-    "no-useless-assignment": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/picklist/style/pickliststyle.ts": {
@@ -3113,9 +3039,6 @@
     },
     "@typescript-eslint/ban-ts-comment": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 3
     }
   },
   "packages/optimus-ui/src/scroller/style/scrollerstyle.ts": {
@@ -3185,9 +3108,6 @@
   "packages/optimus-ui/src/slider/slider.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 8
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/slider/style/sliderstyle.ts": {
@@ -3308,9 +3228,6 @@
     },
     "no-prototype-builtins": {
       "count": 2
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/tabs/style/tabliststyle.ts": {
@@ -3390,9 +3307,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 18
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/timeline/style/timelinestyle.ts": {
@@ -3535,24 +3449,15 @@
     },
     "no-prototype-builtins": {
       "count": 3
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/usestyle/usestyle.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 4
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/utils/objectutils.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   }
