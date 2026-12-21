@@ -1,5 +1,28 @@
 import { DOCUMENT, isPlatformServer } from '@angular/common';
-import { ChangeDetectorRef, computed, Directive, effect, ElementRef, inject, InjectionToken, Injector, input, PLATFORM_ID, Renderer2, signal, SimpleChanges, untracked } from '@angular/core';
+import {
+    AfterContentChecked,
+    AfterContentInit,
+    AfterViewChecked,
+    AfterViewInit,
+    ChangeDetectorRef,
+    computed,
+    Directive,
+    DoCheck,
+    effect,
+    ElementRef,
+    inject,
+    InjectionToken,
+    Injector,
+    input,
+    OnChanges,
+    OnDestroy,
+    OnInit,
+    PLATFORM_ID,
+    Renderer2,
+    signal,
+    SimpleChanges,
+    untracked
+} from '@angular/core';
 import { Theme, ThemeService } from '@openng/optimus-ui-styled';
 import { cn, getKeyValue, isArray, isFunction, isNotEmpty, isString, mergeProps, resolve, toFlatCase, uuid } from '@openng/optimus-ui-utils';
 import type { Lifecycle, PassThroughOptions } from '@openng/optimus-ui/api';
@@ -22,7 +45,7 @@ const loadedStyleNamesContext: { document?: Document; theme?: unknown; pt?: unkn
     standalone: true,
     providers: [BaseComponentStyle, BaseStyle]
 })
-export class BaseComponent<PT = any> implements Lifecycle {
+export class BaseComponent<PT = any> implements Lifecycle, OnInit, OnChanges, DoCheck, AfterContentInit, AfterContentChecked, AfterViewInit, AfterViewChecked, OnDestroy {
     public document: Document = inject(DOCUMENT);
 
     public platformId: any = inject(PLATFORM_ID);

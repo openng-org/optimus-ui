@@ -1,5 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    AfterViewChecked,
     booleanAttribute,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -413,7 +414,7 @@ export class TableService {
     },
     hostDirectives: [Bind]
 })
-export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI {
+export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI, AfterViewChecked {
     componentName = 'DataTable';
     /**
      * An array of objects to represent dynamic columns that are frozen.

@@ -1,11 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { effect, inject, Injectable, OnDestroy, signal, untracked } from '@angular/core';
 import { Theme, ThemeService } from '@openng/optimus-ui-styled';
 import { Base, BaseStyle } from '@openng/optimus-ui/base';
 import type { ThemeConfigType } from './optimus.types';
 
 @Injectable({ providedIn: 'root' })
-export class ThemeProvider {
+export class ThemeProvider implements OnDestroy {
     // @todo define type for theme
     theme = signal<any>(undefined);
 

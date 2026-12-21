@@ -1881,9 +1881,6 @@
     }
   },
   "packages/optimus-ui/src/basecomponent/basecomponent.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 8
-    },
     "arrow-body-style": {
       "count": 2
     },
@@ -1894,9 +1891,6 @@
   "packages/optimus-ui/src/bind/bind.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/blockui/blockui.test.ts": {
@@ -2044,11 +2038,6 @@
   "packages/optimus-ui/src/colorpicker/style/colorpickerstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
-    }
-  },
-  "packages/optimus-ui/src/config/themeprovider.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/confirmdialog/confirmdialog.test.ts": {
@@ -3210,9 +3199,6 @@
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 2
     },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -3627,9 +3613,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 15
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     },
     "@typescript-eslint/no-non-null-asserted-optional-chain": {
       "count": 3
