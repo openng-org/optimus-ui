@@ -111,5 +111,15 @@ export default defineConfig([
             '@angular-eslint/component-selector': 'off',
             '@angular-eslint/directive-selector': 'off'
         }
+    },
+    {
+        // A style class and an interface of the same name are merged on purpose:
+        // the class carries the implementation and the interface is the exported
+        // public type that consumers import (and can augment). Renaming either
+        // would change the public type, so the merge stays.
+        files: ['**/style/*style.ts'],
+        rules: {
+            '@typescript-eslint/no-unsafe-declaration-merging': 'off'
+        }
     }
 ]);
