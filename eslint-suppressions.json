@@ -2222,128 +2222,80 @@
   "packages/optimus-ui/src/icons/angledoubledown/angledoubledown.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angledoubleleft/angledoubleleft.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angledoubleright/angledoubleright.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angledoubleup/angledoubleup.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angledown/angledown.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angleleft/angleleft.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angleright/angleright.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/angleup/angleup.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/arrowdown/arrowdown.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/arrowdownleft/arrowdownleft.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/arrowdownright/arrowdownright.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/arrowleft/arrowleft.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/arrowright/arrowright.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/arrowup/arrowup.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/ban/ban.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/bars/bars.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
@@ -2355,304 +2307,190 @@
   "packages/optimus-ui/src/icons/blank/blank.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/calendar/calendar.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/caretleft/caretleft.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/caretright/caretright.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/check/check.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/chevrondown/chevrondown.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/chevronleft/chevronleft.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/chevronright/chevronright.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/chevronup/chevronup.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/exclamationtriangle/exclamationtriangle.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/eye/eye.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/eyeslash/eyeslash.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/filter/filter.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/filterfill/filter.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/filterslash/filterslash.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/home/home.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/infocircle/infocircle.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/minus/minus.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/pencil/pencil.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/plus/plus.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/refresh/refresh.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/search/search.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/searchminus/searchminus.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/searchplus/searchplus.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/sortalt/sortalt.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/sortamountdown/sortamountdown.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/sortamountupalt/sortamountupalt.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/spinner/spinner.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/star/star.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/starfill/starfill.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/thlarge/thlarge.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/times/times.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/timescircle/timescircle.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/trash/trash.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/undo/undo.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/upload/upload.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
   "packages/optimus-ui/src/icons/windowmaximize/windowmaximize.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/icons/windowminimize/windowminimize.ts": {
     "@angular-eslint/component-selector": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     }
   },
