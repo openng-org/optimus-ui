@@ -491,14 +491,9 @@ export class Image extends BaseComponent<ImagePassThrough> {
         if (!this.renderPreview()) {
             this.renderMask.set(false);
         }
-        ZIndexUtils.clear(this.wrapper());
-        this.container.set(null);
-        this.wrapper.set(null);
-        this.wrapperContainer = null;
+        this.releasePreview(false);
         this.rotate.set(0);
         this.scale.set(this.zoomSettings.default);
-        unblockBodyScroll();
-        this.bodyScrollBlocked = false;
         this.onHide.emit({});
     }
 
@@ -564,13 +559,18 @@ export class Image extends BaseComponent<ImagePassThrough> {
         clearTimeout(this.previewButtonFocusTimeout);
         clearTimeout(this.closeButtonFocusTimeout);
 
+        this.releasePreview(true);
+    }
+
+    private releasePreview(removeWrapper: boolean) {
         const wrapper = this.wrapper();
 
         if (wrapper) {
             ZIndexUtils.clear(wrapper);
-        }
-        if (this.wrapperContainer && wrapper) {
-            this.renderer.removeChild(this.wrapperContainer, wrapper);
+
+            if (removeWrapper && this.wrapperContainer) {
+                this.renderer.removeChild(this.wrapperContainer, wrapper);
+            }
         }
         this.wrapperContainer = null;
         this.wrapper.set(null);
