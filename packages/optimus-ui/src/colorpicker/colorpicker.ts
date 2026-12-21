@@ -1,7 +1,7 @@
 import { AfterViewChecked, booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, EventEmitter, forwardRef, inject, InjectionToken, input, Input, NgModule, Output, TemplateRef, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
-import { OverlayOptions, OverlayService, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
+import { OverlayListenerOptions, OverlayOptions, OverlayService, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { AutoFocusModule } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
@@ -57,6 +57,7 @@ const COLORPICKER_INSTANCE = new InjectionToken<ColorPicker>('COLORPICKER_INSTAN
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
             [options]="overlayOptions()"
+            [listener]="onOverlayListener"
             [target]="'@parent'"
             [inline]="inline"
             [appendTo]="$appendTo()"
@@ -212,6 +213,8 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     colorDragging: Nullable<boolean>;
 
     hueDragging: Nullable<boolean>;
+
+    dragEnded: boolean = false;
 
     overlay: Nullable<HTMLDivElement>;
 
@@ -490,6 +493,13 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
             const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : 'document';
 
             this.documentMouseupListener = this.renderer.listen(documentTarget, 'mouseup', () => {
+                if (this.colorDragging || this.hueDragging) {
+                    // The click this release produces targets the nearest common
+                    // ancestor of the press and release elements, which is
+                    // outside the panel; it must not read as an outside click.
+                    this.dragEnded = true;
+                    setTimeout(() => (this.dragEnded = false), 0);
+                }
                 this.colorDragging = false;
                 this.hueDragging = false;
                 this.unbindDocumentMousemoveListener();
@@ -504,6 +514,15 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
             this.documentMouseupListener = null;
         }
     }
+
+    onOverlayListener = (event: Event, options?: OverlayListenerOptions): boolean | void => {
+        if (options?.type === 'outside' && this.dragEnded) {
+            return false;
+        }
+
+        const listener = this.overlayOptions()?.listener;
+        return listener ? listener(event, options) : options?.valid;
+    };
 
     validateHSB(hsb: { h: number; s: number; b: number }) {
         return {

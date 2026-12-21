@@ -772,6 +772,39 @@ describe('ColorPicker', () => {
             expect(testComponent.color).toBe(color);
         });
 
+        it('should stay open when a drag is released outside the panel', async () => {
+            const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            testFixture.debugElement.query(By.css('input[type="text"]')).nativeElement.click();
+            await testFixture.whenStable();
+
+            document.querySelector('.p-colorpicker-color-selector')!.dispatchEvent(mouseEvent('mousedown'));
+            expect(colorPickerInstance.colorDragging).toBe(true);
+
+            // The document listeners bind when the enter motion completes; run
+            // that hook directly instead of waiting out the animation.
+            (testFixture.debugElement.query(By.css('p-overlay')).componentInstance as any).onOverlayAfterEnter({});
+
+            // Releasing outside the panel produces a click on the nearest common
+            // ancestor; ending a drag is not an outside click.
+            document.dispatchEvent(mouseEvent('mouseup'));
+            document.body.dispatchEvent(mouseEvent('click'));
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.overlayVisible).toBe(true);
+            expect(colorPickerInstance.dragEnded).toBe(true);
+
+            // The flag clears on the next macrotask, so a later outside click closes.
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            expect(colorPickerInstance.dragEnded).toBe(false);
+            document.body.dispatchEvent(mouseEvent('click'));
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.overlayVisible).toBe(false);
+        });
+
         it('should remove the document listeners when destroyed during a drag', async () => {
             const testFixture = TestBed.createComponent(TestInlineColorPickerComponent);
             await testFixture.whenStable();
