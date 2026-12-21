@@ -563,6 +563,19 @@ describe('Image', () => {
             expect(previewButton.style.width).toBe('');
             expect(previewButton.style.height).toBe('');
         });
+
+        it('should keep a size of 0 on the preview button', () => {
+            const testFixture = TestBed.createComponent(Image);
+            testFixture.componentRef.setInput('src', mockImageSrc);
+            testFixture.componentRef.setInput('preview', true);
+            testFixture.componentRef.setInput('width', 0);
+            testFixture.componentRef.setInput('height', 0);
+            testFixture.detectChanges();
+
+            const previewButton = testFixture.nativeElement.querySelector('button') as HTMLButtonElement;
+            expect(previewButton.style.width).toBe('0px');
+            expect(previewButton.style.height).toBe('0px');
+        });
     });
 
     describe('Destroy', () => {
