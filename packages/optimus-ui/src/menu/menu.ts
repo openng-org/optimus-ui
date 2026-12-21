@@ -46,10 +46,10 @@ import { MenuStyle } from './style/menustyle';
 
 const MENU_INSTANCE = new InjectionToken<Menu>('MENU_INSTANCE');
 
-const optionalNumberAttribute = (value: unknown): number | undefined => {
+function optionalNumberAttribute(value: unknown): number | undefined {
     const result = numberAttribute(value);
     return isNaN(result) ? undefined : result;
-};
+}
 
 @Pipe({
     name: 'safeHtml',
