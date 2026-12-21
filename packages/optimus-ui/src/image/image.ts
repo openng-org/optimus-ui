@@ -72,7 +72,7 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                 [class]="cx('previewMask')"
                 (click)="onImageClick()"
                 #previewButton
-                [ngStyle]="{ height: height ? height + 'px' : null, width: width ? width + 'px' : null }"
+                [ngStyle]="{ height: height != null ? height + 'px' : null, width: width != null ? width + 'px' : null }"
                 [pBind]="ptm('previewMask')"
             >
                 @if (indicatorTemplate || _indicatorTemplate) {
