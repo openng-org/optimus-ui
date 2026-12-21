@@ -26,7 +26,8 @@ import {
     SimpleChanges,
     TemplateRef,
     ViewChild,
-    ViewEncapsulation
+    ViewEncapsulation,
+    AfterViewChecked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
@@ -413,7 +414,7 @@ export class TableService {
     },
     hostDirectives: [Bind]
 })
-export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI {
+export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI, AfterViewChecked {
     componentName = 'DataTable';
     /**
      * An array of objects to represent dynamic columns that are frozen.
