@@ -1276,7 +1276,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     preventFocus: Nullable<boolean>;
 
-    private isTabStopOutdated = false;
+    private isTabStopOutdated = true;
 
     _defaultDate!: Date;
 
@@ -1351,9 +1351,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     onAfterViewChecked() {
         this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
 
-        if (this.isTabStopOutdated && this.contentViewChild) {
-            this.isTabStopOutdated = false;
-            this.setTabStop(this.findInitialCell());
+        if (this.contentViewChild && (this.isTabStopOutdated || this.$disabled())) {
+            this.isTabStopOutdated = this.$disabled();
+            this.setTabStop(this.$disabled() ? null : this.findInitialCell());
         }
     }
 
@@ -2269,13 +2269,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (nextRow) {
                     let focusCell = nextRow.children[cellIndex].children[0];
                     if (hasClass(focusCell, 'p-disabled')) {
-                        this.navigationState = { backward: false };
+                        this.navigationState = { backward: false, groupIndex };
                         this.navForward(event);
                     } else {
                         this.focusCell(focusCell);
                     }
                 } else {
-                    this.navigationState = { backward: false };
+                    this.navigationState = { backward: false, groupIndex };
                     this.navForward(event);
                 }
                 event.preventDefault();
@@ -2289,13 +2289,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (prevRow) {
                     let focusCell = prevRow.children[cellIndex].children[0];
                     if (hasClass(focusCell, 'p-disabled')) {
-                        this.navigationState = { backward: true };
+                        this.navigationState = { backward: true, groupIndex };
                         this.navBackward(event);
                     } else {
                         this.focusCell(focusCell);
                     }
                 } else {
-                    this.navigationState = { backward: true };
+                    this.navigationState = { backward: true, groupIndex };
                     this.navBackward(event);
                 }
                 event.preventDefault();
@@ -2556,7 +2556,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const isOutsideView = this.numberOfMonths === 1 || groupIndex === (prev ? 0 : this.numberOfMonths - 1);
 
         if (isOutsideView) {
-            this.navigationState = { backward: prev };
+            this.navigationState = { backward: prev, groupIndex };
             this._focusKey = focusKey;
 
             if (prev) this.navBackward(event);
@@ -2599,12 +2599,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (this.navigationState.backward) (findSingle(this.contentViewChild.nativeElement, '.p-datepicker-prev-button') as any).focus();
                 else (findSingle(this.contentViewChild.nativeElement, '.p-datepicker-next-button') as any).focus();
             } else {
+                const contentEl = this.contentViewChild.nativeElement;
                 const backward = !!this.navigationState.backward;
 
                 if (this.currentView === 'date') {
-                    cell = this.findDayCell(this.contentViewChild.nativeElement, backward, this._focusKey);
+                    const monthContainer = find(contentEl, '.p-datepicker-calendar')[this.navigationState.groupIndex ?? 0];
+                    cell = this.findDayCell(monthContainer, backward, this._focusKey) || this.findDayCell(contentEl, !backward);
                 } else {
-                    const cells = find(this.contentViewChild.nativeElement, `.p-datepicker-${this.currentView}-view .p-datepicker-${this.currentView}:not(.p-disabled)`);
+                    const cells = find(contentEl, `.p-datepicker-${this.currentView}-view .p-datepicker-${this.currentView}:not(.p-disabled)`);
                     cell = cells[backward ? cells.length - 1 : 0];
                 }
 
