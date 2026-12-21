@@ -511,7 +511,7 @@ export type DatePickerTypeView = 'date' | 'month' | 'year';
  * Custom type for the DatePicker navigation state.
  * @group Types
  */
-export type NavigationState = { backward?: boolean; button?: boolean };
+export type NavigationState = { backward?: boolean; button?: boolean; groupIndex?: number };
 
 /**
  * Custom DatePicker year change event.
