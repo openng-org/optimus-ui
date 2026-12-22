@@ -3124,6 +3124,9 @@ describe('DatePicker keyboard tab stop', () => {
     const focused = () => label(document.activeElement!);
 
     const press = async (cell: HTMLElement, keyCode: number) => {
+        panel()
+            .querySelectorAll<HTMLElement>('.p-datepicker-day[tabindex="0"], .p-datepicker-month[tabindex="0"], .p-datepicker-year[tabindex="0"]')
+            .forEach((el) => (el.tabIndex = -1));
         cell.tabIndex = 0;
         cell.focus();
         const event = new KeyboardEvent('keydown', { keyCode, which: keyCode, bubbles: true, cancelable: true } as KeyboardEventInit);
@@ -3388,17 +3391,23 @@ describe('DatePicker keyboard tab stop', () => {
         expect(navForward).toHaveBeenCalledWith(event);
     });
     describe('after a selection or a change of year', () => {
-        const cell = (view: 'month' | 'year', text: string) => Array.from(panel().querySelectorAll<HTMLElement>(`.p-datepicker-${view}`)).find((el) => label(el) === text)!;
-
-        it.each([
-            ['month', 'Jun'],
-            ['year', '2028']
-        ] as const)('should move to the %s picked with the mouse', async (view, picked) => {
+        it.each(['month', 'year'] as const)('should move to the %s picked with the mouse', async (view) => {
             await setup({ inline: true, view, value: null });
-            cell(view, picked).click();
+            const picked = panel().querySelectorAll<HTMLElement>(`.p-datepicker-${view}`)[5];
+            picked.click();
             await settle();
 
-            expect(tabStops()).toEqual([picked]);
+            expect(tabStops()).toEqual([label(picked)]);
+        });
+
+        it('should be on the selected month or year when the view of an inline DatePicker changes', async () => {
+            await setup({ inline: true });
+
+            await update({ view: 'month' });
+            expect(tabStops()).toEqual(['Mar']);
+
+            await update({ view: 'year' });
+            expect(tabStops()).toEqual(['2026']);
         });
 
         it('should move to the day picked with the mouse', async () => {
@@ -3444,6 +3453,28 @@ describe('DatePicker keyboard tab stop', () => {
 
             expect(focused()).toBe(to);
             expect(tabStops()).toEqual([to]);
+        });
+
+        it.each<[string, 'month' | 'year', number, string, Partial<TestTabStopDatePickerComponent>]>([
+            ['Right on the last enabled month', 'month', 39, 'May', { maxDate: new Date(2026, 4, 31) }],
+            ['Left on the first enabled month', 'month', 37, 'Feb', { minDate: new Date(2026, 1, 1) }],
+            ['Right on the last enabled year', 'year', 39, '2029', { maxDate: new Date(2029, 11, 31) }],
+            ['Left on the first enabled year', 'year', 37, '2020', { minDate: new Date(2020, 0, 1) }]
+        ])('should stay on the focused cell with %s', async (_, view, keyCode, from, options) => {
+            await setup({ inline: true, view, ...options });
+            await press(cell(view, from), keyCode);
+
+            expect(datePicker.currentYear()).toBe(2026);
+            expect(focused()).toBe(from);
+            expect(tabStops()).toEqual([from]);
+        });
+
+        it('should move to the next year when it has an enabled month', async () => {
+            await setup({ inline: true, view: 'month', maxDate: new Date(2027, 0, 15) });
+            await press(cell('month', 'Dec'), 39);
+
+            expect(datePicker.currentYear()).toBe(2027);
+            expect(focused()).toBe('Jan');
         });
 
         it('should stay on the focused year when the years below it are disabled', async () => {
