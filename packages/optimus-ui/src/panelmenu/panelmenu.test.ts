@@ -1504,10 +1504,11 @@ describe('PanelMenuList dt input', () => {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+    template: ` <p-panelmenu [model]="model" [pt]="pt"> </p-panelmenu> `
 })
 class TestLeafRootPanelMenuComponent {
     model: MenuItem[] = [{ label: 'Shipments' }, { label: 'Orders', items: [{ label: 'Pending' }] }];
+    pt = { header: ({ context }) => ({ 'data-active': String(context.active) }) };
 }
 
 describe('PanelMenu root item without children', () => {
@@ -1582,6 +1583,20 @@ describe('PanelMenu root item without children', () => {
         second.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true }));
 
         expect(document.activeElement).toBe(first);
+    });
+
+    it('should pass active only for an expanded item with children to the pass-through options', async () => {
+        fixture.componentInstance.model = [
+            { label: 'Shipments', expanded: true },
+            { label: 'Orders', expanded: true, items: [{ label: 'Pending' }] }
+        ];
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+
+        expect(headers()[0].nativeElement.getAttribute('data-active')).toBe('false');
+        expect(headers()[1].nativeElement.getAttribute('data-active')).toBe('true');
     });
 
     it('should clear the active item when the active header is clicked again', async () => {

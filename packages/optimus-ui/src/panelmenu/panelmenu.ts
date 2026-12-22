@@ -1076,7 +1076,7 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
             context: {
                 item: item,
                 index,
-                active: this.isItemActive(item)
+                active: this.isItemGroup(item) && this.isItemActive(item)
             }
         });
     }
