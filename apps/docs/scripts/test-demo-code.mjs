@@ -303,14 +303,14 @@ function testContentMatching(demos) {
             const hasPrimeNGComponent = /p-[\w-]+/.test(typescript);
             allPassed &= logTest('Template contains Optimus UI component', hasPrimeNGComponent);
 
-            // Every call in every (click) expression (string literals removed), except member calls like `$event.stopPropagation()`
-            const clickExpressions = [...typescript.matchAll(/\(click\)="([^"]*)"/g)].map((m) => m[1].replace(/'[^']*'|`[^`]*`/g, "''"));
-            const handlers = clickExpressions.flatMap((expression) => [...expression.matchAll(/(?<![.\w$])([$\w]+)\s*\(/g)].map((m) => m[1]));
-            // Class-level members only (methods, or callable fields such as signals): the generator indents them by 4 spaces, after the line that starts the class
+            // Every call in every (click) expression (the template literal's `\\` unescaped, then string literals removed), except member calls like `$event.stopPropagation()`
+            const clickExpressions = [...typescript.matchAll(/\(click\)="([^"]*)"/g)].map((m) => m[1].replace(/\\\\/g, '\\').replace(/'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "''"));
+            const handlers = clickExpressions.flatMap((expression) => [...expression.matchAll(/(?<![.\w$])([$\w]+)\s*\(/g)].map((m) => m[1]).filter((name) => name !== '$any'));
+            // Class-level members only (methods, or callable fields such as signals; `$any()` is Angular's template cast): the generator indents them by 4 spaces, after the line that starts the class
             const classStart = typescript.search(/^export class /m);
             const classBody = classStart === -1 ? '' : typescript.slice(classStart);
             const escape = (name) => name.replace(/\$/g, '\\$');
-            const missing = handlers.filter((name) => !new RegExp(`^ {4}(?:async\\s+|readonly\\s+)?${escape(name)}\\s*[(=]`, 'm').test(classBody));
+            const missing = handlers.filter((name) => !new RegExp(`^ {4}(?:async\\s+|readonly\\s+)?${escape(name)}\\s*[(=:]`, 'm').test(classBody));
             allPassed &= logTest('Click handlers are defined in the class', classStart !== -1 && missing.length === 0, classStart === -1 ? 'no exported class' : missing.join(', '));
         }
 
