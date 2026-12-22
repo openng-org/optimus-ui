@@ -1346,7 +1346,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         const label = this.getProccessedOptionLabel(processedOption);
-        const withSameLabel = (options: any[]) => options.filter((option) => this.getProccessedOptionLabel(option) === label);
+        const withSameLabel = (options: any[]) => options.filter((option) => this.isProccessedOptionGroup(option) && this.getProccessedOptionLabel(option) === label);
         const matches = withSameLabel(siblings);
 
         return isNotEmpty(label) && matches.length === 1 && withSameLabel(previousSiblings).length === 1 ? matches[0] : undefined;

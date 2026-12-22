@@ -2255,7 +2255,7 @@ describe('CascadeSelect options, selection and show events', () => {
                 [loadingIcon]="loadingIcon"
                 (onChange)="changes.push($event.value)"
                 (onBeforeShow)="beforeShows = beforeShows + 1"
-                (onShow)="shows = shows + 1"
+                (onShow)="shows = shows + 1; showEvent = $event"
             />
         `
     })
@@ -2271,6 +2271,7 @@ describe('CascadeSelect options, selection and show events', () => {
         changes: any[] = [];
         beforeShows = 0;
         shows = 0;
+        showEvent: any;
     }
 
     let fixture: ComponentFixture<OptionsHost>;
@@ -2564,6 +2565,22 @@ describe('CascadeSelect options, selection and show events', () => {
             expect(host.ctrl.value).toBeNull();
         });
 
+        it('should not move the focus from a removed group to an option with its label', async () => {
+            await open((h) => (h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }]));
+            await press('ArrowDown');
+
+            await update(
+                () =>
+                    (host.opts = [
+                        { name: 'H', items: [{ name: 'X', code: 'x' }] },
+                        { name: 'G', code: 'b' }
+                    ])
+            );
+            await press('Enter');
+
+            expect(host.ctrl.value).toBeNull();
+        });
+
         it('should ignore ArrowLeft when the focused group is gone', async () => {
             await open((h) => (h.opts = groups()));
             await expandFirstGroup();
@@ -2593,20 +2610,26 @@ describe('CascadeSelect options, selection and show events', () => {
 
     it('should emit onShow once per open', async () => {
         await create();
+        const element: HTMLElement = fixture.nativeElement.querySelector('p-cascadeselect');
 
-        fixture.nativeElement.querySelector('p-cascadeselect').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        fixture.changeDetectorRef.markForCheck();
-        await fixture.whenStable();
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        await fixture.whenStable();
+        for (const opening of [1, 2]) {
+            element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            await fixture.whenStable();
 
-        expect(cascadeSelect.overlayVisible).toBe(true);
-        expect(host.beforeShows).toBe(1);
-        expect(host.shows).toBe(1);
+            expect(cascadeSelect.overlayVisible).toBe(true);
+            expect(host.beforeShows).toBe(opening);
+            expect(host.shows).toBe(opening);
+            expect((host.showEvent.overlay as HTMLElement).contains(document.querySelector('.p-cascadeselect-overlay'))).toBe(true);
+            expect(host.showEvent.target).toBe(element);
 
-        cascadeSelect.hide();
-        await new Promise((resolve) => setTimeout(resolve));
-        await fixture.whenStable();
+            cascadeSelect.hide();
+            fixture.changeDetectorRef.markForCheck();
+            await new Promise((resolve) => setTimeout(resolve));
+            await fixture.whenStable();
+        }
     });
 
     it('should not render an undefined class on the default loading icon', async () => {
