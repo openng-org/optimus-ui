@@ -1093,7 +1093,7 @@ export class Select extends BaseInput<SelectPassThrough> {
     }
 
     onInit() {
-        this.autoUpdateModel();
+        this.keepAutoSelectedValue(() => this.autoUpdateModel());
 
         if (this.filterBy()) {
             this.filterOptions.set({
