@@ -3383,6 +3383,14 @@ describe('DatePicker keyboard tab stop', () => {
         });
     });
 
+    it('should keep the argument order of navigateToMonth for direct calls', async () => {
+        await setup();
+        datePicker.navigateToMonth(true, 0);
+        await settle();
+
+        expect(datePicker.currentMonth()).toBe(1);
+    });
+
     it('should pass the keyboard event on when navigating to another month', async () => {
         await setup();
         const navForward = vi.spyOn(datePicker, 'navForward');
