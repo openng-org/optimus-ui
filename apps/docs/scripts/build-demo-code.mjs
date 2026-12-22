@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { extractDemoClass } from './demo-class.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -76,45 +77,6 @@ export interface Customer {
     thumbnailUrl?: string;
 }`
 };
-
-// Optimus UI named exports that can be used as types (not modules)
-const OPTIMUS_NAMED_EXPORTS = {
-    Table: 'table',
-    Tree: 'tree',
-    TreeTable: 'treetable',
-    Paginator: 'paginator',
-    OverlayPanel: 'overlaypanel',
-    Popover: 'popover',
-    Dialog: 'dialog',
-    Drawer: 'drawer',
-    Menu: 'menu',
-    ContextMenu: 'contextmenu',
-    TieredMenu: 'tieredmenu',
-    MegaMenu: 'megamenu',
-    Menubar: 'menubar',
-    Steps: 'steps',
-    TabMenu: 'tabmenu',
-    PanelMenu: 'panelmenu'
-};
-
-// Optimus UI API types that need to be imported from '@openng/optimus-ui/api'
-const OPTIMUS_API_TYPES = [
-    'TreeNode',
-    'MenuItem',
-    'MegaMenuItem',
-    'SelectItem',
-    'SelectItemGroup',
-    'FilterService',
-    'MessageService',
-    'ConfirmationService',
-    'OptimusConfig',
-    'TreeTableNode',
-    'ConfirmEventType',
-    'SortEvent',
-    'LazyLoadEvent',
-    'FilterMetadata',
-    'TableLazyLoadEvent'
-];
 
 // Optimus UI selector to module mapping
 const SELECTOR_TO_MODULE = {
@@ -209,7 +171,7 @@ const SELECTOR_TO_MODULE = {
     'p-tree': 'TreeModule',
     'p-treeselect': 'TreeSelectModule',
     'p-treetable': 'TreeTableModule',
-    'p-virtualscroller': 'VirtualScrollerModule'
+    'p-virtualscroller': 'ScrollerModule'
 };
 
 // Component name to PascalCase mapping
@@ -218,342 +180,6 @@ function toPascalCase(str) {
         .split(/[-_]/)
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join('');
-}
-
-// Extract interface definitions from file (before @Component)
-function extractInterfaceDefinitions(content) {
-    const interfaces = [];
-    const seen = new Set();
-
-    // Only look at content before @Component decorator
-    const componentIndex = content.indexOf('@Component');
-    if (componentIndex === -1) return [];
-
-    const beforeComponent = content.substring(0, componentIndex);
-
-    // Find all interface definitions
-    const interfaceRegex = /^(interface\s+(\w+)\s*\{[\s\S]*?\n\})/gm;
-    let match;
-    while ((match = interfaceRegex.exec(beforeComponent)) !== null) {
-        const name = match[2];
-        if (!seen.has(name)) {
-            seen.add(name);
-            interfaces.push(match[1].trim());
-        }
-    }
-
-    // Also find type aliases
-    const typeRegex = /^(type\s+(\w+)\s*=\s*[^;]+;)/gm;
-    while ((match = typeRegex.exec(beforeComponent)) !== null) {
-        const name = match[2];
-        if (!seen.has(name)) {
-            seen.add(name);
-            interfaces.push(match[1].trim());
-        }
-    }
-
-    return interfaces;
-}
-
-// Extract class properties (excluding code, extFiles, routeFiles, and doc-specific ones)
-function extractClassProperties(content) {
-    // Find the class declaration start
-    const classMatch = content.match(/export\s+class\s+\w+[^{]*\{/);
-    if (!classMatch) return [];
-
-    const classStartIndex = classMatch.index + classMatch[0].length;
-
-    // Only look at properties before constructor or first method
-    const constructorIndex = content.indexOf('constructor(', classStartIndex);
-    const ngOnInitIndex = content.indexOf('ngOnInit(', classStartIndex);
-    const loadDemoIndex = content.indexOf('loadDemoData(', classStartIndex);
-    const codeIndex = content.indexOf('code: Code', classStartIndex);
-
-    // Find the earliest boundary
-    let endBoundary = content.length;
-    if (constructorIndex > classStartIndex) endBoundary = Math.min(endBoundary, constructorIndex);
-    if (ngOnInitIndex > classStartIndex) endBoundary = Math.min(endBoundary, ngOnInitIndex);
-    if (loadDemoIndex > classStartIndex) endBoundary = Math.min(endBoundary, loadDemoIndex);
-    if (codeIndex > classStartIndex) endBoundary = Math.min(endBoundary, codeIndex);
-
-    const propertiesSection = content.substring(classStartIndex, endBoundary);
-
-    const properties = [];
-    const seen = new Set();
-
-    // Match property declarations at class level (4 spaces indentation)
-    const lines = propertiesSection.split('\n');
-
-    for (const line of lines) {
-        // Match lines that start with exactly 4 spaces and a word character (property declaration)
-        // Pattern 1: With type annotation - name: Type = value;
-        let propMatch = line.match(/^ {4}([\w]+)([!?]?):\s*([A-Za-z][\w<>\[\]|, ]*(?:\s*\|\s*[\w\[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
-
-        // Pattern 2: Without type annotation - name = value;
-        if (!propMatch) {
-            const noTypeMatch = line.match(/^ {4}([\w]+)\s*=\s*(.+);?\s*$/);
-            if (noTypeMatch) {
-                const defaultVal = noTypeMatch[2].trim().replace(/;$/, '');
-                let inferredType = 'any';
-
-                // Check for signal declarations: signal<Type>(initialValue)
-                const signalMatch = defaultVal.match(/^signal(<[^>]+>)?\((.*)?\)$/);
-                if (signalMatch) {
-                    // For signals, the type IS the signal call itself, no separate type annotation needed
-                    // We'll store the full signal declaration as both type and default value
-                    propMatch = [null, noTypeMatch[1], '', '__signal__', defaultVal];
-                }
-                // Check for inject() pattern: inject(ServiceName)
-                else if (defaultVal.match(/^inject\(\w+\)$/)) {
-                    propMatch = [null, noTypeMatch[1], '', '__inject__', defaultVal];
-                } else if (defaultVal === '[]' || defaultVal.startsWith('[')) {
-                    inferredType = 'any[]';
-                    propMatch = [null, noTypeMatch[1], '', inferredType, defaultVal];
-                } else if (defaultVal === '{}' || defaultVal.startsWith('{')) {
-                    inferredType = 'any';
-                    propMatch = [null, noTypeMatch[1], '', inferredType, defaultVal];
-                } else if (defaultVal === 'true' || defaultVal === 'false') {
-                    inferredType = 'boolean';
-                    propMatch = [null, noTypeMatch[1], '', inferredType, defaultVal];
-                } else if (/^['"`]/.test(defaultVal)) {
-                    inferredType = 'string';
-                    propMatch = [null, noTypeMatch[1], '', inferredType, defaultVal];
-                } else if (/^\d+$/.test(defaultVal)) {
-                    inferredType = 'number';
-                    propMatch = [null, noTypeMatch[1], '', inferredType, defaultVal];
-                } else {
-                    propMatch = [null, noTypeMatch[1], '', inferredType, defaultVal];
-                }
-            }
-        }
-
-        if (!propMatch) continue;
-
-        const propName = propMatch[1];
-        const optional = propMatch[2];
-        const propType = propMatch[3]?.trim() || 'any';
-        let defaultValue = propMatch[4]?.trim();
-
-        // Skip doc-specific properties
-        if (['code', 'extFiles', 'routeFiles', 'table', 'pt', 'codeElement'].includes(propName)) {
-            continue;
-        }
-
-        // Skip if already seen
-        if (seen.has(propName)) continue;
-        seen.add(propName);
-
-        // Skip injected services (they go in constructor) - unless using inject() pattern
-        const isInjectPattern = propMatch[3] === '__inject__';
-        if ((propName.endsWith('Service') || propName === 'cd') && !isInjectPattern) {
-            continue;
-        }
-
-        // Clean up default value - handle multiline arrays/objects and trailing semicolons
-        if (defaultValue) {
-            // Remove trailing semicolon from default value
-            defaultValue = defaultValue.replace(/;$/, '');
-            // Handle multiline arrays (incomplete)
-            if (defaultValue.startsWith('[') && !defaultValue.endsWith(']')) {
-                defaultValue = undefined;
-            }
-            // Handle multiline objects (incomplete - only has opening brace)
-            if (defaultValue && (defaultValue === '{' || (defaultValue.startsWith('{') && !defaultValue.endsWith('}')))) {
-                defaultValue = undefined;
-            }
-            // Handle multiline function calls (incomplete - has unmatched parentheses)
-            if (defaultValue) {
-                const openParens = (defaultValue.match(/\(/g) || []).length;
-                const closeParens = (defaultValue.match(/\)/g) || []).length;
-                if (openParens !== closeParens) {
-                    defaultValue = undefined;
-                }
-            }
-        }
-
-        properties.push({
-            name: propName,
-            optional,
-            type: propType,
-            defaultValue
-        });
-    }
-
-    return properties;
-}
-
-// Extract constructor (cleaned up)
-function extractConstructor(content, services = []) {
-    // Find constructor with balanced braces
-    const constructorStart = content.match(/constructor\s*\(([^)]*)\)\s*\{/);
-    if (!constructorStart) return null;
-
-    const params = constructorStart[1];
-    const startIndex = constructorStart.index + constructorStart[0].length;
-
-    // Find matching closing brace
-    let braceCount = 1;
-    let endIndex = startIndex;
-    for (let i = startIndex; i < content.length && braceCount > 0; i++) {
-        if (content[i] === '{') braceCount++;
-        else if (content[i] === '}') braceCount--;
-        endIndex = i;
-    }
-
-    const body = content.substring(startIndex, endIndex).trim();
-
-    // Filter out doc-specific injections
-    const cleanParams = params
-        .split(',')
-        .map((p) => p.trim())
-        .filter((p) => {
-            if (!p) return false;
-            // Keep service injections
-            if (services.some((s) => p.includes(s))) return true;
-            // Keep common Angular services
-            if (p.includes('MessageService') || p.includes('ConfirmationService')) return true;
-            // Keep Optimus config injection
-            if (p.includes('Optimus')) return true;
-            // Filter out doc-specific ones
-            if (p.includes('ChangeDetectorRef') || p.includes('PLATFORM_ID') || p.includes('DOCUMENT')) return false;
-            // Keep other services
-            if (p.includes('Service')) return true;
-            return false;
-        })
-        .join(', ');
-
-    // Clean body - remove cd.markForCheck() calls
-    const cleanBody = body
-        .replace(/this\.cd\.markForCheck\(\);?/g, '')
-        .replace(/\n\s*\n/g, '\n')
-        .trim();
-
-    if (!cleanParams && !cleanBody) return null;
-
-    return {
-        params: cleanParams,
-        body: cleanBody
-    };
-}
-
-// Extract method body with balanced braces
-function extractMethodBody(content, methodName) {
-    const methodStart = content.match(new RegExp(`${methodName}\\s*\\(\\s*\\)\\s*(?::\\s*\\w+\\s*)?\\{`));
-    if (!methodStart) return null;
-
-    const startIndex = methodStart.index + methodStart[0].length;
-
-    // Find matching closing brace
-    let braceCount = 1;
-    let endIndex = startIndex;
-    for (let i = startIndex; i < content.length && braceCount > 0; i++) {
-        if (content[i] === '{') braceCount++;
-        else if (content[i] === '}') braceCount--;
-        endIndex = i;
-    }
-
-    let body = content.substring(startIndex, endIndex).trim();
-
-    // Clean up the body - remove cd.markForCheck() calls
-    body = body
-        .replace(/this\.cd\.markForCheck\(\);?/g, '')
-        .replace(/\n\s*\n/g, '\n')
-        .trim();
-
-    return body || null;
-}
-
-// Extract ngOnInit method
-function extractNgOnInit(content) {
-    return extractMethodBody(content, 'ngOnInit');
-}
-
-// Extract loadDemoData method (and convert to ngOnInit pattern)
-function extractLoadDemoData(content) {
-    return extractMethodBody(content, 'loadDemoData');
-}
-
-// Extract other methods (excluding doc-specific ones)
-function extractOtherMethods(content) {
-    const methods = [];
-    const seenMethods = new Set();
-
-    // Look at the class definition before "code: Code" AND between code block end and extFiles
-    const codeIndex = content.indexOf('code: Code');
-    const extFilesIndex = content.indexOf('extFiles = ');
-
-    // Content before code block
-    let beforeCode = codeIndex > -1 ? content.substring(0, codeIndex) : content;
-
-    // Content between code block end and extFiles (or end of class)
-    let betweenCodeAndExtFiles = '';
-    if (codeIndex > -1) {
-        // Find end of code object using balanced braces
-        const codeStart = content.indexOf('{', codeIndex);
-        if (codeStart > -1) {
-            let braceCount = 1;
-            let inString = false;
-            let stringChar = '';
-            let codeEnd = codeStart + 1;
-
-            for (let i = codeStart + 1; i < content.length && braceCount > 0; i++) {
-                const char = content[i];
-                const prevChar = i > 0 ? content[i - 1] : '';
-
-                if ((char === '`' || char === '"' || char === "'") && prevChar !== '\\') {
-                    if (!inString) {
-                        inString = true;
-                        stringChar = char;
-                    } else if (char === stringChar) {
-                        inString = false;
-                        stringChar = '';
-                    }
-                }
-
-                if (!inString) {
-                    if (char === '{') braceCount++;
-                    else if (char === '}') braceCount--;
-                }
-                codeEnd = i;
-            }
-
-            // Get content after code block
-            const afterCodeEnd = codeEnd + 1;
-            const endBoundary = extFilesIndex > -1 ? extFilesIndex : content.length;
-            if (afterCodeEnd < endBoundary) {
-                betweenCodeAndExtFiles = content.substring(afterCodeEnd, endBoundary);
-            }
-        }
-    }
-
-    const searchContent = beforeCode + '\n' + betweenCodeAndExtFiles;
-
-    // Match method definitions
-    // An empty `{}` body ends the match, so a one-line `constructor(...) {}` does not swallow the method after it
-    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^\{]+))?\s*\{(?:\s*\}|([\s\S]*?)\n\s{4}\})/gm;
-    let match;
-
-    const skipMethods = ['ngOnInit', 'loadDemoData', 'constructor', 'ngAfterViewChecked', 'ngAfterViewInit'];
-
-    while ((match = methodRegex.exec(searchContent)) !== null) {
-        const methodName = match[1].replace('async ', '');
-        if (skipMethods.includes(methodName)) continue;
-        if (seenMethods.has(methodName)) continue;
-        seenMethods.add(methodName);
-
-        // Normalize the method body indentation
-        const rawBody = (match[4] ?? '').trim();
-        const normalizedBody = normalizeCodeIndent(rawBody);
-
-        methods.push({
-            name: match[1],
-            params: match[2],
-            returnType: match[3]?.trim(),
-            body: normalizedBody
-        });
-    }
-
-    return methods;
 }
 
 // Extract template from @Component decorator
@@ -571,62 +197,6 @@ function extractTemplate(content) {
     }
 
     return null;
-}
-
-// Normalize code indentation - for TypeScript/JavaScript code blocks
-function normalizeCodeIndent(text) {
-    if (!text) return text;
-
-    const lines = text.split('\n');
-
-    // Find minimum indentation (ignoring empty lines)
-    let minIndent = Infinity;
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (line.trim() === '') continue;
-        const match = line.match(/^(\s*)/);
-        if (match) {
-            minIndent = Math.min(minIndent, match[1].length);
-        }
-    }
-
-    // If first line has no indent but others do, find the minimum indent from other lines
-    // and use that as the base to subtract
-    if (minIndent === 0 && lines.length > 1) {
-        let baseIndent = Infinity;
-        for (let i = 1; i < lines.length; i++) {
-            const line = lines[i];
-            if (line.trim() === '') continue;
-            const match = line.match(/^(\s*)/);
-            if (match && match[1].length > 0) {
-                baseIndent = Math.min(baseIndent, match[1].length);
-            }
-        }
-        // Subtract the base indent from all lines (except first which has 0)
-        if (baseIndent !== Infinity && baseIndent > 0) {
-            return lines
-                .map((line, i) => {
-                    if (line.trim() === '') return '';
-                    if (i === 0) return line;
-                    const currentIndent = line.match(/^(\s*)/)[1].length;
-                    const newIndent = Math.max(0, currentIndent - baseIndent);
-                    return ' '.repeat(newIndent) + line.trimStart();
-                })
-                .join('\n');
-        }
-        return text;
-    }
-
-    if (minIndent === Infinity || minIndent === 0) return text;
-
-    // Remove minimum indentation from all lines
-    return lines
-        .map((line) => {
-            if (line.trim() === '') return '';
-            return line.slice(minIndent);
-        })
-        .join('\n');
 }
 
 // Normalize indentation - preserve relative indentation from source
@@ -779,64 +349,6 @@ function extractExistingCodeObject(content) {
     return code;
 }
 
-// Detect domain types used in component (from @/domain/*)
-function detectDomainTypes(content) {
-    const domainTypes = {};
-
-    // Look for domain type imports first
-    const domainImportMatches = content.matchAll(/import\s*\{\s*([^}]+)\s*\}\s*from\s*['"`]@\/domain\/([^'"`]+)['"`]/g);
-    for (const match of domainImportMatches) {
-        const names = match[1].split(',').map((n) => n.trim());
-        const domainPath = match[2];
-        for (const name of names) {
-            if (KNOWN_DOMAIN_TYPES[name]) {
-                if (!domainTypes[domainPath]) {
-                    domainTypes[domainPath] = [];
-                }
-                if (!domainTypes[domainPath].includes(name)) {
-                    domainTypes[domainPath].push(name);
-                }
-            }
-        }
-    }
-
-    // Also check if domain types are used in the code but not imported
-    for (const [typeName, path] of Object.entries(KNOWN_DOMAIN_TYPES)) {
-        const typeRegex = new RegExp(`\\b${typeName}\\b`, 'g');
-        if (typeRegex.test(content)) {
-            if (!domainTypes[path]) {
-                domainTypes[path] = [];
-            }
-            if (!domainTypes[path].includes(typeName)) {
-                domainTypes[path].push(typeName);
-            }
-        }
-    }
-
-    return domainTypes;
-}
-
-// Detect Optimus UI named exports used as types in component
-function detectOptimusNamedExports(content) {
-    const namedExports = {};
-
-    // Check each known named export
-    for (const [exportName, modulePath] of Object.entries(OPTIMUS_NAMED_EXPORTS)) {
-        // Look for usage as type annotation (e.g., `: Table`, `Table[]`, `<Table>`)
-        const typeRegex = new RegExp(`[:\\s<,]\\s*${exportName}\\b(?![a-zA-Z])`, 'g');
-        if (typeRegex.test(content)) {
-            if (!namedExports[modulePath]) {
-                namedExports[modulePath] = [];
-            }
-            if (!namedExports[modulePath].includes(exportName)) {
-                namedExports[modulePath].push(exportName);
-            }
-        }
-    }
-
-    return namedExports;
-}
-
 // Generate extFiles from detected domain types
 function generateExtFilesFromDomainTypes(content) {
     const extFiles = [];
@@ -949,190 +461,66 @@ function detectOptimusModules(template) {
     return Array.from(modules);
 }
 
+// Files of the StackBlitz project that demos can import: services, domain types and route components
+function isAvailableInDemo(modulePath) {
+    if (modulePath.startsWith('@/domain/')) return modulePath.slice('@/domain/'.length) in DOMAIN_TYPE_DEFINITIONS;
+    if (modulePath.startsWith('@/service/')) return KNOWN_SERVICES.some((service) => modulePath === `@/service/${service.toLowerCase()}`);
+
+    return !modulePath.startsWith('@/');
+}
+
+// Collects imports by path, and prints one statement for each path
+class ImportList {
+    paths = new Map();
+
+    add(modulePath, ...names) {
+        this.paths.set(modulePath, new Set([...(this.paths.get(modulePath) ?? []), ...names]));
+    }
+
+    toString() {
+        return [...this.paths].map(([modulePath, names]) => `import { ${[...names].sort().join(', ')} } from '${modulePath}';\n`).join('');
+    }
+}
+
 // Generate demo TypeScript code with actual module imports (not ImportsModule)
-function generateTypescript(componentName, template, services = [], fileContent = '', optimusServices = []) {
+function generateTypescript(componentName, template, fileContent, services) {
     const optimusModules = detectOptimusModules(template);
+    const demoClass = extractDemoClass(fileContent, { template, isAvailable: isAvailableInDemo });
 
-    // Extract class details from original file
-    const interfaces = extractInterfaceDefinitions(fileContent);
-    const properties = extractClassProperties(fileContent);
-    const ngOnInitBody = extractNgOnInit(fileContent);
-    const loadDemoDataBody = extractLoadDemoData(fileContent);
-    const constructor = extractConstructor(fileContent, services);
-    const otherMethods = extractOtherMethods(fileContent);
+    if (!demoClass) throw new Error('No component class found');
 
-    // Determine if we need OnInit
-    const needsOnInit = ngOnInitBody || loadDemoDataBody || services.length > 0;
+    const { body, declarations, implemented, imports } = demoClass;
+    const providers = [...new Set([...services.filter((name) => imports.has(name)), ...demoClass.providers])];
+    const importList = new ImportList();
 
-    // Check if we have signal properties
-    const hasSignals = properties.some((p) => p.type === '__signal__');
+    importList.add('@angular/core', 'Component');
 
-    // Check if we have inject() properties or services that need inject()
-    const hasInject = properties.some((p) => p.type === '__inject__') || services.length > 0 || optimusServices.length > 0;
-
-    // Build import statements with actual modules
-    let importStatements = '';
-
-    // Angular core imports
-    const angularCoreImports = ['Component'];
-    if (needsOnInit) angularCoreImports.push('OnInit');
-    if (hasInject) angularCoreImports.push('inject');
-    if (hasSignals) angularCoreImports.push('signal');
-    importStatements += `import { ${angularCoreImports.join(', ')} } from '@angular/core';\n`;
-
-    // Add FormsModule if needed
-    if (optimusModules.includes('FormsModule')) {
-        importStatements += `import { FormsModule } from '@angular/forms';\n`;
-    }
-
-    // Add ReactiveFormsModule if needed
-    if (optimusModules.includes('ReactiveFormsModule')) {
-        importStatements += `import { ReactiveFormsModule } from '@angular/forms';\n`;
-    }
-
-    // Add Optimus UI modules (will be modified below to include named exports)
-    const optimusImports = optimusModules.filter((m) => !['CommonModule', 'FormsModule', 'ReactiveFormsModule'].includes(m));
-
-    // Detect Optimus UI named exports early so we can combine them with module imports
-    const optimusNamedExportsEarly = detectOptimusNamedExports(fileContent);
-
-    for (const module of optimusImports) {
-        const moduleLower = module.replace('Module', '').toLowerCase();
-        // Check if there are named exports for this module
-        const namedExportsForModule = optimusNamedExportsEarly[moduleLower] || [];
-        if (namedExportsForModule.length > 0) {
-            // Combine module with named exports
-            importStatements += `import { ${[...namedExportsForModule, module].join(', ')} } from '@openng/optimus-ui/${moduleLower}';\n`;
-        } else {
-            importStatements += `import { ${module} } from '@openng/optimus-ui/${moduleLower}';\n`;
-        }
-    }
-
-    // Add service imports if any
-    for (const service of services) {
-        importStatements += `import { ${service} } from '@/service/${service.toLowerCase()}';\n`;
-    }
-
-    // Add Optimus config import if used in constructor
-    if (constructor && constructor.params && constructor.params.includes('Optimus')) {
-        importStatements += `import { Optimus } from '@openng/optimus-ui/config';\n`;
-    }
-
-    // Detect and add Optimus UI API types (TreeNode, MenuItem, etc.) and services
-    const usedApiTypes = [];
-    const allContent = fileContent + (interfaces.length > 0 ? interfaces.join('\n') : '');
-    for (const apiType of OPTIMUS_API_TYPES) {
-        // Check if type is used in properties, interfaces, or method signatures
-        const typeRegex = new RegExp(`\\b${apiType}\\b`, 'g');
-        if (typeRegex.test(allContent)) {
-            usedApiTypes.push(apiType);
-        }
-    }
-    // Combine API types with Optimus UI services for import (avoid duplicates)
-    const apiImports = [...new Set([...usedApiTypes, ...optimusServices])];
-    if (apiImports.length > 0) {
-        importStatements += `import { ${apiImports.join(', ')} } from '@openng/optimus-ui/api';\n`;
-    }
-
-    // Detect and add domain type imports (Customer, Product, etc.)
-    const domainTypes = detectDomainTypes(fileContent);
-    for (const [domainPath, types] of Object.entries(domainTypes)) {
-        importStatements += `import { ${types.join(', ')} } from '@/domain/${domainPath}';\n`;
-    }
-
-    // Add Optimus UI named exports that weren't combined with module imports
-    for (const [modulePath, exports] of Object.entries(optimusNamedExportsEarly)) {
-        const moduleNameBase = modulePath.charAt(0).toUpperCase() + modulePath.slice(1);
-        const moduleName = moduleNameBase + 'Module';
-        // Only add separate import if we don't already have the module imported
-        if (!optimusImports.includes(moduleName)) {
-            importStatements += `import { ${exports.join(', ')} } from '@openng/optimus-ui/${modulePath}';\n`;
-        }
-    }
-
-    // Build imports array for decorator (actual modules, not ImportsModule)
+    // CommonModule is added when the StackBlitz project is created
     const decoratorImports = optimusModules.filter((m) => m !== 'CommonModule');
 
-    // Build providers if services exist (include both custom services and Optimus UI API services)
-    const allProviders = [...services, ...optimusServices];
-    const providersLine = allProviders.length > 0 ? `,\n    providers: [${allProviders.join(', ')}]` : '';
-
-    // Generate class name (e.g., SelectBasicDemo)
-    const className = componentName + 'Demo';
-
-    // Build interface definitions
-    let interfaceBlock = '';
-    if (interfaces.length > 0) {
-        interfaceBlock = '\n' + interfaces.join('\n\n') + '\n';
+    for (const module of decoratorImports) {
+        const isFormsModule = module === 'FormsModule' || module === 'ReactiveFormsModule';
+        importList.add(isFormsModule ? '@angular/forms' : `@openng/optimus-ui/${module.replace('Module', '').toLowerCase()}`, module);
     }
 
-    // Build class implements
-    const implementsClause = needsOnInit ? ' implements OnInit' : '';
-
-    // Build class body
-    let classBody = '';
-
-    // Add inject() statements for services first (before other properties)
-    const allServices = [...services, ...optimusServices];
-    if (allServices.length > 0) {
-        classBody += '\n';
-        for (const service of allServices) {
-            const serviceName = service.charAt(0).toLowerCase() + service.slice(1);
-            classBody += `    private ${serviceName} = inject(${service});\n`;
-        }
+    for (const [name, modulePath] of imports) {
+        // Route components are in the `demo` folder of the StackBlitz project
+        importList.add(modulePath.replace(/^\.\//, './demo/'), name);
     }
 
-    // Add properties
-    if (properties.length > 0) {
-        if (allServices.length === 0) classBody += '\n';
-        for (const prop of properties) {
-            if (prop.type === '__signal__' || prop.type === '__inject__') {
-                // Signal/inject properties: name = signal<Type>(value); or name = inject(Service);
-                classBody += `    ${prop.name} = ${prop.defaultValue};\n`;
-            } else if (prop.defaultValue) {
-                classBody += `    ${prop.name}${prop.optional}: ${prop.type} = ${prop.defaultValue};\n`;
-            } else {
-                classBody += `    ${prop.name}${prop.optional}: ${prop.type};\n`;
-            }
-        }
-    }
-
-    // Add constructor only if it has body content (not just service injections)
-    if (constructor && constructor.body && constructor.body.trim()) {
-        classBody += `\n    constructor() {\n        ${constructor.body.replace(/\n/g, '\n        ')}\n    }\n`;
-    }
-
-    // Add ngOnInit if needed
-    if (needsOnInit) {
-        classBody += '\n    ngOnInit() {\n';
-        if (ngOnInitBody) {
-            // Normalize TypeScript code indentation (different from HTML)
-            const normalizedBody = normalizeCodeIndent(ngOnInitBody);
-            classBody += `        ${normalizedBody.replace(/\n/g, '\n        ')}\n`;
-        } else if (loadDemoDataBody) {
-            const normalizedBody = normalizeCodeIndent(loadDemoDataBody);
-            classBody += `        ${normalizedBody.replace(/\n/g, '\n        ')}\n`;
-        }
-        classBody += '    }\n';
-    }
-
-    // Add other methods
-    for (const method of otherMethods) {
-        const returnType = method.returnType ? `: ${method.returnType}` : '';
-        classBody += `\n    ${method.name}(${method.params})${returnType} {\n`;
-        classBody += `        ${method.body.replace(/\n/g, '\n        ')}\n`;
-        classBody += '    }\n';
-    }
+    const providersLine = providers.length > 0 ? `,\n    providers: [${providers.join(', ')}]` : '';
+    const declarationBlock = declarations.length > 0 ? `\n${declarations.join('\n\n')}\n` : '';
+    const implementsClause = implemented.length > 0 ? ` implements ${implemented.join(', ')}` : '';
+    const classBody = body ? `\n${body}\n` : '';
 
     // Normalize template indentation first, then add proper indent for inline template
-    const normalizedTemplate = normalizeIndent(template);
-    const formattedTemplate = normalizedTemplate
+    const formattedTemplate = normalizeIndent(template)
         .split('\n')
         .map((line) => '        ' + line)
         .join('\n')
         .trimEnd();
 
-    return `${importStatements}${interfaceBlock}
+    return `${importList}${declarationBlock}
 @Component({
     template: \`
 ${formattedTemplate}
@@ -1140,7 +528,7 @@ ${formattedTemplate}
     standalone: true,
     imports: [${decoratorImports.join(', ')}]${providersLine}
 })
-export class ${className}${implementsClause} {${classBody}}`;
+export class ${componentName}Demo${implementsClause} {${classBody}}`;
 }
 
 // Derive selector from filename
@@ -1189,8 +577,7 @@ function parseDocFile(filePath, componentDir) {
     const { services: detectedServices, optimusServices } = detectServices(content);
     const services = detectedServices.length > 0 ? detectedServices : existingCode?.service || [];
 
-    // Generate TypeScript - pass full content for class extraction
-    const generatedTypescript = generateTypescript(componentName, demoContent, services, content, optimusServices);
+    const generatedTypescript = generateTypescript(componentName, demoContent, content, [...services, ...optimusServices]);
 
     return {
         key: uniqueKey,
