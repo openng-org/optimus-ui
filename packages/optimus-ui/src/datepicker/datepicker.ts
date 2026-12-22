@@ -1939,6 +1939,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     updateModel(value: any) {
         this.value = value;
+        this.isTabStopOutdated = true;
 
         if (this.dataType == 'date') {
             this.writeModelValue(this.value);
@@ -2494,17 +2495,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             //arrows
             case 38:
             case 40: {
-                let cells = cell.parentElement.children;
-                let cellIndex = getIndex(cell);
-                let nextCell = cells[event.which === 40 ? cellIndex + 3 : cellIndex - 3];
-                this.focusCell(nextCell);
+                this.focusCell(this.findEnabledCell(cell, event.which === 40 ? 3 : -3));
                 event.preventDefault();
                 break;
             }
 
             //left arrow
             case 37: {
-                let prevCell = cell.previousElementSibling;
+                let prevCell = this.findEnabledCell(cell, -1);
                 if (prevCell) {
                     this.focusCell(prevCell);
                 } else {
@@ -2518,7 +2516,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //right arrow
             case 39: {
-                let nextCell = cell.nextElementSibling;
+                let nextCell = this.findEnabledCell(cell, 1);
                 if (nextCell) {
                     this.focusCell(nextCell);
                 } else {
@@ -2568,17 +2566,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             //arrows
             case 38:
             case 40: {
-                let cells = cell.parentElement.children;
-                let cellIndex = getIndex(cell);
-                let nextCell = cells[event.which === 40 ? cellIndex + 2 : cellIndex - 2];
-                this.focusCell(nextCell);
+                this.focusCell(this.findEnabledCell(cell, event.which === 40 ? 2 : -2));
                 event.preventDefault();
                 break;
             }
 
             //left arrow
             case 37: {
-                let prevCell = cell.previousElementSibling;
+                let prevCell = this.findEnabledCell(cell, -1);
                 if (prevCell) {
                     this.focusCell(prevCell);
                 } else {
@@ -2592,7 +2587,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //right arrow
             case 39: {
-                let nextCell = cell.nextElementSibling;
+                let nextCell = this.findEnabledCell(cell, 1);
                 if (nextCell) {
                     this.focusCell(nextCell);
                 } else {
@@ -2648,6 +2643,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             const monthContainer = find(this.contentViewChild.nativeElement, '.p-datepicker-calendar')[prev ? groupIndex - 1 : groupIndex + 1];
 
             this.focusCell(this.findDayCell(monthContainer, prev, focusKey));
+        }
+    }
+
+    private findEnabledCell(cell: any, step: number): any {
+        const cells = Array.from(cell.parentElement.children) as any[];
+
+        for (let i = cells.indexOf(cell) + step; i >= 0 && i < cells.length; i += step) {
+            if (!hasClass(cells[i], 'p-disabled')) {
+                return cells[i];
+            }
         }
     }
 
@@ -2713,6 +2718,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     private findInitialCell(): any {
         const contentEl = this.contentViewChild?.nativeElement;
+        const activeElement = this.document.activeElement;
+
+        if (contentEl?.contains(activeElement) && activeElement!.matches('.p-datepicker-day:not(.p-disabled), .p-datepicker-month:not(.p-disabled), .p-datepicker-year:not(.p-disabled)')) {
+            return activeElement;
+        }
 
         if (this.currentView === 'date') {
             return (
