@@ -619,3 +619,15 @@ describe('Overlay server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('Overlay autoZIndex default', () => {
+    it('should manage the z-index when overlayOptions.autoZIndex is null', () => {
+        TestBed.configureTestingModule({ imports: [Overlay], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(Overlay);
+        const overlay = fixture.componentInstance;
+
+        fixture.componentRef.setInput('options', { autoZIndex: null });
+
+        expect(overlay.$autoZIndex()).toBe(true);
+    });
+});

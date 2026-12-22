@@ -1894,9 +1894,9 @@ describe('ColorPicker overlay z-index', () => {
         Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
         await fixture.whenStable();
 
+        const shown = new Promise((resolve) => fixture.componentInstance.onShow.subscribe(resolve));
         fixture.nativeElement.querySelector('input').click();
-        await fixture.whenStable();
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await shown;
 
         return document.querySelector('.p-colorpicker-panel')!.closest<HTMLElement>('.p-overlay')!;
     };
