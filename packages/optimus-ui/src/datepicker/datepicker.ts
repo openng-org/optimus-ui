@@ -2330,12 +2330,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (prevCell) {
                     let focusCell = prevCell.children[0];
                     if (hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
-                        this.navigateToMonth(event, true, groupIndex, undefined, cellContent);
+                        this.navigateToMonth(true, groupIndex, undefined, cellContent, event);
                     } else {
                         this.focusCell(focusCell);
                     }
                 } else {
-                    this.navigateToMonth(event, true, groupIndex, undefined, cellContent);
+                    this.navigateToMonth(true, groupIndex, undefined, cellContent, event);
                 }
                 event.preventDefault();
                 break;
@@ -2347,12 +2347,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (nextCell) {
                     let focusCell = nextCell.children[0];
                     if (hasClass(focusCell, 'p-disabled')) {
-                        this.navigateToMonth(event, false, groupIndex, undefined, cellContent);
+                        this.navigateToMonth(false, groupIndex, undefined, cellContent, event);
                     } else {
                         this.focusCell(focusCell);
                     }
                 } else {
-                    this.navigateToMonth(event, false, groupIndex, undefined, cellContent);
+                    this.navigateToMonth(false, groupIndex, undefined, cellContent, event);
                 }
                 event.preventDefault();
                 break;
@@ -2386,7 +2386,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             // page up
             case 33: {
                 const focusKey = this.formatDateKey(this.addMonth(currentDate, -1));
-                this.navigateToMonth(event, true, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent);
+                this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent, event);
                 event.preventDefault();
                 break;
             }
@@ -2394,7 +2394,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             // page down
             case 34: {
                 const focusKey = this.formatDateKey(this.addMonth(currentDate, 1));
-                this.navigateToMonth(event, false, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent);
+                this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent, event);
                 event.preventDefault();
                 break;
             }
@@ -2564,7 +2564,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
-    navigateToMonth(event: any, prev: boolean, groupIndex: number, focusKey?: string, sourceDay?: HTMLElement) {
+    navigateToMonth(prev: boolean, groupIndex: number, focusKey?: string, sourceDay?: HTMLElement, event?: any) {
         const adjacentIndex = groupIndex + (prev ? -1 : 1);
         if (adjacentIndex < 0 || adjacentIndex >= this.numberOfMonths()) {
             this.navigationState.set({ backward: prev, groupIndex });
