@@ -825,6 +825,7 @@ export class PanelMenuList extends BaseComponent {
     template: `
         @for (item of model(); track item; let f = $first; let l = $last; let i = $index) {
             @if (isItemVisible(item)) {
+                @let itemGroup = isItemGroup(item);
                 <div [class]="cn(cx('panel'), getItemProp(item, 'headerClass'))" [ngStyle]="getItemProp(item, 'style')" [pBind]="ptm('panel')">
                     <div
                         [class]="cn(cx('header', { item }), getItemProp(item, 'styleClass'))"
@@ -835,11 +836,11 @@ export class PanelMenuList extends BaseComponent {
                         [tabindex]="0"
                         role="button"
                         [tooltipOptions]="getItemProp(item, 'tooltipOptions')"
-                        [attr.aria-expanded]="isItemGroup(item) ? !!isItemActive(item) : undefined"
+                        [attr.aria-expanded]="itemGroup ? !!isItemActive(item) : undefined"
                         [attr.aria-label]="getItemProp(item, 'label')"
-                        [attr.aria-controls]="isItemGroup(item) ? getContentId(item, i) : undefined"
+                        [attr.aria-controls]="itemGroup ? getContentId(item, i) : undefined"
                         [attr.aria-disabled]="isItemDisabled(item)"
-                        [attr.data-p-highlight]="isItemGroup(item) && !!isItemActive(item)"
+                        [attr.data-p-highlight]="itemGroup && !!isItemActive(item)"
                         [attr.data-p-disabled]="isItemDisabled(item)"
                         [pBind]="getPTOptions('header', item, i)"
                         (click)="onHeaderClick($event, item, i)"
@@ -858,7 +859,7 @@ export class PanelMenuList extends BaseComponent {
                                         [ngStyle]="getItemProp(item, 'linkStyle')"
                                         [pBind]="getPTOptions('headerLink', item, i)"
                                     >
-                                        @if (isItemGroup(item)) {
+                                        @if (itemGroup) {
                                             @if (!headerIconTemplate() && !_headerIconTemplate()) {
                                                 @if (isItemActive(item)) {
                                                     <svg data-p-icon="chevron-down" [class]="cx('submenuIcon')" [pBind]="getPTOptions('submenuIcon', item, i)" />
@@ -909,7 +910,7 @@ export class PanelMenuList extends BaseComponent {
                                     [state]="getItemProp(item, 'state')"
                                     [pBind]="getPTOptions('headerLink', item, i)"
                                 >
-                                    @if (isItemGroup(item)) {
+                                    @if (itemGroup) {
                                         @if (!headerIconTemplate() && !_headerIconTemplate()) {
                                             @if (isItemActive(item)) {
                                                 <svg data-p-icon="chevron-down" [class]="cx('submenuIcon')" [pBind]="getPTOptions('submenuIcon', item, i)" />
@@ -942,7 +943,7 @@ export class PanelMenuList extends BaseComponent {
                         [attr.aria-labelledby]="getHeaderId(item, i)"
                         [pBind]="ptm('contentContainer')"
                         pMotionName="p-collapsible"
-                        [pMotion]="isItemGroup(item) && isItemActive(item)"
+                        [pMotion]="itemGroup && isItemActive(item)"
                         [pMotionOptions]="computedMotionOptions()"
                     >
                         <div [class]="cx('contentWrapper')" [pBind]="ptm('contentWrapper')">
