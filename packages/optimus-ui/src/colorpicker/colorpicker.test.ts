@@ -754,7 +754,8 @@ describe('ColorPicker', () => {
             testFixture.debugElement.query(By.css('input[type="text"]')).nativeElement.click();
             await testFixture.whenStable();
 
-            await new Promise((resolve) => setTimeout(resolve, 50));
+            const overlay = testFixture.debugElement.query(By.css('p-overlay')).componentInstance;
+            await vi.waitFor(() => expect(overlay.documentClickListener).toBeTruthy());
             document.querySelector('.p-colorpicker-color-selector')!.dispatchEvent(mouseEvent('mousedown'));
             expect(colorPickerInstance.colorDragging).toBe(true);
 
@@ -768,7 +769,7 @@ describe('ColorPicker', () => {
             document.body.dispatchEvent(mouseEvent('click'));
             await testFixture.whenStable();
 
-            expect(colorPickerInstance.overlayVisible).toBe(false);
+            await vi.waitFor(() => expect(colorPickerInstance.overlayVisible).toBe(false));
         });
 
         it('should end the drag when the overlay closes', async () => {

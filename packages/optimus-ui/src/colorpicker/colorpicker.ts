@@ -517,8 +517,8 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
             return false;
         }
 
-        const listener = this.overlayOptions()?.listener ?? this.config?.overlayOptions?.listener;
-        return listener ? listener(event, options) : options?.valid;
+        const listener = { ...this.config?.overlayOptions, ...this.overlayOptions() }.listener;
+        return listener ? listener.call(this.overlayViewChild, event, options) : options?.valid;
     };
 
     validateHSB(hsb: { h: number; s: number; b: number }) {
