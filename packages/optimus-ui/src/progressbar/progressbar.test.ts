@@ -632,10 +632,10 @@ describe('ProgressBar', () => {
             const valueElement = fixture.debugElement.query(By.css('[data-pc-section="value"]'));
             expect(valueElement.nativeElement.style.width).toBe('0%');
 
-            const labelElement = fixture.debugElement.query(By.css('[data-pc-section="label"] > div'));
-            if (labelElement) {
-                expect(labelElement.nativeElement.style.display).toBe('none');
-            }
+            const element: HTMLElement = fixture.debugElement.query(By.directive(ProgressBar)).nativeElement;
+            expect(element.getAttribute('aria-valuenow')).toBe('0');
+            expect(element.getAttribute('aria-valuetext')).toBe('0%');
+            expect(element.querySelector<HTMLElement>('.p-progressbar-label > div')!.style.display).toBe('none');
         });
 
         it('should handle negative values', () => {
