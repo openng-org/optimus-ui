@@ -1311,9 +1311,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         return label;
     });
 
-    chipSelectedItems = computed(() => {
-        return isNotEmpty(this.maxSelectedLabels) && this.modelValue() && this.modelValue()?.length > (this.maxSelectedLabels || 0) ? this.modelValue()?.slice(0, this.maxSelectedLabels) : this.modelValue();
-    });
+    chipSelectedItems = computed(() => (isNotEmpty(this.maxSelectedLabels) && this.modelValue() && this.modelValue()?.length > (this.maxSelectedLabels || 0) ? this.modelValue()?.slice(0, this.maxSelectedLabels) : this.modelValue()));
 
     constructor(
         private zone: NgZone,

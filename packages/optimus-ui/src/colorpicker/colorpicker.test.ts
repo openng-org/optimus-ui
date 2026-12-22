@@ -746,6 +746,31 @@ describe('ColorPicker', () => {
     describe('Drag Tests', () => {
         const mouseEvent = (type: string) => new MouseEvent(type, { bubbles: true, clientX: 10, clientY: 10 });
 
+        it('should stay open when a drag is released outside the panel', async () => {
+            const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            testFixture.debugElement.query(By.css('input[type="text"]')).nativeElement.click();
+            await testFixture.whenStable();
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            document.querySelector('.p-colorpicker-color-selector')!.dispatchEvent(mouseEvent('mousedown'));
+            expect(colorPickerInstance.colorDragging).toBe(true);
+
+            document.dispatchEvent(mouseEvent('mouseup'));
+            document.body.dispatchEvent(mouseEvent('click'));
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.overlayVisible).toBe(true);
+
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            document.body.dispatchEvent(mouseEvent('click'));
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.overlayVisible).toBe(false);
+        });
+
         it('should end the drag when the overlay closes', async () => {
             const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
             const testComponent = testFixture.componentInstance;
@@ -770,39 +795,6 @@ describe('ColorPicker', () => {
 
             expect(changeSpy).not.toHaveBeenCalled();
             expect(testComponent.color).toBe(color);
-        });
-
-        it('should stay open when a drag is released outside the panel', async () => {
-            const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
-            await testFixture.whenStable();
-
-            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
-            testFixture.debugElement.query(By.css('input[type="text"]')).nativeElement.click();
-            await testFixture.whenStable();
-
-            document.querySelector('.p-colorpicker-color-selector')!.dispatchEvent(mouseEvent('mousedown'));
-            expect(colorPickerInstance.colorDragging).toBe(true);
-
-            // The document listeners bind when the enter motion completes; run
-            // that hook directly instead of waiting out the animation.
-            (testFixture.debugElement.query(By.css('p-overlay')).componentInstance as any).onOverlayAfterEnter({});
-
-            // Releasing outside the panel produces a click on the nearest common
-            // ancestor; ending a drag is not an outside click.
-            document.dispatchEvent(mouseEvent('mouseup'));
-            document.body.dispatchEvent(mouseEvent('click'));
-            await testFixture.whenStable();
-
-            expect(colorPickerInstance.overlayVisible).toBe(true);
-            expect(colorPickerInstance.dragEnded).toBe(true);
-
-            // The flag clears on the next macrotask, so a later outside click closes.
-            await new Promise((resolve) => setTimeout(resolve, 10));
-            expect(colorPickerInstance.dragEnded).toBe(false);
-            document.body.dispatchEvent(mouseEvent('click'));
-            await testFixture.whenStable();
-
-            expect(colorPickerInstance.overlayVisible).toBe(false);
         });
 
         it('should remove the document listeners when destroyed during a drag', async () => {
@@ -1846,5 +1838,76 @@ describe('ColorPicker', () => {
             const hue = fixture.nativeElement.querySelector('.p-colorpicker-hue');
             expect(hue?.style.opacity).toBe('1');
         });
+    });
+});
+
+describe('ColorPicker overlay z-index', () => {
+    const openPanel = async (inputs: Record<string, unknown>) => {
+        TestBed.configureTestingModule({ imports: [ColorPicker], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(ColorPicker);
+        Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
+        await fixture.whenStable();
+
+        fixture.nativeElement.querySelector('input').click();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        return document.querySelector('.p-colorpicker-panel')!.closest<HTMLElement>('.p-overlay')!;
+    };
+
+    it('should manage the z-index by default', async () => {
+        expect((await openPanel({})).style.zIndex).not.toBe('');
+    });
+
+    it('should not manage the z-index with [autoZIndex]="false"', async () => {
+        expect((await openPanel({ autoZIndex: false })).style.zIndex).toBe('');
+    });
+
+    it('should still follow overlayOptions.autoZIndex', async () => {
+        expect((await openPanel({ overlayOptions: { autoZIndex: false } })).style.zIndex).toBe('');
+    });
+});
+
+describe('ColorPicker hsb format', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [ColorPicker, ReactiveFormsModule],
+        template: `<p-colorpicker format="hsb" [inline]="true" [formControl]="control" (onChange)="changes.push($event.value)"></p-colorpicker>`
+    })
+    class TestHsbColorPickerComponent {
+        control = new FormControl<any>({ h: 10, s: 50, b: 50 });
+        changes: any[] = [];
+    }
+
+    const create = async () => {
+        TestBed.configureTestingModule({ imports: [TestHsbColorPickerComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestHsbColorPickerComponent);
+        await fixture.whenStable();
+
+        return { host: fixture.componentInstance, picker: fixture.debugElement.query(By.directive(ColorPicker)).componentInstance as ColorPicker };
+    };
+
+    it('should not follow changes to the bound object', async () => {
+        const { host, picker } = await create();
+
+        host.control.value.h = 120;
+
+        expect(picker.value).toEqual({ h: 10, s: 50, b: 50 });
+    });
+
+    it('should emit a new object for each change', async () => {
+        const { host, picker } = await create();
+        const pick = () => picker.pickHue(new MouseEvent('mousedown'));
+
+        pick();
+        const first = host.control.value;
+        pick();
+
+        expect(first).not.toBe(picker.value);
+        expect(host.control.value).not.toBe(first);
+        expect(host.control.value).not.toBe(picker.value);
+        expect(host.changes).toHaveLength(2);
+        host.changes.forEach((value) => expect(value).not.toBe(picker.value));
+        expect(host.control.value).toEqual(picker.value);
     });
 });

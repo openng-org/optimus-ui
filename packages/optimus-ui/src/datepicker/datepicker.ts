@@ -961,12 +961,10 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke on focus of input field.
      * @param {Event} event - browser event.
@@ -1679,9 +1677,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
 
         if (this.isMultipleSelection() && this.isSelected(dateMeta)) {
-            this.value = this.value.filter((date: Date, i: number) => {
-                return !this.isDateEquals(date, dateMeta);
-            });
+            this.value = this.value.filter((date: Date, i: number) => !this.isDateEquals(date, dateMeta));
             if (this.value.length === 0) {
                 this.value = null;
             }
@@ -2209,7 +2205,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                     if (this.timeOnly) {
                         return;
                     } else {
-                        if (element == headerElements?.children[headerElements?.children?.length! - 1]) {
+                        if (element == headerElements?.children[headerElements?.children?.length - 1]) {
                             this.initFocusableCell();
                         }
                     }
@@ -2385,7 +2381,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             //home
-            case 36:
+            case 36: {
                 cellContent.tabIndex = '-1';
                 const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
                 const firstDayDateKey = this.formatDateKey(firstDayDate);
@@ -2396,9 +2392,10 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
                 event.preventDefault();
                 break;
+            }
 
             //end
-            case 35:
+            case 35: {
                 cellContent.tabIndex = '-1';
                 const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
@@ -2409,6 +2406,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
                 event.preventDefault();
                 break;
+            }
 
             default:
                 //no op
@@ -3391,9 +3389,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
                 return num;
             },
-            formatName = (match: string, value: any, shortNames: any, longNames: any) => {
-                return lookAhead(match) ? longNames[value] : shortNames[value];
-            };
+            formatName = (match: string, value: any, shortNames: any, longNames: any) => (lookAhead(match) ? longNames[value] : shortNames[value]);
         let output = '';
         let literal = false;
 
@@ -3557,9 +3553,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 for (let i = 0; i < arr.length; i++) {
                     (names as any[]).push([i, arr[i]]);
                 }
-                (names as any[]).sort((a, b) => {
-                    return -((a as any)[1].length - (b as any)[1].length);
-                });
+                (names as any[]).sort((a, b) => -((a as any)[1].length - (b as any)[1].length));
 
                 for (let i = 0; i < (names as any[]).length; i++) {
                     let name = (names as any[])[i][1];

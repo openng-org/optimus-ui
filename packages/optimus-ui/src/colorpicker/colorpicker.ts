@@ -12,7 +12,6 @@ import { OverlayModule } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPickerPassThrough } from '@openng/optimus-ui/types/colorpicker';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { ColorPickerStyle } from './style/colorpickerstyle';
 
 export const COLORPICKER_VALUE_ACCESSOR: any = {
@@ -58,6 +57,7 @@ const COLORPICKER_INSTANCE = new InjectionToken<ColorPicker>('COLORPICKER_INSTAN
             [(visible)]="overlayVisible"
             [options]="overlayOptions()"
             [listener]="onOverlayListener"
+            [autoZIndex]="autoZIndex ? undefined : false"
             [target]="'@parent'"
             [inline]="inline"
             [appendTo]="$appendTo()"
@@ -214,7 +214,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
 
     hueDragging: Nullable<boolean>;
 
-    dragEnded: boolean = false;
+    private dragEnded = false;
 
     overlay: Nullable<HTMLDivElement>;
 
@@ -369,7 +369,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
                 break;
 
             case 'hsb':
-                val = this.value;
+                val = { ...this.value };
                 break;
         }
 
@@ -494,9 +494,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
 
             this.documentMouseupListener = this.renderer.listen(documentTarget, 'mouseup', () => {
                 if (this.colorDragging || this.hueDragging) {
-                    // The click this release produces targets the nearest common
-                    // ancestor of the press and release elements, which is
-                    // outside the panel; it must not read as an outside click.
                     this.dragEnded = true;
                     setTimeout(() => (this.dragEnded = false), 0);
                 }
@@ -515,12 +512,12 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
         }
     }
 
-    onOverlayListener = (event: Event, options?: OverlayListenerOptions): boolean | void => {
+    protected onOverlayListener = (event: Event, options?: OverlayListenerOptions): boolean | void => {
         if (options?.type === 'outside' && this.dragEnded) {
             return false;
         }
 
-        const listener = this.overlayOptions()?.listener;
+        const listener = this.overlayOptions()?.listener ?? this.config?.overlayOptions?.listener;
         return listener ? listener(event, options) : options?.valid;
     };
 
@@ -690,7 +687,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
                     break;
 
                 case 'hsb':
-                    this.value = value;
+                    this.value = { ...value };
                     break;
             }
         } else {
@@ -709,10 +706,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
             this.scrollHandler = null;
-        }
-
-        if (this.overlayViewChild?.nativeElement && this.autoZIndex) {
-            ZIndexUtils.clear(this.overlayViewChild?.nativeElement);
         }
     }
 }
