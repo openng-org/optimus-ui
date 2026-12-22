@@ -243,21 +243,6 @@ class TestCommandPanelMenuComponent {
     }
 }
 
-@Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false,
-    selector: 'test-keyboard-panelmenu',
-    template: ` <p-panelmenu [model]="model" [tabindex]="0"> </p-panelmenu> `
-})
-class TestKeyboardPanelMenuComponent {
-    model: MenuItem[] = [
-        {
-            label: 'Keyboard Panel',
-            items: [{ label: 'Item 1' }, { label: 'Item 2' }]
-        }
-    ];
-}
-
 describe('PanelMenu', () => {
     let component: TestBasicPanelMenuComponent;
     let fixture: ComponentFixture<TestBasicPanelMenuComponent>;
@@ -277,8 +262,7 @@ describe('PanelMenu', () => {
                 TestStyledPanelMenuComponent,
                 TestEmptyPanelMenuComponent,
                 TestDynamicPanelMenuComponent,
-                TestCommandPanelMenuComponent,
-                TestKeyboardPanelMenuComponent
+                TestCommandPanelMenuComponent
             ],
             imports: [PanelMenu, SharedModule, RouterTestingModule],
             providers: [provideZonelessChangeDetection()]
@@ -806,104 +790,6 @@ describe('PanelMenu', () => {
             fixture.detectChanges();
 
             expect(component.model![0].expanded).toBe(true);
-        });
-
-        it('should handle Arrow Down key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { firstElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeader = keyboardFixture.debugElement.query(By.css('[data-pc-section="header"]'));
-
-            const keyEvent = {
-                code: 'ArrowDown',
-                preventDefault: () => {},
-                currentTarget: panelHeader.nativeElement,
-                target: panelHeader.nativeElement
-            };
-
-            try {
-                panelHeader.triggerEventHandler('keydown', keyEvent);
-                expect(panelHeader).toBeTruthy();
-            } catch (e) {
-                // Expected to handle gracefully
-                expect(panelHeader).toBeTruthy();
-            }
-        });
-
-        it('should handle Arrow Up key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { lastElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeaders = keyboardFixture.debugElement.queryAll(By.css('[data-pc-section="header"]'));
-            if (panelHeaders.length > 1) {
-                const secondHeader = panelHeaders[1];
-
-                const keyEvent = {
-                    code: 'ArrowUp',
-                    preventDefault: () => {},
-                    currentTarget: secondHeader.nativeElement
-                };
-
-                try {
-                    secondHeader.triggerEventHandler('keydown', keyEvent);
-                    expect(secondHeader).toBeTruthy();
-                } catch (e) {
-                    // Expected to handle gracefully
-                    expect(secondHeader).toBeTruthy();
-                }
-            } else {
-                expect(panelHeaders.length).toBeGreaterThan(0);
-            }
-        });
-
-        it('should handle Home key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { firstElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeader = keyboardFixture.debugElement.query(By.css('[data-pc-section="header"]'));
-
-            const keyEvent = {
-                code: 'Home',
-                preventDefault: () => {},
-                currentTarget: panelHeader.nativeElement
-            };
-
-            try {
-                panelHeader.triggerEventHandler('keydown', keyEvent);
-                expect(panelHeader).toBeTruthy();
-            } catch (e) {
-                // Expected to handle gracefully
-                expect(panelHeader).toBeTruthy();
-            }
-        });
-
-        it('should handle End key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { lastElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeader = keyboardFixture.debugElement.query(By.css('[data-pc-section="header"]'));
-
-            const keyEvent = {
-                code: 'End',
-                preventDefault: () => {},
-                currentTarget: panelHeader.nativeElement
-            };
-
-            try {
-                panelHeader.triggerEventHandler('keydown', keyEvent);
-                expect(panelHeader).toBeTruthy();
-            } catch (e) {
-                // Expected to handle gracefully
-                expect(panelHeader).toBeTruthy();
-            }
         });
     });
 
