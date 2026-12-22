@@ -11,6 +11,7 @@ import {
     EventEmitter,
     HostListener,
     inject,
+    Injector,
     Injectable,
     InjectionToken,
     Input,
@@ -2041,6 +2042,18 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         return resolveFieldData(node, this.dataKey) || resolveFieldData(node?.data, this.dataKey);
     }
 
+    isRowChecked(rowNode: any) {
+        return this.selectionKeys ? this.isNodeSelected(rowNode.node) : !!this.isSelected(rowNode.node);
+    }
+
+    toggleRowCheckbox(originalEvent: Event, rowNode: any) {
+        if (this.selectionKeys) {
+            this.toggleCheckbox({ originalEvent, rowNode, check: !this.isNodeSelected(rowNode.node) });
+        } else {
+            this.toggleNodeWithCheckbox({ originalEvent, rowNode });
+        }
+    }
+
     toggleCheckbox(event) {
         let { rowNode, check, originalEvent } = event;
         let node = rowNode.node;
@@ -3175,11 +3188,13 @@ export class TTReorderableColumn extends BaseComponent {
     standalone: false,
     host: {
         '[class]': 'cx("row")',
-        '[attr.aria-selected]': 'selected'
+        '[attr.aria-selected]': 'tt.selectionMode === "checkbox" ? tt.isRowChecked(rowNode) : selected'
     },
     providers: [TreeTableStyle]
 })
 export class TTSelectableRow extends BaseComponent {
+    private rowInjector = inject(Injector);
+
     @Input('ttSelectableRow') rowNode: any;
 
     @Input({ transform: booleanAttribute }) ttSelectableRowDisabled: boolean | undefined;
@@ -3238,12 +3253,14 @@ export class TTSelectableRow extends BaseComponent {
         }
     }
 
-    onEnterKey(event) {
+    onEnterKey(event: KeyboardEvent) {
         if (this.tt.selectionMode === 'checkbox') {
-            this.tt.toggleNodeWithCheckbox({
-                originalEvent: event,
-                rowNode: this.rowNode
-            });
+            if (this.rowInjector.get(TTRow, null, { self: true }) || !this.isEnabled() || event.target !== event.currentTarget) {
+                return;
+            }
+            if (!(event.currentTarget as HTMLElement).querySelector('input[type="checkbox"]:disabled')) {
+                this.tt.toggleRowCheckbox(event, this.rowNode);
+            }
         } else {
             this.onClick(event);
         }
@@ -3451,19 +3468,7 @@ export class TTCheckbox extends BaseComponent {
 
     onClick(event: Event) {
         if (!this.disabled) {
-            if (this.tt.selectionKeys) {
-                const _check = !this.checked;
-                this.tt.toggleCheckbox({
-                    originalEvent: event,
-                    check: _check,
-                    rowNode: this.rowNode
-                });
-            } else {
-                this.tt.toggleNodeWithCheckbox({
-                    originalEvent: event,
-                    rowNode: this.rowNode
-                });
-            }
+            this.tt.toggleRowCheckbox(event, this.rowNode);
         }
         clearSelection();
     }
@@ -3828,12 +3833,15 @@ export class TreeTableCellEditor extends BaseComponent {
         '[tabindex]': "'0'",
         '[attr.aria-expanded]': 'expanded',
         '[attr.aria-level]': 'level',
+        '[attr.aria-selected]': 'tt.selectionMode === "checkbox" ? tt.isRowChecked(rowNode) : selectableRow?.selected',
         role: 'row'
     },
     providers: [TreeTableStyle],
     hostDirectives: [Bind]
 })
 export class TTRow extends BaseComponent {
+    selectableRow = inject(TTSelectableRow, { optional: true, self: true });
+
     hostName = 'TreeTable';
 
     bindDirectiveInstance = inject(Bind, { self: true });
@@ -3909,24 +3917,16 @@ export class TTRow extends BaseComponent {
         }
     }
 
+    @ContentChild(TTCheckbox) checkbox?: TTCheckbox;
+
     onEnterKey(event: KeyboardEvent) {
-        // Rows with only [ttRow] have no TTSelectableRow to toggle the node's
-        // checkbox, so Space/Enter does it here in checkbox selection mode,
-        // following the same selectionKeys branching as TTCheckbox.onClick.
-        if (this.tt.selectionMode === 'checkbox') {
-            if (this.tt.selectionKeys) {
-                this.tt.toggleCheckbox({
-                    originalEvent: event,
-                    check: !this.tt.isNodeSelected(this.rowNode.node),
-                    rowNode: this.rowNode
-                });
-            } else {
-                this.tt.toggleNodeWithCheckbox({
-                    originalEvent: event,
-                    rowNode: this.rowNode
-                });
-            }
-            event.preventDefault();
+        if (this.tt.selectionMode !== 'checkbox' || event.target !== event.currentTarget) {
+            return;
+        }
+
+        event.preventDefault();
+        if (!this.checkbox?.disabled && !this.selectableRow?.ttSelectableRowDisabled) {
+            this.tt.toggleRowCheckbox(event, this.rowNode);
         }
     }
 

@@ -4167,8 +4167,13 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         changeDetection: ChangeDetectionStrategy.Eager,
         imports: [TreeTableModule],
         template: `
-            <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys">
+            <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys" [(selection)]="selection" (onNodeSelect)="selects = selects + 1">
                 <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                    @if (combined) {
+                        <tr [ttRow]="rowNode" [ttSelectableRow]="rowNode">
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
+                        </tr>
+                    } @else {
                     <tr [ttRow]="rowNode">
                         @for (col of columns; track col; let i = $index) {
                             <td>
@@ -4179,6 +4184,7 @@ describe('TreeTable row checkbox focus (#2408)', () => {
                             </td>
                         }
                     </tr>
+                    }
                 </ng-template>
             </p-treetable>
         `
@@ -4190,6 +4196,10 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         ];
         columns = [{ field: 'name', header: 'Name' }];
         selectionKeys: any = {};
+        selection: TreeNode[] = [];
+        combined = false;
+        disabled = false;
+        selects = 0;
     }
 
     let fixture: ComponentFixture<CheckboxRowTreeTableComponent>;
@@ -4229,6 +4239,7 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
 
+        expect(row.getAttribute('aria-selected')).toBe('true');
         expect(spaceEvent.defaultPrevented).toBe(true);
         expect(fixture.componentInstance.selectionKeys['0']?.checked).toBe(true);
 
@@ -4237,5 +4248,33 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         await fixture.whenStable();
 
         expect(fixture.componentInstance.selectionKeys['0']?.checked).toBeFalsy();
+        expect(row.getAttribute('aria-selected')).toBe('false');
+    });
+
+    it('should only update selectionKeys when both row directives are present', async () => {
+        const host = fixture.componentInstance;
+        host.combined = true;
+        fixture.detectChanges();
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+        expect(host.selects).toBe(0);
+        expect(host.selection).toHaveLength(0);
+    });
+
+    it('should toggle legacy selection once and respect a disabled checkbox', async () => {
+        const host = fixture.componentInstance;
+        host.combined = true;
+        host.selectionKeys = undefined;
+        fixture.detectChanges();
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selection).toHaveLength(1);
+
+        host.disabled = true;
+        fixture.detectChanges();
+        pressKey(firstRow(), 'Enter');
+        await fixture.whenStable();
+        expect(host.selection).toHaveLength(1);
     });
 });
