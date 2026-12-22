@@ -1013,7 +1013,6 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
      */
     readonly tabindex = input<number | undefined, unknown>(0, { transform: numberAttribute });
 
-    readonly containerViewChild = viewChild<ElementRef>('container');
     /**
      * Template option of submenu icon.
      * @group Templates
