@@ -2491,6 +2491,13 @@ describe('DatePicker keyboard tab stop', () => {
         expect(datePicker.currentMonth).toBe(1);
     });
 
+    it.each([true, false])('should not throw when navigateToMonth is called without an event on a disabled DatePicker (prev %s)', async (prev) => {
+        await setup({ inline: true, disabled: true });
+
+        expect(() => datePicker.navigateToMonth(prev, 0)).not.toThrow();
+        expect(datePicker.currentMonth).toBe(2);
+    });
+
     it('should pass the keyboard event on when navigating to another month', async () => {
         await setup();
         const navForward = vi.spyOn(datePicker, 'navForward');
