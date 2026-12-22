@@ -123,7 +123,8 @@ jobs:
                   pnpm run build:packages
 
             # publint packs each package the way it is published and checks its package.json
-            # (exports, types, main) against the packed files. Only errors fail the step.
+            # (exports, types, main) against the packed files. Warnings fail the step too,
+            # except for optimus-ui-locale and optimus-ui-tailwindcss, which have known warnings.
             - name: Check packages
               run: |
                   pnpm run check:packages
