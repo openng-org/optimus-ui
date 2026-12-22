@@ -25,7 +25,7 @@ import {
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { equals, findLastIndex, findSingle, focus, getHiddenElementOuterWidth, getOffset, getOuterWidth, getViewport, isEmpty, isNotEmpty, isPrintableCharacter, resolveFieldData, uuid } from '@openng/optimus-ui-utils';
-import { OverlayOptions, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
+import { OverlayOnShowEvent, OverlayOptions, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
@@ -344,10 +344,10 @@ export class CascadeSelectSub extends BaseComponent {
             [pt]="ptm('pcOverlay')"
             [motionOptions]="motionOptions()"
             (onAfterLeave)="onOverlayAfterLeave()"
-            (onBeforeShow)="onBeforeShow.emit($event)"
-            (onShow)="onShow.emit($event)"
-            (onBeforeHide)="onBeforeHide.emit($event)"
-            (onHide)="hide($event)"
+            (onBeforeShow)="onBeforeShow.emit(toOverlayEvent($event))"
+            (onShow)="onShow.emit(toOverlayEvent($event))"
+            (onBeforeHide)="onBeforeHide.emit(toOverlayEvent($event))"
+            (onHide)="hide(toOverlayEvent($event))"
         >
             <ng-template #content>
                 <div #panel [class]="cn(cx('overlay'), panelStyleClass())" [ngStyle]="panelStyle()" [pBind]="ptm('overlay')">
@@ -1389,6 +1389,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         );
 
         return matched;
+    }
+
+    toOverlayEvent(event: OverlayOnShowEvent): CascadeSelectShowEvent {
+        return { ...event, overlayMode: event.mode };
     }
 
     hide(event?, isFocus = false) {
