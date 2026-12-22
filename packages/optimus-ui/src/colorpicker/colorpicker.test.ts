@@ -1908,6 +1908,7 @@ describe('ColorPicker written value validation', () => {
         ['a saturation above the range', { h: 10, s: 150, b: 50 }, { h: 10, s: 100, b: 50 }],
         ['a brightness above the range', { h: 10, s: 50, b: 150 }, { h: 10, s: 50, b: 100 }],
         ['negative channels', { h: -10, s: -20, b: -30 }, { h: 0, s: 0, b: 0 }],
+        ['infinite channels', { h: Infinity, s: -Infinity, b: 50 }, { h: 360, s: 0, b: 50 }],
         ['non-numeric channels', { h: 'red', s: NaN, b: null }, { h: 0, s: 100, b: 100 }]
     ])('should correct an hsb value with %s', async (_, written, expected) => {
         const picker = await write('hsb', written);
@@ -1930,6 +1931,7 @@ describe('ColorPicker written value validation', () => {
         ['missing channels', { r: 255 }, '#ff0000'],
         ['a channel above the range', { r: 300, g: 0, b: 0 }, '#ff0000'],
         ['a negative channel', { r: 255, g: -50, b: 0 }, '#ff0000'],
+        ['infinite channels', { r: Infinity, g: -Infinity, b: 0 }, '#ff0000'],
         ['non-numeric channels', { r: 'red', g: NaN, b: 255 }, '#0000ff']
     ])('should correct an rgb value with %s', async (_, written, expected) => {
         const picker = await write('rgb', written);

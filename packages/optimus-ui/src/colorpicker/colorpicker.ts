@@ -22,10 +22,7 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
 
 const COLORPICKER_INSTANCE = new InjectionToken<ColorPicker>('COLORPICKER_INSTANCE');
 
-/**
- * Limits a color channel to 0..max. A missing or non-numeric channel becomes the fallback.
- */
-const clampChannel = (channel: number, max: number, fallback: number) => (Number.isFinite(channel) ? Math.min(max, Math.max(0, channel)) : fallback);
+const clampChannel = (channel: unknown, max: number, fallback: number) => (typeof channel === 'number' && !Number.isNaN(channel) ? Math.min(max, Math.max(0, channel)) : fallback);
 
 /**
  * ColorPicker groups a collection of contents in tabs.
