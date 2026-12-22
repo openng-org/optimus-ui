@@ -568,14 +568,15 @@ describe('ProgressBar', () => {
             expect(rootElement.nativeElement.getAttribute('aria-valuenow')).toBe('80');
         });
 
-        it('should set aria-level with value and unit', async () => {
+        it('should expose the value and unit as aria-valuetext, without aria-level', async () => {
             component.value = 45;
             component.unit = ' MB';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
             const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
-            expect(rootElement.nativeElement.getAttribute('aria-level')).toBe('45 MB');
+            expect(rootElement.nativeElement.getAttribute('aria-valuetext')).toBe('45 MB');
+            expect(rootElement.nativeElement.hasAttribute('aria-level')).toBe(false);
         });
 
         it('should handle undefined value in ARIA attributes', async () => {
@@ -585,6 +586,7 @@ describe('ProgressBar', () => {
 
             const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
             expect(rootElement.nativeElement.hasAttribute('aria-valuenow')).toBe(false);
+            expect(rootElement.nativeElement.hasAttribute('aria-valuetext')).toBe(false);
         });
 
         it.each([undefined, null, '', 'abc'])('should resolve a %p value to undefined instead of NaN', async (value) => {
@@ -630,10 +632,10 @@ describe('ProgressBar', () => {
             const valueElement = fixture.debugElement.query(By.css('[data-pc-section="value"]'));
             expect(valueElement.nativeElement.style.width).toBe('0%');
 
-            const labelElement = fixture.debugElement.query(By.css('[data-pc-section="label"] > div'));
-            if (labelElement) {
-                expect(labelElement.nativeElement.style.display).toBe('none');
-            }
+            const element: HTMLElement = fixture.debugElement.query(By.directive(ProgressBar)).nativeElement;
+            expect(element.getAttribute('aria-valuenow')).toBe('0');
+            expect(element.getAttribute('aria-valuetext')).toBe('0%');
+            expect(element.querySelector<HTMLElement>('.p-progressbar-label > div')!.style.display).toBe('none');
         });
 
         it('should handle negative values', () => {
