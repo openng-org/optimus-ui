@@ -3020,6 +3020,28 @@ describe('CascadeSelect options, selection and show events', () => {
             expect(host.ctrl.value).toBe('b');
         });
 
+        it('should keep the focus on the option with the same value when the labels change', async () => {
+            await open(
+                (h) =>
+                    (h.opts = [
+                        { name: 'A', code: 'a' },
+                        { name: 'B', code: 'b' }
+                    ])
+            );
+            await press('ArrowDown');
+
+            await update(
+                () =>
+                    (host.opts = [
+                        { name: 'B', code: 'a' },
+                        { name: 'A', code: 'b' }
+                    ])
+            );
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('a');
+        });
+
         it('should select the new option of an expanded group with the keyboard', async () => {
             await open((h) => {
                 h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b' }] }];
