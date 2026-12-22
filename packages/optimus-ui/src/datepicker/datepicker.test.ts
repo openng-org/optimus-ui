@@ -2487,4 +2487,71 @@ describe('DatePicker keyboard tab stop', () => {
 
         expect(navForward).toHaveBeenCalledWith(event);
     });
+    describe('after a selection or a change of year', () => {
+        const cell = (view: 'month' | 'year', text: string) => Array.from(panel().querySelectorAll<HTMLElement>(`.p-datepicker-${view}`)).find((el) => label(el) === text)!;
+
+        it.each([
+            ['month', 'Jun'],
+            ['year', '2028']
+        ] as const)('should move to the %s picked with the mouse', async (view, picked) => {
+            await setup({ inline: true, view, value: null });
+            cell(view, picked).click();
+            await settle();
+
+            expect(tabStops()).toEqual([picked]);
+        });
+
+        it('should move to the day picked with the mouse', async () => {
+            await setup({ inline: true });
+            day('2026-2-20').click();
+            await settle();
+
+            expect(tabStops()).toEqual(['2026-2-20']);
+        });
+
+        it('should stay on the focused day when it is added to a multiple selection', async () => {
+            await setup({ inline: true, selectionMode: 'multiple', value: [new Date(2026, 2, 10)] });
+            await press(day('2026-2-20'), 13);
+
+            expect(fixture.componentInstance.value).toHaveLength(2);
+            expect(tabStops()).toEqual(['2026-2-20']);
+        });
+
+        it.each([
+            ['month', 'Jan'],
+            ['year', '2030']
+        ] as const)('should be on one cell after the %s view of an inline DatePicker is moved from code', async (view, first) => {
+            await setup({ inline: true, view });
+            datePicker.navForward(new Event('click'));
+            await settle();
+
+            expect(tabStops()).toEqual([first]);
+        });
+    });
+
+    describe('with disabled months and years', () => {
+        const cell = (view: 'month' | 'year', text: string) => Array.from(panel().querySelectorAll<HTMLElement>(`.p-datepicker-${view}`)).find((el) => label(el) === text)!;
+        const may = Array.from({ length: 31 }, (_, i) => new Date(2026, 4, i + 1));
+
+        it.each([
+            ['Right', 39, 'Apr', 'Jun'],
+            ['Left', 37, 'Jun', 'Apr'],
+            ['Down', 40, 'Feb', 'Aug'],
+            ['Up', 38, 'Aug', 'Feb']
+        ])('should skip a disabled month with %s', async (_, keyCode, from, to) => {
+            await setup({ inline: true, view: 'month', disabledDates: may });
+            await press(cell('month', from), keyCode);
+
+            expect(focused()).toBe(to);
+            expect(tabStops()).toEqual([to]);
+        });
+
+        it('should stay on the focused year when the years below it are disabled', async () => {
+            await setup({ inline: true, view: 'year', maxDate: new Date(2027, 11, 31) });
+            await press(cell('year', '2026'), 40);
+
+            expect(focused()).toBe('2026');
+            expect(tabStops()).toEqual(['2026']);
+        });
+    });
 });
