@@ -1350,7 +1350,7 @@ class TestTabindexAutofocusComponent {
         { label: 'C', value: 'c' }
     ];
 
-    tabindex = 3;
+    tabindex: number | undefined = 3;
 
     autofocus = false;
 
@@ -1381,6 +1381,37 @@ describe('SelectButton tabindex and autofocus', () => {
         await render();
 
         expect(buttons().map((button) => button.getAttribute('tabindex'))).toEqual(['-1', '3', '3']);
+    });
+
+    it('should render tabindex 0 on the enabled toggle buttons when tabindex is bound to undefined', async () => {
+        fixture.componentInstance.tabindex = undefined;
+        await render();
+
+        expect(buttons().map((button) => button.getAttribute('tabindex'))).toEqual(['-1', '0', '0']);
+    });
+
+    it('should move focus with changeTabIndexes() when tabindex is not 0', async () => {
+        fixture.componentInstance.options = [
+            { label: 'A', value: 'a', disabled: false },
+            { label: 'B', value: 'b' },
+            { label: 'C', value: 'c' }
+        ];
+        await render();
+        const selectButton: SelectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+
+        expect(() => selectButton.changeTabIndexes(null, 'prev')).not.toThrow();
+        expect(document.activeElement).toBe(buttons()[1]);
+
+        expect(() => selectButton.changeTabIndexes(null, 'next')).not.toThrow();
+        expect(document.activeElement).toBe(buttons()[0]);
+    });
+
+    it('should not throw from changeTabIndexes() when no toggle button has the tabindex', async () => {
+        fixture.componentInstance.disabled = true;
+        await render();
+        const selectButton: SelectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+
+        expect(() => selectButton.changeTabIndexes(null, 'next')).not.toThrow();
     });
 
     it('should focus the first enabled toggle button when autofocus is set', async () => {

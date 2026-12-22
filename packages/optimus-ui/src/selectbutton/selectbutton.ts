@@ -124,7 +124,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
+    @Input({ transform: (value: unknown) => numberAttribute(value, 0) }) tabindex: number = 0;
     /**
      * When specified, allows selecting multiple values.
      * @group Props
@@ -275,7 +275,11 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
         let firstTabableChild, index;
 
         for (let i = 0; i <= this.el.nativeElement.children.length - 1; i++) {
-            if (this.el.nativeElement.children[i].getAttribute('tabindex') === '0') firstTabableChild = { elem: this.el.nativeElement.children[i], index: i };
+            if (this.el.nativeElement.children[i].getAttribute('tabindex') === String(this.tabindex)) firstTabableChild = { elem: this.el.nativeElement.children[i], index: i };
+        }
+
+        if (!firstTabableChild) {
+            return;
         }
 
         if (direction === 'prev') {
