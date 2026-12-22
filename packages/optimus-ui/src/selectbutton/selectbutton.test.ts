@@ -1698,3 +1698,50 @@ describe('SelectButton tabindex and autofocus', () => {
         expect(buttons()).not.toContain(document.activeElement);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `
+        <p-selectbutton id="custom" [options]="options" [tabindex]="3" />
+        <p-selectbutton id="unset" [options]="options" [tabindex]="undefined" />
+    `
+})
+class TestTabindexValueComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' },
+        { label: 'C', value: 'c' }
+    ];
+}
+
+describe('SelectButton tabindex values', () => {
+    let fixture: ComponentFixture<TestTabindexValueComponent>;
+
+    const selectButton = (id: string): SelectButton => fixture.debugElement.query(By.css(`#${id}`)).componentInstance;
+
+    const buttons = (id: string): HTMLElement[] => fixture.debugElement.queryAll(By.css(`#${id} p-togglebutton`)).map((button) => button.nativeElement);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTabindexValueComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTabindexValueComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should move focus with changeTabIndexes() when tabindex is not 0', () => {
+        expect(() => selectButton('custom').changeTabIndexes(null, 'next')).not.toThrow();
+        expect(document.activeElement).toBe(buttons('custom')[0]);
+
+        expect(() => selectButton('custom').changeTabIndexes(null, 'prev')).not.toThrow();
+        expect(document.activeElement).toBe(buttons('custom')[1]);
+    });
+
+    it('should keep the toggle buttons in the tab order when tabindex is bound to undefined', () => {
+        expect(buttons('unset').map((button) => button.getAttribute('tabindex'))).toEqual(['0', '0', '0']);
+    });
+});
