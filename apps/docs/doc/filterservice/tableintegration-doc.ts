@@ -9,7 +9,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'tableintegration-doc',
-    standalone: true,
     imports: [CommonModule, AppCode, AppDocSectionText, TableModule],
     template: `
         <app-docsectiontext>

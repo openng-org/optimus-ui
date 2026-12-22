@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'severity-doc',
-    standalone: true,
     imports: [BadgeModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

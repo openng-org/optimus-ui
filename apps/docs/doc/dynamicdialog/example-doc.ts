@@ -10,7 +10,6 @@ import { ProductListDemo } from './productlistdemo';
 
 @Component({
     selector: 'example-doc',
-    standalone: true,
     imports: [ToastModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -4,7 +4,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'scale-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

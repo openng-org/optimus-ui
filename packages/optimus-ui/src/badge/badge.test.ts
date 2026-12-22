@@ -1035,7 +1035,6 @@ describe('Badge', () => {
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Badge],
             template: `<p-badge [value]="value()" [badgeSize]="badgeSize()" [severity]="severity()" [pt]="pt()"></p-badge>`
         })

@@ -6,7 +6,6 @@ import { AppCode } from '@/components/doc/app.code';
 
 @Component({
     selector: 'sizes-doc',
-    standalone: true,
     imports: [FormsModule, SelectButton, AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>

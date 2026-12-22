@@ -9,7 +9,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'paginatorprogrammatic-doc',
-    standalone: true,
     imports: [TableModule, ButtonModule, AppDocSectionText, AppCode, DeferredDemo],
     template: `
         <app-docsectiontext>

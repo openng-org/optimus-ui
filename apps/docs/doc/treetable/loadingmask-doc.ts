@@ -8,7 +8,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'loadingmask-doc',
-    standalone: true,
     imports: [TreeTableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>The <i>loading</i> property displays a mask layer to indicate busy state. Use the paginator to display the mask.</p>

@@ -6,7 +6,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'accessibility-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, RouterModule],
     template: ` <app-docsectiontext>
         <h3>Screen Reader</h3>

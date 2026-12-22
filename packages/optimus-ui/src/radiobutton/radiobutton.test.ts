@@ -9,7 +9,6 @@ import { provideOptimus } from '@openng/optimus-ui/config';
 // Basic RadioButton test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [RadioButton, FormsModule],
     template: `
         <p-radiobutton
@@ -57,7 +56,6 @@ class TestBasicRadioComponent {
 // Radio group test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [RadioButton, FormsModule],
     template: `
         <p-radiobutton name="group" value="option1" [(ngModel)]="selectedOption" inputId="option1" />
@@ -72,7 +70,6 @@ class TestRadioGroupComponent {
 // Reactive form test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [RadioButton, ReactiveFormsModule],
     template: `
         <form [formGroup]="radioForm">
@@ -93,7 +90,6 @@ class TestReactiveRadioComponent {
 // Advanced features test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [RadioButton, FormsModule],
     template: ` <p-radiobutton name="advanced" [value]="radioValue" [(ngModel)]="selectedValue" [disabled]="isDisabled" [binary]="binary" [variant]="variant" [size]="size" [autofocus]="autofocus" (onClick)="onAdvancedClick($event)" /> `
 })
@@ -116,7 +112,6 @@ class TestAdvancedRadioComponent {
 // Binary RadioButton test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [RadioButton, FormsModule],
     template: ` <p-radiobutton name="binary" value="binary-value" [(ngModel)]="binaryValue" [binary]="true" /> `
 })

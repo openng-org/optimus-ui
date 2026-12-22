@@ -8,7 +8,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'loadingskeleton-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo, SkeletonModule],
     template: ` <app-docsectiontext>
             <p>Skeleton component can be used as a placeholder during the loading process.</p>

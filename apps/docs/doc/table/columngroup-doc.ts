@@ -7,7 +7,6 @@ import { DeferredDemo } from '@/components/demo/deferreddemo';
 
 @Component({
     selector: 'columngroup-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Columns can be grouped using rowspan and <i>colspan</i> properties.</p>

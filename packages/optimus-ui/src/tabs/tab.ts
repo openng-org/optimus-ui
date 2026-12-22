@@ -18,7 +18,6 @@ const TAB_INSTANCE = new InjectionToken<Tab>('TAB_INSTANCE');
  */
 @Component({
     selector: 'p-tab',
-    standalone: true,
     imports: [SharedModule, BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,

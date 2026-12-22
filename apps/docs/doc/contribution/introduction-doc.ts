@@ -5,7 +5,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'introduction-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

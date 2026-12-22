@@ -8,7 +8,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [DialogModule, ButtonModule, InputTextModule, AvatarModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

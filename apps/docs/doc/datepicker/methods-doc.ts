@@ -3,7 +3,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'methods-doc',
-    standalone: true,
     imports: [AppDocSectionText],
     template: ` <section class="py-6">
         <app-docsectiontext [title]="title" [id]="id"></app-docsectiontext>

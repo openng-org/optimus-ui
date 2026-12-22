@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'selection-doc',
-    standalone: true,
     imports: [OrganizationChartModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

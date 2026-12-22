@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'filter-doc',
-    standalone: true,
     imports: [FormsModule, TreeSelectModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

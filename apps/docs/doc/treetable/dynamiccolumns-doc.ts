@@ -14,7 +14,6 @@ interface Column {
 
 @Component({
     selector: 'dynamiccolumns-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, AppCode, AppDocSectionText, DeferredDemo],
     template: `
         <app-docsectiontext>

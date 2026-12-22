@@ -6,7 +6,6 @@ import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 
 @Component({
     selector: 'inputnumber-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, InputNumberModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -6,7 +6,6 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
 @Component({
     selector: 'list-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, InputTextModule],
     template: `
         <app-docsectiontext>

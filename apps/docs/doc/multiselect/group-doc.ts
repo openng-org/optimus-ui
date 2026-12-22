@@ -12,7 +12,6 @@ interface City {
 
 @Component({
     selector: 'group-doc',
-    standalone: true,
     imports: [FormsModule, MultiSelectModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

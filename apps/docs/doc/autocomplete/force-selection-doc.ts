@@ -12,7 +12,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'force-selection-doc',
-    standalone: true,
     imports: [FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>ForceSelection mode validates the manual input to check whether it also exists in the suggestions list, if not the input value is cleared to make sure the value passed to the model is always one of the suggestions.</p>

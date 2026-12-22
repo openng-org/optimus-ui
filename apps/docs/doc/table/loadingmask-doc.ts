@@ -8,7 +8,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'loadingmask-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>The <i>loading</i> property displays a mask layer to indicate busy state. Use the paginator to display the mask.</p>

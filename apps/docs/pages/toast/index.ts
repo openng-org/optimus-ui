@@ -22,7 +22,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="toast"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ToastDemo {

@@ -5,7 +5,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'ngadd-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>

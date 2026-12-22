@@ -11,7 +11,6 @@ interface City {
 
 @Component({
     selector: 'clearicon-doc',
-    standalone: true,
     imports: [FormsModule, MultiSelectModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

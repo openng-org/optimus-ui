@@ -7,7 +7,6 @@ import { GalleriaModule } from '@openng/optimus-ui/galleria';
 
 @Component({
     selector: 'click-event-doc',
-    standalone: true,
     imports: [CommonModule, GalleriaModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -5,7 +5,6 @@ import { SkeletonModule } from '@openng/optimus-ui/skeleton';
 
 @Component({
     selector: 'shapes-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, SkeletonModule],
     template: `
         <app-docsectiontext>

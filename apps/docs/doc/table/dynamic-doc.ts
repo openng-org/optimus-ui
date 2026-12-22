@@ -14,7 +14,6 @@ interface Column {
 
 @Component({
     selector: 'dynamic-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Columns can be defined dynamically using the <i>*ngFor</i> directive.</p>

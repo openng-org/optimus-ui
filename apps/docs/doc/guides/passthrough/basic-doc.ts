@@ -5,7 +5,6 @@ import { PanelModule } from '@openng/optimus-ui/panel';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, PanelModule],
     template: `
         <app-docsectiontext>

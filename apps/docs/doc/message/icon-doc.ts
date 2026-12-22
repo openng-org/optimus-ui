@@ -6,7 +6,6 @@ import { MessageModule } from '@openng/optimus-ui/message';
 
 @Component({
     selector: 'icon-doc',
-    standalone: true,
     imports: [MessageModule, AvatarModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

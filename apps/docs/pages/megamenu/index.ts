@@ -11,7 +11,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 import { AppDocService } from '@/components/doc/app.doc.service';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: `<app-doc
         docTitle="Angular MegaMenu Component - Optimus UI"

@@ -1130,7 +1130,6 @@ describe('MeterGroup', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [MeterGroup, PrimeTemplate],
     template: `
         <p-metergroup [value]="meterValue">

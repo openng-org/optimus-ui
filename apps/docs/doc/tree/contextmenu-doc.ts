@@ -9,7 +9,6 @@ import { TreeModule } from '@openng/optimus-ui/tree';
 
 @Component({
     selector: 'contextmenu-doc',
-    standalone: true,
     imports: [TreeModule, ContextMenuModule, ToastModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

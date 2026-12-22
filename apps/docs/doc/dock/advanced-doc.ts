@@ -16,7 +16,6 @@ import { Subscription } from 'rxjs';
 
 @Component({
     selector: 'advanced-doc',
-    standalone: true,
     imports: [Dock, DialogModule, GalleriaModule, MenubarModule, TerminalModule, ToastModule, TooltipModule, TreeModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

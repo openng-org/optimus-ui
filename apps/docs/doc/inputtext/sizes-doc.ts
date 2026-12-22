@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'sizes-doc',
-    standalone: true,
     imports: [FormsModule, InputTextModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

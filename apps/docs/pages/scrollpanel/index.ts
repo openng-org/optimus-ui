@@ -16,7 +16,6 @@ import { Component } from '@angular/core';
         themeDocs="scrollpanel"
         [ptDocs]="ptComponent"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ScrollPanelDemo {

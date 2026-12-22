@@ -5,7 +5,6 @@ import { CardModule } from '@openng/optimus-ui/card';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, CardModule],
     template: `
         <app-docsectiontext>

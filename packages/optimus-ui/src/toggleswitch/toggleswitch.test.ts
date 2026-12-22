@@ -847,7 +847,6 @@ class TestNamedToggleSwitchComponent {
 // ToggleSwitch pTemplate component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [ToggleSwitch, FormsModule, SharedModule],
     template: `
         <p-toggleswitch [(ngModel)]="checked">
@@ -868,7 +867,6 @@ class TestToggleSwitchPTemplateComponent {
 // ToggleSwitch #template reference component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [ToggleSwitch, FormsModule, SharedModule],
     template: `
         <p-toggleswitch [(ngModel)]="checked">
@@ -1082,7 +1080,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 1: Simple string classes', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1122,7 +1119,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 2: Objects with class, style, and attributes', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1189,7 +1185,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 3: Mixed object and string values', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1242,7 +1237,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 4: Use variables from instance', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [disabled]="disabled" [pt]="pt"></p-toggleswitch>`
         })
@@ -1301,7 +1295,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 5: Event binding', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1345,7 +1338,6 @@ describe('PassThrough (PT) Tests', () => {
         it('should apply inline string PT', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked" [pt]="{ root: 'INLINE_ROOT_CLASS' }"></p-toggleswitch>`
             })
@@ -1370,7 +1362,6 @@ describe('PassThrough (PT) Tests', () => {
         it('should apply inline object PT', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked" [pt]="{ root: { class: 'INLINE_OBJECT_CLASS', style: { border: '2px solid red' } } }"></p-toggleswitch>`
             })
@@ -1398,7 +1389,6 @@ describe('PassThrough (PT) Tests', () => {
         it('should apply global PT configuration', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked1"></p-toggleswitch><p-toggleswitch [(ngModel)]="checked2"></p-toggleswitch>`
             })
@@ -1459,7 +1449,6 @@ describe('PassThrough (PT) Tests', () => {
 
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
             })
@@ -1543,7 +1532,6 @@ describe('PassThrough (PT) Tests', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [ToggleSwitch, PrimeTemplate],
     template: `
         <p-toggleswitch>

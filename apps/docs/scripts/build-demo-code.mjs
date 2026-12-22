@@ -1226,7 +1226,6 @@ function generateTypescript(componentName, template, services = [], fileContent 
     template: \`
 ${formattedTemplate}
     \`,
-    standalone: true,
     imports: [${decoratorImports.join(', ')}]${providersLine}
 })
 export class ${className}${implementsClause} {${classBody}}`;

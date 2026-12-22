@@ -15,7 +15,6 @@ interface Column {
 
 @Component({
     selector: 'virtualscrolllazy-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo, SkeletonModule],
     template: ` <app-docsectiontext>
             <p>

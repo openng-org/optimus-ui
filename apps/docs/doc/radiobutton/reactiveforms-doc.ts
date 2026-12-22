@@ -11,7 +11,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'reactiveforms-doc',
-    standalone: true,
     imports: [ReactiveFormsModule, RadioButtonModule, ButtonModule, ToastModule, MessageModule, AppCode, AppDocSectionText, CommonModule],
     providers: [MessageService],
     template: `

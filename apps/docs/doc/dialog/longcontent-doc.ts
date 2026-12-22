@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'longcontent-doc',
-    standalone: true,
     imports: [DialogModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

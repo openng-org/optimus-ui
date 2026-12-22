@@ -9,7 +9,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'columnresizeexpandmode-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Setting <i>columnResizeMode</i> as <i>expand</i> changes the table width as well.</p>

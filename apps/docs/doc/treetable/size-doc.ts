@@ -11,7 +11,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'size-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TreeTableModule, SelectButtonModule, DeferredDemo, AppCode, AppDocSectionText],
     template: ` <section class="py-6">
         <app-docsectiontext>

@@ -8,7 +8,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'paginatorbasic-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Pagination is enabled by setting <i>paginator</i> property to <i>true</i> and defining a rows property to specify the number of rows per page.</p>

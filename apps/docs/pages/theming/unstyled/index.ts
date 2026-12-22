@@ -7,8 +7,7 @@ import { Component } from '@angular/core';
 
 @Component({
     template: `<app-doc docTitle="Unstyled Mode - Optimus UI" header="Unstyled" description="Theming Optimus UI with alternative styling approaches." [docs]="docs" docType="page"></app-doc>`,
-    imports: [AppDoc],
-    standalone: true
+    imports: [AppDoc]
 })
 export class ThemingUnstyledDemo {
     docs = [

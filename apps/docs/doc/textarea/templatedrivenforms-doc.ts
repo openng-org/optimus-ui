@@ -11,7 +11,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'templatedrivenforms-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, AppCode, AppDocSectionText, ButtonModule, MessageModule, TextareaModule, ToastModule],
     template: `
         <app-docsectiontext> </app-docsectiontext>

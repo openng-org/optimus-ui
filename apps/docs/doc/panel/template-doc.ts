@@ -8,7 +8,6 @@ import { PanelModule } from '@openng/optimus-ui/panel';
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [PanelModule, AvatarModule, ButtonModule, MenuModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

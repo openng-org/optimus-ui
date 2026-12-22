@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [CommonModule, AnimateOnScrollModule, AvatarModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

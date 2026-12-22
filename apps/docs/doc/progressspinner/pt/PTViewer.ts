@@ -5,7 +5,6 @@ import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 
 @Component({
     selector: 'progressspinner-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ProgressSpinnerModule],
     template: `
         <app-docptviewer [docs]="docs">

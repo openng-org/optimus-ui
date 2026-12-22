@@ -7,7 +7,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'splitbutton-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, SplitButtonModule, ToastModule],
     template: `
         <app-docptviewer [docs]="docs">

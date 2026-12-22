@@ -6,7 +6,6 @@ import { OverlayBadgeModule } from '@openng/optimus-ui/overlaybadge';
 
 @Component({
     selector: 'badge-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, BadgeModule, OverlayBadgeModule],
     template: `
         <app-docptviewer [docs]="docs">

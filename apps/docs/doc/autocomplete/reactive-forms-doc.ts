@@ -16,7 +16,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'reactive-forms-doc',
-    standalone: true,
     imports: [ReactiveFormsModule, AutoCompleteModule, ToastModule, MessageModule, ButtonModule, CommonModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>AutoComplete can also be used with reactive forms. In this case, the <i>formControlName</i> property is used to bind the component to a form control.</p>

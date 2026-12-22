@@ -4,7 +4,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     selector: 'markdownextension-doc',
-    standalone: true,
     imports: [AppDocSectionText, ButtonModule],
     template: `
         <app-docsectiontext>

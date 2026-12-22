@@ -7,7 +7,6 @@ import { MenuModule } from '@openng/optimus-ui/menu';
 
 @Component({
     selector: 'constants-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, MenuModule],
     template: `
         <app-docsectiontext>

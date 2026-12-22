@@ -5,7 +5,6 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 
 @Component({
     selector: 'button-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ButtonModule],
     template: `
         <app-docptviewer [docs]="docs">

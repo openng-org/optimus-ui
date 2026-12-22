@@ -7,7 +7,6 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
 @Component({
     selector: 'floatlabel-pt-viewer',
-    standalone: true,
     imports: [CommonModule, FormsModule, AppDocPtViewer, FloatLabelModule, InputTextModule],
     template: `
         <app-docptviewer [docs]="docs">

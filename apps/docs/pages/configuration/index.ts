@@ -16,7 +16,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
     selector: 'configuration',
-    standalone: true,
     imports: [AppDoc],
     template: `<app-doc docTitle="Configuration - Optimus UI" header="Configuration" description="Application wide configuration for Optimus UI." [docs]="docs" docType="page"></app-doc>`
 })

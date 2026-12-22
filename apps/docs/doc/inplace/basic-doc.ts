@@ -5,7 +5,6 @@ import { InplaceModule } from '@openng/optimus-ui/inplace';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, InplaceModule],
     template: `
         <app-docsectiontext>

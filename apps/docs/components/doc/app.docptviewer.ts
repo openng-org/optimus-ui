@@ -78,7 +78,6 @@ export const getPTOptions = (name) => {
 
 @Component({
     selector: 'app-docptviewer',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, RouterModule],
     template: `
         <app-docsectiontext>

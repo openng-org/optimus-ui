@@ -7,7 +7,6 @@ import { StyleClassModule } from '@openng/optimus-ui/styleclass';
 
 @Component({
     selector: 'toggleclass-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, StyleClassModule, ButtonModule, InputTextModule],
     template: `
         <app-docsectiontext>

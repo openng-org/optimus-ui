@@ -18,7 +18,6 @@ import { Component } from '@angular/core';
         componentName="OrganizationChart"
         [ptDocs]="ptComponent"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     styleUrl: './organizationchartdemo.scss'
 })

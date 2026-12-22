@@ -13,7 +13,6 @@ import { Component } from '@angular/core';
         [docs]="docs"
         [apiDocs]="['AnimateOnScroll']"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     providers: [AppDocService]
 })

@@ -18,7 +18,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="skeleton"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     styleUrl: './skeletondemo.scss'
 })

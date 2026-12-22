@@ -6,7 +6,6 @@ import { OverlayModule } from '@openng/optimus-ui/overlay';
 
 @Component({
     selector: 'overlay-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, OverlayModule, ButtonModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -11,7 +11,6 @@ import { Component } from '@angular/core';
         [docs]="docs"
         [apiDocs]="['ClassNames']"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ClassNamesDemo {

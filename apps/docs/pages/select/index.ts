@@ -33,7 +33,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="select"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc],
     styleUrl: './selectdemo.scss'
 })

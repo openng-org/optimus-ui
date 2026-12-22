@@ -6,7 +6,6 @@ import { AppDocSectionText } from './app.docsectiontext';
 
 @Component({
     selector: 'app-docsection',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppDocApiTable],
     template: `
         <ng-container *ngIf="docs && docs.length">

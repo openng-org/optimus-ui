@@ -9,7 +9,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'close-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>

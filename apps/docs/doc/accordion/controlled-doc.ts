@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'controlled-doc',
-    standalone: true,
     imports: [AccordionModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

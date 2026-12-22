@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'overlay-doc',
-    standalone: true,
     imports: [OverlayBadgeModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

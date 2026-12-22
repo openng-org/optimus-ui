@@ -13,7 +13,6 @@ describe('Overlay', () => {
     describe('Reopen while leaving', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Overlay],
             template: `<p-overlay [(visible)]="visible" [motionOptions]="{ duration: 0 }" (onLeave)="onLeave()" (onHide)="hideCount = hideCount + 1">
                 <div class="test-content">Test Content</div>
@@ -89,7 +88,6 @@ describe('Overlay', () => {
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Overlay],
             template: `<p-overlay [visible]="visible()" [mode]="mode()" [pt]="pt()">
                 <div class="test-content">Test Content</div>
@@ -565,7 +563,6 @@ describe('Overlay visibility', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Overlay, SharedModule],
     template: `
         <p-overlay>

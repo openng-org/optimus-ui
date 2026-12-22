@@ -6,7 +6,6 @@ import { RatingModule } from '@openng/optimus-ui/rating';
 
 @Component({
     selector: 'rating-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, RatingModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

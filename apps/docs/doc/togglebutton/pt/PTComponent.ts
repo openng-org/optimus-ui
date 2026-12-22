@@ -6,7 +6,6 @@ import { PTViewer } from './PTViewer';
 
 @Component({
     selector: 'togglebutton-pt-component',
-    standalone: true,
     imports: [AppDocSection],
     template: `
         <div class="doc-main">

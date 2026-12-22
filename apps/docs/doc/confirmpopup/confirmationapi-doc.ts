@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'confirmationapi-doc',
-    standalone: true,
     imports: [],
     template: `
         <div class="doc-tablewrapper">

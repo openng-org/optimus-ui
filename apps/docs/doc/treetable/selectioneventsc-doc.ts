@@ -20,7 +20,6 @@ interface NodeEvent {
 
 @Component({
     selector: 'selectioneventsc-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, ToastModule, DeferredDemo, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

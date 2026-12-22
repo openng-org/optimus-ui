@@ -6,7 +6,6 @@ import { ImageModule } from '@openng/optimus-ui/image';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, ImageModule, RouterModule],
     template: `
         <app-docsectiontext>

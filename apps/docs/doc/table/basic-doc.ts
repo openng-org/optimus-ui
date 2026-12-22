@@ -8,7 +8,6 @@ import { Table, TableModule, TablePassThrough } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>DataTable requires a collection to display along with column components for the representation of the data.</p>

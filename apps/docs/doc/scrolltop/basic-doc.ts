@@ -5,7 +5,6 @@ import { ScrollTop, ScrollTopModule } from '@openng/optimus-ui/scrolltop';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ScrollTopModule],
     template: `
         <app-docsectiontext>

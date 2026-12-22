@@ -5,7 +5,6 @@ import { PanelModule } from '@openng/optimus-ui/panel';
 
 @Component({
     selector: 'toggleable-doc',
-    standalone: true,
     imports: [PanelModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

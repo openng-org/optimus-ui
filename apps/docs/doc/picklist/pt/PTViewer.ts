@@ -18,7 +18,6 @@ interface Product {
 
 @Component({
     selector: 'picklist-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, PickListModule],
     template: `
         <app-docptviewer [docs]="docs">

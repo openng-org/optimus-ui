@@ -6,7 +6,6 @@ import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 
 @Component({
     selector: 'waiaria-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, CheckboxModule],
     template: `
         <app-docsectiontext>

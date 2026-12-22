@@ -5,7 +5,6 @@ import { AccordionModule } from '@openng/optimus-ui/accordion';
 
 @Component({
     selector: 'collapsibles-doc',
-    standalone: true,
     imports: [AppDocSectionText, AccordionModule, AppCodeModule],
     template: `
         <app-docsectiontext>

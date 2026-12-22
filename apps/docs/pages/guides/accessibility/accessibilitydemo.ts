@@ -9,7 +9,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'accessibility',
-    standalone: true,
     imports: [AppDoc],
     template: `<app-doc
         docTitle="Accessibility - Optimus UI"

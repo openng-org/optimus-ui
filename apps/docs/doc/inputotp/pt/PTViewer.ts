@@ -6,7 +6,6 @@ import { InputOtpModule } from '@openng/optimus-ui/inputotp';
 
 @Component({
     selector: 'inputotp-pt-viewer',
-    standalone: true,
     imports: [CommonModule, FormsModule, AppDocPtViewer, InputOtpModule],
     template: `
         <app-docptviewer [docs]="docs">

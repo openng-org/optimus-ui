@@ -17,7 +17,6 @@ interface Country {
 
 @Component({
     selector: 'select-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, SelectModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

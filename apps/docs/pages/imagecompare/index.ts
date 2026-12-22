@@ -16,7 +16,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="imagecompare"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ImageCompareDemo {

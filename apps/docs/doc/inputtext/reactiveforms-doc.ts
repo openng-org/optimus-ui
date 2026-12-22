@@ -9,7 +9,6 @@ import { AppCodeModule } from '@/components/doc/app.code';
 
 @Component({
     selector: 'reactiveforms-doc',
-    standalone: true,
     imports: [ReactiveFormsModule, InputTextModule, ButtonModule, ToastModule, MessageModule, AppCodeModule],
     template: `
         <p-toast />

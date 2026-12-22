@@ -7,7 +7,6 @@ import { NodeService } from '@/service/nodeservice';
 
 @Component({
     selector: 'tree-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TreeModule],
     providers: [NodeService],
     template: `

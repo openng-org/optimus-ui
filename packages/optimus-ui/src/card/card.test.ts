@@ -1860,7 +1860,6 @@ describe('Card', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Card, SharedModule],
     template: `
         <p-card>

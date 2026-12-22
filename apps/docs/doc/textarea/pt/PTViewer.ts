@@ -6,7 +6,6 @@ import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 @Component({
     selector: 'textarea-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TextareaModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

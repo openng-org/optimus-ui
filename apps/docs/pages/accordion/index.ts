@@ -22,8 +22,7 @@ import { AppDocService } from '@/components/doc/app.doc.service';
         themeDocs="accordion"
     ></app-doc>`,
     imports: [AppDoc],
-    providers: [AppDocService],
-    standalone: true
+    providers: [AppDocService]
 })
 export class AccordionDemo {
     ptComponent = PTComponent;

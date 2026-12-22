@@ -6,7 +6,6 @@ import { OverlayBadgeModule } from '@openng/optimus-ui/overlaybadge';
 
 @Component({
     selector: 'image-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, AvatarModule, OverlayBadgeModule],
     template: `
         <app-docsectiontext>

@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'indeterminate-doc',
-    standalone: true,
     imports: [ProgressBarModule, AppCode, AppDocSectionText],
     providers: [MessageService],
     template: `

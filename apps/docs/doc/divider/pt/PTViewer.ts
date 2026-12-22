@@ -5,7 +5,6 @@ import { DividerModule } from '@openng/optimus-ui/divider';
 
 @Component({
     selector: 'divider-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, DividerModule],
     template: `
         <app-docptviewer [docs]="docs">

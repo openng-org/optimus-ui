@@ -6,7 +6,6 @@ import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 
 @Component({
     selector: 'scopedtokens-doc',
-    standalone: true,
     imports: [FormsModule, AppCode, AppDocSectionText, ToggleSwitchModule],
     template: `
         <app-docsectiontext>
@@ -65,7 +64,6 @@ import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
         <p-toggleswitch [(ngModel)]="checked1"/>
         <p-toggleswitch [(ngModel)]="checked2" [dt]="amberSwitch"/>
     \`,
-    standalone: true,
     imports: [ToggleSwitch, FormsModule]
 })
 export class AppComponent {

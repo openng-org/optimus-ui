@@ -22,7 +22,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [ptDocs]="ptComponent"
         themeDocs="togglebutton"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ToggleButtonDemo {

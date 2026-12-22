@@ -13,7 +13,6 @@ const FLUID_INSTANCE = new InjectionToken<Fluid>('FLUID_INSTANCE');
 @Component({
     selector: 'p-fluid',
     template: ` <ng-content></ng-content> `,
-    standalone: true,
     imports: [],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,

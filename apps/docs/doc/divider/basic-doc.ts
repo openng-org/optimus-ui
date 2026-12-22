@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [DividerModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

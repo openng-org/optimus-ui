@@ -11,7 +11,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'fluid-doc',
-    standalone: true,
     imports: [FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>The fluid prop makes the component take up the full width of its container when set to true.</p>

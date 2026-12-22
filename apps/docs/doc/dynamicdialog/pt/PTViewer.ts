@@ -5,7 +5,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'dynamic-dialog-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, RouterModule],
     template: `
         <app-docsectiontext>

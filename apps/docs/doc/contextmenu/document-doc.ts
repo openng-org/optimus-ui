@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'document-doc',
-    standalone: true,
     imports: [ContextMenuModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

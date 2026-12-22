@@ -8,7 +8,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'floatlabel-doc',
-    standalone: true,
     imports: [FormsModule, InputTextModule, FloatLabelModule, RouterModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

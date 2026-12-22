@@ -9,7 +9,6 @@ import { AppCodeModule } from '@/components/doc/app.code';
 
 @Component({
     selector: 'templatedrivenforms-doc',
-    standalone: true,
     imports: [FormsModule, InputTextModule, ButtonModule, ToastModule, MessageModule, AppCodeModule],
     template: `
         <p-toast />

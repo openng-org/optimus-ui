@@ -10,7 +10,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 import { Component } from '@angular/core';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: ` <app-doc
         docTitle="Angular Badge Component - Optimus UI"

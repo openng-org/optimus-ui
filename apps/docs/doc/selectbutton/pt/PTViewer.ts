@@ -6,7 +6,6 @@ import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 
 @Component({
     selector: 'selectbutton-pt-viewer',
-    standalone: true,
     imports: [CommonModule, FormsModule, AppDocPtViewer, SelectButtonModule],
     template: `
         <app-docptviewer [docs]="docs">

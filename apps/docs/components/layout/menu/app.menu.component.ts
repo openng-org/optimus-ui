@@ -94,7 +94,6 @@ export interface MenuItem {
         class: 'layout-sidebar',
         '[class.active]': 'isActive()'
     },
-    standalone: true,
     imports: [CommonModule, FormsModule, RouterModule, SelectModule, StyleClass, AppConfiguratorComponent, AppMenuItemComponent]
 })
 export class AppMenuComponent implements OnDestroy {

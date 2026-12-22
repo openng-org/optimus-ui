@@ -9,7 +9,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
     template: `<app-doc docTitle="Angular Image Component - Optimus UI" header="Image" description="Displays an image with preview and tranformation options." [docs]="docs" [apiDocs]="['Image']" [ptDocs]="ptComponent" themeDocs="image"></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ImageDemo {

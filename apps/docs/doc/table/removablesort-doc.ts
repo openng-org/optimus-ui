@@ -9,7 +9,6 @@ import { Table, TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'removablesort-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: `
         <app-docsectiontext>

@@ -8,7 +8,6 @@ import { TreeModule } from '@openng/optimus-ui/tree';
 
 @Component({
     selector: 'single-doc',
-    standalone: true,
     imports: [TreeModule, FormsModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

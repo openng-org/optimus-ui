@@ -721,7 +721,6 @@ describe('Fluid', () => {
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Fluid],
             template: `<p-fluid [pt]="pt()"><div class="test-content">Test Content</div></p-fluid>`
         })

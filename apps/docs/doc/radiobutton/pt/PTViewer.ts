@@ -6,7 +6,6 @@ import { RadioButtonModule } from '@openng/optimus-ui/radiobutton';
 
 @Component({
     selector: 'radiobutton-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, RadioButtonModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

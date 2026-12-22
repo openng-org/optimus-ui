@@ -5,7 +5,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'tag-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TagModule],
     template: `
         <app-docptviewer [docs]="docs">

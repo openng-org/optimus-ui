@@ -6,7 +6,6 @@ import { AvatarGroupModule } from '@openng/optimus-ui/avatargroup';
 
 @Component({
     selector: 'avatar-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, AvatarModule, AvatarGroupModule],
     template: `
         <app-docptviewer [docs]="docs">

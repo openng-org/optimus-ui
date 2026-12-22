@@ -7,7 +7,6 @@ import { AppCode } from '@/components/doc/app.code';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, TerminalModule],
     template: `
         <app-docsectiontext>

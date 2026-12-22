@@ -4,7 +4,6 @@ import { AppDocSectionText } from './app.docsectiontext';
 
 @Component({
     selector: 'app-docstyledpreset',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText],
     template: `<app-docsectiontext title="Built-in Presets" id="built-in-presets" [level]="3">
         <p>Optimus UI offers various preset options that allow you to customize the component's styling to match your application's design system. Below you'll find links to the implementation and type definitions for each preset.</p>
