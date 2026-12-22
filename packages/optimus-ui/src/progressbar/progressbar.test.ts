@@ -503,6 +503,18 @@ describe('ProgressBar', () => {
             expect(progressBarInstance.value).toBeUndefined();
             expect(element.outerHTML).not.toContain('NaN');
             expect(element.querySelector<HTMLElement>('.p-progressbar-label > div')!.style.display).toBe('none');
+            expect(element.querySelector<HTMLElement>('.p-progressbar-value')!.style.width).toBe('');
+        });
+
+        it('should coerce a numeric string value', async () => {
+            component.value = '50' as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const element: HTMLElement = fixture.debugElement.query(By.directive(ProgressBar)).nativeElement;
+            expect(progressBarInstance.value).toBe(50);
+            expect(element.querySelector<HTMLElement>('.p-progressbar-value')!.style.width).toBe('50%');
+            expect(element.getAttribute('aria-valuetext')).toBe('50%');
         });
     });
 
