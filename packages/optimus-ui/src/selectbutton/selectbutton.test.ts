@@ -1434,4 +1434,69 @@ describe('SelectButton tabindex and autofocus', () => {
 
         expect(buttons()).not.toContain(document.activeElement);
     });
+
+    it('should not focus a toggle button when the component is disabled before the focus runs', async () => {
+        fixture.componentInstance.autofocus = true;
+        fixture.detectChanges();
+        fixture.componentInstance.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await render();
+
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+
+    it('should not move focus to a toggle button when the options change after the initial focus', async () => {
+        fixture.componentInstance.autofocus = true;
+        await render();
+        expect(document.activeElement).toBe(buttons()[1]);
+        (document.activeElement as HTMLElement).blur();
+
+        fixture.componentInstance.options = [
+            { label: 'A', value: 'a', disabled: false },
+            { label: 'B', value: 'b' },
+            { label: 'C', value: 'c' }
+        ];
+        fixture.changeDetectorRef.markForCheck();
+        await render();
+
+        expect(buttons()[0].getAttribute('tabindex')).toBe('3');
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `
+        <p-selectbutton [options]="options" autofocus>
+            <ng-template #item let-item>
+                <button type="button">{{ item.label }}</button>
+            </ng-template>
+        </p-selectbutton>
+    `
+})
+class TestAutofocusItemTemplateComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' }
+    ];
+}
+
+describe('SelectButton autofocus with an item template', () => {
+    it('should focus the first toggle button rather than a focusable element inside it', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestAutofocusItemTemplateComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestAutofocusItemTemplateComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+
+        const firstButton: HTMLElement = fixture.debugElement.query(By.css('p-togglebutton')).nativeElement;
+
+        expect(firstButton.querySelector('button')).not.toBeNull();
+        expect(document.activeElement).toBe(firstButton);
+    });
 });

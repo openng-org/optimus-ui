@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
     AfterContentInit,
     AfterViewChecked,
@@ -23,7 +23,6 @@ import {
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { equals, resolveFieldData } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
-import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
@@ -45,11 +44,10 @@ export const SELECTBUTTON_VALUE_ACCESSOR: any = {
 @Component({
     selector: 'p-selectButton, p-selectbutton, p-select-button',
     standalone: true,
-    imports: [ToggleButton, FormsModule, CommonModule, SharedModule, BindModule, AutoFocus],
+    imports: [ToggleButton, FormsModule, CommonModule, SharedModule, BindModule],
     template: `
         @for (option of options; track getOptionLabel(option); let i = $index) {
             <p-togglebutton
-                [pAutoFocus]="getAutofocus(i)"
                 [tabindex]="tabindex"
                 [styleClass]="styleClass"
                 [ngModel]="isSelected(option)"
@@ -203,6 +201,16 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    onAfterViewInit(): void {
+        if (isPlatformBrowser(this.platformId) && this.autofocus) {
+            setTimeout(() => {
+                if (this.autofocus && !this.$disabled()) {
+                    this.el.nativeElement.querySelector(':scope > p-togglebutton:not([data-p-disabled="true"])')?.focus();
+                }
+            });
+        }
+    }
+
     onAfterViewChecked(): void {
         this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
     }
@@ -220,10 +228,6 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
 
     getOptionValue(option: any) {
         return this.optionValue ? resolveFieldData(option, this.optionValue) : this.optionLabel || option.value === undefined ? option : option.value;
-    }
-
-    getAutofocus(index: number): boolean {
-        return !!this.autofocus && !this.$disabled() && index === (this.options ?? []).findIndex((option) => !this.isOptionDisabled(option));
     }
 
     isOptionDisabled(option: any) {
