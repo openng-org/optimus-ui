@@ -83,6 +83,58 @@ describe('Overlay', () => {
         });
     });
 
+    describe('Explicit inputs and overlayOptions', () => {
+        const overlayOptions: any = {
+            mode: 'modal',
+            target: '@next',
+            baseZIndex: 1000,
+            showTransitionOptions: '1s',
+            hideTransitionOptions: '2s',
+            listener: () => true,
+            responsive: { breakpoint: '640px' }
+        };
+
+        let fixture: ComponentFixture<Overlay>;
+
+        beforeEach(() => {
+            TestBed.configureTestingModule({ imports: [Overlay], providers: [provideZonelessChangeDetection()] });
+            fixture = TestBed.createComponent(Overlay);
+            fixture.componentRef.setInput('options', overlayOptions);
+        });
+
+        it.each([
+            ['mode', ''],
+            ['target', ''],
+            ['baseZIndex', 0],
+            ['showTransitionOptions', ''],
+            ['hideTransitionOptions', ''],
+            ['listener', false],
+            ['responsive', false]
+        ])('should keep an explicit falsy %s', (name, value) => {
+            fixture.componentRef.setInput(name, value);
+
+            expect(fixture.componentInstance[name as keyof Overlay]).toBe(value);
+        });
+
+        it.each(Object.keys(overlayOptions))('should use overlayOptions when %s is null or undefined', (name) => {
+            for (const value of [null, undefined]) {
+                fixture.componentRef.setInput(name, value);
+
+                expect(fixture.componentInstance[name as keyof Overlay]).toBe(overlayOptions[name]);
+            }
+        });
+
+        it('should use the defaults when neither the input nor overlayOptions is set', () => {
+            fixture.componentRef.setInput('options', undefined);
+
+            for (const [name, value] of Object.entries({ target: '@prev', baseZIndex: 0, showTransitionOptions: '.12s cubic-bezier(0, 0, 0.2, 1)', hideTransitionOptions: '.1s linear' })) {
+                fixture.componentRef.setInput(name, null);
+
+                expect(fixture.componentInstance[name as keyof Overlay]).toBe(value);
+            }
+        });
+    });
+
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,

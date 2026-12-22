@@ -104,7 +104,7 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get mode(): OverlayModeType | string {
-        return this._mode || this.overlayOptions?.mode;
+        return this._mode ?? this.overlayOptions?.mode;
     }
     set mode(value: OverlayModeType | string) {
         this._mode = value;
@@ -159,7 +159,7 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get target(): string | null | undefined {
-        const value = this._target || this.overlayOptions?.target;
+        const value = this._target ?? this.overlayOptions?.target;
         return value === undefined ? '@prev' : value;
     }
     set target(value: string | null | undefined) {
@@ -183,7 +183,7 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get baseZIndex(): number {
-        const value = this._baseZIndex || this.overlayOptions?.baseZIndex;
+        const value = this._baseZIndex ?? this.overlayOptions?.baseZIndex;
         return value === undefined ? 0 : value;
     }
     set baseZIndex(value: number) {
@@ -196,7 +196,7 @@ export class Overlay extends BaseComponent {
      * @deprecated since v21.0.0. Use `motionOptions` instead.
      */
     @Input() get showTransitionOptions(): string {
-        const value = this._showTransitionOptions || this.overlayOptions?.showTransitionOptions;
+        const value = this._showTransitionOptions ?? this.overlayOptions?.showTransitionOptions;
         return value === undefined ? '.12s cubic-bezier(0, 0, 0.2, 1)' : value;
     }
     set showTransitionOptions(value: string) {
@@ -209,7 +209,7 @@ export class Overlay extends BaseComponent {
      * @deprecated since v21.0.0. Use `motionOptions` instead.
      */
     @Input() get hideTransitionOptions(): string {
-        const value = this._hideTransitionOptions || this.overlayOptions?.hideTransitionOptions;
+        const value = this._hideTransitionOptions ?? this.overlayOptions?.hideTransitionOptions;
         return value === undefined ? '.1s linear' : value;
     }
     set hideTransitionOptions(value: string) {
@@ -221,7 +221,7 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get listener(): any {
-        return this._listener || this.overlayOptions?.listener;
+        return this._listener ?? this.overlayOptions?.listener;
     }
     set listener(value: any) {
         this._listener = value;
@@ -232,7 +232,7 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get responsive(): ResponsiveOverlayOptions | undefined {
-        return this._responsive || this.overlayOptions?.responsive;
+        return this._responsive ?? this.overlayOptions?.responsive;
     }
     set responsive(val: ResponsiveOverlayOptions | undefined) {
         this._responsive = val;
