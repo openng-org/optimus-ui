@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewChecked, ChangeDetectionStrategy, Component, inject, InjectionToken, NgModule, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, InjectionToken, NgModule, ViewEncapsulation } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -25,7 +25,7 @@ const IFTALABEL_INSTANCE = new InjectionToken<IftaLabel>('IFTALABEL_INSTANCE');
         '[class]': "cx('root')"
     }
 })
-export class IftaLabel extends BaseComponent<IftaLabelPassThrough> implements AfterViewChecked {
+export class IftaLabel extends BaseComponent<IftaLabelPassThrough> {
     componentName = 'IftaLabel';
 
     _componentStyle = inject(IftaLabelStyle);
@@ -34,8 +34,10 @@ export class IftaLabel extends BaseComponent<IftaLabelPassThrough> implements Af
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 }
 

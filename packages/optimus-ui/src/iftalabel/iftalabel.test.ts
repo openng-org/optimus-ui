@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { IftaLabel } from './iftalabel';
@@ -282,5 +282,97 @@ describe('IftaLabel PassThrough Tests', () => {
 
             expect(hooksCalled).toContain('onDestroy');
         });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [IftaLabel],
+    template: `
+        <p-iftalabel [pt]="pt"><input id="ssr" /><label for="ssr">Label</label></p-iftalabel>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestPTSourceIftaLabelComponent {
+    flag = signal(false);
+
+    unrelated = signal(0);
+
+    pt: any = { root: { class: 'SSR_IFTALABEL', 'aria-label': 'SSR label' } };
+}
+
+describe('IftaLabel root/host PassThrough source', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({
+            imports: [TestPTSourceIftaLabelComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceIftaLabelComponent);
+        fixture.detectChanges();
+
+        const el: HTMLElement = fixture.debugElement.query(By.css('p-iftalabel')).nativeElement;
+
+        expect(el.getAttribute('data-pc-name')).toBe('iftalabel');
+        expect(el.getAttribute('data-pc-section')).toBe('root');
+        expect(el.classList.contains('SSR_IFTALABEL')).toBe(true);
+        expect(el.getAttribute('aria-label')).toBe('SSR label');
+    });
+
+    it('should re-evaluate a PassThrough function when a signal it reads changes', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPTSourceIftaLabelComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceIftaLabelComponent);
+        const host = fixture.componentInstance;
+        host.pt = { root: () => ({ class: host.flag() ? 'PT_ON' : 'PT_OFF' }) };
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const el: HTMLElement = fixture.debugElement.query(By.css('p-iftalabel')).nativeElement;
+
+        expect(el.classList.contains('PT_OFF')).toBe(true);
+
+        host.flag.set(true);
+        await fixture.whenStable();
+
+        expect(el.classList.contains('PT_ON')).toBe(true);
+        expect(el.classList.contains('PT_OFF')).toBe(false);
+    });
+
+    it('should not re-evaluate the root PassThrough when the host re-renders and no signal it reads changed', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPTSourceIftaLabelComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceIftaLabelComponent);
+        let calls = 0;
+        fixture.componentInstance.pt = {
+            root: () => {
+                calls++;
+                return { class: 'COUNTED' };
+            }
+        };
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
     });
 });

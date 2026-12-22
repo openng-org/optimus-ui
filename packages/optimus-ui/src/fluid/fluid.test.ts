@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -907,7 +907,9 @@ describe('Fluid', () => {
 
             it('should apply inline pt with object class', () => {
                 const inlineFixture = TestBed.createComponent(TestPTFluidComponent);
-                inlineFixture.componentRef.setInput('pt', { root: { class: 'INLINE_OBJECT_CLASS' } });
+                inlineFixture.componentRef.setInput('pt', {
+                    root: { class: 'INLINE_OBJECT_CLASS' }
+                });
                 inlineFixture.detectChanges();
 
                 const element = inlineFixture.debugElement.query(By.directive(Fluid)).nativeElement;
@@ -979,5 +981,97 @@ describe('Fluid', () => {
                 expect(hookCalled).toBe(true);
             });
         });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Fluid],
+    template: `
+        <p-fluid [pt]="pt"><input /></p-fluid>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestPTSourceFluidComponent {
+    flag = signal(false);
+
+    unrelated = signal(0);
+
+    pt: any = { root: { class: 'SSR_FLUID', 'aria-label': 'SSR fluid' } };
+}
+
+describe('Fluid root/host PassThrough source', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({
+            imports: [TestPTSourceFluidComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceFluidComponent);
+        fixture.detectChanges();
+
+        const el: HTMLElement = fixture.debugElement.query(By.css('p-fluid')).nativeElement;
+
+        expect(el.getAttribute('data-pc-name')).toBe('fluid');
+        expect(el.getAttribute('data-pc-section')).toBe('root');
+        expect(el.classList.contains('SSR_FLUID')).toBe(true);
+        expect(el.getAttribute('aria-label')).toBe('SSR fluid');
+    });
+
+    it('should re-evaluate a PassThrough function when a signal it reads changes', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPTSourceFluidComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceFluidComponent);
+        const host = fixture.componentInstance;
+        host.pt = { root: () => ({ class: host.flag() ? 'PT_ON' : 'PT_OFF' }) };
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const el: HTMLElement = fixture.debugElement.query(By.css('p-fluid')).nativeElement;
+
+        expect(el.classList.contains('PT_OFF')).toBe(true);
+
+        host.flag.set(true);
+        await fixture.whenStable();
+
+        expect(el.classList.contains('PT_ON')).toBe(true);
+        expect(el.classList.contains('PT_OFF')).toBe(false);
+    });
+
+    it('should not re-evaluate the root PassThrough when the host re-renders and no signal it reads changed', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPTSourceFluidComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceFluidComponent);
+        let calls = 0;
+        fixture.componentInstance.pt = {
+            root: () => {
+                calls++;
+                return { class: 'COUNTED' };
+            }
+        };
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
     });
 });
