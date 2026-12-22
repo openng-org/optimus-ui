@@ -1,9 +1,8 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, linkedSignal, NgModule, numberAttribute, signal, TemplateRef, ViewEncapsulation, contentChild, contentChildren, effect, output } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { equals, resolveFieldData } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
-import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
@@ -26,11 +25,10 @@ export const SELECTBUTTON_VALUE_ACCESSOR: any = {
  */
 @Component({
     selector: 'p-selectButton, p-selectbutton, p-select-button',
-    imports: [ToggleButton, FormsModule, CommonModule, SharedModule, BindModule, AutoFocus],
+    imports: [ToggleButton, FormsModule, CommonModule, SharedModule, BindModule],
     template: `
         @for (option of options(); track getOptionLabel(option); let i = $index) {
             <p-togglebutton
-                [pAutoFocus]="getAutofocus(i)"
                 [tabindex]="tabindex()"
                 [class]="styleClass()"
                 [ngModel]="isSelected(option)"
@@ -205,6 +203,16 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
         effect(() => this.$allowEmpty());
     }
 
+    onAfterViewInit() {
+        if (isPlatformBrowser(this.platformId) && this.autofocus()) {
+            setTimeout(() => {
+                if (this.autofocus() && !this.$disabled()) {
+                    this.el.nativeElement.querySelector(':scope > p-togglebutton:not([data-p-disabled="true"])')?.focus();
+                }
+            });
+        }
+    }
+
     getAllowEmpty = computed(() => {
         if (this.multiple()) {
             // a bound unselectable locks every selected option, unless allowEmpty was set to true after it
@@ -222,10 +230,6 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
 
     getOptionValue(option: any) {
         return this.optionValue() ? resolveFieldData(option, this.optionValue()) : this.optionLabel() || option.value === undefined ? option : option.value;
-    }
-
-    getAutofocus(index: number): boolean {
-        return !!this.autofocus() && !this.$disabled() && index === (this.options() ?? []).findIndex((option) => !this.isOptionDisabled(option));
     }
 
     isOptionDisabled(option: any) {

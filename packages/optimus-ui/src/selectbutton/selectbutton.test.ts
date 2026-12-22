@@ -1745,3 +1745,72 @@ describe('SelectButton tabindex values', () => {
         expect(buttons('unset').map((button) => button.getAttribute('tabindex'))).toEqual(['0', '0', '0']);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `
+        <p-selectbutton [options]="options" autofocus>
+            <ng-template #item let-item>
+                <button type="button">{{ item.label }}</button>
+            </ng-template>
+        </p-selectbutton>
+    `
+})
+class TestAutofocusItemTemplateComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' }
+    ];
+}
+
+describe('SelectButton autofocus on load', () => {
+    const render = async (fixture: ComponentFixture<unknown>) => {
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    const buttons = (fixture: ComponentFixture<unknown>): HTMLElement[] => fixture.debugElement.queryAll(By.css('p-togglebutton')).map((button) => button.nativeElement);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestAutofocusItemTemplateComponent, TestTabindexAutofocusComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    it('should focus the toggle button, not a focusable element in the item template', async () => {
+        const fixture = TestBed.createComponent(TestAutofocusItemTemplateComponent);
+        await render(fixture);
+
+        expect(document.activeElement).toBe(buttons(fixture)[0]);
+    });
+
+    it('should not focus a toggle button when the component is disabled before the focus runs', async () => {
+        const fixture = TestBed.createComponent(TestTabindexAutofocusComponent);
+        fixture.componentInstance.autofocus = true;
+        fixture.detectChanges();
+        fixture.componentInstance.disabled = true;
+        await render(fixture);
+
+        expect(buttons(fixture)).not.toContain(document.activeElement);
+    });
+
+    it('should not move focus to a toggle button when the options change later', async () => {
+        const fixture = TestBed.createComponent(TestTabindexAutofocusComponent);
+        fixture.componentInstance.autofocus = true;
+        await render(fixture);
+        expect(document.activeElement).toBe(buttons(fixture)[1]);
+
+        buttons(fixture)[1].blur();
+        fixture.componentInstance.options = [
+            { label: 'C', value: 'c' },
+            { label: 'B', value: 'b' }
+        ];
+        await render(fixture);
+
+        expect(buttons(fixture)).not.toContain(document.activeElement);
+    });
+});
