@@ -8,11 +8,10 @@ import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind } from '@openng/optimus-ui/bind';
 import { MotionModule } from '@openng/optimus-ui/motion';
-import { OverlayModule } from '@openng/optimus-ui/overlay';
+import { Overlay, OverlayModule } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPickerPassThrough } from '@openng/optimus-ui/types/colorpicker';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { ColorPickerStyle } from './style/colorpickerstyle';
 
 export const COLORPICKER_VALUE_ACCESSOR: any = {
@@ -54,6 +53,7 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
             [options]="overlayOptions()"
+            [autoZIndex]="autoZIndex() ? undefined : false"
             [target]="'@parent'"
             [inline]="inline()"
             [appendTo]="$appendTo()"
@@ -164,7 +164,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
      */
     readonly onHide = output<any>();
 
-    readonly overlayViewChild = viewChild.required<ElementRef<HTMLDivElement>>('overlay');
+    readonly overlayViewChild = viewChild.required<Overlay>('overlay');
 
     readonly $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
@@ -309,7 +309,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
                 break;
 
             case 'hsb':
-                val = this.value();
+                val = { ...this.value() };
                 break;
         }
 
@@ -592,7 +592,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
                     break;
 
                 case 'hsb':
-                    this.value.set(value);
+                    this.value.set({ ...value });
                     break;
             }
         } else {
@@ -601,12 +601,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
         this.updateColorSelector();
         this.updateUI();
-    }
-
-    onDestroy() {
-        if (this.autoZIndex()) {
-            ZIndexUtils.clear(this.overlayViewChild().nativeElement);
-        }
     }
 }
 
