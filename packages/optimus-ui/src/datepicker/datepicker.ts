@@ -1486,7 +1486,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     navBackward(event: any) {
         if (this.$disabled()) {
-            event.preventDefault();
+            event?.preventDefault();
             return;
         }
 
@@ -1513,7 +1513,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     navForward(event: any) {
         if (this.$disabled()) {
-            event.preventDefault();
+            event?.preventDefault();
             return;
         }
 
