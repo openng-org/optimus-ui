@@ -1839,7 +1839,8 @@ class TestRemoveOptionSingleNgModelComponent {
 class TestRemoveOptionFormControlComponent {
     options = [
         { label: 'A', value: 'a' },
-        { label: 'B', value: 'b' }
+        { label: 'B', value: 'b' },
+        { label: 'None', value: null }
     ];
 
     multiple = false;
@@ -1885,6 +1886,23 @@ describe('SelectButton removeOption', () => {
 
         selectButton(fixture).removeOption(fixture.componentInstance.options[0]);
         expect(control.value).toBeNull();
+    });
+
+    it('should leave a null FormControl value untouched when removing an option with a null value in single mode', async () => {
+        const fixture = TestBed.createComponent(TestRemoveOptionFormControlComponent);
+        fixture.componentInstance.control.setValue(null);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const control = fixture.componentInstance.control;
+        const valueChanges = vi.fn();
+        control.valueChanges.subscribe(valueChanges);
+
+        selectButton(fixture).removeOption(fixture.componentInstance.options[2]);
+        selectButton(fixture).removeOption(fixture.componentInstance.options[2]);
+
+        expect(control.value).toBeNull();
+        expect(control.pristine).toBe(true);
+        expect(valueChanges).not.toHaveBeenCalled();
     });
 
     it('should leave a FormControl untouched when removing an unselected option in multiple mode', async () => {

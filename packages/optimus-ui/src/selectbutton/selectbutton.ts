@@ -318,7 +318,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
 
             this.value.set(newValue);
         } else {
-            if (!equals(this.value(), optionValue, this.equalityKey() || undefined)) {
+            if (this.value() == null || !equals(this.value(), optionValue, this.equalityKey() || undefined)) {
                 return;
             }
 
