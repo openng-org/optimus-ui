@@ -243,21 +243,6 @@ class TestCommandPanelMenuComponent {
     }
 }
 
-@Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false,
-    selector: 'test-keyboard-panelmenu',
-    template: ` <p-panelmenu [model]="model" [tabindex]="0"> </p-panelmenu> `
-})
-class TestKeyboardPanelMenuComponent {
-    model: MenuItem[] = [
-        {
-            label: 'Keyboard Panel',
-            items: [{ label: 'Item 1' }, { label: 'Item 2' }]
-        }
-    ];
-}
-
 describe('PanelMenu', () => {
     let component: TestBasicPanelMenuComponent;
     let fixture: ComponentFixture<TestBasicPanelMenuComponent>;
@@ -277,8 +262,7 @@ describe('PanelMenu', () => {
                 TestStyledPanelMenuComponent,
                 TestEmptyPanelMenuComponent,
                 TestDynamicPanelMenuComponent,
-                TestCommandPanelMenuComponent,
-                TestKeyboardPanelMenuComponent
+                TestCommandPanelMenuComponent
             ],
             imports: [PanelMenu, SharedModule, RouterTestingModule],
             providers: [provideZonelessChangeDetection()]
@@ -806,104 +790,6 @@ describe('PanelMenu', () => {
             fixture.detectChanges();
 
             expect(component.model![0].expanded).toBe(true);
-        });
-
-        it('should handle Arrow Down key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { firstElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeader = keyboardFixture.debugElement.query(By.css('[data-pc-section="header"]'));
-
-            const keyEvent = {
-                code: 'ArrowDown',
-                preventDefault: () => {},
-                currentTarget: panelHeader.nativeElement,
-                target: panelHeader.nativeElement
-            };
-
-            try {
-                panelHeader.triggerEventHandler('keydown', keyEvent);
-                expect(panelHeader).toBeTruthy();
-            } catch (e) {
-                // Expected to handle gracefully
-                expect(panelHeader).toBeTruthy();
-            }
-        });
-
-        it('should handle Arrow Up key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { lastElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeaders = keyboardFixture.debugElement.queryAll(By.css('[data-pc-section="header"]'));
-            if (panelHeaders.length > 1) {
-                const secondHeader = panelHeaders[1];
-
-                const keyEvent = {
-                    code: 'ArrowUp',
-                    preventDefault: () => {},
-                    currentTarget: secondHeader.nativeElement
-                };
-
-                try {
-                    secondHeader.triggerEventHandler('keydown', keyEvent);
-                    expect(secondHeader).toBeTruthy();
-                } catch (e) {
-                    // Expected to handle gracefully
-                    expect(secondHeader).toBeTruthy();
-                }
-            } else {
-                expect(panelHeaders.length).toBeGreaterThan(0);
-            }
-        });
-
-        it('should handle Home key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { firstElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeader = keyboardFixture.debugElement.query(By.css('[data-pc-section="header"]'));
-
-            const keyEvent = {
-                code: 'Home',
-                preventDefault: () => {},
-                currentTarget: panelHeader.nativeElement
-            };
-
-            try {
-                panelHeader.triggerEventHandler('keydown', keyEvent);
-                expect(panelHeader).toBeTruthy();
-            } catch (e) {
-                // Expected to handle gracefully
-                expect(panelHeader).toBeTruthy();
-            }
-        });
-
-        it('should handle End key navigation', () => {
-            const keyboardFixture = TestBed.createComponent(TestKeyboardPanelMenuComponent);
-            const keyboardPanelMenu = keyboardFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            keyboardPanelMenu.containerViewChild = () => ({ nativeElement: { lastElementChild: null } });
-            keyboardFixture.detectChanges();
-
-            const panelHeader = keyboardFixture.debugElement.query(By.css('[data-pc-section="header"]'));
-
-            const keyEvent = {
-                code: 'End',
-                preventDefault: () => {},
-                currentTarget: panelHeader.nativeElement
-            };
-
-            try {
-                panelHeader.triggerEventHandler('keydown', keyEvent);
-                expect(panelHeader).toBeTruthy();
-            } catch (e) {
-                // Expected to handle gracefully
-                expect(panelHeader).toBeTruthy();
-            }
         });
     });
 
@@ -1618,10 +1504,11 @@ describe('PanelMenuList dt input', () => {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+    template: ` <p-panelmenu [model]="model" [pt]="pt"> </p-panelmenu> `
 })
 class TestLeafRootPanelMenuComponent {
     model: MenuItem[] = [{ label: 'Shipments' }, { label: 'Orders', items: [{ label: 'Pending' }] }];
+    pt = { header: ({ context }) => ({ 'data-active': String(context.active) }) };
 }
 
 describe('PanelMenu root item without children', () => {
@@ -1698,6 +1585,20 @@ describe('PanelMenu root item without children', () => {
         expect(document.activeElement).toBe(first);
     });
 
+    it('should pass active only for an expanded item with children to the pass-through options', async () => {
+        fixture.componentInstance.model = [
+            { label: 'Shipments', expanded: true },
+            { label: 'Orders', expanded: true, items: [{ label: 'Pending' }] }
+        ];
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+
+        expect(headers()[0].nativeElement.getAttribute('data-active')).toBe('false');
+        expect(headers()[1].nativeElement.getAttribute('data-active')).toBe('true');
+    });
+
     it('should clear the active item when the active header is clicked again', async () => {
         const panelMenu = fixture.debugElement.query(By.directive(PanelMenu)).componentInstance as PanelMenu;
 
@@ -1729,5 +1630,157 @@ describe('PanelMenu root item without children', () => {
 
         expect(panelMenu.model()).toBeUndefined();
         expect(() => panelMenu.collapseAll()).not.toThrow();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model" [multiple]="multiple"> </p-panelmenu> `
+})
+class TestRootHeaderPanelMenuComponent {
+    model: MenuItem[] = [
+        { label: 'A', items: [{ label: 'a' }] },
+        { label: 'B', items: [{ label: 'b' }] },
+        { label: 'C', items: [{ label: 'c' }] }
+    ];
+    multiple = false;
+}
+
+describe('PanelMenu root headers', () => {
+    let fixture: ComponentFixture<TestRootHeaderPanelMenuComponent>;
+
+    const headers = () => fixture.debugElement.queryAll(By.css('[data-pc-section="header"]')).map((header) => header.nativeElement as HTMLElement);
+
+    const render = async (model?: MenuItem[]) => {
+        if (model) {
+            fixture.componentInstance.model = model;
+        }
+
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const pressKey = (element: HTMLElement, code: string) => {
+        element.focus();
+        element.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestRootHeaderPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRootHeaderPanelMenuComponent);
+        await render();
+    });
+
+    it('should move the focus to the last header on End', () => {
+        const [a, , c] = headers();
+
+        pressKey(a, 'End');
+
+        expect(document.activeElement).toBe(c);
+    });
+
+    it('should move the focus to the first header on Home', () => {
+        const [a, , c] = headers();
+
+        pressKey(c, 'Home');
+
+        expect(document.activeElement).toBe(a);
+    });
+
+    it('should wrap the focus to the first header on ArrowDown from the last header', () => {
+        const [a, , c] = headers();
+
+        pressKey(c, 'ArrowDown');
+
+        expect(document.activeElement).toBe(a);
+    });
+
+    it('should wrap the focus to the last header on ArrowUp from the first header', () => {
+        const [a, , c] = headers();
+
+        pressKey(a, 'ArrowUp');
+
+        expect(document.activeElement).toBe(c);
+    });
+
+    it('should skip a disabled first header on Home', async () => {
+        await render([
+            { label: 'A', disabled: true, items: [{ label: 'a' }] },
+            { label: 'B', items: [{ label: 'b' }] },
+            { label: 'C', items: [{ label: 'c' }] }
+        ]);
+        const [, b, c] = headers();
+
+        pressKey(c, 'Home');
+
+        expect(document.activeElement).toBe(b);
+    });
+
+    it('should not open a root item whose children are all hidden or separators', async () => {
+        await render([{ label: 'A', items: [{ label: 'x', visible: false }, { separator: true }] }]);
+        const [a] = headers();
+
+        a.click();
+        await render();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const content = fixture.nativeElement.querySelector('.p-panelmenu-content-container') as HTMLElement;
+        expect(a.getAttribute('aria-expanded')).not.toBe('true');
+        expect(a.querySelector('.p-panelmenu-submenu-icon')).toBeNull();
+        expect(getComputedStyle(content).display).toBe('none');
+    });
+
+    it('should not collapse the open group or toggle itself when a root item without children is clicked in single mode', async () => {
+        const model: MenuItem[] = [{ label: 'A', items: [{ label: 'a' }], expanded: true }, { label: 'B' }];
+        await render(model);
+        const [, b] = headers();
+
+        b.click();
+        await render();
+
+        expect(model[0].expanded).toBe(true);
+        expect(model[1].expanded).toBeFalsy();
+    });
+
+    it('should still run the command of a root item without children', async () => {
+        const command = vi.fn();
+        await render([
+            { label: 'A', items: [{ label: 'a' }], expanded: true },
+            { label: 'B', command }
+        ]);
+
+        headers()[1].click();
+
+        expect(command).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not mark the header of an expanded root item without children as active', async () => {
+        await render([{ label: 'A', items: [], expanded: true }]);
+        const [a] = headers();
+
+        expect(a.getAttribute('data-p-highlight')).toBe('false');
+        expect(a.classList).not.toContain('p-panelmenu-header-active');
+    });
+
+    it('should not mark the content container of an expanded root item without children as expanded', async () => {
+        await render([{ label: 'A', items: [], expanded: true }]);
+
+        const content = fixture.nativeElement.querySelector('.p-panelmenu-content-container') as HTMLElement;
+        expect(content.classList).not.toContain('p-panelmenu-expanded');
+    });
+
+    it('should mark the header of an expanded group as active', async () => {
+        await render([{ label: 'A', items: [{ label: 'a' }], expanded: true }]);
+        const [a] = headers();
+
+        expect(a.getAttribute('data-p-highlight')).toBe('true');
+        expect(a.classList).toContain('p-panelmenu-header-active');
     });
 });
