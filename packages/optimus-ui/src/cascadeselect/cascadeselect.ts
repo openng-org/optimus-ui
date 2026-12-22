@@ -1339,6 +1339,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
         if (sameOption) return sameOption;
 
+        if (!this.isProccessedOptionGroup(processedOption)) {
+            const value = this.getOptionValue(processedOption.option);
+
+            return siblings.find((sibling) => !this.isProccessedOptionGroup(sibling) && equals(value, this.getOptionValue(sibling.option), this.equalityKey()));
+        }
+
         const label = this.getProccessedOptionLabel(processedOption);
         const withSameLabel = (options: any[]) => options.filter((option) => this.getProccessedOptionLabel(option) === label);
         const matches = withSameLabel(siblings);
