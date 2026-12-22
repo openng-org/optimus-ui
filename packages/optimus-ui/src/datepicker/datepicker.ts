@@ -930,6 +930,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     set view(view: DatePickerTypeView) {
         this._view = view;
         this.currentView = this._view;
+        this.isTabStopOutdated = true;
     }
     /**
      * Set the date to highlight on first opening if the field is blank.
@@ -2420,7 +2421,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let prevCell = this.findEnabledCell(cell, -1);
                 if (prevCell) {
                     this.focusCell(prevCell);
-                } else {
+                } else if (this.hasEnabledPeriod(true)) {
                     this.navigationState = { backward: true };
                     this.navBackward(event);
                 }
@@ -2434,7 +2435,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let nextCell = this.findEnabledCell(cell, 1);
                 if (nextCell) {
                     this.focusCell(nextCell);
-                } else {
+                } else if (this.hasEnabledPeriod(false)) {
                     this.navigationState = { backward: false };
                     this.navForward(event);
                 }
@@ -2491,7 +2492,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let prevCell = this.findEnabledCell(cell, -1);
                 if (prevCell) {
                     this.focusCell(prevCell);
-                } else {
+                } else if (this.hasEnabledPeriod(true)) {
                     this.navigationState = { backward: true };
                     this.navBackward(event);
                 }
@@ -2505,7 +2506,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let nextCell = this.findEnabledCell(cell, 1);
                 if (nextCell) {
                     this.focusCell(nextCell);
-                } else {
+                } else if (this.hasEnabledPeriod(false)) {
                     this.navigationState = { backward: false };
                     this.navForward(event);
                 }
@@ -2559,6 +2560,18 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             this.focusCell(this.findDayCell(monthContainer, prev, focusKey));
         }
+    }
+
+    private hasEnabledPeriod(backward: boolean): boolean {
+        const step = backward ? -1 : 1;
+
+        if (this.currentView === 'month') {
+            return !this.isYearDisabled(this.currentYear + step);
+        }
+
+        const start = this.yearPickerValues()[0] + step * 10;
+
+        return Array.from({ length: 10 }, (_, i) => start + i).some((year) => !this.isYearDisabled(year));
     }
 
     private findEnabledCell(cell: any, step: number): any {
