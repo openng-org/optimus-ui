@@ -909,11 +909,9 @@ describe('Fieldset', () => {
                 const ptFixture = TestBed.createComponent(Fieldset);
                 ptFixture.componentRef.setInput('toggleable', true);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.toggleable ? 'TOGGLEABLE_CLASS' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.toggleable ? 'TOGGLEABLE_CLASS' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -925,13 +923,11 @@ describe('Fieldset', () => {
                 const ptFixture = TestBed.createComponent(Fieldset);
                 ptFixture.componentRef.setInput('collapsed', true);
                 ptFixture.componentRef.setInput('pt', {
-                    content: ({ instance }) => {
-                        return {
-                            style: {
-                                'border-color': instance.collapsed ? 'yellow' : 'red'
-                            }
-                        };
-                    }
+                    content: ({ instance }) => ({
+                        style: {
+                            'border-color': instance.collapsed ? 'yellow' : 'red'
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -943,11 +939,9 @@ describe('Fieldset', () => {
                 const ptFixture = TestBed.createComponent(Fieldset);
                 ptFixture.componentRef.setInput('legend', 'Test Legend');
                 ptFixture.componentRef.setInput('pt', {
-                    legendLabel: ({ instance }) => {
-                        return {
-                            class: instance.legend ? 'HAS_LEGEND' : ''
-                        };
-                    }
+                    legendLabel: ({ instance }) => ({
+                        class: instance.legend ? 'HAS_LEGEND' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -960,11 +954,9 @@ describe('Fieldset', () => {
                 ptFixture.componentRef.setInput('toggleable', true);
                 ptFixture.componentRef.setInput('collapsed', false);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.toggleable && !instance.collapsed ? 'EXPANDED_TOGGLEABLE' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.toggleable && !instance.collapsed ? 'EXPANDED_TOGGLEABLE' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1013,13 +1005,11 @@ describe('Fieldset', () => {
                 let instanceLegend = '';
                 ptFixture.componentRef.setInput('legend', 'My Fieldset');
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceLegend = instance.legend || '';
-                            }
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        onclick: () => {
+                            instanceLegend = instance.legend || '';
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 

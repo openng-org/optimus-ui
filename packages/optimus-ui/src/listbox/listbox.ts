@@ -635,9 +635,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     /**
      * Computed property for stable CDK drop list data reference
      */
-    cdkDropData = computed(() => {
-        return this.dropListData || this._options();
-    });
+    cdkDropData = computed(() => this.dropListData || this._options());
     /**
      * Spans 100% width of the container when enabled.
      * @defaultValue undefined

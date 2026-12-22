@@ -255,24 +255,20 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * The mask motion options.
      * @group Props
      */
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMaskMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('maskMotion'),
-            ...this.maskMotionOptions()
-        };
-    });
+    computedMaskMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('maskMotion'),
+        ...this.maskMotionOptions()
+    }));
     /**
      * Specifies the visibility of the mask on fullscreen mode.
      * @group Props

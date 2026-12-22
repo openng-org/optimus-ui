@@ -728,7 +728,7 @@ export class DomHandler {
                 return el?.parentElement;
             case '@grandparent':
                 return el?.parentElement?.parentElement;
-            default:
+            default: {
                 const type = typeof target;
 
                 if (type === 'string') {
@@ -741,6 +741,7 @@ export class DomHandler {
                 const element = isFunction(target) ? target() : target;
 
                 return (element && element.nodeType === 9) || this.isExist(element) ? element : null;
+            }
         }
     }
 

@@ -171,10 +171,10 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get autoZIndex(): boolean {
-        const value = this._autoZIndex || this.overlayOptions?.autoZIndex;
+        const value = this._autoZIndex ?? this.overlayOptions?.autoZIndex;
         return value === undefined ? true : value;
     }
-    set autoZIndex(value: boolean) {
+    set autoZIndex(value: boolean | undefined) {
         this._autoZIndex = value;
     }
     /**
@@ -266,12 +266,10 @@ export class Overlay extends BaseComponent {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...(this.motionOptions() || this.overlayOptions?.motionOptions)
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...(this.motionOptions() || this.overlayOptions?.motionOptions)
+    }));
     /**
      * This EventEmitter is used to notify changes in the visibility state of a component.
      * @param {Boolean} boolean - Value of visibility as boolean.

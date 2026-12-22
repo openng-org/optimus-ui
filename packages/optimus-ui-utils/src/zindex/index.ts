@@ -21,17 +21,11 @@ function handler(): ZIndexOptions {
         zIndexes = zIndexes.filter((obj) => obj.value !== zIndex);
     };
 
-    const getCurrentZIndex = (key: string, autoZIndex: boolean) => {
-        return getLastZIndex(key, autoZIndex).value;
-    };
+    const getCurrentZIndex = (key: string, autoZIndex: boolean) => getLastZIndex(key, autoZIndex).value;
 
-    const getLastZIndex = (key: string, autoZIndex: boolean, baseZIndex: number = 0) => {
-        return [...zIndexes].reverse().find((obj) => (autoZIndex ? true : obj.key === key)) || { key, value: baseZIndex };
-    };
+    const getLastZIndex = (key: string, autoZIndex: boolean, baseZIndex: number = 0) => [...zIndexes].reverse().find((obj) => (autoZIndex ? true : obj.key === key)) || { key, value: baseZIndex };
 
-    const getZIndex = (element?: HTMLElement): number => {
-        return element ? parseInt(element.style.zIndex, 10) || 0 : 0;
-    };
+    const getZIndex = (element?: HTMLElement): number => (element ? parseInt(element.style.zIndex, 10) || 0 : 0);
 
     return {
         get: getZIndex,

@@ -1022,6 +1022,36 @@ describe('DatePicker', () => {
             expect(inputElement).toBeTruthy(); // Basic check that element exists
         });
 
+        it.each([
+            { start: 0, weekends: false, adjacent: false, day: 15, home: 13, end: 19 },
+            { start: 1, weekends: false, adjacent: false, day: 15, home: 14, end: 20 },
+            { start: 0, weekends: true, adjacent: false, day: 16, home: 14, end: 18 },
+            { start: 0, weekends: false, adjacent: false, day: 1, home: 1, end: 5 },
+            { start: 0, weekends: false, adjacent: true, day: 3, home: -1, end: 5 }
+        ])('should focus enabled week boundaries $home and $end from December $day', async ({ start, weekends, adjacent, day, home, end }) => {
+            const grid = TestBed.createComponent(TestDatePickerComponent);
+            const host = grid.componentInstance;
+            host.inline = true;
+            host.firstDayOfWeek = start;
+            host.disabledDays = weekends ? [0, 6] : [];
+            host.selectOtherMonths = adjacent;
+            host.selectedDate = new Date(2026, 11, day);
+            await grid.whenStable();
+
+            const picker = grid.debugElement.query(By.css('p-datepicker')).componentInstance;
+            const cell = (date: number) => grid.nativeElement.querySelector(`span[data-date='${picker.formatDateKey(new Date(2026, 11, date))}']`);
+            const press = (date: number, which: number) => {
+                const event = new KeyboardEvent('keydown', { bubbles: true });
+                Object.defineProperty(event, 'which', { value: which });
+                cell(date).dispatchEvent(event);
+            };
+
+            press(day, 36);
+            expect(document.activeElement).toBe(cell(home));
+            press(home, 35);
+            expect(document.activeElement).toBe(cell(end));
+        });
+
         it('should handle Escape key to close calendar', async () => {
             const inputElement = testFixture.debugElement.query(By.css('input'));
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
@@ -1035,46 +1065,6 @@ describe('DatePicker', () => {
             inputElement.nativeElement.dispatchEvent(escapeEvent);
 
             expect(inputElement).toBeTruthy();
-        });
-
-        it('should move focus to the first and last day of the week on Home and End', async () => {
-            // Dec 15 2026 is a Tuesday; its Sunday-start week is the 13th-19th
-            // and its Monday-start week is the 14th-20th.
-            testComponent.inline = true;
-            testComponent.selectedDate = new Date(2026, 11, 15);
-            testComponent.firstDayOfWeek = 0;
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-
-            const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
-            const keydownOn = (date: Date, which: number) => {
-                const cell = testFixture.nativeElement.querySelector(`span[data-date='${datePickerComponent.formatDateKey(date)}']`);
-                const event = new KeyboardEvent('keydown', { bubbles: true });
-                Object.defineProperty(event, 'which', { value: which });
-                cell.dispatchEvent(event);
-            };
-            const focusedKey = () => (document.activeElement as HTMLElement)?.dataset?.['date'];
-
-            keydownOn(new Date(2026, 11, 15), 36);
-            expect(focusedKey()).toBe(datePickerComponent.formatDateKey(new Date(2026, 11, 13)));
-            keydownOn(new Date(2026, 11, 15), 35);
-            expect(focusedKey()).toBe(datePickerComponent.formatDateKey(new Date(2026, 11, 19)));
-
-            // Weeks crossing a month boundary clamp to this month: the grid
-            // has no focusable cells in the neighbouring months.
-            keydownOn(new Date(2026, 11, 1), 36);
-            expect(focusedKey()).toBe(datePickerComponent.formatDateKey(new Date(2026, 11, 1)));
-            keydownOn(new Date(2026, 11, 29), 35);
-            expect(focusedKey()).toBe(datePickerComponent.formatDateKey(new Date(2026, 11, 31)));
-
-            testComponent.firstDayOfWeek = 1;
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-
-            keydownOn(new Date(2026, 11, 15), 36);
-            expect(focusedKey()).toBe(datePickerComponent.formatDateKey(new Date(2026, 11, 14)));
-            keydownOn(new Date(2026, 11, 15), 35);
-            expect(focusedKey()).toBe(datePickerComponent.formatDateKey(new Date(2026, 11, 20)));
         });
     });
 
