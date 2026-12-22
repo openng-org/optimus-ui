@@ -9,6 +9,7 @@ import {
     Directive,
     ElementRef,
     EventEmitter,
+    forwardRef,
     HostListener,
     inject,
     Injector,
@@ -3193,6 +3194,8 @@ export class TTReorderableColumn extends BaseComponent {
     providers: [TreeTableStyle]
 })
 export class TTSelectableRow extends BaseComponent {
+    @ContentChild(forwardRef(() => TTCheckbox)) checkbox?: TTCheckbox;
+
     private rowInjector = inject(Injector);
 
     @Input('ttSelectableRow') rowNode: any;
@@ -3258,7 +3261,7 @@ export class TTSelectableRow extends BaseComponent {
             if (this.rowInjector.get(TTRow, null, { self: true }) || !this.isEnabled() || event.target !== event.currentTarget) {
                 return;
             }
-            if (!(event.currentTarget as HTMLElement).querySelector('input[type="checkbox"]:disabled')) {
+            if (!this.checkbox?.disabled && !event.repeat) {
                 this.tt.toggleRowCheckbox(event, this.rowNode);
             }
         } else {
@@ -3925,7 +3928,7 @@ export class TTRow extends BaseComponent {
         }
 
         event.preventDefault();
-        if (!this.checkbox?.disabled && !this.selectableRow?.ttSelectableRowDisabled) {
+        if (!event.repeat && !this.checkbox?.disabled && !this.selectableRow?.ttSelectableRowDisabled) {
             this.tt.toggleRowCheckbox(event, this.rowNode);
         }
     }

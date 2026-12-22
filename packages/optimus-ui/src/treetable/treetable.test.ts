@@ -4169,21 +4169,26 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         template: `
             <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys" [(selection)]="selection" (onNodeSelect)="selects = selects + 1">
                 <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
-                    @if (combined) {
+                    @if (selectableOnly) {
+                        <tr [ttSelectableRow]="rowNode" tabindex="0">
+                            <td><input type="checkbox" disabled /></td>
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
+                        </tr>
+                    } @else if (combined) {
                         <tr [ttRow]="rowNode" [ttSelectableRow]="rowNode">
                             <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
                         </tr>
                     } @else {
-                    <tr [ttRow]="rowNode">
-                        @for (col of columns; track col; let i = $index) {
-                            <td>
-                                @if (i === 0) {
-                                    <p-treetable-checkbox [value]="rowNode" />
-                                }
-                                {{ rowData[col.field] }}
-                            </td>
-                        }
-                    </tr>
+                        <tr [ttRow]="rowNode">
+                            @for (col of columns; track col; let i = $index) {
+                                <td>
+                                    @if (i === 0) {
+                                        <p-treetable-checkbox [value]="rowNode" />
+                                    }
+                                    {{ rowData[col.field] }}
+                                </td>
+                            }
+                        </tr>
                     }
                 </ng-template>
             </p-treetable>
@@ -4197,6 +4202,7 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         columns = [{ field: 'name', header: 'Name' }];
         selectionKeys: any = {};
         selection: TreeNode[] = [];
+        selectableOnly = false;
         combined = false;
         disabled = false;
         selects = 0;
@@ -4213,7 +4219,6 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         fixture = TestBed.createComponent(CheckboxRowTreeTableComponent);
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
-        fixture.detectChanges();
     });
 
     function firstRow(): HTMLTableRowElement {
@@ -4254,7 +4259,8 @@ describe('TreeTable row checkbox focus (#2408)', () => {
     it('should only update selectionKeys when both row directives are present', async () => {
         const host = fixture.componentInstance;
         host.combined = true;
-        fixture.detectChanges();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
         pressKey(firstRow(), 'Space');
         await fixture.whenStable();
         expect(host.selectionKeys['0']?.checked).toBe(true);
@@ -4262,17 +4268,37 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         expect(host.selection).toHaveLength(0);
     });
 
+    it('should ignore unrelated disabled inputs on a selectable-only row', async () => {
+        const host = fixture.componentInstance;
+        host.selectableOnly = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+
+        host.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Enter');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+    });
+
     it('should toggle legacy selection once and respect a disabled checkbox', async () => {
         const host = fixture.componentInstance;
         host.combined = true;
         host.selectionKeys = undefined;
-        fixture.detectChanges();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
         pressKey(firstRow(), 'Space');
         await fixture.whenStable();
         expect(host.selection).toHaveLength(1);
 
         host.disabled = true;
-        fixture.detectChanges();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
         pressKey(firstRow(), 'Enter');
         await fixture.whenStable();
         expect(host.selection).toHaveLength(1);
