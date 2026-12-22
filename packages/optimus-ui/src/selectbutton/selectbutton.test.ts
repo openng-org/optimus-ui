@@ -1348,7 +1348,8 @@ describe('SelectButton removeOption without a value', () => {
 class TestRemoveOptionFormComponent {
     options = [
         { label: 'A', value: 'a' },
-        { label: 'B', value: 'b' }
+        { label: 'B', value: 'b' },
+        { label: 'None', value: null }
     ];
 
     control = new FormControl<any>(null);
@@ -1404,6 +1405,17 @@ describe('SelectButton removeOption with a form control', () => {
         await render(null, false);
 
         selectButton.removeOption(option(0));
+
+        expect(fixture.componentInstance.control.value).toBeNull();
+        expect(fixture.componentInstance.control.pristine).toBe(true);
+        expect(emitted).toEqual([]);
+    });
+
+    it('should keep a null value and the control pristine when an option with a null value is removed in single mode', async () => {
+        await render(null, false);
+
+        selectButton.removeOption(option(2));
+        selectButton.removeOption(option(2));
 
         expect(fixture.componentInstance.control.value).toBeNull();
         expect(fixture.componentInstance.control.pristine).toBe(true);

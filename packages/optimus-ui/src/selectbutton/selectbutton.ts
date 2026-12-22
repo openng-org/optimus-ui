@@ -319,7 +319,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
 
             this.value = filtered;
         } else {
-            if (!equals(this.value, optionValue, this.equalityKey || undefined)) {
+            if (this.value == null || !equals(this.value, optionValue, this.equalityKey || undefined)) {
                 return;
             }
 
