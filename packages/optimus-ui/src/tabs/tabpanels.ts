@@ -32,7 +32,9 @@ export class TabPanels extends BaseComponent<TabPanelsPassThrough> {
 
     _componentStyle = inject(TabPanelsStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -1326,5 +1326,105 @@ describe('Tabs Signal Query API', () => {
 
         const tabpanel = fixture.debugElement.query(By.directive(TabPanel)).componentInstance;
         expect(tabpanel.content()).toBeDefined();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TabsModule],
+    template: `
+        <p-tabs [value]="value()" [pt]="{ root: { class: 'SSR_TABS', 'aria-label': 'SSR tabs' } }">
+            <p-tablist [pt]="{ root: 'SSR_TABLIST' }">
+                <p-tab [value]="'0'" [pt]="tabPt">Header 1</p-tab>
+                <p-tab [value]="'1'" [pt]="tabPt">Header 2</p-tab>
+            </p-tablist>
+            <p-tabpanels [pt]="{ root: 'SSR_TABPANELS' }">
+                <p-tabpanel [value]="'0'" [pt]="{ root: 'SSR_TABPANEL' }">Content 1</p-tabpanel>
+                <p-tabpanel [value]="'1'" [pt]="{ root: 'SSR_TABPANEL' }">Content 2</p-tabpanel>
+            </p-tabpanels>
+        </p-tabs>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestPTSourceTabsComponent {
+    value = signal('0');
+
+    unrelated = signal(0);
+
+    tabPt: any = { root: ({ instance }: any) => ({ class: instance?.active() ? 'PT_ACTIVE' : 'PT_INACTIVE' }) };
+}
+
+describe('Tabs root/host PassThrough source', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes of every part on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TestPTSourceTabsComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceTabsComponent);
+        fixture.detectChanges();
+
+        const tabsEl: HTMLElement = fixture.debugElement.query(By.css('p-tabs')).nativeElement;
+        const tabListEl: HTMLElement = fixture.debugElement.query(By.css('p-tablist')).nativeElement;
+        const tabEls = fixture.debugElement.queryAll(By.css('p-tab')).map((d) => d.nativeElement as HTMLElement);
+        const tabPanelsEl: HTMLElement = fixture.debugElement.query(By.css('p-tabpanels')).nativeElement;
+        const tabPanelEl: HTMLElement = fixture.debugElement.query(By.css('p-tabpanel')).nativeElement;
+
+        expect(tabsEl.getAttribute('data-pc-name')).toBe('tabs');
+        expect(tabsEl.getAttribute('data-pc-section')).toBe('root');
+        expect(tabsEl.classList.contains('SSR_TABS')).toBe(true);
+        expect(tabsEl.getAttribute('aria-label')).toBe('SSR tabs');
+        expect(tabListEl.classList.contains('SSR_TABLIST')).toBe(true);
+        expect(tabEls[0].getAttribute('data-pc-name')).toBe('tab');
+        expect(tabEls[0].classList.contains('PT_ACTIVE')).toBe(true);
+        expect(tabPanelsEl.classList.contains('SSR_TABPANELS')).toBe(true);
+        expect(tabPanelEl.classList.contains('SSR_TABPANEL')).toBe(true);
+    });
+
+    it('should re-evaluate a PassThrough function when a signal it reads changes', async () => {
+        await TestBed.configureTestingModule({ imports: [TestPTSourceTabsComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceTabsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const tabEls = fixture.debugElement.queryAll(By.css('p-tab')).map((d) => d.nativeElement as HTMLElement);
+
+        expect(tabEls[0].classList.contains('PT_ACTIVE')).toBe(true);
+        expect(tabEls[1].classList.contains('PT_INACTIVE')).toBe(true);
+
+        fixture.componentInstance.value.set('1');
+        await fixture.whenStable();
+
+        expect(tabEls[0].classList.contains('PT_INACTIVE')).toBe(true);
+        expect(tabEls[1].classList.contains('PT_ACTIVE')).toBe(true);
+    });
+
+    it('should not re-evaluate the root PassThrough when the host re-renders and no signal it reads changed', async () => {
+        await TestBed.configureTestingModule({ imports: [TestPTSourceTabsComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceTabsComponent);
+        let calls = 0;
+        fixture.componentInstance.tabPt = {
+            root: () => {
+                calls++;
+                return { class: 'COUNTED' };
+            }
+        };
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
     });
 });
