@@ -1207,7 +1207,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     searchItems(event: any, char: string) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let itemIndex = -1;
+        let itemIndex: number;
         let matched = false;
 
         if (this.focusedItemInfo().index !== -1) {

@@ -1675,7 +1675,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                     this.value.sort((data1, data2) => {
                         let value1 = ObjectUtils.resolveFieldData(data1, field);
                         let value2 = ObjectUtils.resolveFieldData(data2, field);
-                        let result: any = null;
+                        let result: any;
 
                         if (value1 == null && value2 != null) result = -1;
                         else if (value1 != null && value2 == null) result = 1;

@@ -345,7 +345,7 @@ export class Slider extends BaseEditableHolder<SliderPassThrough> {
         }
 
         let touchobj = event.changedTouches[0],
-            handleValue = 0;
+            handleValue: number;
 
         if (this.orientation === 'horizontal') {
             handleValue = Math.floor(((parseInt((touchobj as any).clientX, 10) - (this.startx as number)) * 100) / (this.barWidth as number)) + this.startHandleValue;
