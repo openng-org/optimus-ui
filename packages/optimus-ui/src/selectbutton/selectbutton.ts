@@ -307,7 +307,25 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
     }
 
     removeOption(option: any): void {
-        this.value = (this.value ?? []).filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey || undefined));
+        const optionValue = this.getOptionValue(option);
+
+        if (this.multiple) {
+            const current = Array.isArray(this.value) ? this.value : [];
+            const filtered = current.filter((val: any) => !equals(val, optionValue, this.equalityKey || undefined));
+
+            if (filtered.length === current.length) {
+                return;
+            }
+
+            this.value = filtered;
+        } else {
+            if (!equals(this.value, optionValue, this.equalityKey || undefined)) {
+                return;
+            }
+
+            this.value = null;
+        }
+
         this.writeModelValue(this.value);
         this.onModelChange(this.value);
         this.cd.markForCheck();

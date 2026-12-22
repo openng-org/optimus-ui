@@ -1322,7 +1322,7 @@ describe('SelectButton multiple selection with optionValue and dataKey', () => {
 class TestRemoveOptionWithoutValueComponent {}
 
 describe('SelectButton removeOption without a value', () => {
-    it('should not throw and leave the value empty', async () => {
+    it('should not throw, keep the value and not emit a model change', async () => {
         await TestBed.configureTestingModule({
             imports: [TestRemoveOptionWithoutValueComponent],
             providers: [provideZonelessChangeDetection()]
@@ -1332,9 +1332,101 @@ describe('SelectButton removeOption without a value', () => {
         fixture.detectChanges();
         await fixture.whenStable();
         const selectButton: SelectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+        const onModelChange = vi.spyOn(selectButton, 'onModelChange');
 
         expect(() => selectButton.removeOption(selectButton.options![0])).not.toThrow();
-        expect(selectButton.value).toEqual([]);
+        expect(selectButton.value).toBeUndefined();
+        expect(onModelChange).not.toHaveBeenCalled();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton, ReactiveFormsModule],
+    template: `<p-selectbutton [options]="options" [formControl]="control" [multiple]="multiple" />`
+})
+class TestRemoveOptionFormComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' }
+    ];
+
+    control = new FormControl<any>(null);
+
+    multiple = false;
+}
+
+describe('SelectButton removeOption with a form control', () => {
+    let fixture: ComponentFixture<TestRemoveOptionFormComponent>;
+    let selectButton: SelectButton;
+    let emitted: any[];
+
+    const render = async (value: any, multiple: boolean) => {
+        fixture.componentInstance.control.setValue(value);
+        fixture.componentInstance.multiple = multiple;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        selectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+        emitted = [];
+        fixture.componentInstance.control.valueChanges.subscribe((changed) => emitted.push(changed));
+    };
+
+    const option = (index: number) => fixture.componentInstance.options[index];
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestRemoveOptionFormComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestRemoveOptionFormComponent);
+    });
+
+    it('should set the value to null when the selected option is removed in single mode', async () => {
+        await render('a', false);
+
+        expect(() => selectButton.removeOption(option(0))).not.toThrow();
+        expect(fixture.componentInstance.control.value).toBeNull();
+        expect(emitted).toEqual([null]);
+    });
+
+    it('should leave the value unchanged when another option is removed in single mode', async () => {
+        await render('a', false);
+
+        selectButton.removeOption(option(1));
+
+        expect(fixture.componentInstance.control.value).toBe('a');
+        expect(fixture.componentInstance.control.pristine).toBe(true);
+        expect(emitted).toEqual([]);
+    });
+
+    it('should keep a null value when an option is removed in single mode', async () => {
+        await render(null, false);
+
+        selectButton.removeOption(option(0));
+
+        expect(fixture.componentInstance.control.value).toBeNull();
+        expect(fixture.componentInstance.control.pristine).toBe(true);
+        expect(emitted).toEqual([]);
+    });
+
+    it('should remove the option from the value in multiple mode', async () => {
+        await render(['a', 'b'], true);
+
+        selectButton.removeOption(option(0));
+
+        expect(fixture.componentInstance.control.value).toEqual(['b']);
+        expect(emitted).toEqual([['b']]);
+    });
+
+    it('should keep the control pristine when an option that is not selected is removed in multiple mode', async () => {
+        await render(['a'], true);
+
+        selectButton.removeOption(option(1));
+
+        expect(fixture.componentInstance.control.value).toEqual(['a']);
+        expect(fixture.componentInstance.control.pristine).toBe(true);
+        expect(emitted).toEqual([]);
     });
 });
 
