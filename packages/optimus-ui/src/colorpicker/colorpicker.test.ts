@@ -780,6 +780,7 @@ describe('ColorPicker', () => {
             const selector = testFixture.nativeElement.querySelector('.p-colorpicker-color-selector');
             selector.getBoundingClientRect = () => ({ top: 0, left: 0, right: 150, bottom: 150, width: 150, height: 150, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
             vi.spyOn(window, 'pageXOffset', 'get').mockReturnValue(100);
+            vi.spyOn(window, 'pageYOffset', 'get').mockReturnValue(0);
 
             const event = new MouseEvent('mousedown', { bubbles: true });
             Object.defineProperties(event, {
