@@ -3728,14 +3728,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 for (let i = 0; i < responsiveOptions.length; i++) {
                     let { breakpoint, numMonths } = responsiveOptions[i];
                     let styles = `
-                        .p-datepicker[${this.attributeSelector}] .p-datepicker-group:nth-child(${numMonths}) .p-datepicker-next {
-                            display: inline-flex !important;
+                        .p-datepicker-panel[id="${this.panelId}"] .p-datepicker-calendar-container > .p-datepicker-calendar:nth-child(${numMonths}) .p-datepicker-next-button {
+                            visibility: visible !important;
                         }
                     `;
 
                     for (let j: number = <number>numMonths; j < this.numberOfMonths; j++) {
                         styles += `
-                            .p-datepicker[${this.attributeSelector}] .p-datepicker-group:nth-child(${j + 1}) {
+                            .p-datepicker-panel[id="${this.panelId}"] .p-datepicker-calendar-container > .p-datepicker-calendar:nth-child(${j + 1}) {
                                 display: none !important;
                             }
                         `;

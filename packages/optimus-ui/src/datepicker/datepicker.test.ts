@@ -890,6 +890,41 @@ describe('DatePicker', () => {
     });
 
     describe('Navigation', () => {
+        it.each([
+            { inline: true, appendTo: 'self' },
+            { inline: false, appendTo: 'self' },
+            { inline: false, appendTo: 'body' }
+        ])('should hide excess months and preserve navigation with responsive options ($inline, $appendTo)', async ({ inline, appendTo }) => {
+            const responsiveFixture = TestBed.createComponent(DatePicker);
+            responsiveFixture.componentRef.setInput('inline', inline);
+            responsiveFixture.componentRef.setInput('appendTo', appendTo);
+            responsiveFixture.componentRef.setInput('numberOfMonths', 3);
+            responsiveFixture.componentRef.setInput('responsiveOptions', [{ breakpoint: '9999px', numMonths: 1 }]);
+            await responsiveFixture.whenStable();
+
+            const datePicker = responsiveFixture.componentInstance;
+            if (!inline) {
+                responsiveFixture.nativeElement.querySelector('input').click();
+                await responsiveFixture.whenStable();
+            }
+
+            const panel: HTMLElement = datePicker.contentViewChild.nativeElement;
+            const calendars = Array.from(panel.querySelectorAll<HTMLElement>('.p-datepicker-calendar-container > .p-datepicker-calendar'));
+            expect(calendars.length).toBe(3);
+
+            const mediaRule = datePicker.responsiveStyleElement!.sheet!.cssRules[0] as CSSMediaRule;
+            const rules = Array.from(mediaRule.cssRules) as CSSStyleRule[];
+            const hideRules = rules.filter((rule) => rule.style.display === 'none');
+            expect(calendars.filter((calendar) => hideRules.some((rule) => calendar.matches(rule.selectorText)))).toEqual(calendars.slice(1));
+
+            const nextButton = calendars[0].querySelector<HTMLElement>('.p-datepicker-next-button')!;
+            const prevButton = calendars[0].querySelector<HTMLElement>('.p-datepicker-prev-button')!;
+            expect(rules.some((rule) => nextButton.matches(rule.selectorText) && rule.style.visibility === 'visible')).toBe(true);
+            expect(calendars.map((calendar) => getComputedStyle(calendar).display === 'none')).toEqual([false, true, true]);
+            expect(getComputedStyle(prevButton).visibility).toBe('visible');
+            expect(getComputedStyle(nextButton).visibility).toBe('visible');
+        });
+
         it('should handle multiple months display', async () => {
             testComponent.numberOfMonths = 3;
             testFixture.changeDetectorRef.markForCheck();
