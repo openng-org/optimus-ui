@@ -28,7 +28,7 @@ const classes = {
     headerLink: 'p-panelmenu-header-link',
     headerIcon: 'p-panelmenu-header-icon',
     headerLabel: 'p-panelmenu-header-label',
-    contentContainer: ({ instance, processedItem }) => ['p-panelmenu-content-container', { 'p-panelmenu-expanded': instance.isItemActive(processedItem) }],
+    contentContainer: ({ instance, processedItem }) => ['p-panelmenu-content-container', { 'p-panelmenu-expanded': instance.isItemActive(processedItem) && instance.isItemGroup(processedItem) }],
     contentWrapper: 'p-panelmenu-content-wrapper',
     content: 'p-panelmenu-content',
     rootList: 'p-panelmenu-root-list',

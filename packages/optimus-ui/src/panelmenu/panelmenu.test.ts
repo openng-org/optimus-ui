@@ -1695,6 +1695,13 @@ describe('PanelMenu root headers', () => {
         expect(a.classList).not.toContain('p-panelmenu-header-active');
     });
 
+    it('should not mark the content container of an expanded root item without children as expanded', async () => {
+        await render([{ label: 'A', items: [], expanded: true }]);
+
+        const content = fixture.nativeElement.querySelector('.p-panelmenu-content-container') as HTMLElement;
+        expect(content.classList).not.toContain('p-panelmenu-expanded');
+    });
+
     it('should mark the header of an expanded group as active', async () => {
         await render([{ label: 'A', items: [{ label: 'a' }], expanded: true }]);
         const [a] = headers();
