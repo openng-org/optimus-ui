@@ -123,6 +123,31 @@ import { Code } from '@/domain/code';`,
         assert.equal(imports.get('OnInit'), '@angular/core');
     });
 
+    it('keeps an async ngOnInit async', () => {
+        const members = `    async ngOnInit() {
+        await fetch('/items');
+    }`;
+
+        assert.equal(extract(members).body, members);
+    });
+
+    it('fails when the demo needs something that cannot be copied', () => {
+        const options = {
+            imports: `import Aura from '@openng/optimus-ui-themes/aura';
+import { Button as Btn } from '@openng/optimus-ui/button';
+import * as utils from '@openng/optimus-ui/utils';
+import { AppConfigService } from '@/service/appconfigservice';`,
+            isAvailable: (path) => !path.startsWith('@/')
+        };
+
+        assert.throws(() => extract('    theme = Aura;', options), /import of 'Aura' is not a plain named import/);
+        assert.throws(() => extract('    type = Btn;', options), /import of 'Btn' is not a plain named import/);
+        assert.throws(() => extract('    id = utils.uuid();', options), /import of 'utils' is not a plain named import/);
+        assert.throws(() => extract('    toggle(service: AppConfigService) {}', options), /'AppConfigService' does not exist in the demo project/);
+        assert.throws(() => extract('    config = inject(AppConfigService);\n\n    toggle() {\n        this.config.toggle();\n    }', options), /'this.config' is used, but the demo does not have it/);
+        assert.throws(() => extract('    constructor(private cd: ChangeDetectorRef) {\n        cd.markForCheck();\n    }'), /constructor reads 'cd' without 'this.'/);
+    });
+
     it('keeps accessors, empty methods, async methods and implemented hooks', () => {
         const members = `    get size(): number {
         return 1;

@@ -41,18 +41,24 @@ function identifiers(node) {
     return names;
 }
 
+/** Named imports by path, and the names of the other forms (default, `* as x`, `a as b`), which are not copied */
 function readImports(sourceFile) {
     const imports = new Map();
+    const unsupported = new Set();
 
-    for (const statement of sourceFile.statements) {
-        const bindings = ts.isImportDeclaration(statement) && statement.importClause?.namedBindings;
+    for (const { importClause, moduleSpecifier } of sourceFile.statements.filter(ts.isImportDeclaration)) {
+        const bindings = importClause?.namedBindings;
 
-        if (bindings && ts.isNamedImports(bindings)) {
-            for (const element of bindings.elements) imports.set(element.name.text, statement.moduleSpecifier.text);
+        if (importClause?.name) unsupported.add(importClause.name.text);
+        if (bindings && ts.isNamespaceImport(bindings)) unsupported.add(bindings.name.text);
+
+        for (const { name, propertyName } of bindings?.elements ?? []) {
+            if (propertyName) unsupported.add(name.text);
+            else imports.set(name.text, moduleSpecifier.text);
         }
     }
 
-    return imports;
+    return { imports, unsupported };
 }
 
 function modifiersText(node) {
@@ -95,6 +101,7 @@ function readProviders(componentDecorator) {
  * @param {object} options
  * @param {string} options.template template of the demo, to know which members it uses
  * @param {(path: string) => boolean} options.isAvailable whether the demo project can import from a path
+ * @throws if the demo needs something that cannot be copied
  */
 export function extractDemoClass(content, { template = '', isAvailable = () => true } = {}) {
     const sourceFile = ts.createSourceFile('doc.ts', content, ts.ScriptTarget.Latest, true);
@@ -103,7 +110,7 @@ export function extractDemoClass(content, { template = '', isAvailable = () => t
 
     if (!component) return null;
 
-    const imports = readImports(sourceFile);
+    const { imports, unsupported } = readImports(sourceFile);
     const isUnavailable = (name) => imports.has(name) && !isAvailable(imports.get(name));
     const constructorNode = component.members.find((m) => ts.isConstructorDeclaration(m) && m.body);
     const methods = component.members.filter((m) => ts.isMethodDeclaration(m) || ts.isAccessor(m));
@@ -146,7 +153,7 @@ export function extractDemoClass(content, { template = '', isAvailable = () => t
     const sections = [
         [...fields.filter((f) => f.isInjection), ...fields.filter((f) => !f.isInjection)].map((f) => `    ${f.text}`).join('\n'),
         constructorBody && `    constructor() ${constructorBody.getText()}`,
-        ngOnInit && `    ngOnInit() ${ngOnInit.body.getText()}`,
+        ngOnInit && `    ${modifiersText(ngOnInit)}ngOnInit() ${ngOnInit.body.getText()}`,
         ...otherMethods.map((m) => `    ${m.getText()}`)
     ];
     const body = sections.filter(Boolean).join('\n\n');
@@ -155,6 +162,19 @@ export function extractDemoClass(content, { template = '', isAvailable = () => t
     // Resolve imports from the emitted code, so nothing unused is imported
     const emitted = ts.createSourceFile('demo.ts', `${declarations.join('\n')}\nclass Demo {\n${body}\n}`, ts.ScriptTarget.Latest, true);
     const usedNames = [...new Set([...identifiers(emitted), ...implemented, ...providers])];
+
+    // Fail here instead of writing a demo that does not compile
+    const parameters = (constructorNode?.parameters ?? []).map((p) => p.name.getText());
+    const constructorNames = constructorBody ? identifiers(constructorBody) : new Set();
+    const problems = [
+        ...usedNames.filter((name) => unsupported.has(name)).map((name) => `the import of '${name}' is not a plain named import`),
+        ...usedNames.filter(isUnavailable).map((name) => `'${name}' does not exist in the demo project`),
+        ...[...thisReferences(emitted)].filter((name) => dropped.has(name)).map((name) => `'this.${name}' is used, but the demo does not have it`),
+        ...parameters.filter((name) => constructorNames.has(name)).map((name) => `the constructor reads '${name}' without 'this.'`)
+    ];
+
+    if (problems.length > 0) throw new Error(`Cannot copy the class to a demo: ${problems.join('; ')}`);
+
     const usedImports = new Map(usedNames.filter((name) => imports.has(name)).map((name) => [name, imports.get(name)]));
 
     // The source may use the constructor instead of `inject`, and may leave out `implements OnInit`
