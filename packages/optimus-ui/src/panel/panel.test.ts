@@ -141,6 +141,15 @@ describe('Panel', () => {
     });
 
     describe('Component Initialization', () => {
+        it('should keep the legacy _header property in sync with header', () => {
+            panelInstance.header = 'Initial';
+            expect(panelInstance._header).toBe('Initial');
+            panelInstance._header = 'Updated';
+            expect(panelInstance.header).toBe('Updated');
+            panelInstance._header = undefined;
+            expect(panelInstance.header).toBeUndefined();
+        });
+
         it('should create the component', () => {
             expect(panelInstance).toBeTruthy();
         });

@@ -152,6 +152,15 @@ export class Panel extends BaseComponent<PanelPassThrough> implements BlockableU
      */
     @Input() header: string | undefined;
 
+    /** @deprecated Use header instead. */
+    get _header(): string | undefined {
+        return this.header;
+    }
+
+    set _header(value: string | undefined) {
+        this.header = value;
+    }
+
     /**
      * Internal collapsed state
      */
