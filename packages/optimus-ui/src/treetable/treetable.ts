@@ -2049,13 +2049,24 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     readonly rowCheckboxes = new Set<TTCheckbox>();
 
     toggleRowCheckboxFromKeyboard(originalEvent: KeyboardEvent, rowNode: any) {
+        const row = originalEvent.currentTarget;
+        let disabled = false;
         for (const checkbox of this.rowCheckboxes) {
-            if (checkbox.disabled && checkbox.rowNode?.node === rowNode.node) {
+            if (checkbox.rowNode?.node !== rowNode.node) {
+                continue;
+            }
+            if (!checkbox.disabled && checkbox.el.nativeElement.closest('tr') === row) {
+                this.toggleRowCheckbox(originalEvent, rowNode);
                 return;
+            }
+            if (checkbox.disabled) {
+                disabled = true;
             }
         }
 
-        this.toggleRowCheckbox(originalEvent, rowNode);
+        if (!disabled) {
+            this.toggleRowCheckbox(originalEvent, rowNode);
+        }
     }
 
     toggleRowCheckbox(originalEvent: Event, rowNode: any) {

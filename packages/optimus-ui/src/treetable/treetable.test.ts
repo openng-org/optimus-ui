@@ -4169,7 +4169,12 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         template: `
             <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys" [(selection)]="selection" (onNodeSelect)="selects = selects + 1">
                 <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
-                    @if (paired) {
+                    @if (paired && selectableOnly) {
+                        <tr [ttSelectableRow]="rowNode" tabindex="0">
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="true" /></td>
+                            <td><p-treetable-checkbox [value]="rowNode" /></td>
+                        </tr>
+                    } @else if (paired) {
                         <tr [ttRow]="rowNode">
                             <td><p-treetable-checkbox [value]="rowNode" /></td>
                             <td><p-treetable-checkbox [value]="rowNode" [disabled]="true" /></td>
@@ -4281,6 +4286,22 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         expect(host.selects).toBe(0);
         expect(host.selection).toHaveLength(0);
     });
+
+    for (const selectableOnly of [false, true]) {
+        it(`should prefer an enabled local checkbox with ${selectableOnly ? 'ttSelectableRow' : 'ttRow'}`, async () => {
+            const host = fixture.componentInstance;
+            host.paired = true;
+            host.selectableOnly = selectableOnly;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            pressKey(firstRow(), 'Space');
+            await fixture.whenStable();
+            expect(host.selectionKeys['0']?.checked).toBe(true);
+            pressKey(firstRow(), 'Enter');
+            await fixture.whenStable();
+            expect(host.selectionKeys['0']).toBeUndefined();
+        });
+    }
 
     it('should keep an enabled checkbox in sync when a disabled copy shares the node', async () => {
         const host = fixture.componentInstance;
