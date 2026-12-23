@@ -139,11 +139,12 @@ class TestMultipleInputMaskComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [InputMask, FormsModule],
-    template: `<p-inputmask [ngModel]="value" [mask]="mask" />`
+    template: `<p-inputmask [ngModel]="value" [mask]="mask" [keepBuffer]="keepBuffer" />`
 })
 class TestMaskStateInputMaskComponent {
     value: string | null = null;
     mask: string = '999';
+    keepBuffer = false;
 }
 
 describe('InputMask', () => {
@@ -1166,6 +1167,47 @@ describe('InputMask', () => {
 
             expect(inputMask.modelValue()).toBeNull();
             expect(inputMask.$filled()).toBe(false);
+        });
+
+        it('should not bring back the cleared text on the next focus with keepBuffer', async () => {
+            testComponent.keepBuffer = true;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 51 }));
+            input.blur();
+            expect(input.value).toBe('123');
+
+            inputMask.clear();
+            input.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            input.blur();
+
+            expect(input.value).toBe('___');
+            expect(inputMask.modelValue()).toBe('___');
+        });
+
+        it('should cancel the pending focus caret timer on clear', async () => {
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            inputMask.clear();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            expect(input.value).toBe('');
+        });
+
+        it('should clear without a mask', async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(component.defaultBuffer).toBeUndefined();
+            expect(() => component.clear()).not.toThrow();
+            expect(component.modelValue()).toBeNull();
         });
 
         it('should cancel pending timers on destroy', async () => {

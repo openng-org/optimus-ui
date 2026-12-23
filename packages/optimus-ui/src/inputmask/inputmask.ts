@@ -1513,6 +1513,10 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     }
 
     clear() {
+        clearTimeout(this.caretTimeoutId);
+        if (this.defaultBuffer) {
+            this.buffer = this.defaultBuffer.split('');
+        }
         (this.inputViewChild as ElementRef).nativeElement.value = '';
         this.value = null;
         this.writeModelValue(this.value);
