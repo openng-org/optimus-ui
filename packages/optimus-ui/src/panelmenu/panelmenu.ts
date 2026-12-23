@@ -686,8 +686,7 @@ export class PanelMenuList extends BaseComponent {
             const matched = this.activeItemPath().some((p) => p.key === this.focusedItem().key);
 
             if (matched) {
-                const activeItemPath = this.activeItemPath().filter((p) => p.key !== this.focusedItem().key);
-                this.activeItemPath.set(activeItemPath);
+                this.onItemToggle({ processedItem: this.focusedItem(), expanded: false });
             } else {
                 const focusedItem = isNotEmpty(this.focusedItem().parent) ? this.focusedItem().parent : this.focusedItem();
                 this.focusedItem.set(focusedItem);
@@ -707,10 +706,7 @@ export class PanelMenuList extends BaseComponent {
                 if (matched) {
                     this.onArrowDownKey(event);
                 } else {
-                    const activeItemPath = this.activeItemPath().filter((p) => p.parentKey !== this.focusedItem().parentKey);
-                    activeItemPath.push(this.focusedItem());
-
-                    this.activeItemPath.set(activeItemPath);
+                    this.onItemToggle({ processedItem: this.focusedItem(), expanded: true });
                 }
             }
 

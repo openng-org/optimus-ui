@@ -1814,6 +1814,10 @@ describe('PanelMenu nested item without visible children', () => {
 
     const rootList = () => fixture.nativeElement.querySelector('[data-pc-section="rootlist"]') as HTMLElement;
 
+    const settle = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const isShown = (element: HTMLElement) => element.checkVisibility();
+
     const render = async () => {
         fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
@@ -1879,7 +1883,24 @@ describe('PanelMenu nested item without visible children', () => {
         expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Reports').id);
 
         await pressKey(rootList(), 'ArrowRight');
+        await settle();
 
         expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('true');
+        expect(isShown(treeItem('Q1'))).toBe(true);
+    });
+
+    it('should collapse an item expanded with ArrowRight on ArrowLeft', async () => {
+        await focusFirstItem();
+        await pressKey(rootList(), 'ArrowDown');
+        await pressKey(rootList(), 'ArrowDown');
+        await pressKey(rootList(), 'ArrowRight');
+        await settle();
+
+        await pressKey(rootList(), 'ArrowLeft');
+        await settle(400);
+
+        expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('false');
+        expect(isShown(treeItem('Q1'))).toBe(false);
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Reports').id);
     });
 });
