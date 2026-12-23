@@ -1359,6 +1359,14 @@ describe('PasswordDirective', () => {
             expect(directive).toBeTruthy();
         });
 
+        it('should allow reassignment of the legacy size signal', () => {
+            expect(directive.size).toBe(directive.pSize);
+            const other = TestBed.createComponent(TestPasswordDirectiveComponent);
+            const replacement = other.debugElement.query(By.directive(PasswordDirective)).injector.get(PasswordDirective).pSize;
+            directive.size = replacement;
+            expect(directive.size).toBe(replacement);
+        });
+
         it('should have default values', () => {
             expect(directive.promptLabel).toBe('Enter a password');
             expect(directive.weakLabel).toBe('Weak');

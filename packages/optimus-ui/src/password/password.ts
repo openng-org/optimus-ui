@@ -143,7 +143,7 @@ export class PasswordDirective extends BaseEditableHolder {
     pSize = input<'large' | 'small' | undefined>(undefined);
 
     /** @deprecated Use pSize instead. */
-    readonly size = this.pSize;
+    size = this.pSize;
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
