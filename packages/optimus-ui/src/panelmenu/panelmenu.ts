@@ -437,7 +437,13 @@ export class PanelMenuList extends BaseComponent {
     }
 
     onChanges(changes: SimpleChanges) {
+        const focusedItem = this.focusedItem();
+
         this.processedItems.set(this.createProcessedItems(changes?.items?.currentValue || this.items || []));
+
+        if (focusedItem) {
+            this.focusedItem.set(this.visibleItems().find((processedItem: any) => processedItem.key === focusedItem.key) ?? null);
+        }
     }
 
     getItemProp(processedItem, name) {
