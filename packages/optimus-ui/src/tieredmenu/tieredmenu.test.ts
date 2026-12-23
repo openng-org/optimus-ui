@@ -406,6 +406,45 @@ describe('TieredMenu', () => {
                 expect(newItem.querySelector('li[aria-label="Project"]')).not.toBeNull();
             });
 
+            it('should leave an enabled item closed when the whole menu is disabled', async () => {
+                component.disabled = true;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+            });
+
+            it('should preserve keyboard selection when hover is ignored at the responsive breakpoint', async () => {
+                tieredMenu.queryMatches.set(true);
+                const rootList = tieredMenuElement.querySelector<HTMLElement>('ul[role="menu"]')!;
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const editItem = tieredMenuElement.querySelector('li[aria-label="Edit"]')!;
+
+                rootList.focus();
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(fileItem.id);
+
+                enterItem(editItem);
+                await fixture.whenStable();
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(fileItem.id);
+                expect(editItem.getAttribute('aria-expanded')).toBe('false');
+            });
+
+            it('should notify submenu output subscribers for a standalone mouseenter event', () => {
+                const onHover = vi.fn();
+                tieredMenu.rootmenu!.itemMouseEnter.subscribe(onHover);
+                const item = tieredMenuElement.querySelector('li[aria-label="File"] > .p-tieredmenu-item-content')!;
+                const event = new MouseEvent('mouseenter');
+                item.dispatchEvent(event);
+
+                expect(onHover).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ originalEvent: event }));
+            });
+
             it('should leave the submenu closed on mouse hover when autoDisplay is disabled', async () => {
                 component.autoDisplay = false;
                 fixture.changeDetectorRef.markForCheck();
@@ -585,7 +624,7 @@ describe('TieredMenu', () => {
                 await fixture.whenStable();
 
                 expect(activeLabels()).toEqual(['File', 'New']);
-                expect(onHover).toHaveBeenCalledWith(expect.objectContaining({ pointerType: 'mouse', originalEvent: expect.objectContaining({ pointerType: 'mouse' }) }));
+                expect(onHover).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ pointerType: 'mouse', originalEvent: expect.objectContaining({ pointerType: 'mouse' }) }));
             });
 
             it('should keep hover working for a mouse on a device that also supports touch', async () => {

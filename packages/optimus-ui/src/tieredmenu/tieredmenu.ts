@@ -46,9 +46,9 @@ const TIEREDMENU_INSTANCE = new InjectionToken<TieredMenu>('TIEREDMENU_INSTANCE'
 const TIEREDMENUSUB_INSTANCE = new InjectionToken<TieredMenuSub>('TIEREDMENUSUB_INSTANCE');
 
 interface TieredMenuItemHoverEvent {
-    originalEvent: PointerEvent;
+    originalEvent: MouseEvent;
     processedItem: any;
-    pointerType: string;
+    pointerType?: string;
 }
 
 @Component({
@@ -111,7 +111,15 @@ interface TieredMenuItemHoverEvent {
                         [tooltipOptions]="getItemProp(processedItem, 'tooltipOptions')"
                         [pTooltipUnstyled]="unstyled()"
                     >
-                        <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (pointerenter)="onItemMouseEnter($event, processedItem)">
+                        <div
+                            #itemContent
+                            [class]="cx('itemContent')"
+                            [pBind]="getPTOptions(processedItem, index, 'itemContent')"
+                            (click)="onItemClick($event, processedItem)"
+                            (pointerenter)="onItemPointerEnter($event, processedItem, itemContent)"
+                            (pointerleave)="onItemPointerLeave(itemContent)"
+                            (mouseenter)="onItemMouseEnter($event, processedItem, itemContent)"
+                        >
                             <ng-container *ngIf="!itemTemplate">
                                 <a
                                     *ngIf="!getItemProp(processedItem, 'routerLink')"
@@ -324,6 +332,8 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
 
     _visible: boolean = false;
 
+    private readonly itemsEnteredByPointer = new WeakSet<HTMLElement>();
+
     onAfterViewChecked(): void {
         this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
     }
@@ -416,9 +426,25 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
         });
     }
 
-    onItemMouseEnter(event: PointerEvent, processedItem: any) {
+    onItemPointerEnter(event: PointerEvent, processedItem: any, element: HTMLElement) {
+        this.itemsEnteredByPointer.add(element);
+        this.emitItemHover(event, processedItem, event.pointerType);
+    }
+
+    onItemPointerLeave(element: HTMLElement) {
+        this.itemsEnteredByPointer.delete(element);
+    }
+
+    onItemMouseEnter(event: MouseEvent, processedItem: any, element: HTMLElement) {
+        // A compatibility mouse event can follow an already handled pointer entry.
+        if (!this.itemsEnteredByPointer.delete(element)) {
+            this.emitItemHover(event, processedItem);
+        }
+    }
+
+    private emitItemHover(event: MouseEvent, processedItem: any, pointerType?: string) {
         if (this.autoDisplay) {
-            this.itemMouseEnter.emit({ originalEvent: event, processedItem, pointerType: event.pointerType });
+            this.itemMouseEnter.emit({ originalEvent: event, processedItem, pointerType });
         }
     }
 
@@ -868,11 +894,15 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     }
 
     onItemMouseEnter(event: TieredMenuItemHoverEvent) {
-        const { buttons, pointerType } = event.originalEvent;
-        const isPenHover = pointerType === 'pen' && buttons === 0 && this.dirty;
-        const opensOnHover = pointerType === 'mouse' || isPenHover;
+        if (this.disabled || this.queryMatches()) {
+            return;
+        }
 
-        if (opensOnHover && this.isValidItem(event.processedItem)) {
+        const { originalEvent, pointerType } = event;
+        const isPenHover = pointerType === 'pen' && originalEvent.buttons === 0 && this.dirty;
+        const isLegacyMouseHover = !pointerType && this.dirty && !isTouchDevice();
+
+        if ((pointerType === 'mouse' || isPenHover || isLegacyMouseHover) && this.isValidItem(event.processedItem)) {
             this.onItemChange(event, 'hover');
         }
     }
