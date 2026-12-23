@@ -592,12 +592,10 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke when overlay menu is shown.
      * @group Emits
@@ -644,6 +642,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     relatedTarget: any;
 
     visible: boolean | undefined;
+
+    dirty: boolean = false;
 
     focused: boolean = false;
 
@@ -848,6 +848,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
             this.activeItemPath.set(this.activeItemPath().filter((p) => key !== p.key && key.startsWith(p.key)));
             this.focusedItemInfo.set({ index, level, parentKey, item });
+
+            this.dirty = true;
             focus(this.rootmenu?.sublistViewChild?.nativeElement);
         } else {
             if (grouped) {
@@ -863,7 +865,10 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     }
 
     onItemMouseEnter(event: TieredMenuItemHoverEvent) {
-        if (event.originalEvent.pointerType === 'mouse' && this.isValidItem(event.processedItem)) {
+        const { pointerType } = event.originalEvent;
+        const opensOnHover = pointerType === 'mouse' || (pointerType === 'pen' && this.dirty);
+
+        if (opensOnHover && this.isValidItem(event.processedItem)) {
             this.onItemChange(event, 'hover');
         }
     }
@@ -1053,6 +1058,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         grouped && activeItemPath.push(processedItem);
         this.focusedItemInfo.set({ index, level, parentKey, item });
 
+        grouped && (this.dirty = true);
         isFocus && focus(this.rootmenu?.sublistViewChild?.nativeElement);
 
         if (type === 'hover' && this.queryMatches()) {
@@ -1073,6 +1079,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         this.focused = false;
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '', item: null });
         this.searchValue = '';
+        this.dirty = false;
     }
 
     onOverlayBeforeEnter(event: MotionEvent) {
@@ -1155,6 +1162,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '' });
 
         isFocus && focus(this.relatedTarget || this.target || this.rootmenu?.sublistViewChild?.nativeElement);
+        this.dirty = false;
     }
 
     /**
@@ -1191,7 +1199,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     searchItems(event: any, char: string) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let itemIndex = -1;
+        let itemIndex: number;
         let matched = false;
 
         if (this.focusedItemInfo().index !== -1) {

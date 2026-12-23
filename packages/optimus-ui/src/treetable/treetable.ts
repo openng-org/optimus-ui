@@ -218,7 +218,7 @@ export class TreeTableService {
             <div [pBind]="ptm('scrollableWrapper')" [class]="cx('scrollableWrapper')">
                 @if (frozenColumns || frozenBodyTemplate || _frozenBodyTemplate) {
                     <div
-                        [ngClass]="[cx('scrollableView'), cx('frozenView')]"
+                        [class]="cn(cx('scrollableView'), cx('frozenView'))"
                         #scrollableFrozenView
                         [ttScrollableView]="frozenColumns"
                         [unstyled]="unstyled()"
@@ -1297,7 +1297,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             nodes.sort((node1, node2) => {
                 let value1 = resolveFieldData(node1.data, this.sortField);
                 let value2 = resolveFieldData(node2.data, this.sortField);
-                let result: number = 0;
+                let result: number;
 
                 if (value1 == null && value2 != null) result = -1;
                 else if (value1 != null && value2 == null) result = 1;
@@ -1346,9 +1346,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 multiSortMeta: this.multiSortMeta
             });
         } else {
-            nodes.sort((node1, node2) => {
-                return this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0);
-            });
+            nodes.sort((node1, node2) => this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0));
         }
 
         for (let node of nodes) {
@@ -2289,7 +2287,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     isFilterMatched(node: TreeTableNode, filterOptions: TreeTableFilterOptions) {
         let { filterField, filterValue, filterConstraint, isStrictMode, globalFilterFieldsArray } = <any>filterOptions;
-        let matched = false;
+        let matched: boolean;
         const isMatched = (field: string) => filterConstraint(resolveFieldData(node.data, field), filterValue, <string>this.filterLocale);
 
         matched = globalFilterFieldsArray?.length ? globalFilterFieldsArray.some((globalFilterField) => isMatched(globalFilterField.field || globalFilterField)) : isMatched(filterField);
@@ -2485,8 +2483,9 @@ export class TTBody extends BaseComponent {
     selector: '[ttScrollableView]',
     standalone: false,
     template: `
+        @let scrollbarPaddingRight = scrollbarWidth;
         <div #scrollHeader [class]="cx('scrollableHeader')" [pBind]="ptm('scrollableHeader')">
-            <div #scrollHeaderBox [class]="cx('scrollableHeaderBox')" [pBind]="ptm('scrollableHeaderBox')">
+            <div #scrollHeaderBox [class]="cx('scrollableHeaderBox')" [pBind]="ptm('scrollableHeaderBox')" [style.padding-right.px]="scrollbarPaddingRight">
                 <table [class]="cn(cx('scrollableHeaderTable'), tt.tableStyleClass)" [pBind]="ptm('scrollableHeaderTable')" [ngStyle]="tt.tableStyle">
                     <ng-container
                         *ngTemplateOutlet="frozen ? tt.frozenColGroupTemplate || tt._frozenColGroupTemplate || tt.colGroupTemplate || tt._colGroupTemplate : tt.colGroupTemplate || tt._colGroupTemplate; context: { $implicit: columns }"
@@ -2530,7 +2529,7 @@ export class TTBody extends BaseComponent {
                 [pBind]="ptm('scrollableBody')"
                 [ngStyle]="{
                     'max-height': tt.scrollHeight !== 'flex' ? scrollHeight : undefined,
-                    'overflow-y': !frozen && tt.scrollHeight ? 'scroll' : undefined
+                    'overflow-y': !frozen && tt.scrollHeight && !$unstyled() ? 'scroll' : undefined
                 }"
             >
                 <ng-container *ngTemplateOutlet="buildInItems; context: { $implicit: serializedValue, options: {} }"></ng-container>
@@ -2561,7 +2560,7 @@ export class TTBody extends BaseComponent {
 
         @if (tt.footerTemplate || tt._footerTemplate) {
             <div #scrollFooter [class]="cx('scrollableFooter')" [pBind]="ptm('scrollableFooter')">
-                <div #scrollFooterBox [class]="cx('scrollableFooterBox')" [pBind]="ptm('scrollableFooterBox')">
+                <div #scrollFooterBox [class]="cx('scrollableFooterBox')" [pBind]="ptm('scrollableFooterBox')" [style.padding-right.px]="scrollbarPaddingRight">
                     <table [class]="cx('scrollableFooterTable')" [ngClass]="tt.tableStyleClass" [ngStyle]="tt.tableStyle" [pBind]="ptm('scrollableFooterTable')">
                         <ng-container
                             *ngTemplateOutlet="frozen ? tt.frozenColGroupTemplate || tt._frozenColGroupTemplate || tt.colGroupTemplate || tt._colGroupTemplate : tt.colGroupTemplate || tt._colGroupTemplate; context: { $implicit: columns }"
@@ -2630,6 +2629,14 @@ export class TTScrollableView extends BaseComponent {
         }
     }
 
+    get scrollbarWidth(): number | undefined {
+        if (!this.frozen && this.scrollHeight && !this.$unstyled() && isPlatformBrowser(this.platformId)) {
+            return calculateScrollbarWidth();
+        }
+
+        return undefined;
+    }
+
     constructor(
         public tt: TreeTable,
         public zone: NgZone
@@ -2648,17 +2655,6 @@ export class TTScrollableView extends BaseComponent {
                 if (frozenView) {
                     if (this.tt.virtualScroll) this.frozenSiblingBody = findSingle(frozenView, '[data-pc-name="virtualscroller"]');
                     else this.frozenSiblingBody = findSingle(frozenView, '[data-pc-section="scrollablebody"]');
-                }
-
-                if (this.scrollHeight) {
-                    let scrollBarWidth = calculateScrollbarWidth();
-                    if (this.scrollHeaderBoxViewChild?.nativeElement) {
-                        this.scrollHeaderBoxViewChild.nativeElement.style.paddingRight = scrollBarWidth + 'px';
-                    }
-
-                    if (this.scrollFooterBoxViewChild && this.scrollFooterBoxViewChild.nativeElement) {
-                        this.scrollFooterBoxViewChild.nativeElement.style.paddingRight = scrollBarWidth + 'px';
-                    }
                 }
             } else {
                 if (this.scrollableAlignerViewChild && this.scrollableAlignerViewChild.nativeElement) {

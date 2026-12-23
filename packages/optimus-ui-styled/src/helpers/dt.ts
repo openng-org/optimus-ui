@@ -16,9 +16,7 @@ export const $dt = (tokenPath: string): { name: string; variable: string; value:
     };
 };
 
-export const dt = (...args: Parameters<typeof dtwt> extends [unknown, ...infer Rest] ? Rest : never) => {
-    return dtwt(Theme.getTheme(), ...args);
-};
+export const dt = (...args: Parameters<typeof dtwt> extends [unknown, ...infer Rest] ? Rest : never) => dtwt(Theme.getTheme(), ...args);
 
 export const dtwt = (theme: any = {}, tokenPath: string, fallback?: string, type?: string) => {
     if (tokenPath) {

@@ -408,8 +408,29 @@ describe('InputNumber', () => {
             }
         };
 
-        it('should accept the decimal key when no fraction digits are configured (#492)', async () => {
+        it('should ignore the decimal key when no fraction digits are configured', async () => {
             await setup();
+
+            type('45.2');
+
+            expect(inputElement.value).toBe('452');
+            expect(testComponent.value).toBe(452);
+        });
+
+        it('should ignore the decimal key with mode="decimal" and no maxFractionDigits', async () => {
+            await setup();
+            testComponent.mode = 'decimal';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            type('45.2');
+
+            expect(inputElement.value).toBe('452');
+            expect(testComponent.value).toBe(452);
+        });
+
+        it('should accept the decimal key when maxFractionDigits is set (#492)', async () => {
+            await setup(undefined, 2);
 
             type('45.2');
 
@@ -417,13 +438,13 @@ describe('InputNumber', () => {
             expect(testComponent.value).toBe(45.2);
         });
 
-        it('should cap typed fraction digits at the Intl default maximum when none is configured', async () => {
-            await setup();
+        it('should cap typed fraction digits at maxFractionDigits', async () => {
+            await setup(undefined, 2);
 
-            type('1.23456');
+            type('1.2345');
 
-            expect(inputElement.value).toBe('1.234');
-            expect(testComponent.value).toBe(1.234);
+            expect(inputElement.value).toBe('1.23');
+            expect(testComponent.value).toBe(1.23);
         });
 
         it('should only display fraction digits that were typed with minFractionDigits=0 (#891)', async () => {
@@ -1321,11 +1342,9 @@ describe('InputNumber', () => {
             class TestPTCase4Component {
                 value: number = 20;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
-                        };
-                    },
+                    root: ({ instance }: any) => ({
+                        class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
+                    }),
                     pcInputText: ({ instance }) => ({
                         root: {
                             style: {

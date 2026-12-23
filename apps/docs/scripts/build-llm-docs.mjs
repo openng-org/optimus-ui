@@ -20,7 +20,7 @@ function main() {
     console.log('🚀 Building Optimus UI LLM Documentation from the manifest...\n');
 
     if (!fs.existsSync(MANIFEST_PATH)) {
-        throw new Error(`${MANIFEST_PATH} is missing. Run \`npm run build:manifest\` first.`);
+        throw new Error(`${MANIFEST_PATH} is missing. Run \`pnpm run build:manifest\` first.`);
     }
     const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
     const index = indexManifest(manifest);

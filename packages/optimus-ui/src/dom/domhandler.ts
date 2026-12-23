@@ -82,7 +82,7 @@ export class DomHandler {
     public static index(element: any): number {
         let children = element.parentNode.childNodes;
         let num = 0;
-        for (var i = 0; i < children.length; i++) {
+        for (let i = 0; i < children.length; i++) {
             if (children[i] == element) return num;
             if (children[i].nodeType == 1) num++;
         }
@@ -92,7 +92,7 @@ export class DomHandler {
     public static indexWithinGroup(element: any, attributeName: string): number {
         let children = element.parentNode ? element.parentNode.childNodes : [];
         let num = 0;
-        for (var i = 0; i < children.length; i++) {
+        for (let i = 0; i < children.length; i++) {
             if (children[i] == element) return num;
             if (children[i].attributes && children[i].attributes[attributeName] && children[i].nodeType == 1) num++;
         }
@@ -137,9 +137,7 @@ export class DomHandler {
             top: -1 * windowScrollTop,
             left: -1 * windowScrollLeft
         };
-        let top: number,
-            left: number,
-            origin: string = 'top';
+        let top: number, left: number, origin: string;
 
         if (targetOffset.top + targetHeight + elementDimensions.height > viewport.height) {
             top = targetOffset.top - relativeElementOffset.top - elementDimensions.height;
@@ -315,7 +313,7 @@ export class DomHandler {
     }
 
     public static fadeOut(element, ms) {
-        var opacity = 1,
+        let opacity = 1,
             interval = 50,
             duration = ms,
             gap = interval / duration;
@@ -343,8 +341,8 @@ export class DomHandler {
     }
 
     public static matches(element, selector: string): boolean {
-        var p = Element.prototype;
-        var f =
+        let p = Element.prototype;
+        let f =
             p['matches'] ||
             p.webkitMatchesSelector ||
             p['mozMatchesSelector'] ||
@@ -442,7 +440,7 @@ export class DomHandler {
     }
 
     public static getOffset(el) {
-        var rect = el.getBoundingClientRect();
+        let rect = el.getBoundingClientRect();
 
         return {
             top: rect.top + (window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0),
@@ -463,22 +461,22 @@ export class DomHandler {
     }
 
     public static isIE() {
-        var ua = window.navigator.userAgent;
+        let ua = window.navigator.userAgent;
 
-        var msie = ua.indexOf('MSIE ');
+        let msie = ua.indexOf('MSIE ');
         if (msie > 0) {
             // IE 10 or older => return version number
             return true;
         }
 
-        var trident = ua.indexOf('Trident/');
+        let trident = ua.indexOf('Trident/');
         if (trident > 0) {
             // IE 11 => return version number
-            var rv = ua.indexOf('rv:');
+            let rv = ua.indexOf('rv:');
             return true;
         }
 
-        var edge = ua.indexOf('Edge/');
+        let edge = ua.indexOf('Edge/');
         if (edge > 0) {
             // Edge (IE 12+) => return version number
             return true;
@@ -728,7 +726,7 @@ export class DomHandler {
                 return el?.parentElement;
             case '@grandparent':
                 return el?.parentElement?.parentElement;
-            default:
+            default: {
                 const type = typeof target;
 
                 if (type === 'string') {
@@ -741,6 +739,7 @@ export class DomHandler {
                 const element = isFunction(target) ? target() : target;
 
                 return (element && element.nodeType === 9) || this.isExist(element) ? element : null;
+            }
         }
     }
 
@@ -813,7 +812,7 @@ export class DomHandler {
                         } else if (type === 'object') {
                             const _cv = Array.isArray(v)
                                 ? computedStyles(rule, v)
-                                : Object.entries(v).map(([_k, _v]) => (rule === 'style' && (!!_v || _v === 0) ? `${_k.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}:${_v}` : !!_v ? _k : undefined));
+                                : Object.entries(v).map(([_k, _v]) => (rule === 'style' && (!!_v || _v === 0) ? `${_k.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}:${_v}` : _v ? _k : undefined));
 
                             cv = _cv.length ? cv.concat(_cv.filter((c) => !!c)) : cv;
                         }

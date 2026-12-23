@@ -465,6 +465,29 @@ describe('CascadeSelect', () => {
             expect(cascadeSelectInstance.options.every((item: any) => typeof item === 'number')).toBe(true);
         });
 
+        it.each([
+            { selectOnFocus: false, focusOnHover: false },
+            { selectOnFocus: false, focusOnHover: true },
+            { selectOnFocus: true, focusOnHover: false },
+            { selectOnFocus: true, focusOnHover: true }
+        ])('should focus a numeric option when typing its label (selectOnFocus: $selectOnFocus, focusOnHover: $focusOnHover)', async ({ selectOnFocus, focusOnHover }) => {
+            const numericFixture = TestBed.createComponent(CascadeSelect);
+            numericFixture.componentRef.setInput('options', [10, 20, 30]);
+            numericFixture.componentRef.setInput('selectOnFocus', selectOnFocus);
+            numericFixture.componentRef.setInput('focusOnHover', focusOnHover);
+            await numericFixture.whenStable();
+
+            const selectedValues: unknown[] = [];
+            numericFixture.componentInstance.onChange.subscribe(({ value }) => selectedValues.push(value));
+
+            const input = numericFixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true }));
+
+            expect(numericFixture.componentInstance.focusedOptionInfo().index).toBe(1);
+            expect(numericFixture.componentInstance.modelValue()).toBe(selectOnFocus ? 20 : null);
+            expect(selectedValues).toEqual(selectOnFocus ? [20] : []);
+        });
+
         it('should work with object array', async () => {
             testComponent.options = testComponent.objectOptions;
             testComponent.optionLabel = 'name';
@@ -822,6 +845,79 @@ describe('CascadeSelect', () => {
     });
 
     describe('Accessibility Features', () => {
+        it('should mark the selected path in an unstyled overlay independently of the expanded path', async () => {
+            const unstyledFixture = TestBed.createComponent(CascadeSelect);
+            unstyledFixture.componentRef.setInput('options', mockCountries);
+            unstyledFixture.componentRef.setInput('optionGroupChildren', ['states', 'cities']);
+            unstyledFixture.componentRef.setInput('optionGroupLabel', 'name');
+            unstyledFixture.componentRef.setInput('optionLabel', 'cname');
+            unstyledFixture.componentRef.setInput('optionValue', 'code');
+            unstyledFixture.componentRef.setInput('unstyled', true);
+            unstyledFixture.componentRef.setInput('appendTo', 'body');
+            unstyledFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            await unstyledFixture.whenStable();
+
+            const cascadeSelect = unstyledFixture.componentInstance;
+            cascadeSelect.writeValue('A-SY');
+            await unstyledFixture.whenStable();
+
+            const input = unstyledFixture.debugElement.query(By.css('[role="combobox"]')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+
+            const tree = () => document.body.querySelector('ul[role="tree"]');
+            const option = (label: string) => tree()?.querySelector<HTMLElement>(`[role="treeitem"][aria-label="${label}"]`);
+            const selectedPath = () => Array.from(tree()?.querySelectorAll('[data-p-selected-path="true"]') ?? [], (item) => item.getAttribute('aria-label'));
+            await expect.poll(() => !!option('Sydney')).toBe(true);
+
+            expect(selectedPath()).toEqual(['Australia', 'New South Wales', 'Sydney']);
+            expect(option('Australia')?.hasAttribute('aria-selected')).toBe(false);
+            expect(option('Sydney')?.getAttribute('aria-selected')).toBe('true');
+
+            option('Canada')?.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await expect.poll(() => !!option('Ontario')).toBe(true);
+            expect(selectedPath()).toEqual(['Australia']);
+            expect(cascadeSelect.modelValue()).toBe('A-SY');
+
+            cascadeSelect.writeValue('C-TO');
+            await expect.poll(selectedPath).toEqual(['Canada', 'Ontario']);
+            option('Ontario')?.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await expect.poll(selectedPath).toEqual(['Canada', 'Ontario', 'Toronto']);
+            expect(option('Toronto')?.getAttribute('aria-selected')).toBe('true');
+            expect(option('Ottawa')?.getAttribute('aria-selected')).toBe('false');
+
+            cascadeSelect.writeValue(null);
+            await expect.poll(selectedPath).toEqual([]);
+            expect(option('Toronto')?.getAttribute('aria-selected')).toBe('false');
+        });
+
+        it('should update the selected path when a mutated model object is written again', async () => {
+            const unstyledFixture = TestBed.createComponent(CascadeSelect);
+            unstyledFixture.componentRef.setInput('options', [
+                { code: 'A-SY', name: 'Sydney' },
+                { code: 'A-NE', name: 'Newcastle' }
+            ]);
+            unstyledFixture.componentRef.setInput('dataKey', 'code');
+            unstyledFixture.componentRef.setInput('optionLabel', 'name');
+            unstyledFixture.componentRef.setInput('unstyled', true);
+            unstyledFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            await unstyledFixture.whenStable();
+
+            const selected = { code: 'A-SY' };
+            const cascadeSelect = unstyledFixture.componentInstance;
+            cascadeSelect.writeValue(selected);
+            await unstyledFixture.whenStable();
+
+            const input = unstyledFixture.debugElement.query(By.css('[role="combobox"]')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+
+            const selectedLabel = () => unstyledFixture.nativeElement.querySelector('[data-p-selected-path="true"]')?.getAttribute('aria-label');
+            await expect.poll(selectedLabel).toBe('Sydney');
+
+            selected.code = 'A-NE';
+            cascadeSelect.writeValue(selected);
+            await expect.poll(selectedLabel).toBe('Newcastle');
+        });
+
         beforeEach(async () => {
             await testFixture.whenStable();
         });
@@ -1820,11 +1916,9 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply showClear first
 
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance?.showClear ? 'HAS_SHOW_CLEAR' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance?.showClear ? 'HAS_SHOW_CLEAR' : ''
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1837,11 +1931,9 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply placeholder first
 
                 ptFixture.componentRef.setInput('pt', {
-                    label: ({ instance }) => {
-                        return {
-                            'data-has-placeholder': instance?.placeholder ? 'true' : 'false'
-                        };
-                    }
+                    label: ({ instance }) => ({
+                        'data-has-placeholder': instance?.placeholder ? 'true' : 'false'
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1851,11 +1943,9 @@ describe('CascadeSelect', () => {
 
             it('should apply PT based on options availability', async () => {
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: !!instance?.options ? 'HAS_OPTIONS' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance?.options ? 'HAS_OPTIONS' : ''
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1868,11 +1958,9 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply showClear first
 
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            'data-show-clear': instance?.showClear ? 'true' : 'false'
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        'data-show-clear': instance?.showClear ? 'true' : 'false'
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1906,13 +1994,11 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply placeholder first
 
                 ptFixture.componentRef.setInput('pt', {
-                    label: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceValue = instance?.placeholder;
-                            }
-                        };
-                    }
+                    label: ({ instance }) => ({
+                        onclick: () => {
+                            instanceValue = instance?.placeholder;
+                        }
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -2061,16 +2147,14 @@ describe('CascadeSelect', () => {
 
             it('should handle getPTOptions with different option states', async () => {
                 ptFixture.componentRef.setInput('pt', {
-                    option: ({ context }) => {
-                        return {
-                            class: {
-                                ACTIVE_OPTION: context?.active,
-                                FOCUSED_OPTION: context?.focused,
-                                DISABLED_OPTION: context?.disabled,
-                                GROUP_OPTION: context?.optionGroup
-                            }
-                        };
-                    }
+                    option: ({ context }) => ({
+                        class: {
+                            ACTIVE_OPTION: context?.active,
+                            FOCUSED_OPTION: context?.focused,
+                            DISABLED_OPTION: context?.disabled,
+                            GROUP_OPTION: context?.optionGroup
+                        }
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -2091,13 +2175,11 @@ describe('CascadeSelect', () => {
                         class: 'INPUT_INTEGRATION',
                         'data-test': 'input'
                     },
-                    label: ({ instance }) => {
-                        return {
-                            class: {
-                                HAS_VALUE: instance?.hasSelectedOption()
-                            }
-                        };
-                    },
+                    label: ({ instance }) => ({
+                        class: {
+                            HAS_VALUE: instance?.hasSelectedOption()
+                        }
+                    }),
                     dropdown: 'DROPDOWN_INTEGRATION',
                     overlay: {
                         class: 'OVERLAY_INTEGRATION',
@@ -2133,13 +2215,11 @@ describe('CascadeSelect', () => {
 
                 ptFixture.componentRef.setInput('pt', {
                     root: 'PERSISTENT_PT',
-                    label: ({ instance }) => {
-                        return {
-                            class: {
-                                HAS_PLACEHOLDER: !!instance?.placeholder
-                            }
-                        };
-                    }
+                    label: ({ instance }) => ({
+                        class: {
+                            HAS_PLACEHOLDER: !!instance?.placeholder
+                        }
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -2155,5 +2235,180 @@ describe('CascadeSelect', () => {
                 expect(hostElement.classList.contains('PERSISTENT_PT')).toBe(true);
             });
         });
+    });
+});
+
+describe('CascadeSelect options, selection and show events', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule, ReactiveFormsModule],
+        template: `
+            <p-cascadeselect
+                [options]="opts"
+                [formControl]="ctrl"
+                optionLabel="name"
+                optionValue="code"
+                optionGroupLabel="name"
+                [optionGroupChildren]="ogc"
+                [loading]="loading"
+                [loadingIcon]="loadingIcon"
+                (onChange)="changes.push($event.value)"
+                (onBeforeShow)="beforeShows = beforeShows + 1"
+                (onShow)="shows = shows + 1"
+            />
+        `
+    })
+    class OptionsHost {
+        opts: any[] = [
+            { name: 'A', code: 'a' },
+            { name: 'B', code: 'b' }
+        ];
+        ctrl = new FormControl<any>('a');
+        ogc: any = ['items'];
+        loading = false;
+        loadingIcon: string | undefined;
+        changes: any[] = [];
+        beforeShows = 0;
+        shows = 0;
+    }
+
+    let fixture: ComponentFixture<OptionsHost>;
+    let host: OptionsHost;
+    let cascadeSelect: CascadeSelect;
+
+    const create = async (configure?: (host: OptionsHost) => void) => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(OptionsHost);
+        host = fixture.componentInstance;
+        configure?.(host);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        cascadeSelect = fixture.debugElement.query(By.directive(CascadeSelect)).componentInstance;
+    };
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const label = () => (fixture.nativeElement.querySelector('.p-cascadeselect-label') as HTMLElement).textContent!.trim();
+
+    it('should keep a value that is still in the new options', async () => {
+        await create();
+
+        await update(() => (host.opts = [...host.opts]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.ctrl.dirty).toBe(false);
+        expect(host.changes).toEqual([]);
+        expect(cascadeSelect.modelValue()).toBe('a');
+    });
+
+    it('should show the label of the new option for a kept value', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'Alpha', code: 'a' }]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(label()).toBe('Alpha');
+    });
+
+    it('should reset a value that is not in the new options', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'B', code: 'b' }]));
+
+        expect(host.ctrl.value).toBeNull();
+        expect(host.changes).toEqual([null]);
+    });
+
+    it('should keep a value that is set together with new options', async () => {
+        await create();
+
+        await update(() => {
+            host.opts = [...host.opts];
+            host.ctrl.setValue('b');
+        });
+
+        expect(host.ctrl.value).toBe('b');
+        expect(cascadeSelect.modelValue()).toBe('b');
+    });
+
+    it('should rebuild the option tree when optionGroupChildren changes', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }];
+            h.ogc = ['wrong'];
+        });
+        expect((cascadeSelect.processedOptions as any)[0].children.length).toBe(0);
+
+        await update(() => (host.ogc = ['items']));
+
+        expect((cascadeSelect.processedOptions as any)[0].children.length).toBe(1);
+        expect(label()).toBe('A');
+    });
+
+    it('should reset the value when new optionGroupChildren no longer contain it', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b' }] }];
+            h.ogc = ['items'];
+        });
+        expect(host.ctrl.value).toBe('a');
+
+        await update(() => (host.ogc = ['others']));
+
+        expect(host.ctrl.value).toBeNull();
+        expect(cascadeSelect.modelValue()).toBeNull();
+    });
+
+    it('should keep the value when new optionGroupChildren still contain it', async () => {
+        await create((h) => {
+            h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'A2', code: 'a' }] }];
+            h.ogc = ['items'];
+        });
+
+        await update(() => (host.ogc = ['others']));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.ctrl.dirty).toBe(false);
+        expect(label()).toBe('A2');
+    });
+
+    it('should emit onShow once per open', async () => {
+        await create();
+
+        fixture.nativeElement.querySelector('p-cascadeselect').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await fixture.whenStable();
+
+        expect(cascadeSelect.overlayVisible).toBe(true);
+        expect(host.beforeShows).toBe(1);
+        expect(host.shows).toBe(1);
+
+        cascadeSelect.hide();
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+    });
+
+    it('should not render an undefined class on the default loading icon', async () => {
+        await create((h) => (h.loading = true));
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('undefined')).toBe(false);
+        expect(icon.classList.contains('pi-spinner')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
+    });
+
+    it('should keep the spin class apart from a custom loading icon', async () => {
+        await create((h) => {
+            h.loading = true;
+            h.loadingIcon = 'pi pi-cog';
+        });
+
+        const icon = fixture.nativeElement.querySelector('.p-cascadeselect-loading-icon') as HTMLElement;
+        expect(icon.classList.contains('pi-cog')).toBe(true);
+        expect(icon.classList.contains('pi-spin')).toBe(true);
     });
 });
