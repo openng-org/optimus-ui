@@ -288,7 +288,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     private refreshInputValue(previousDefaultBuffer: Nullable<string>) {
         const valueBefore = this.inputElement.value;
-        if (!valueBefore || (!this.focused() && this.autoClear())) {
+        if (!valueBefore) {
             return;
         }
 
