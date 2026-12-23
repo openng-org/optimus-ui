@@ -1724,7 +1724,6 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
         this.value.set(value);
         setModelValue(this.value());
-        this.cd.markForCheck();
     }
 }
 

@@ -994,7 +994,6 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
             this.focusedOptionIndex.set(focusedOptionIndex);
             this.suggestionsUpdated.set(true);
             this.loading.set(false);
-            this.cd.markForCheck();
         }
     }
 
