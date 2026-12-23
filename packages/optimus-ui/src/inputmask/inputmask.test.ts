@@ -1839,6 +1839,7 @@ describe('InputMaskDirective', () => {
 
             // Simulate input completion
             if (directive.isCompleted()) {
+                expect(directive.onCompleteEvent).toBe(directive.onComplete);
                 directive.onComplete.emit();
             }
 

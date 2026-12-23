@@ -135,6 +135,11 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
      */
     onComplete = output<void>();
 
+    /** @deprecated Use onComplete instead. */
+    get onCompleteEvent() {
+        return this.onComplete;
+    }
+
     /**
      * Callback to invoke when value changes, emits unmasked value.
      * @group Emits

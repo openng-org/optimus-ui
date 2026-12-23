@@ -157,7 +157,7 @@ export class Editor extends BaseEditableHolder<EditorPassThrough> {
      * @param {EditorInitEvent} event - custom event.
      * @group Emits
      */
-    // eslint-disable-next-line @angular-eslint/no-output-rename -- the public name onInit collides with BaseEditableHolder.onInit(), so the property keeps its own name
+    // eslint-disable-next-line @angular-eslint/no-output-rename -- the public name onInit collides with BaseComponent.onInit(), so the property keeps its own name
     @Output('onInit') onEditorInit: EventEmitter<EditorInitEvent> = new EventEmitter<EditorInitEvent>();
     /**
      * Callback to invoke when text of editor changes.
