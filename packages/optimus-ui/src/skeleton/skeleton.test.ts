@@ -1136,14 +1136,12 @@ describe('Skeleton', () => {
         it('should apply pt based on instance shape', async () => {
             component.shape = 'circle';
             component.pt = {
-                host: ({ instance }: any) => {
-                    return {
-                        class: {
-                            SHAPE_CIRCLE: instance?.shape === 'circle',
-                            SHAPE_RECTANGLE: instance?.shape === 'rectangle'
-                        }
-                    };
-                }
+                host: ({ instance }: any) => ({
+                    class: {
+                        SHAPE_CIRCLE: instance?.shape === 'circle',
+                        SHAPE_RECTANGLE: instance?.shape === 'rectangle'
+                    }
+                })
             };
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -1160,13 +1158,11 @@ describe('Skeleton', () => {
         it('should apply pt style based on instance animation', async () => {
             component.animation = 'pulse';
             component.pt = {
-                root: ({ instance }: any) => {
-                    return {
-                        style: {
-                            opacity: instance?.animation === 'pulse' ? '0.8' : '1'
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    style: {
+                        opacity: instance?.animation === 'pulse' ? '0.8' : '1'
+                    }
+                })
             };
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();

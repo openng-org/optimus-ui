@@ -47,7 +47,7 @@ versions['@openng/icons'] = iconsCatalogEntry[1];
 writeFileSync(path.join(schematicsDir, 'utils/versions.json'), JSON.stringify(versions, null, 4) + '\n');
 
 rmSync(outDir, { recursive: true, force: true });
-execSync('npx tsc -p tsconfig.json', { cwd: schematicsDir, stdio: 'inherit' });
+execSync('pnpm exec tsc -p tsconfig.json', { cwd: schematicsDir, stdio: 'inherit' });
 
 // ng-packagr writes `"type": "module"` into the published package.json, but tsc compiles the
 // schematics to CommonJS, so Node would load them as ES modules and crash ("exports is not

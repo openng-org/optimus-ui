@@ -137,9 +137,7 @@ export class DomHandler {
             top: -1 * windowScrollTop,
             left: -1 * windowScrollLeft
         };
-        let top: number,
-            left: number,
-            origin: string = 'top';
+        let top: number, left: number, origin: string;
 
         if (targetOffset.top + targetHeight + elementDimensions.height > viewport.height) {
             top = targetOffset.top - relativeElementOffset.top - elementDimensions.height;
@@ -728,7 +726,7 @@ export class DomHandler {
                 return el?.parentElement;
             case '@grandparent':
                 return el?.parentElement?.parentElement;
-            default:
+            default: {
                 const type = typeof target;
 
                 if (type === 'string') {
@@ -741,6 +739,7 @@ export class DomHandler {
                 const element = isFunction(target) ? target() : target;
 
                 return (element && element.nodeType === 9) || this.isExist(element) ? element : null;
+            }
         }
     }
 

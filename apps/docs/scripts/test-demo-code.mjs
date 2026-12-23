@@ -20,7 +20,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 // Test configuration
 const DEMOS_JSON_PATH = path.join(ROOT_DIR, 'public', 'demos.json');
-const TEST_SELECTORS = ['select-basic-demo', 'table-filter-advanced-demo', 'autocomplete-basic-demo', 'button-basic-demo'];
+const TEST_SELECTORS = ['select-basic-demo', 'table-filter-advanced-demo', 'autocomplete-basic-demo', 'button-basic-demo', 'toast-sticky-demo'];
 
 // Colors for console output
 const colors = {
@@ -140,7 +140,6 @@ function testStackBlitzFileGeneration(demos) {
             allPassed &= logTest('theme-switcher added to template', modified.includes('<theme-switcher />'));
 
             // Test: Optimus UI module imports removed
-            const hasNoDirectModuleImport = !modified.includes("from '@openng/optimus-ui/select';") || modified.includes('ImportsModule');
             allPassed &= logTest('Optimus UI direct imports removed', !modified.match(/import\s+\{[^}]*Module[^}]*\}\s+from\s+'@openng\/optimus-ui\//));
         }
 
@@ -260,7 +259,6 @@ function testStackBlitzProjectStructure(demos) {
     }
 
     const selector = testDemo.selector || 'select-basic-demo';
-    const code = testDemo.code;
 
     log(`\n  Simulating StackBlitz project for: ${selector}`, 'blue');
 
@@ -304,6 +302,16 @@ function testContentMatching(demos) {
             // Check for Optimus UI component in template
             const hasPrimeNGComponent = /p-[\w-]+/.test(typescript);
             allPassed &= logTest('Template contains Optimus UI component', hasPrimeNGComponent);
+
+            // Every call in every (click) expression (the template literal's `\\` unescaped, then string literals removed), except member calls like `$event.stopPropagation()`
+            const clickExpressions = [...typescript.matchAll(/\(click\)="([^"]*)"/g)].map((m) => m[1].replace(/\\\\/g, '\\').replace(/'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "''"));
+            const handlers = clickExpressions.flatMap((expression) => [...expression.matchAll(/(?<![.\w$])([$\w]+)\s*\(/g)].map((m) => m[1]).filter((name) => name !== '$any'));
+            // Class-level members only (methods, or callable fields such as signals; `$any()` is Angular's template cast): the generator indents them by 4 spaces, after the line that starts the class
+            const classStart = typescript.search(/^export class /m);
+            const classBody = classStart === -1 ? '' : typescript.slice(classStart);
+            const escape = (name) => name.replace(/\$/g, '\\$');
+            const missing = handlers.filter((name) => !new RegExp(`^ {4}(?:async\\s+|readonly\\s+)?${escape(name)}\\s*[(=:]`, 'm').test(classBody));
+            allPassed &= logTest('Click handlers are defined in the class', classStart !== -1 && missing.length === 0, classStart === -1 ? 'no exported class' : missing.join(', '));
         }
 
         // Test: Component class name matches selector
@@ -329,7 +337,7 @@ async function runTests() {
     // Load demos.json
     if (!fs.existsSync(DEMOS_JSON_PATH)) {
         log(`\nError: ${DEMOS_JSON_PATH} not found`, 'red');
-        log('Run "npm run build:democode" first', 'yellow');
+        log('Run "pnpm run build:democode" first', 'yellow');
         process.exit(1);
     }
 
