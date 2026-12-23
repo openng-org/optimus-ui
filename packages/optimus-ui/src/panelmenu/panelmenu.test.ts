@@ -1595,4 +1595,42 @@ describe('PanelMenu root headers', () => {
         expect(a.getAttribute('data-p-highlight')).toBe('true');
         expect(a.classList).toContain('p-panelmenu-header-active');
     });
+
+    describe('nested item with only hidden children', () => {
+        const nestedItems = () => fixture.debugElement.queryAll(By.css('li[role="treeitem"]')).map((item) => item.nativeElement as HTMLElement);
+
+        beforeEach(async () => {
+            await render([
+                {
+                    label: 'Files',
+                    expanded: true,
+                    items: [
+                        { label: 'Archive', items: [{ label: 'Old', visible: false }, { separator: true }] },
+                        { label: 'Images', items: [{ label: 'Logo' }] }
+                    ]
+                }
+            ]);
+        });
+
+        it('should not render the submenu icon and aria-expanded', () => {
+            const [archive, images] = nestedItems();
+
+            expect(archive.hasAttribute('aria-expanded')).toBe(false);
+            expect(archive.querySelector('svg')).toBeNull();
+            expect(images.getAttribute('aria-expanded')).toBe('false');
+            expect(images.querySelector('svg')).not.toBeNull();
+        });
+
+        it('should not open on ArrowRight', async () => {
+            const list = fixture.debugElement.query(By.css('ul[role="tree"]')).nativeElement as HTMLElement;
+
+            headers()[0].focus();
+            pressKey(list, 'ArrowRight');
+            // On an open group, a second ArrowRight moves the focus to the next item.
+            pressKey(list, 'ArrowRight');
+            await render();
+
+            expect(nestedItems()[0].getAttribute('data-p-focused')).toBe('true');
+        });
+    });
 });
