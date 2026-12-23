@@ -304,6 +304,10 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.buffer.set(buffer);
             this.inputElement.value = buffer.join('').substring(0, valueBefore.length);
         } else {
+            this.inputElement.value = valueBefore
+                .split('')
+                .filter((c, i) => !this.tests()[i] || c !== previousDefaultBuffer?.charAt(i))
+                .join('');
             this.checkVal(!!this.focused());
         }
         if (caret) {
