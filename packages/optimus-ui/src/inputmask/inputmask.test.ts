@@ -1176,6 +1176,20 @@ describe('InputMask', () => {
             expect(input.value).toBe('');
         });
 
+        it('should not bring back placeholders when an onInput handler calls clear', async () => {
+            const input: HTMLInputElement = inputMask.inputViewChild()!.nativeElement;
+            input.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputMask.onInput.subscribe(() => inputMask.clear());
+
+            input.value = '1';
+            input.dispatchEvent(new Event('input'));
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            expect(input.value).toBe('');
+            expect(inputMask.modelValue()).toBeNull();
+        });
+
         it('should clear without a mask', async () => {
             fixture.detectChanges();
             await fixture.whenStable();
