@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { CascadeSelectBeforeHideEvent, CascadeSelectBeforeShowEvent, CascadeSelectChangeEvent, CascadeSelectHideEvent, CascadeSelectShowEvent } from '@openng/optimus-ui/types/cascadeselect';
 import { BehaviorSubject } from 'rxjs';
+import { Overlay } from '@openng/optimus-ui/overlay';
 import { CASCADESELECT_VALUE_ACCESSOR, CascadeSelect, CascadeSelectModule } from './cascadeselect';
 
 const mockCountries = [
@@ -3239,5 +3240,56 @@ describe('CascadeSelect options, selection and show events', () => {
         expect(icon.classList.contains('undefined')).toBe(false);
         expect(icon.classList.contains('pi-spinner')).toBe(true);
         expect(icon.classList.contains('pi-spin')).toBe(true);
+    });
+});
+
+describe('CascadeSelect overlay events', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [CascadeSelectModule],
+        template: `
+            <p-cascadeselect
+                [options]="opts"
+                optionLabel="name"
+                (onBeforeShow)="events.push(['beforeShow', $event])"
+                (onShow)="events.push(['show', $event])"
+                (onBeforeHide)="events.push(['beforeHide', $event])"
+                (onHide)="events.push(['hide', $event])"
+            />
+        `
+    })
+    class OverlayEventsHost {
+        opts = [{ name: 'A' }, { name: 'B' }];
+        events: [string, any][] = [];
+    }
+
+    it('should pass the overlay mode as overlayMode in the show and hide events', async () => {
+        await TestBed.configureTestingModule({
+            imports: [OverlayEventsHost],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(OverlayEventsHost);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host = fixture.nativeElement.querySelector('p-cascadeselect');
+        const overlay: Overlay = fixture.debugElement.query(By.directive(Overlay)).componentInstance;
+        const entered = new Promise((resolve) => overlay.onAfterEnter.subscribe(resolve));
+
+        host.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        fixture.changeDetectorRef.markForCheck();
+        await entered;
+        document.body.click();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await fixture.whenStable();
+
+        const last = (name: string) => fixture.componentInstance.events.filter(([type]) => type === name).at(-1)?.[1];
+
+        for (const name of ['beforeShow', 'show', 'beforeHide', 'hide']) {
+            expect(last(name)?.overlayMode, name).toBe('overlay');
+            expect(last(name)?.target, name).toBe(host);
+        }
     });
 });
