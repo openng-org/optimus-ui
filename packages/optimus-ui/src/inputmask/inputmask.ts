@@ -204,9 +204,10 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         effect(() => {
             const maskValue = this.pInputMask();
             if (maskValue) {
+                const previousDefaultBuffer = this.defaultBuffer;
                 this.initMask();
                 if (maskValue === previousMask) {
-                    untracked(() => this.refreshInputValue());
+                    untracked(() => this.refreshInputValue(previousDefaultBuffer));
                 }
             }
             previousMask = maskValue;
@@ -288,7 +289,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         this.defaultBuffer = this.buffer.join('');
     }
 
-    private refreshInputValue() {
+    private refreshInputValue(previousDefaultBuffer: Nullable<string>) {
         const valueBefore = this.inputElement.value;
         if (!valueBefore || (!this.focused && this.autoClear())) {
             return;
@@ -297,8 +298,9 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         const caret = this.caret();
         if (this.keepBuffer()) {
             for (let i = 0; i < valueBefore.length && i < (this.len as number); i++) {
-                if (this.tests[i]?.test(valueBefore.charAt(i))) {
-                    this.buffer[i] = valueBefore.charAt(i);
+                const c = valueBefore.charAt(i);
+                if (c !== previousDefaultBuffer?.charAt(i) && this.tests[i]?.test(c)) {
+                    this.buffer[i] = c;
                 }
             }
             this.inputElement.value = this.buffer.join('').substring(0, valueBefore.length);
@@ -306,6 +308,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.checkVal(!!this.focused);
         }
         if (caret) {
+            clearTimeout(this.caretTimeoutId);
             this.caret(caret.begin, caret.end);
         }
 

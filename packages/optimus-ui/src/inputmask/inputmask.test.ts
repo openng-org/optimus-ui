@@ -2310,5 +2310,54 @@ describe('InputMaskDirective', () => {
             expect(inputEl.selectionStart).toBe(1);
             expect(inputEl.selectionEnd).toBe(1);
         });
+
+        it('should not keep old slot characters that match the pattern when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.slotChar = 'x';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 65 }));
+            expect(inputEl.value).toBe('Axx');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A##');
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 66 }));
+            expect(inputEl.value).toBe('AB#');
+            expect(fixture.componentInstance.completeCalled).toBe(false);
+        });
+
+        it('should keep the caret when slotChar changes right after focus', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '1234';
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            inputEl.focus();
+            inputEl.setSelectionRange(1, 1);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.detectChanges();
+            expect(inputEl.value).toBe('12/34/####');
+
+            await new Promise((resolve) => setTimeout(resolve, 30));
+
+            expect(inputEl.selectionStart).toBe(1);
+            expect(inputEl.selectionEnd).toBe(1);
+        });
     });
 });
