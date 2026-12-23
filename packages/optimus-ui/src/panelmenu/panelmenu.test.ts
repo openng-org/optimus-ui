@@ -1883,4 +1883,21 @@ describe('PanelMenu nested sibling groups', () => {
 
         expect(focusedId()).toBe(treeItem('Unread').id);
     });
+
+    it('should skip the children of a separator that is expanded in the model', async () => {
+        fixture.componentInstance.model = [
+            {
+                label: 'Mail',
+                expanded: true,
+                items: [{ label: 'Inbox' }, { separator: true, expanded: true, items: [{ label: 'Hidden' }] }, { label: 'Trash' }]
+            }
+        ];
+        await render();
+        await focusFirstItem();
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        await pressKey('ArrowDown');
+
+        expect(focusedId()).toBe(treeItem('Trash').id);
+    });
 });
