@@ -2299,6 +2299,29 @@ describe('InputMaskDirective', () => {
             expect(inputEl.value).toBe('12#');
             expect(fixture.componentInstance.value).toBe('12#');
         });
+
+        it('should keep the caret when slotChar changes on a focused input', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputEl.setSelectionRange(1, 1);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##/####');
+            expect(inputEl.selectionStart).toBe(1);
+            expect(inputEl.selectionEnd).toBe(1);
+        });
     });
 });
 

@@ -291,6 +291,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
+        const caret = this.caret();
         if (this.keepBuffer()) {
             const buffer = this.buffer().slice();
             for (let i = 0; i < valueBefore.length && i < (this.len() as number); i++) {
@@ -300,10 +301,11 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             }
             this.buffer.set(buffer);
             this.inputElement.value = buffer.join('').substring(0, valueBefore.length);
-        } else if (this.focused()) {
-            this.caret(this.checkVal(true));
         } else {
-            this.checkVal();
+            this.checkVal(!!this.focused());
+        }
+        if (caret) {
+            this.caret(caret.begin, caret.end);
         }
 
         if (this.inputElement.value !== valueBefore) {
