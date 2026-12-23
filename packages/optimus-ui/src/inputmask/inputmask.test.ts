@@ -2585,5 +2585,58 @@ describe('InputMaskDirective', () => {
             expect(directive.getUnmaskedValue()).toBe('');
             expect(unmaskedChangeSpy).toHaveBeenLastCalledWith('');
         });
+
+        it('should leave an unformatted value alone when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '01022026';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('01022026');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('01022026');
+            expect(fixture.componentInstance.value).toBe('01022026');
+        });
+
+        it('should leave an unformatted value alone when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '01022026';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('01022026');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('01022026');
+            expect(fixture.componentInstance.value).toBe('01022026');
+        });
+
+        it('should keep typed characters that equal the new slotChar', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.value = 'ABC';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('ABC');
+
+            fixture.componentInstance.slotChar = 'A';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('ABC');
+            expect(fixture.componentInstance.value).toBe('ABC');
+        });
     });
 });

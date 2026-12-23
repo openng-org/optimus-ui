@@ -291,25 +291,32 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     private refreshInputValue(previousDefaultBuffer: Nullable<string>) {
         const valueBefore = this.inputElement.value;
-        if (!valueBefore) {
+        if (!valueBefore || valueBefore.length > (this.len as number)) {
             return;
+        }
+        for (let i = 0; i < valueBefore.length; i++) {
+            if (!this.tests[i] && valueBefore.charAt(i) !== this.buffer[i]) {
+                return;
+            }
         }
 
         const caret = this.caret();
         let lastMatch = -1;
+        let completed = true;
         for (let i = 0; i < (this.len as number); i++) {
             const c = valueBefore.charAt(i);
             if (this.tests[i]) {
                 if (i < valueBefore.length && c !== previousDefaultBuffer?.charAt(i) && this.tests[i].test(c)) {
                     this.buffer[i] = c;
                     lastMatch = i;
+                } else if (i < (this.partialPosition as number)) {
+                    completed = false;
                 }
             } else if (i < (this.partialPosition as number)) {
                 lastMatch = i;
             }
         }
 
-        const completed = this.isCompleted();
         if (this.keepBuffer()) {
             this.inputElement.value = this.buffer.join('').substring(0, valueBefore.length);
         } else if (!this.focused && !completed && (this.autoClear() || this.buffer.join('') === this.defaultBuffer)) {
