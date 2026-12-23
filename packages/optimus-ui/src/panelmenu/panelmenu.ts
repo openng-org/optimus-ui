@@ -408,7 +408,10 @@ export class PanelMenuList extends BaseComponent {
 
     focused = signal<boolean | undefined>(undefined);
 
-    focusedItem = signal<any>(null);
+    focusedItem = linkedSignal<any[], any>({
+        source: () => this.visibleItems(),
+        computation: (visibleItems, previous) => (previous?.value && visibleItems.find((processedItem) => processedItem.key === previous.value.key)) || null
+    });
 
     activeItemPath = signal<any[]>([]);
 

@@ -2073,4 +2073,23 @@ describe('PanelMenu nested sibling groups', () => {
 
         expect(focusedId()).toBe(treeItem('Trash').id);
     });
+
+    it('should open the focused group on ArrowRight after the model is replaced with equal nested items', async () => {
+        const createItems = (): MenuItem[] => [{ label: 'Inbox', items: [{ label: 'Unread' }] }, { label: 'Trash' }];
+        const mail: MenuItem = { label: 'Mail', expanded: true, items: createItems() };
+
+        fixture.componentInstance.model = [mail];
+        await render();
+        await focusFirstItem();
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        mail.items = createItems();
+        fixture.componentInstance.model = [mail];
+        await render();
+        await pressKey('ArrowRight');
+        await settle();
+
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('true');
+        expect(isShown(treeItem('Unread'))).toBe(true);
+    });
 });
