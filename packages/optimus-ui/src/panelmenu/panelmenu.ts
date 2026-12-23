@@ -322,7 +322,7 @@ export class PanelMenuSub extends BaseComponent {
     }
 
     isItemGroup(processedItem) {
-        return isNotEmpty(processedItem.items);
+        return isNotEmpty(processedItem.items) && processedItem.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     getAriaSetSize() {
@@ -465,7 +465,7 @@ export class PanelMenuList extends BaseComponent {
     }
 
     isItemGroup(processedItem) {
-        return isNotEmpty(processedItem.items);
+        return isNotEmpty(processedItem.items) && processedItem.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     isElementInPanel(event, element) {
