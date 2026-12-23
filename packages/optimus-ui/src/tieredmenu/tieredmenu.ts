@@ -48,6 +48,7 @@ const TIEREDMENUSUB_INSTANCE = new InjectionToken<TieredMenuSub>('TIEREDMENUSUB_
 interface TieredMenuItemHoverEvent {
     originalEvent: PointerEvent;
     processedItem: any;
+    pointerType: string;
 }
 
 @Component({
@@ -417,7 +418,7 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
 
     onItemMouseEnter(event: PointerEvent, processedItem: any) {
         if (this.autoDisplay) {
-            this.itemMouseEnter.emit({ originalEvent: event, processedItem });
+            this.itemMouseEnter.emit({ originalEvent: event, processedItem, pointerType: event.pointerType });
         }
     }
 
@@ -701,7 +702,9 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
                 this.bindOutsideClickListener();
                 this.bindResizeListener();
             } else {
-                this.unbindOutsideClickListener();
+                if (!this.popup || !this.visible) {
+                    this.unbindOutsideClickListener();
+                }
                 this.unbindResizeListener();
             }
         });
@@ -865,8 +868,9 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     }
 
     onItemMouseEnter(event: TieredMenuItemHoverEvent) {
-        const { pointerType } = event.originalEvent;
-        const opensOnHover = pointerType === 'mouse' || (pointerType === 'pen' && this.dirty);
+        const { buttons, pointerType } = event.originalEvent;
+        const isPenHover = pointerType === 'pen' && buttons === 0 && this.dirty;
+        const opensOnHover = pointerType === 'mouse' || isPenHover;
 
         if (opensOnHover && this.isValidItem(event.processedItem)) {
             this.onItemChange(event, 'hover');

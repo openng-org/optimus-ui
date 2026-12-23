@@ -481,14 +481,14 @@ describe('TieredMenu', () => {
         describe('Pointer type', () => {
             const rootItems = () => fixture.nativeElement.querySelectorAll('li[role="menuitem"] > .p-tieredmenu-item-content') as NodeListOf<HTMLElement>;
 
-            const enter = (element: HTMLElement, pointerType: string) => {
-                element.dispatchEvent(new PointerEvent('pointerenter', { pointerType }));
+            const enter = (element: HTMLElement, pointerType: string, buttons = 0) => {
+                element.dispatchEvent(new PointerEvent('pointerenter', { pointerType, buttons }));
                 element.dispatchEvent(new MouseEvent('mouseenter'));
             };
 
             // A tap fires the compatibility mouse events right before the click.
             const tap = async (element: HTMLElement) => {
-                enter(element, 'touch');
+                enter(element, 'touch', 1);
                 element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
                 await fixture.whenStable();
             };
@@ -555,6 +555,19 @@ describe('TieredMenu', () => {
                 expect(activeLabels()).toEqual(['File']);
             });
 
+            it('should open a submenu once when a pen enters in contact and then clicks', async () => {
+                await tap(rootItems()[1]);
+
+                const fileItem = rootItems()[0];
+                enter(fileItem, 'pen', 1);
+                await fixture.whenStable();
+                expect(activeLabels()).toEqual(['Edit']);
+
+                fileItem.dispatchEvent(new PointerEvent('click', { pointerType: 'pen', bubbles: true }));
+                await fixture.whenStable();
+                expect(activeLabels()).toEqual(['File']);
+            });
+
             it('should use the pointer type of a nested item, not the one last seen by its parent list', async () => {
                 component.model = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Bookmark' }, { label: 'Video' }] }, { label: 'Open' }] }, { label: 'Edit' }];
                 fixture.changeDetectorRef.markForCheck();
@@ -566,10 +579,13 @@ describe('TieredMenu', () => {
 
                 const nestedItem = fixture.nativeElement.querySelector('.p-tieredmenu-submenu li[role="menuitem"] > .p-tieredmenu-item-content') as HTMLElement;
 
+                const onHover = vi.fn();
+                tieredMenu.rootmenu!.itemMouseEnter.subscribe(onHover);
                 enter(nestedItem, 'mouse');
                 await fixture.whenStable();
 
                 expect(activeLabels()).toEqual(['File', 'New']);
+                expect(onHover).toHaveBeenCalledWith(expect.objectContaining({ pointerType: 'mouse', originalEvent: expect.objectContaining({ pointerType: 'mouse' }) }));
             });
 
             it('should keep hover working for a mouse on a device that also supports touch', async () => {
@@ -643,6 +659,27 @@ describe('TieredMenu', () => {
             await popupFixture.whenStable();
 
             expect(popupTieredMenu.visible).toBeFalsy();
+        });
+
+        it('should dismiss the popup on an outside click after collapsing its last submenu', async () => {
+            const toggleButton: HTMLButtonElement = popupComponent.toggleButton.nativeElement;
+            toggleButton.click();
+            await expect.poll(() => popupTieredMenu.outsideClickListener).toBeTypeOf('function');
+
+            const host = popupFixture.nativeElement as HTMLElement;
+            const actions = host.querySelector<HTMLElement>('li[aria-label="Actions"] > .p-tieredmenu-item-content')!;
+            actions.click();
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.activeItemPath()).toHaveLength(1);
+
+            actions.click();
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.activeItemPath()).toHaveLength(0);
+            expect(popupTieredMenu.visible).toBe(true);
+
+            document.body.click();
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.visible).toBe(false);
         });
 
         it('should execute command on item click', async () => {
