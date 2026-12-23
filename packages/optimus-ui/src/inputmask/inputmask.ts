@@ -288,19 +288,27 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     private refreshInputValue(previousDefaultBuffer: Nullable<string>) {
         const valueBefore = this.inputElement.value;
-        if (!valueBefore) {
+        if (!valueBefore || valueBefore.length > (this.len() as number)) {
             return;
+        }
+        const buffer = this.buffer().slice();
+        for (let i = 0; i < valueBefore.length; i++) {
+            if (!this.tests()[i] && valueBefore.charAt(i) !== buffer[i]) {
+                return;
+            }
         }
 
         const caret = this.caret();
-        const buffer = this.buffer().slice();
         let lastMatch = -1;
+        let completed = true;
         for (let i = 0; i < (this.len() as number); i++) {
             const c = valueBefore.charAt(i);
             if (this.tests()[i]) {
                 if (i < valueBefore.length && c !== previousDefaultBuffer?.charAt(i) && this.tests()[i].test(c)) {
                     buffer[i] = c;
                     lastMatch = i;
+                } else if (i < (this.partialPosition() as number)) {
+                    completed = false;
                 }
             } else if (i < (this.partialPosition() as number)) {
                 lastMatch = i;
@@ -308,7 +316,6 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
         this.buffer.set(buffer);
 
-        const completed = this.isCompleted();
         if (this.keepBuffer()) {
             this.inputElement.value = buffer.join('').substring(0, valueBefore.length);
         } else if (!this.focused() && !completed && (this.autoClear() || buffer.join('') === this.defaultBuffer())) {
