@@ -26,16 +26,35 @@ function thisReferences(node) {
     return names;
 }
 
-/** Identifiers that can refer to an import, so not `x` in `a.x`, `{ x: 1 }` or a member called `x` */
+/** `x` in `a.x`, `{ x: 1 }` or a member called `x`, which cannot refer to an import */
+function isPropertyName(node) {
+    const { parent } = node;
+
+    return (ts.isPropertyAccessExpression(parent) || ts.isPropertyAssignment(parent) || ts.isClassElement(parent) || ts.isTypeElement(parent)) && parent.name === node;
+}
+
 function identifiers(node) {
     const names = new Set();
 
     walk(node, (n) => {
-        if (!ts.isIdentifier(n)) return;
-        const { parent } = n;
-        const isPropertyName = (ts.isPropertyAccessExpression(parent) || ts.isPropertyAssignment(parent) || ts.isClassElement(parent) || ts.isTypeElement(parent)) && parent.name === n;
+        if (ts.isIdentifier(n) && !isPropertyName(n)) names.add(n.text);
+    });
 
-        if (!isPropertyName) names.add(n.text);
+    return names;
+}
+
+/** Identifiers that nothing in the code declares, so they have to come from an import */
+function undeclaredIdentifiers(code) {
+    const sourceFile = ts.createSourceFile('demo.ts', code, ts.ScriptTarget.Latest, true);
+    const host = { ...ts.createCompilerHost({}), getSourceFile: (name) => (name === 'demo.ts' ? sourceFile : undefined) };
+    const checker = ts.createProgram(['demo.ts'], { noLib: true, noResolve: true, types: [] }, host).getTypeChecker();
+    const names = new Set();
+
+    walk(sourceFile, (n) => {
+        if (!ts.isIdentifier(n) || isPropertyName(n)) return;
+        const symbol = ts.isShorthandPropertyAssignment(n.parent) ? checker.getShorthandAssignmentValueSymbol(n.parent) : checker.getSymbolAtLocation(n);
+
+        if (!symbol?.declarations?.length) names.add(n.text);
     });
 
     return names;
@@ -150,27 +169,29 @@ export function extractDemoClass(content, { template = '', isAvailable = () => t
     const implemented = [...(ngOnInit ? ['OnInit'] : []), ...interfaces.filter((name) => name !== 'OnInit' && methodNames.has(`ng${name}`))];
     const declarations = sourceFile.statements.filter((s) => !ts.isImportDeclaration(s) && !ts.isClassDeclaration(s)).map((s) => s.getText());
 
+    // The hook has to be public, so only `async` is copied
+    const isAsync = ngOnInit?.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
     const sections = [
         [...fields.filter((f) => f.isInjection), ...fields.filter((f) => !f.isInjection)].map((f) => `    ${f.text}`).join('\n'),
         constructorBody && `    constructor() ${constructorBody.getText()}`,
-        ngOnInit && `    ${modifiersText(ngOnInit)}ngOnInit() ${ngOnInit.body.getText()}`,
+        ngOnInit && `    ${isAsync ? 'async ' : ''}ngOnInit() ${ngOnInit.body.getText()}`,
         ...otherMethods.map((m) => `    ${m.getText()}`)
     ];
     const body = sections.filter(Boolean).join('\n\n');
     const providers = readProviders(componentDecoratorOf(component)).filter((name) => imports.has(name) && !isUnavailable(name));
 
     // Resolve imports from the emitted code, so nothing unused is imported
-    const emitted = ts.createSourceFile('demo.ts', `${declarations.join('\n')}\nclass Demo {\n${body}\n}`, ts.ScriptTarget.Latest, true);
-    const usedNames = [...new Set([...identifiers(emitted), ...implemented, ...providers])];
+    const undeclared = undeclaredIdentifiers(`${declarations.join('\n')}\nclass Demo {\n${body}\n}`);
+    const usedNames = [...new Set([...undeclared, ...implemented, ...providers])];
 
     // Fail here instead of writing a demo that does not compile
     const parameters = (constructorNode?.parameters ?? []).map((p) => p.name.getText());
-    const constructorNames = constructorBody ? identifiers(constructorBody) : new Set();
+    const references = [ngOnInit, constructorBody, ...otherMethods, ...fields.map((f) => f.node)].filter(Boolean).flatMap((node) => [...thisReferences(node)]);
     const problems = [
         ...usedNames.filter((name) => unsupported.has(name)).map((name) => `the import of '${name}' is not a plain named import`),
         ...usedNames.filter(isUnavailable).map((name) => `'${name}' does not exist in the demo project`),
-        ...[...thisReferences(emitted)].filter((name) => dropped.has(name)).map((name) => `'this.${name}' is used, but the demo does not have it`),
-        ...parameters.filter((name) => constructorNames.has(name)).map((name) => `the constructor reads '${name}' without 'this.'`)
+        ...[...new Set(references)].filter((name) => dropped.has(name)).map((name) => `'this.${name}' is used, but the demo does not have it`),
+        ...parameters.filter((name) => undeclared.has(name)).map((name) => `the constructor reads '${name}' without 'this.'`)
     ];
 
     if (problems.length > 0) throw new Error(`Cannot copy the class to a demo: ${problems.join('; ')}`);

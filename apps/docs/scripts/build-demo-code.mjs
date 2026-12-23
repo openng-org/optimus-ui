@@ -665,6 +665,8 @@ async function main() {
     console.log(`  Processed: ${processedCount} demos`);
     console.log(`  Errors: ${errorCount}`);
     console.log(`  Output: ${OUTPUT_PATH}`);
+
+    if (errorCount > 0) process.exitCode = 1;
 }
 
 main().catch(console.error);

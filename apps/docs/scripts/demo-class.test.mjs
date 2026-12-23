@@ -123,12 +123,35 @@ import { Code } from '@/domain/code';`,
         assert.equal(imports.get('OnInit'), '@angular/core');
     });
 
-    it('keeps an async ngOnInit async', () => {
-        const members = `    async ngOnInit() {
+    it('keeps an async ngOnInit async, and makes it public', () => {
+        const { body } = extract(`    protected async ngOnInit() {
         await fetch('/items');
-    }`;
+    }`);
 
-        assert.equal(extract(members).body, members);
+        assert.equal(
+            body,
+            `    async ngOnInit() {
+        await fetch('/items');
+    }`
+        );
+    });
+
+    it('does not read a local name as an import or a constructor parameter', () => {
+        const { body, imports } = extract(
+            `    constructor(private cd: ChangeDetectorRef) {
+        [1].forEach((cd) => console.log({ cd }));
+        this.cd.markForCheck();
+    }
+
+    setTheme(Aura: string) {
+        return Aura;
+    }`,
+            { imports: "import Aura from '@openng/optimus-ui-themes/aura';" }
+        );
+
+        assert.match(body, /private cd = inject\(ChangeDetectorRef\);/);
+        assert.match(body, /setTheme\(Aura: string\)/);
+        assert.deepEqual([...imports.keys()].sort(), ['ChangeDetectorRef', 'inject']);
     });
 
     it('fails when the demo needs something that cannot be copied', () => {
