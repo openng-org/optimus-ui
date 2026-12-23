@@ -502,7 +502,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
         this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (event.which == 27) {
+            if (this.closeOnEscape && event.which === 27) {
                 if (parseInt((this.container as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container)) {
                     this.close(event);
                 }
