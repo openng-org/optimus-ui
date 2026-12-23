@@ -1784,3 +1784,312 @@ describe('PanelMenu root headers', () => {
         expect(a.classList).toContain('p-panelmenu-header-active');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+})
+class TestNestedLeafPanelMenuComponent {
+    model: MenuItem[] = [
+        {
+            label: 'Files',
+            expanded: true,
+            items: [
+                { label: 'Archive', items: [{ label: 'Old', visible: false }] },
+                { label: 'Drafts', expanded: true, items: [{ separator: true }] },
+                { label: 'Reports', items: [{ label: 'Hidden', visible: false }, { label: 'Q1' }] },
+                { label: 'Leaf' }
+            ]
+        }
+    ];
+}
+
+describe('PanelMenu nested item without visible children', () => {
+    let fixture: ComponentFixture<TestNestedLeafPanelMenuComponent>;
+
+    const treeItem = (label: string) => fixture.nativeElement.querySelector(`li[role="treeitem"][aria-label="${label}"]`) as HTMLElement;
+
+    const submenuIcon = (label: string) => treeItem(label).querySelector(':scope > .p-panelmenu-item-content .p-panelmenu-submenu-icon');
+
+    const rootList = () => fixture.nativeElement.querySelector('[data-pc-section="rootlist"]') as HTMLElement;
+
+    const settle = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const isShown = (element: HTMLElement) => element.checkVisibility();
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const pressKey = async (element: HTMLElement, code: string) => {
+        element.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+        await render();
+    };
+
+    const focusFirstItem = async () => {
+        const header = fixture.nativeElement.querySelector('[data-pc-section="header"]') as HTMLElement;
+
+        header.focus();
+        await pressKey(header, 'ArrowDown');
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestNestedLeafPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestNestedLeafPanelMenuComponent);
+        await render();
+    });
+
+    it('should not show the submenu icon or aria-expanded on an item whose children are all hidden or separators', () => {
+        expect(submenuIcon('Archive')).toBeNull();
+        expect(treeItem('Archive').hasAttribute('aria-expanded')).toBe(false);
+        expect(submenuIcon('Drafts')).toBeNull();
+        expect(treeItem('Drafts').hasAttribute('aria-expanded')).toBe(false);
+    });
+
+    it('should not mark the content container of an expanded item without visible children as expanded', () => {
+        const content = treeItem('Drafts').querySelector(':scope > .p-panelmenu-content-container') as HTMLElement;
+
+        expect(content.classList).not.toContain('p-panelmenu-expanded');
+    });
+
+    it('should still treat an item with at least one visible child as a group', () => {
+        expect(submenuIcon('Reports')).not.toBeNull();
+        expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should treat an item whose children are all hidden as a leaf on ArrowRight', async () => {
+        await focusFirstItem();
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Archive').id);
+
+        await pressKey(rootList(), 'ArrowRight');
+        await pressKey(rootList(), 'ArrowRight');
+
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Archive').id);
+        expect(treeItem('Archive').hasAttribute('aria-expanded')).toBe(false);
+    });
+
+    it('should still expand an item with at least one visible child on ArrowRight', async () => {
+        await focusFirstItem();
+        await pressKey(rootList(), 'ArrowDown');
+        await pressKey(rootList(), 'ArrowDown');
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Reports').id);
+
+        await pressKey(rootList(), 'ArrowRight');
+        await settle();
+
+        expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('true');
+        expect(isShown(treeItem('Q1'))).toBe(true);
+    });
+
+    it('should collapse an item expanded with ArrowRight on ArrowLeft', async () => {
+        await focusFirstItem();
+        await pressKey(rootList(), 'ArrowDown');
+        await pressKey(rootList(), 'ArrowDown');
+        await pressKey(rootList(), 'ArrowRight');
+        await settle();
+
+        await pressKey(rootList(), 'ArrowLeft');
+        await settle(400);
+
+        expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('false');
+        expect(isShown(treeItem('Q1'))).toBe(false);
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Reports').id);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+})
+class TestNestedSiblingsPanelMenuComponent {
+    model: MenuItem[] = [
+        {
+            label: 'Mail',
+            expanded: true,
+            items: [{ label: 'Inbox', items: [{ label: 'Unread' }] }, { label: 'Sent', items: [{ label: 'Outbox' }] }, { label: 'Trash' }]
+        }
+    ];
+}
+
+describe('PanelMenu nested sibling groups', () => {
+    let fixture: ComponentFixture<TestNestedSiblingsPanelMenuComponent>;
+
+    const treeItem = (label: string) => fixture.nativeElement.querySelector(`li[role="treeitem"][aria-label="${label}"]`) as HTMLElement;
+
+    const rootList = () => fixture.nativeElement.querySelector('[data-pc-section="rootlist"]') as HTMLElement;
+
+    const focusedId = () => rootList().getAttribute('aria-activedescendant');
+
+    const settle = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const isShown = (element: HTMLElement) => element.checkVisibility();
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const pressKey = async (code: string) => {
+        rootList().dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+        await render();
+    };
+
+    const clickItem = async (label: string) => {
+        (treeItem(label).querySelector(':scope > .p-panelmenu-item-content') as HTMLElement).click();
+        await render();
+    };
+
+    const focusFirstItem = async () => {
+        const header = fixture.nativeElement.querySelector('[data-pc-section="header"]') as HTMLElement;
+
+        header.focus();
+        header.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', key: 'ArrowDown', bubbles: true, cancelable: true }));
+        await render();
+    };
+
+    const openBothWithArrowRight = async () => {
+        await focusFirstItem();
+        await pressKey('ArrowRight');
+        await pressKey('ArrowDown');
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Sent').id);
+
+        await pressKey('ArrowRight');
+        await settle();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestNestedSiblingsPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestNestedSiblingsPanelMenuComponent);
+        await render();
+    });
+
+    it('should keep both groups open and reach the children of the first one when the second one opens on ArrowRight', async () => {
+        await openBothWithArrowRight();
+
+        expect(isShown(treeItem('Unread'))).toBe(true);
+        expect(isShown(treeItem('Outbox'))).toBe(true);
+
+        await pressKey('ArrowUp');
+        expect(focusedId()).toBe(treeItem('Unread').id);
+
+        await pressKey('ArrowUp');
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Unread').id);
+
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Sent').id);
+    });
+
+    it('should keep both groups open and reach the children of the first one when the second one opens on click', async () => {
+        await focusFirstItem();
+        await clickItem('Inbox');
+        await clickItem('Sent');
+        await settle();
+
+        expect(isShown(treeItem('Unread'))).toBe(true);
+        expect(isShown(treeItem('Outbox'))).toBe(true);
+
+        await pressKey('ArrowUp');
+        expect(focusedId()).toBe(treeItem('Unread').id);
+
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Sent').id);
+    });
+
+    it('should collapse the first open group on ArrowLeft after the second one opened', async () => {
+        await openBothWithArrowRight();
+        await pressKey('Home');
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        await pressKey('ArrowLeft');
+        await settle(400);
+
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('false');
+        expect(isShown(treeItem('Unread'))).toBe(false);
+        expect(isShown(treeItem('Outbox'))).toBe(true);
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+    });
+
+    it('should move the focus into the first open group on ArrowRight after the second one opened', async () => {
+        await openBothWithArrowRight();
+        await pressKey('Home');
+
+        await pressKey('ArrowRight');
+
+        expect(focusedId()).toBe(treeItem('Unread').id);
+        expect(treeItem('Sent').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('should reach the children of a nested group that is expanded in the model', async () => {
+        fixture.componentInstance.model = [
+            {
+                label: 'Mail',
+                expanded: true,
+                items: [
+                    { label: 'Inbox', expanded: true, items: [{ label: 'Unread' }] },
+                    { label: 'Sent', items: [{ label: 'Outbox' }] }
+                ]
+            }
+        ];
+        await render();
+        await focusFirstItem();
+
+        await pressKey('ArrowDown');
+
+        expect(focusedId()).toBe(treeItem('Unread').id);
+    });
+
+    it('should skip the children of a separator that is expanded in the model', async () => {
+        fixture.componentInstance.model = [
+            {
+                label: 'Mail',
+                expanded: true,
+                items: [{ label: 'Inbox' }, { separator: true, expanded: true, items: [{ label: 'Hidden' }] }, { label: 'Trash' }]
+            }
+        ];
+        await render();
+        await focusFirstItem();
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        await pressKey('ArrowDown');
+
+        expect(focusedId()).toBe(treeItem('Trash').id);
+    });
+
+    it('should open the focused group on ArrowRight after the model is replaced with equal nested items', async () => {
+        const createItems = (): MenuItem[] => [{ label: 'Inbox', items: [{ label: 'Unread' }] }, { label: 'Trash' }];
+        const mail: MenuItem = { label: 'Mail', expanded: true, items: createItems() };
+
+        fixture.componentInstance.model = [mail];
+        await render();
+        await focusFirstItem();
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        mail.items = createItems();
+        fixture.componentInstance.model = [mail];
+        await render();
+        await pressKey('ArrowRight');
+        await settle();
+
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('true');
+        expect(isShown(treeItem('Unread'))).toBe(true);
+    });
+});
