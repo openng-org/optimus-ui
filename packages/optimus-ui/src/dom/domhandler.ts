@@ -856,11 +856,21 @@ export class DomHandler {
 import { $dt } from '@openng/optimus-ui-styled';
 import * as utils from '@openng/optimus-ui-utils';
 
+const bodyScrollOwners = new Set<object>();
+
 // @todo: update this when we remove the old domhandler
-export function blockBodyScroll() {
+export function blockBodyScroll(owner?: object) {
+    if (owner) {
+        bodyScrollOwners.add(owner);
+    }
+
     utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
 }
 
-export function unblockBodyScroll() {
+export function unblockBodyScroll(owner?: object) {
+    if (owner && (!bodyScrollOwners.delete(owner) || bodyScrollOwners.size > 0)) {
+        return;
+    }
+
     utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
 }

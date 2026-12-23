@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { PrimeTemplate } from '@openng/optimus-ui/api';
+import { Dialog } from '@openng/optimus-ui/dialog';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { Drawer } from './drawer';
 
@@ -221,7 +222,7 @@ describe('Drawer', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [Drawer, PrimeTemplate],
+            imports: [Drawer, Dialog, PrimeTemplate],
             declarations: [
                 TestDrawerBasicComponent,
                 TestDrawerTemplatesComponent,
@@ -327,6 +328,126 @@ describe('Drawer', () => {
 
         expect(document.body.contains(firstMask)).toBe(false);
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it('keeps the styled mask and scroll lock when reopening before its leave animation ends', async () => {
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('maskStyle', { animation: 'none' });
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
+        const mask = component.mask!;
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => mask.classList.contains('p-overlay-mask-leave-active')).toBe(true);
+        await expect.poll(() => component.modalVisible).toBe(false);
+
+        const show = vi.fn();
+        component.onShow.subscribe(show);
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => show).toHaveBeenCalledOnce();
+        mask.dispatchEvent(new Event('animationend'));
+
+        expect(document.body.contains(mask)).toBe(true);
+        expect(mask.classList.contains('p-overlay-mask-enter-active')).toBe(true);
+        expect(mask.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+    });
+
+    it('keeps modality until the host applies the requested visibility change', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
+        const mask = component.mask!;
+        const visibilityChange = vi.fn();
+        component.visibleChange.subscribe(visibilityChange);
+
+        component.container!.querySelector('button')!.click();
+        await fixture.whenStable();
+
+        expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+        expect(document.body.contains(mask)).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => document.body.contains(mask)).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it.each(['drawer', 'dialog'])('keeps the shared scroll lock when the %s closes first', async (firstToClose) => {
+        const dialogFixture = TestBed.createComponent(Dialog);
+        dialogFixture.componentRef.setInput('unstyled', true);
+        dialogFixture.componentRef.setInput('modal', true);
+        dialogFixture.componentRef.setInput('motionOptions', { duration: 0 });
+        dialogFixture.componentRef.setInput('visible', true);
+        await expect.poll(() => !!dialogFixture.componentInstance.container()).toBe(true);
+        await expect.poll(() => document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('appendTo', 'body');
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
+
+        const closeDrawer = async () => {
+            fixture.componentRef.setInput('visible', false);
+            await expect.poll(() => component.modalVisible).toBe(false);
+        };
+        const closeDialog = async () => {
+            dialogFixture.componentRef.setInput('visible', false);
+            await expect.poll(() => dialogFixture.componentInstance.container()).toBeNull();
+        };
+
+        const closures = firstToClose === 'drawer' ? [closeDrawer, closeDialog] : [closeDialog, closeDrawer];
+        await closures[0]();
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        await closures[1]();
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it('honors Escape when closeOnEscape is enabled after opening', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('closeOnEscape', false);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
+
+        const visibilityChange = vi.fn();
+        component.visibleChange.subscribe(visibilityChange);
+        fixture.componentRef.setInput('closeOnEscape', true);
+        await fixture.whenStable();
+        component.container!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+
+        expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it.each([false, true])('dismisses only the topmost drawer on Escape (managed z-index: %s)', async (autoZIndex) => {
+        const secondFixture = TestBed.createComponent(Drawer);
+        for (const drawerFixture of [fixture, secondFixture]) {
+            drawerFixture.componentRef.setInput('appendTo', 'body');
+            drawerFixture.componentRef.setInput('unstyled', true);
+            drawerFixture.componentRef.setInput('autoZIndex', autoZIndex);
+            drawerFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            drawerFixture.componentRef.setInput('visible', true);
+            await expect.poll(() => document.body.contains(drawerFixture.componentInstance.mask ?? null)).toBe(true);
+        }
+
+        const lower = vi.fn();
+        const upper = vi.fn();
+        component.visibleChange.subscribe(lower);
+        secondFixture.componentInstance.visibleChange.subscribe(upper);
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        expect(lower).not.toHaveBeenCalled();
+        expect(upper).toHaveBeenCalledExactlyOnceWith(false);
+
+        secondFixture.componentRef.setInput('visible', false);
+        await expect.poll(() => secondFixture.componentInstance.modalVisible).toBe(false);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        expect(lower).toHaveBeenCalledExactlyOnceWith(false);
     });
 
     it('should have default values', () => {

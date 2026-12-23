@@ -36,7 +36,7 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { DrawerStyle } from './style/drawerstyle';
 
 const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
-const drawerScrollLocks = new WeakMap<Document, Set<Drawer>>();
+const openDrawers = new WeakMap<Document, Set<Drawer>>();
 
 /**
  * Sidebar is a panel component displayed as an overlay at the edges of the screen.
@@ -388,45 +388,44 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     close(event: Event) {
-        this.hide();
+        this.onHide.emit({});
         this.visibleChange.emit(false);
         this.cd.markForCheck();
         event.preventDefault();
     }
 
     enableModality() {
-        const activeDrawers = this.document.querySelectorAll('[data-p-open="true"]');
-        const activeDrawersLength = activeDrawers.length;
-        const zIndex = activeDrawersLength == 1 ? String(parseInt((this.container as HTMLDivElement).style.zIndex) - 1) : String(parseInt((activeDrawers[activeDrawersLength - 1] as HTMLElement).style.zIndex) - 1);
+        const zIndex = this.container ? this.getContainerZIndex(this.container) : undefined;
+        const style = `${zIndex === undefined ? '' : `z-index: ${zIndex - 1};`}${this.getMaskStyle()}`;
 
-        if (!this.mask) {
-            this.mask = this.renderer.createElement('div');
-
-            if (this.mask) {
-                const style = `z-index: ${zIndex};${this.getMaskStyle()}`;
-                setAttribute(this.mask, 'style', style);
-                setAttribute(this.mask, 'data-p', this.dataP);
-                addClass(this.mask, this.cx('mask'));
+        if (this.mask) {
+            if (this.animationEndListener) {
+                this.unbindAnimationEndListener();
+                removeClass(this.mask, 'p-overlay-mask-leave-active');
+                addClass(this.mask, 'p-overlay-mask-enter-active');
             }
 
-            if (this.dismissible) {
-                this.maskClickListener = this.renderer.listen(this.mask, 'click', (event: any) => {
-                    if (this.dismissible) {
-                        this.close(event);
-                    }
-                });
-            }
+            setAttribute(this.mask, 'style', style);
+            return;
+        }
 
-            this.renderer.appendChild(this.document.body, this.mask);
-            if (this.blockScroll) {
-                let scrollLocks = drawerScrollLocks.get(this.document);
-                if (!scrollLocks) {
-                    scrollLocks = new Set<Drawer>();
-                    drawerScrollLocks.set(this.document, scrollLocks);
+        const mask: HTMLDivElement = this.renderer.createElement('div');
+        this.mask = mask;
+        setAttribute(mask, 'style', style);
+        setAttribute(mask, 'data-p', this.dataP);
+        addClass(mask, this.cx('mask'));
+
+        if (this.dismissible) {
+            this.maskClickListener = this.renderer.listen(mask, 'click', (event: Event) => {
+                if (this.visible && this.dismissible) {
+                    this.close(event);
                 }
-                scrollLocks.add(this);
-                blockBodyScroll();
-            }
+            });
+        }
+
+        this.renderer.appendChild(this.document.body, mask);
+        if (this.blockScroll) {
+            blockBodyScroll(this);
         }
     }
 
@@ -439,7 +438,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     disableModality() {
-        if (this.mask) {
+        if (this.mask && !this.animationEndListener) {
             if (this.$unstyled()) {
                 this.destroyModal();
                 return;
@@ -458,11 +457,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.removeChild(this.document.body, this.mask);
         }
 
-        const scrollLocks = drawerScrollLocks.get(this.document);
-        if (scrollLocks?.delete(this) && scrollLocks.size === 0) {
-            drawerScrollLocks.delete(this.document);
-            unblockBodyScroll();
-        }
+        unblockBodyScroll(this);
 
         this.unbindAnimationEndListener();
         this.mask = null;
@@ -471,17 +466,24 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     onBeforeEnter(event: MotionEvent) {
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
-        this.show();
-
-        if (this.closeOnEscape) {
-            this.bindDocumentEscapeListener();
+        let drawers = openDrawers.get(this.document);
+        if (!drawers) {
+            drawers = new Set<Drawer>();
+            openDrawers.set(this.document, drawers);
         }
+        drawers.add(this);
+
+        this.bindDocumentEscapeListener();
+        this.show();
     }
 
     onAfterLeave() {
         this.hide(false);
-        ZIndexUtils.clear(this.container);
-        this.unbindGlobalListeners();
+        if (this.autoZIndex) {
+            ZIndexUtils.clear(this.container);
+        }
+        openDrawers.get(this.document)?.delete(this);
+        this.unbindDocumentEscapeListener();
         this.modalVisible = false;
         this.container = null;
     }
@@ -497,15 +499,42 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     bindDocumentEscapeListener() {
-        const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
+        if (this.documentEscapeListener) {
+            return;
+        }
 
-        this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (this.closeOnEscape && event.which === 27) {
-                if (parseInt((this.container as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container)) {
-                    this.close(event);
-                }
+        this.documentEscapeListener = this.renderer.listen(this.document, 'keydown', (event: KeyboardEvent) => {
+            if (!event.defaultPrevented && this.closeOnEscape && (event.key === 'Escape' || event.which === 27) && this.isTopmostDrawer()) {
+                this.close(event);
             }
         });
+    }
+
+    private getContainerZIndex(container: HTMLDivElement): number | undefined {
+        const value = Number.parseInt(this.document.defaultView?.getComputedStyle(container).zIndex ?? '', 10);
+        return Number.isNaN(value) ? undefined : value;
+    }
+
+    private isTopmostDrawer(): boolean {
+        const container = this.container;
+        if (!this.visible || !container) {
+            return false;
+        }
+
+        const zIndex = this.getContainerZIndex(container) ?? 0;
+        for (const drawer of openDrawers.get(this.document) ?? []) {
+            const otherContainer = drawer.container;
+            if (drawer === this || !drawer.visible || !otherContainer) {
+                continue;
+            }
+
+            const otherZIndex = this.getContainerZIndex(otherContainer) ?? 0;
+            if (otherZIndex > zIndex || (otherZIndex === zIndex && (container.compareDocumentPosition(otherContainer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     unbindDocumentEscapeListener() {
@@ -536,6 +565,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     onDestroy() {
         this.initialized = false;
+        openDrawers.get(this.document)?.delete(this);
 
         if (this.mask) {
             this.destroyModal();
