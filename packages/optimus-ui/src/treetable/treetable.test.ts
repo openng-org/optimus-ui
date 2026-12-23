@@ -4169,7 +4169,14 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         template: `
             <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys" [(selection)]="selection" (onNodeSelect)="selects = selects + 1">
                 <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
-                    @if (selectableOnly) {
+                    @if (splitRow) {
+                        <tr [ttRow]="rowNode">
+                            <td>{{ rowData.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
+                        </tr>
+                    } @else if (selectableOnly) {
                         <tr [ttSelectableRow]="rowNode" tabindex="0">
                             <td><input type="checkbox" disabled /></td>
                             <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
@@ -4202,6 +4209,7 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         columns = [{ field: 'name', header: 'Name' }];
         selectionKeys: any = {};
         selection: TreeNode[] = [];
+        splitRow = false;
         selectableOnly = false;
         combined = false;
         disabled = false;
@@ -4266,6 +4274,24 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         expect(host.selectionKeys['0']?.checked).toBe(true);
         expect(host.selects).toBe(0);
         expect(host.selection).toHaveLength(0);
+    });
+
+    it('should respect a disabled checkbox rendered in a separate row for the same node', async () => {
+        const host = fixture.componentInstance;
+        host.splitRow = true;
+        host.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']).toBeUndefined();
+
+        host.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Enter');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
     });
 
     it('should ignore unrelated disabled inputs on a selectable-only row', async () => {

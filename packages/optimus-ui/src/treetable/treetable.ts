@@ -9,7 +9,6 @@ import {
     Directive,
     ElementRef,
     EventEmitter,
-    forwardRef,
     HostListener,
     inject,
     Injector,
@@ -2047,7 +2046,15 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         return this.selectionKeys ? this.isNodeSelected(rowNode.node) : !!this.isSelected(rowNode.node);
     }
 
+    readonly rowCheckboxes = new Set<TTCheckbox>();
+
     toggleRowCheckbox(originalEvent: Event, rowNode: any) {
+        for (const checkbox of this.rowCheckboxes) {
+            if (checkbox.disabled && checkbox.rowNode?.node === rowNode.node) {
+                return;
+            }
+        }
+
         if (this.selectionKeys) {
             this.toggleCheckbox({ originalEvent, rowNode, check: !this.isNodeSelected(rowNode.node) });
         } else {
@@ -3194,8 +3201,6 @@ export class TTReorderableColumn extends BaseComponent {
     providers: [TreeTableStyle]
 })
 export class TTSelectableRow extends BaseComponent {
-    @ContentChild(forwardRef(() => TTCheckbox)) checkbox?: TTCheckbox;
-
     private rowInjector = inject(Injector);
 
     @Input('ttSelectableRow') rowNode: any;
@@ -3261,7 +3266,7 @@ export class TTSelectableRow extends BaseComponent {
             if (this.rowInjector.get(TTRow, null, { self: true }) || !this.isEnabled() || event.target !== event.currentTarget) {
                 return;
             }
-            if (!this.checkbox?.disabled && !event.repeat) {
+            if (!event.repeat) {
                 this.tt.toggleRowCheckbox(event, this.rowNode);
             }
         } else {
@@ -3459,6 +3464,7 @@ export class TTCheckbox extends BaseComponent {
     }
 
     onInit() {
+        this.tt.rowCheckboxes.add(this);
         if (this.tt.selectionKeys) {
             this.checked = this.tt.isNodeSelected(this.rowNode.node);
             this.partialChecked = this.tt.isNodePartialSelected(this.rowNode.node);
@@ -3485,6 +3491,7 @@ export class TTCheckbox extends BaseComponent {
     }
 
     onDestroy() {
+        this.tt.rowCheckboxes.delete(this);
         if (this.subscription) {
             this.subscription.unsubscribe();
         }
@@ -3920,15 +3927,13 @@ export class TTRow extends BaseComponent {
         }
     }
 
-    @ContentChild(TTCheckbox) checkbox?: TTCheckbox;
-
     onEnterKey(event: KeyboardEvent) {
         if (this.tt.selectionMode !== 'checkbox' || event.target !== event.currentTarget) {
             return;
         }
 
         event.preventDefault();
-        if (!event.repeat && !this.checkbox?.disabled && !this.selectableRow?.ttSelectableRowDisabled) {
+        if (!event.repeat && !this.selectableRow?.ttSelectableRowDisabled) {
             this.tt.toggleRowCheckbox(event, this.rowNode);
         }
     }
