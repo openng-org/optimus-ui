@@ -13,7 +13,7 @@ import { TableModule } from '@openng/optimus-ui/table';
     template: ` <app-docsectiontext>
             <p>Frozen rows are used to fix certain rows while scrolling, this data is defined with the <i>frozenValue</i> property.</p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table [value]="unlockedCustomers" [frozenValue]="lockedCustomers" [scrollable]="true" scrollHeight="400px" [tableStyle]="{ 'min-width': '60rem' }">
                     <ng-template #header>
@@ -98,8 +98,6 @@ export class FrozenRowsDoc {
             this.lockedCustomers.push(data);
         }
 
-        this.unlockedCustomers.sort((val1, val2) => {
-            return val1.id < val2.id ? -1 : 1;
-        });
+        this.unlockedCustomers.sort((val1, val2) => (val1.id < val2.id ? -1 : 1));
     }
 }

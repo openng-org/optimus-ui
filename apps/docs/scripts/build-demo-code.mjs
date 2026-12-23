@@ -2,7 +2,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { glob } from 'glob';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -288,11 +287,11 @@ function extractClassProperties(content) {
     for (const line of lines) {
         // Match lines that start with exactly 4 spaces and a word character (property declaration)
         // Pattern 1: With type annotation - name: Type = value;
-        let propMatch = line.match(/^    ([\w]+)([!?]?):\s*([A-Za-z][\w<>\[\]|, ]*(?:\s*\|\s*[\w\[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
+        let propMatch = line.match(/^ {4}([\w]+)([!?]?):\s*([A-Za-z][\w<>\[\]|, ]*(?:\s*\|\s*[\w\[\]]+)*)(?:\s*=\s*(.+))?;?\s*$/);
 
         // Pattern 2: Without type annotation - name = value;
         if (!propMatch) {
-            const noTypeMatch = line.match(/^    ([\w]+)\s*=\s*(.+);?\s*$/);
+            const noTypeMatch = line.match(/^ {4}([\w]+)\s*=\s*(.+);?\s*$/);
             if (noTypeMatch) {
                 const defaultVal = noTypeMatch[2].trim().replace(/;$/, '');
                 let inferredType = 'any';
@@ -530,7 +529,8 @@ function extractOtherMethods(content) {
     const searchContent = beforeCode + '\n' + betweenCodeAndExtFiles;
 
     // Match method definitions
-    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^\{]+))?\s*\{([\s\S]*?)\n\s{4}\}/gm;
+    // An empty `{}` body ends the match, so a one-line `constructor(...) {}` does not swallow the method after it
+    const methodRegex = /^\s{4}((?:async\s+)?[\w]+)\s*\(([^)]*)\)\s*(?::\s*([^\{]+))?\s*\{(?:\s*\}|([\s\S]*?)\n\s{4}\})/gm;
     let match;
 
     const skipMethods = ['ngOnInit', 'loadDemoData', 'constructor', 'ngAfterViewChecked', 'ngAfterViewInit'];
@@ -542,7 +542,7 @@ function extractOtherMethods(content) {
         seenMethods.add(methodName);
 
         // Normalize the method body indentation
-        const rawBody = match[4].trim();
+        const rawBody = (match[4] ?? '').trim();
         const normalizedBody = normalizeCodeIndent(rawBody);
 
         methods.push({
@@ -713,95 +713,6 @@ function extractDemoContent(template) {
     html = normalizeIndent(html);
 
     return html || null;
-}
-
-// Extract content from inside a div with specific class, handling nested divs
-function extractDivContent(html, classPattern) {
-    const regex = new RegExp(`<div[^>]*class="[^"]*${classPattern}[^"]*"[^>]*>`);
-    const match = html.match(regex);
-    if (!match) return null;
-
-    const startIndex = match.index + match[0].length;
-    let depth = 1;
-    let i = startIndex;
-
-    // Find matching closing </div> using balanced counting
-    while (i < html.length && depth > 0) {
-        if (html.slice(i).startsWith('<div')) {
-            depth++;
-            i += 4;
-        } else if (html.slice(i).startsWith('</div>')) {
-            depth--;
-            if (depth === 0) break;
-            i += 6;
-        } else {
-            i++;
-        }
-    }
-
-    if (depth === 0) {
-        return html.slice(startIndex, i).trim();
-    }
-    return null;
-}
-
-// Extract basic code (just Optimus UI component without wrapper)
-function extractBasicCode(htmlContent) {
-    if (!htmlContent) return null;
-
-    let basic = htmlContent;
-
-    // Remove card wrapper div
-    const cardContent = extractDivContent(basic, 'card');
-    if (cardContent) {
-        basic = cardContent;
-    }
-
-    // Only remove flex/grid wrapper if it's the ONLY top-level element wrapping Optimus UI components
-    // Don't remove flex divs that are inside ng-template or other components
-    // Don't remove if there are sibling elements after the flex div
-    const trimmed = basic.trim();
-    const startsWithFlexDiv = /^<div[^>]*class="[^"]*(?:flex|grid)[^"]*"[^>]*>/.test(trimmed);
-    if (startsWithFlexDiv) {
-        const flexContent = extractDivContent(basic, '(?:flex|grid)');
-        if (flexContent) {
-            // Check if there's content AFTER the flex div (sibling elements)
-            const flexDivMatch = trimmed.match(/^<div[^>]*class="[^"]*(?:flex|grid)[^"]*"[^>]*>/);
-            if (flexDivMatch) {
-                const flexDivStart = flexDivMatch[0].length;
-                // Find the closing </div> for this flex div
-                let depth = 1;
-                let i = flexDivStart;
-                while (i < trimmed.length && depth > 0) {
-                    if (trimmed.slice(i).startsWith('<div')) {
-                        depth++;
-                        i += 4;
-                    } else if (trimmed.slice(i).startsWith('</div>')) {
-                        depth--;
-                        if (depth === 0) break;
-                        i += 6;
-                    } else {
-                        i++;
-                    }
-                }
-                const afterFlexDiv = trimmed.slice(i + 6).trim(); // +6 for '</div>'
-
-                // Only unwrap if there's nothing after the flex div
-                if (!afterFlexDiv) {
-                    // Only unwrap if the flex div directly contains Optimus UI components (not nested in templates)
-                    const hasOptimusDirect = /^[\s\S]*?<p-[a-z]/.test(flexContent);
-                    const hasNoTemplates = !flexContent.includes('<ng-template');
-                    const isSimpleWrapper = flexContent.split('<div').length <= 3;
-                    if (hasOptimusDirect && hasNoTemplates && isSimpleWrapper) {
-                        basic = flexContent;
-                    }
-                }
-            }
-        }
-    }
-
-    // Normalize indentation of the extracted content
-    return normalizeIndent(basic.trim());
 }
 
 // Extract existing code object from doc file using balanced brace matching
@@ -1318,7 +1229,7 @@ async function main() {
         const componentPath = path.join(DOCS_DIR, componentDir);
 
         // Get all *doc.ts files in this component directory
-        const docFiles = glob.sync('**/*doc.ts', { cwd: componentPath });
+        const docFiles = fs.globSync('**/*doc.ts', { cwd: componentPath });
 
         // Files that are documentation, not demos
         const SKIP_FILES = ['accessibilitydoc', 'styledoc', 'methodsdoc', 'eventsdoc', 'themedoc', 'propsdoc', 'importdoc'];

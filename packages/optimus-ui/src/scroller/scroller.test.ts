@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, pr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import { SharedModule } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import type { ScrollerLazyLoadEvent, ScrollerScrollEvent, ScrollerScrollIndexChangeEvent } from '@openng/optimus-ui/types/scroller';
 import { BehaviorSubject, Observable, of } from 'rxjs';
@@ -273,6 +274,21 @@ class TestDynamicPropertiesComponent {
 class TestDeferredVisibilityComponent {
     @ViewChild('host', { static: true }) host: ElementRef<HTMLElement>;
     items = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="38" [style]="{ height: '200px' }" [autoSize]="true">
+            <ng-template #item let-item>
+                <div class="autosize-item" style="height: 38px">{{ item }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestAutoSizeScrollerComponent {
+    items: string[] = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
 }
 
 describe('Scroller', () => {
@@ -4534,5 +4550,164 @@ describe('Scroller', () => {
 
             expect(scroller.visibilityObserver).toBeUndefined();
         });
+    });
+
+    describe('Auto Size', () => {
+        let fixture: ComponentFixture<TestAutoSizeScrollerComponent>;
+        let element: HTMLElement;
+
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+        const setItems = async (count: number) => {
+            fixture.componentInstance.items = Array.from({ length: count }, (_, i) => `Item ${i}`);
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            await settle();
+        };
+
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [Scroller],
+                providers: [provideZonelessChangeDetection()],
+                declarations: [TestAutoSizeScrollerComponent]
+            }).compileComponents();
+
+            fixture = TestBed.createComponent(TestAutoSizeScrollerComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            await settle();
+            element = fixture.debugElement.query(By.css('.p-virtualscroller')).nativeElement;
+        });
+
+        it('should keep its height when the items overflow it', () => {
+            expect(element.offsetHeight).toBe(200);
+        });
+
+        it('should shrink to a single item', async () => {
+            await setItems(1);
+
+            expect(element.offsetHeight).toBe(38);
+        });
+
+        it('should shrink to a single item when its content had the same height at initialization', async () => {
+            // The content can already hold a single row when the default sizes are measured, see #2137.
+            fixture.debugElement.query(By.directive(Scroller)).componentInstance.defaultContentHeight = 38;
+
+            await setItems(1);
+
+            expect(element.offsetHeight).toBe(38);
+        });
+
+        it('should shrink when the items no longer fill its height', async () => {
+            await setItems(3);
+
+            expect(element.offsetHeight).toBe(114);
+        });
+
+        it('should collapse when there are no items', async () => {
+            await setItems(0);
+
+            expect(element.offsetHeight).toBe(0);
+        });
+
+        it('should grow back to its height when the items overflow it again', async () => {
+            await setItems(1);
+            await setItems(50);
+
+            expect(element.offsetHeight).toBe(200);
+        });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `<p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [showLoader]="true" [loading]="true"></p-scroller>`
+})
+class TestDefaultLoaderComponent {
+    items = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [showLoader]="true" [loading]="true">
+            <ng-template #loader let-options="options">
+                <div class="ref-loader">{{ options.index }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestRefLoaderComponent {
+    items = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [showLoader]="true" [loading]="true">
+            <ng-template pTemplate="loader" let-options="options">
+                <div class="ptemplate-loader">{{ options.index }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestPTemplateOnlyLoaderComponent {
+    items = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+}
+
+describe('Scroller loader mask and loader track key', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Scroller, SharedModule],
+            providers: [provideZonelessChangeDetection()],
+            declarations: [TestDefaultLoaderComponent, TestRefLoaderComponent, TestPTemplateOnlyLoaderComponent]
+        }).compileComponents();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const render = async <T>(type: new (...args: any[]) => T) => {
+        const fixture = TestBed.createComponent(type);
+        fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const loader = fixture.nativeElement.querySelector('.p-virtualscroller-loader') as HTMLElement;
+        return { fixture, loader };
+    };
+
+    it('should mask the default loader', async () => {
+        const { loader } = await render(TestDefaultLoaderComponent);
+
+        expect(loader).toBeTruthy();
+        expect(loader.classList).toContain('p-virtualscroller-loader-mask');
+    });
+
+    it('should not mask a #loader template', async () => {
+        const { loader } = await render(TestRefLoaderComponent);
+
+        expect(loader.querySelector('.ref-loader')).toBeTruthy();
+        expect(loader.classList).not.toContain('p-virtualscroller-loader-mask');
+    });
+
+    it('should not mask a pTemplate="loader" template', async () => {
+        const { loader } = await render(TestPTemplateOnlyLoaderComponent);
+
+        expect(loader.querySelector('.ptemplate-loader')).toBeTruthy();
+        expect(loader.classList).not.toContain('p-virtualscroller-loader-mask');
+    });
+
+    it('should render one loader per row without duplicate track keys', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        const { loader } = await render(TestRefLoaderComponent);
+
+        expect(loader.querySelectorAll('.ref-loader').length).toBeGreaterThan(1);
+        expect(warn.mock.calls.some((args) => String(args[0]).includes('NG0955'))).toBe(false);
     });
 });

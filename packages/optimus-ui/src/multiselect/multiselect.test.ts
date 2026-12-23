@@ -2088,21 +2088,19 @@ class TestDynamicDataSourcesMultiSelectComponent {
     filterSignal = signal(true);
 
     // Computed signals
-    computedOptions = computed(() => {
-        return this.citySignal().map((city) => ({
+    computedOptions = computed(() =>
+        this.citySignal().map((city) => ({
             ...city,
             displayName: `${city.name} (${city.code})`
-        }));
-    });
+        }))
+    );
 
     computedPlaceholder = computed(() => {
         const count = this.citySignal().length;
         return `Select from ${count} computed options`;
     });
 
-    computedMaxLabels = computed(() => {
-        return Math.min(3, this.citySignal().length);
-    });
+    computedMaxLabels = computed(() => Math.min(3, this.citySignal().length));
 
     // Observables
     private citiesSubject = new BehaviorSubject<City[]>([
@@ -4039,3 +4037,98 @@ class TestFormIsolationMultiSelectComponent {
         { name: 'Rotterdam', code: 'RTM' }
     ];
 }
+
+@Component({
+    standalone: false,
+    template: `
+        <p-multiselect [options]="options" optionLabel="name" [filter]="true" [disabled]="disabled" [placeholder]="placeholder" [(ngModel)]="selected">
+            <ng-template pTemplate="empty">
+                <div class="only-empty-template">Nothing here</div>
+            </ng-template>
+        </p-multiselect>
+    `
+})
+class TestEmptyTemplateOnlyMultiSelectComponent {
+    options: City[] = [
+        { name: 'New York', code: 'NY' },
+        { name: 'Rome', code: 'RM' }
+    ];
+
+    selected: City[] = [];
+
+    disabled = false;
+
+    placeholder: string | undefined;
+}
+
+describe('MultiSelect empty template fallback and label data-p', () => {
+    let component: TestEmptyTemplateOnlyMultiSelectComponent;
+    let fixture: ComponentFixture<TestEmptyTemplateOnlyMultiSelectComponent>;
+    let multiSelect: MultiSelect;
+
+    const settle = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+
+    const labelDataP = (): string => fixture.debugElement.query(By.css('[data-pc-section="label"]')).nativeElement.getAttribute('data-p') ?? '';
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            declarations: [TestEmptyTemplateOnlyMultiSelectComponent],
+            imports: [CommonModule, FormsModule, MultiSelectModule],
+            providers: [provideNoopAnimations(), provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestEmptyTemplateOnlyMultiSelectComponent);
+        component = fixture.componentInstance;
+        multiSelect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should render the empty template when a filter has no matches and there is no emptyfilter template', async () => {
+        multiSelect.show();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const filterInput = fixture.debugElement.query(By.css('input[role="searchbox"]'));
+        expect(filterInput).toBeTruthy();
+        filterInput.nativeElement.value = 'xyz';
+        filterInput.nativeElement.dispatchEvent(new Event('input'));
+        await settle();
+
+        const emptyMessage = fixture.debugElement.query(By.css('[data-pc-section="emptymessage"]'));
+        expect(emptyMessage).toBeTruthy();
+        expect(emptyMessage.nativeElement.textContent.trim()).toBe('Nothing here');
+    });
+
+    it('should mark the label as empty only while nothing is selected', async () => {
+        expect(labelDataP().split(' ')).toContain('empty');
+
+        component.selected = [component.options[0]];
+        await settle();
+
+        expect(labelDataP().split(' ')).not.toContain('empty');
+    });
+
+    it('should mark the label as disabled only while the component is disabled', async () => {
+        expect(labelDataP().split(' ')).not.toContain('disabled');
+
+        component.disabled = true;
+        await settle();
+
+        expect(labelDataP().split(' ')).toContain('disabled');
+    });
+
+    it('should mark the label as placeholder, and not as empty, while the placeholder is shown', async () => {
+        component.placeholder = 'Select cities';
+        await settle();
+
+        expect(labelDataP().split(' ')).toContain('placeholder');
+        expect(labelDataP().split(' ')).not.toContain('empty');
+    });
+});

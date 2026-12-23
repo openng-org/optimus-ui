@@ -1643,18 +1643,14 @@ describe('ConfirmPopup', () => {
             class TestPTCase4Component {
                 isVisible = false;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    content: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.visible ? 'white' : 'gray'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    content: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.visible ? 'white' : 'gray'
+                        }
+                    })
                 };
 
                 constructor(private confirmationService: ConfirmationService) {}
