@@ -1520,7 +1520,7 @@ export class InputMask extends BaseInput<InputMaskPassThrough> {
     }
 
     clear() {
-        clearTimeout(this.caretTimeoutId);
+        this.clearTimeouts();
         if (this.defaultBuffer) {
             this.buffer = this.defaultBuffer.split('');
         }
