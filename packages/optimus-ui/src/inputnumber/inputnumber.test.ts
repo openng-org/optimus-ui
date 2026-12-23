@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -1188,6 +1188,86 @@ describe('InputNumber', () => {
             const buttonsContainer = testFixture.debugElement.query(By.css('.p-inputnumber-button-group'));
             expect(buttonsContainer || incrementBtn).toBeTruthy();
             expect(testComponent.value).toBe(1234.56);
+        });
+    });
+
+    describe('Focus State', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.OnPush,
+            selector: 'test-projecting-panel',
+            standalone: false,
+            template: `
+                @if (visible) {
+                    <div><ng-content /></div>
+                }
+            `
+        })
+        class TestProjectingPanelComponent {
+            @Input() visible: boolean = true;
+        }
+
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            standalone: false,
+            template: `
+                <test-projecting-panel [visible]="visible">
+                    <p-inputNumber></p-inputNumber>
+                </test-projecting-panel>
+            `
+        })
+        class TestInputNumberInPanelComponent {
+            visible: boolean = true;
+        }
+
+        let testFixture: ComponentFixture<TestInputNumberInPanelComponent>;
+        let hostElement: HTMLElement;
+        let inputElement: HTMLInputElement;
+
+        beforeEach(async () => {
+            await TestBed.resetTestingModule();
+            await TestBed.configureTestingModule({
+                imports: [InputNumberModule],
+                declarations: [TestProjectingPanelComponent, TestInputNumberInPanelComponent],
+                providers: [provideZonelessChangeDetection()]
+            }).compileComponents();
+
+            testFixture = TestBed.createComponent(TestInputNumberInPanelComponent);
+            document.body.appendChild(testFixture.nativeElement);
+            await testFixture.whenStable();
+
+            hostElement = testFixture.debugElement.query(By.directive(InputNumber)).nativeElement;
+            inputElement = testFixture.debugElement.query(By.css('input')).nativeElement;
+        });
+
+        afterEach(() => {
+            testFixture.nativeElement.remove();
+        });
+
+        it('should reflect the focus state in data-p', async () => {
+            inputElement.focus();
+            await testFixture.whenStable();
+
+            expect(hostElement.getAttribute('data-p')).toContain('focus');
+
+            inputElement.blur();
+            await testFixture.whenStable();
+
+            expect(hostElement.getAttribute('data-p')).not.toContain('focus');
+        });
+
+        it('should not throw NG0100 when the focused input is removed during change detection', async () => {
+            inputElement.focus();
+            await testFixture.whenStable();
+
+            expect(document.activeElement).toBe(inputElement);
+            expect(hostElement.getAttribute('data-p')).toContain('focus');
+
+            testFixture.componentInstance.visible = false;
+            testFixture.changeDetectorRef.markForCheck();
+
+            expect(() => testFixture.detectChanges()).not.toThrow();
+            expect(document.activeElement).not.toBe(inputElement);
+            expect(hostElement.getAttribute('data-p')).not.toContain('focus');
         });
     });
 
