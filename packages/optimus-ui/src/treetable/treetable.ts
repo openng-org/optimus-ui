@@ -2048,13 +2048,17 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     readonly rowCheckboxes = new Set<TTCheckbox>();
 
-    toggleRowCheckbox(originalEvent: Event, rowNode: any) {
+    toggleRowCheckboxFromKeyboard(originalEvent: KeyboardEvent, rowNode: any) {
         for (const checkbox of this.rowCheckboxes) {
             if (checkbox.disabled && checkbox.rowNode?.node === rowNode.node) {
                 return;
             }
         }
 
+        this.toggleRowCheckbox(originalEvent, rowNode);
+    }
+
+    toggleRowCheckbox(originalEvent: Event, rowNode: any) {
         if (this.selectionKeys) {
             this.toggleCheckbox({ originalEvent, rowNode, check: !this.isNodeSelected(rowNode.node) });
         } else {
@@ -3267,7 +3271,7 @@ export class TTSelectableRow extends BaseComponent {
                 return;
             }
             if (!event.repeat) {
-                this.tt.toggleRowCheckbox(event, this.rowNode);
+                this.tt.toggleRowCheckboxFromKeyboard(event, this.rowNode);
             }
         } else {
             this.onClick(event);
@@ -3934,7 +3938,7 @@ export class TTRow extends BaseComponent {
 
         event.preventDefault();
         if (!event.repeat && !this.selectableRow?.ttSelectableRowDisabled) {
-            this.tt.toggleRowCheckbox(event, this.rowNode);
+            this.tt.toggleRowCheckboxFromKeyboard(event, this.rowNode);
         }
     }
 

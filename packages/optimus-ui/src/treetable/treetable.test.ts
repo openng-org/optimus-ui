@@ -4169,7 +4169,12 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         template: `
             <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys" [(selection)]="selection" (onNodeSelect)="selects = selects + 1">
                 <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
-                    @if (splitRow) {
+                    @if (paired) {
+                        <tr [ttRow]="rowNode">
+                            <td><p-treetable-checkbox [value]="rowNode" /></td>
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="true" /></td>
+                        </tr>
+                    } @else if (splitRow) {
                         <tr [ttRow]="rowNode">
                             <td>{{ rowData.name }}</td>
                         </tr>
@@ -4209,6 +4214,7 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         columns = [{ field: 'name', header: 'Name' }];
         selectionKeys: any = {};
         selection: TreeNode[] = [];
+        paired = false;
         splitRow = false;
         selectableOnly = false;
         combined = false;
@@ -4274,6 +4280,22 @@ describe('TreeTable row checkbox focus (#2408)', () => {
         expect(host.selectionKeys['0']?.checked).toBe(true);
         expect(host.selects).toBe(0);
         expect(host.selection).toHaveLength(0);
+    });
+
+    it('should keep an enabled checkbox in sync when a disabled copy shares the node', async () => {
+        const host = fixture.componentInstance;
+        host.paired = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        const input = firstRow().querySelector<HTMLInputElement>('input[type="checkbox"]:enabled')!;
+        input.click();
+        await fixture.whenStable();
+        expect(input.checked).toBe(true);
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+        input.click();
+        await fixture.whenStable();
+        expect(input.checked).toBe(false);
+        expect(host.selectionKeys['0']).toBeUndefined();
     });
 
     it('should respect a disabled checkbox rendered in a separate row for the same node', async () => {
