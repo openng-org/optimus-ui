@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { SharedModule } from '@openng/optimus-ui/api';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { BlockUI, BlockUIModule } from './blockui';
 
 @Component({
@@ -1056,6 +1057,178 @@ describe('BlockUI', () => {
 
                 expect(hookCalled).toBe(true);
             });
+        });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'test-blockui-teardown',
+    imports: [BlockUI],
+    template: `
+        <div #box class="box"></div>
+        @if (show) {
+            <div>
+                <p-blockui [blocked]="blocked" [target]="useBox ? boxTarget : undefined" />
+            </div>
+        }
+    `
+})
+class TestBlockUITeardownComponent {
+    @ViewChild('box', { static: true }) box!: ElementRef<HTMLElement>;
+    blocked = false;
+    useBox = false;
+    show = true;
+    boxTarget = { getBlockableElement: () => this.box.nativeElement };
+}
+
+describe('BlockUI teardown', () => {
+    let fixture: ComponentFixture<TestBlockUITeardownComponent>;
+    let host: TestBlockUITeardownComponent;
+    let blockUI: BlockUI;
+    let mask: HTMLElement;
+
+    const update = (changes: Partial<Pick<TestBlockUITeardownComponent, 'blocked' | 'useBox' | 'show'>>) => {
+        Object.assign(host, changes);
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({
+            imports: [TestBlockUITeardownComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        fixture = TestBed.createComponent(TestBlockUITeardownComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+
+        const debugElement = fixture.debugElement.query(By.directive(BlockUI));
+        blockUI = debugElement.componentInstance;
+        mask = debugElement.nativeElement;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+        mask.remove();
+        document.body.classList.remove('p-overflow-hidden');
+    });
+
+    describe('blocking again during the leave animation', () => {
+        it('should stay blocked when the leave animation ends', () => {
+            update({ blocked: true });
+            update({ blocked: false });
+            update({ blocked: true });
+
+            expect(mask.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(blockUI._blocked).toBe(true);
+            expect(mask.style.display).toBe('flex');
+            expect(mask.classList.contains('p-overlay-mask')).toBe(true);
+            expect(mask.parentElement).toBe(document.body);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        });
+
+        it('should not leave a z-index entry behind', () => {
+            const baseZIndex = ZIndexUtils.getCurrent();
+
+            update({ blocked: true });
+            update({ blocked: false });
+            update({ blocked: true });
+            mask.dispatchEvent(new Event('animationend'));
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
+        });
+    });
+
+    describe('a target whose blockable element is the body', () => {
+        const useBodyTarget = () => {
+            host.boxTarget = { getBlockableElement: () => document.body };
+            update({ useBox: true });
+        };
+
+        it('should not release a body scroll lock it did not take when unblocked', () => {
+            document.body.classList.add('p-overflow-hidden');
+            useBodyTarget();
+            update({ blocked: true });
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+            expect(mask.parentElement).not.toBe(document.body);
+        });
+
+        it('should not release a body scroll lock it did not take when destroyed', () => {
+            document.body.classList.add('p-overflow-hidden');
+            useBodyTarget();
+            update({ blocked: true });
+            fixture.destroy();
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        });
+    });
+
+    describe('changing the target while blocked', () => {
+        it('should unblock the body scroll when a target is set after blocking the page', () => {
+            update({ blocked: true });
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+            update({ useBox: true });
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(mask.parentElement).not.toBe(document.body);
+            expect(mask.style.display).toBe('none');
+        });
+
+        it('should unblock without an error when the target is removed after blocking it', () => {
+            update({ useBox: true });
+            update({ blocked: true });
+            expect(mask.parentElement).toBe(host.box.nativeElement);
+
+            update({ useBox: false });
+            update({ blocked: false });
+
+            expect(() => blockUI.destroyModal()).not.toThrow();
+            expect(mask.style.display).toBe('none');
+            expect(mask.parentElement).toBe(host.box.nativeElement);
+        });
+    });
+
+    describe('destroying', () => {
+        it('should undo the block when destroyed during the leave animation', () => {
+            const baseZIndex = ZIndexUtils.getCurrent();
+
+            update({ blocked: true });
+            update({ blocked: false });
+            update({ show: false });
+
+            expect(blockUI.animationEndListener).toBeNull();
+            expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(mask.isConnected).toBe(false);
+        });
+
+        it('should remove the mask from the body when a page-level BlockUI is destroyed while blocked', () => {
+            update({ blocked: true });
+            update({ show: false });
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(mask.isConnected).toBe(false);
+        });
+
+        it('should remove the mask from the target when destroyed while blocked', () => {
+            update({ useBox: true });
+            update({ blocked: true });
+            update({ show: false });
+
+            expect(host.box.nativeElement.contains(mask)).toBe(false);
         });
     });
 });
