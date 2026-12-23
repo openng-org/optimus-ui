@@ -385,6 +385,35 @@ describe('TieredMenu', () => {
                 expect(document.activeElement).toBe(rootList);
             });
 
+            it('should retain the keyboard activation target when first hovering a leaf', async () => {
+                const open = vi.fn();
+                const quit = vi.fn();
+                component.model = [
+                    { label: 'Open', command: open },
+                    { label: 'Quit', command: quit }
+                ];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+
+                const rootList = tieredMenuElement.querySelector<HTMLElement>('ul[role="menu"]')!;
+                const openItem = tieredMenuElement.querySelector('li[aria-label="Open"]')!;
+                const quitItem = tieredMenuElement.querySelector('li[aria-label="Quit"]')!;
+
+                rootList.focus();
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(openItem.id);
+
+                enterItem(quitItem);
+                await fixture.whenStable();
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(openItem.id);
+
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+                await fixture.whenStable();
+                expect(open).toHaveBeenCalledOnce();
+                expect(quit).not.toHaveBeenCalled();
+            });
+
             it('should open a nested submenu on mouse hover', async () => {
                 component.model = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Project' }] }] }];
                 fixture.changeDetectorRef.markForCheck();
@@ -717,6 +746,34 @@ describe('TieredMenu', () => {
             expect(popupTieredMenu.visible).toBe(true);
 
             document.body.click();
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.visible).toBe(false);
+        });
+
+        it('should dismiss the visible popup on resize after hovering a root leaf', async () => {
+            vi.spyOn(window.navigator, 'maxTouchPoints', 'get').mockReturnValue(0);
+            popupComponent.model = [...popupComponent.model, { label: 'Help' }];
+            popupFixture.changeDetectorRef.markForCheck();
+            await popupFixture.whenStable();
+
+            const toggleButton: HTMLButtonElement = popupComponent.toggleButton.nativeElement;
+            toggleButton.click();
+            await expect.poll(() => popupTieredMenu.resizeListener).toBeTypeOf('function');
+            popupTieredMenu.queryMatches.set(false);
+
+            const host = popupFixture.nativeElement as HTMLElement;
+            const actions = host.querySelector<HTMLElement>('li[aria-label="Actions"] > .p-tieredmenu-item-content')!;
+            const help = host.querySelector<HTMLElement>('li[aria-label="Help"] > .p-tieredmenu-item-content')!;
+            actions.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.activeItemPath()).toHaveLength(1);
+
+            help.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.activeItemPath()).toHaveLength(0);
+            expect(popupTieredMenu.visible).toBe(true);
+
+            window.dispatchEvent(new Event('resize'));
             await popupFixture.whenStable();
             expect(popupTieredMenu.visible).toBe(false);
         });

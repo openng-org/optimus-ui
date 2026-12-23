@@ -727,10 +727,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             if (isNotEmpty(path)) {
                 this.bindOutsideClickListener();
                 this.bindResizeListener();
-            } else {
-                if (!this.popup || !this.visible) {
-                    this.unbindOutsideClickListener();
-                }
+            } else if (!this.popup || !this.visible) {
+                this.unbindOutsideClickListener();
                 this.unbindResizeListener();
             }
         });
@@ -898,11 +896,12 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             return;
         }
 
-        const { originalEvent, pointerType } = event;
+        const { originalEvent, pointerType, processedItem } = event;
+        const isMouseHover = pointerType === 'mouse' && (this.dirty || this.isProcessedItemGroup(processedItem));
         const isPenHover = pointerType === 'pen' && originalEvent.buttons === 0 && this.dirty;
         const isLegacyMouseHover = !pointerType && this.dirty && !isTouchDevice();
 
-        if ((pointerType === 'mouse' || isPenHover || isLegacyMouseHover) && this.isValidItem(event.processedItem)) {
+        if ((isMouseHover || isPenHover || isLegacyMouseHover) && this.isValidItem(processedItem)) {
             this.onItemChange(event, 'hover');
         }
     }
