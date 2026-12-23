@@ -5060,7 +5060,7 @@ describe('Select options changed in place', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-select [options]="options" optionLabel="label" optionValue="value" [(ngModel)]="value">
+        <p-select [options]="options" optionLabel="label" optionValue="value" [(ngModel)]="value" [filter]="true">
             <ng-template #selectedItem let-option>
                 <span class="selected-item-label">{{ option.label }}</span>
             </ng-template>
@@ -5115,6 +5115,19 @@ describe('Select options re-align and stale selected option', () => {
         await settle();
 
         expect(selectedItemLabel()).toBeUndefined();
+    });
+
+    it('should keep rendering the selected item when the filter hides the selected option', async () => {
+        select.show();
+        await settle();
+
+        const filterInput = document.querySelector('input.p-select-filter') as HTMLInputElement;
+        filterInput.value = 'B';
+        filterInput.dispatchEvent(new Event('input'));
+        await settle();
+
+        expect(select.visibleOptions().map((option) => option.label)).toEqual(['B']);
+        expect(selectedItemLabel()).toBe('A');
     });
 
     it('should re-align the open overlay when the options change', async () => {
