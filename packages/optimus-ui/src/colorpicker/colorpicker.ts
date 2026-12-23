@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { AfterViewChecked, booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, EventEmitter, forwardRef, inject, InjectionToken, input, Input, NgModule, Output, TemplateRef, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
@@ -13,7 +12,6 @@ import { OverlayModule } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPickerPassThrough } from '@openng/optimus-ui/types/colorpicker';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { ColorPickerStyle } from './style/colorpickerstyle';
 
 export const COLORPICKER_VALUE_ACCESSOR: any = {
@@ -24,6 +22,8 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
 
 const COLORPICKER_INSTANCE = new InjectionToken<ColorPicker>('COLORPICKER_INSTANCE');
 
+const clampChannel = (channel: unknown, max: number, fallback: number) => (typeof channel === 'number' && !Number.isNaN(channel) ? Math.min(max, Math.max(0, channel)) : fallback);
+
 /**
  * ColorPicker groups a collection of contents in tabs.
  * @group Components
@@ -31,32 +31,34 @@ const COLORPICKER_INSTANCE = new InjectionToken<ColorPicker>('COLORPICKER_INSTAN
 @Component({
     selector: 'p-colorPicker, p-colorpicker, p-color-picker',
     standalone: true,
-    imports: [CommonModule, AutoFocusModule, SharedModule, Bind, MotionModule, OverlayModule],
+    imports: [AutoFocusModule, SharedModule, Bind, MotionModule, OverlayModule],
     hostDirectives: [Bind],
     template: `
-        <input
-            *ngIf="!inline"
-            #input
-            type="text"
-            [class]="cx('preview')"
-            readonly
-            [attr.tabindex]="tabindex"
-            [attr.disabled]="$disabled() ? '' : undefined"
-            (click)="onInputClick()"
-            (keydown)="onInputKeydown($event)"
-            (focus)="onInputFocus()"
-            [attr.id]="inputId"
-            [style.backgroundColor]="inputBgColor"
-            [attr.aria-label]="ariaLabel"
-            [pAutoFocus]="autofocus"
-            [pBind]="ptm('preview')"
-        />
+        @if (!inline) {
+            <input
+                #input
+                type="text"
+                [class]="cx('preview')"
+                readonly
+                [attr.tabindex]="tabindex"
+                [attr.disabled]="$disabled() ? '' : undefined"
+                (click)="onInputClick()"
+                (keydown)="onInputKeydown($event)"
+                (focus)="onInputFocus()"
+                [attr.id]="inputId"
+                [style.backgroundColor]="inputBgColor"
+                [attr.aria-label]="ariaLabel"
+                [pAutoFocus]="autofocus"
+                [pBind]="ptm('preview')"
+            />
+        }
 
         <p-overlay
             #overlay
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
             [options]="overlayOptions()"
+            [autoZIndex]="autoZIndex ? undefined : false"
             [target]="'@parent'"
             [inline]="inline"
             [appendTo]="$appendTo()"
@@ -281,6 +283,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     pickHue(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.hueViewChild) {
+            return;
+        }
+
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let top: number = this.hueViewChild?.nativeElement.getBoundingClientRect().top + ((this.document as any).defaultView.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
         this.value = this.validateHSB({
@@ -328,6 +334,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     pickColor(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.colorSelectorViewChild) {
+            return;
+        }
+
         let pageX = position ? position.pageX : (event as MouseEvent).pageX;
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let rect = this.colorSelectorViewChild?.nativeElement.getBoundingClientRect();
@@ -358,7 +368,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
                 break;
 
             case 'hsb':
-                val = this.value;
+                val = { ...this.value };
                 break;
         }
 
@@ -415,6 +425,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     hide() {
+        this.onDragEnd();
         this.overlayVisible = false;
         this.cd.markForCheck();
     }
@@ -498,25 +509,25 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
 
     validateHSB(hsb: { h: number; s: number; b: number }) {
         return {
-            h: Math.min(360, Math.max(0, hsb.h)),
-            s: Math.min(100, Math.max(0, hsb.s)),
-            b: Math.min(100, Math.max(0, hsb.b))
+            h: clampChannel(hsb.h, 360, 0),
+            s: clampChannel(hsb.s, 100, 100),
+            b: clampChannel(hsb.b, 100, 100)
         };
     }
 
     validateRGB(rgb: { r: number; g: number; b: number }) {
         return {
-            r: Math.min(255, Math.max(0, rgb.r)),
-            g: Math.min(255, Math.max(0, rgb.g)),
-            b: Math.min(255, Math.max(0, rgb.b))
+            r: clampChannel(rgb.r, 255, 0),
+            g: clampChannel(rgb.g, 255, 0),
+            b: clampChannel(rgb.b, 255, 0)
         };
     }
 
     validateHEX(hex: string) {
-        var len = 6 - hex.length;
+        let len = 6 - hex.length;
         if (len > 0) {
-            var o: any = [];
-            for (var i = 0; i < len; i++) {
+            let o: any = [];
+            for (let i = 0; i < len; i++) {
                 o.push('0');
             }
             o.push(hex);
@@ -538,14 +549,14 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     RGBtoHSB(rgb: { r: number; g: number; b: number }) {
-        var hsb = {
+        let hsb = {
             h: 0,
             s: 0,
             b: 0
         };
-        var min = Math.min(rgb.r, rgb.g, rgb.b);
-        var max = Math.max(rgb.r, rgb.g, rgb.b);
-        var delta = max - min;
+        let min = Math.min(rgb.r, rgb.g, rgb.b);
+        let max = Math.max(rgb.r, rgb.g, rgb.b);
+        let delta = max - min;
         hsb.b = max;
         hsb.s = max != 0 ? (255 * delta) / max : 0;
         if (hsb.s != 0) {
@@ -569,7 +580,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     HSBtoRGB(hsb: { h: number; s: number; b: number }) {
-        var rgb = {
+        let rgb = {
             r: 0,
             g: 0,
             b: 0
@@ -622,9 +633,9 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     RGBtoHEX(rgb: { r: number; g: number; b: number }) {
-        var hex = [rgb.r.toString(16), rgb.g.toString(16), rgb.b.toString(16)];
+        let hex = [rgb.r.toString(16), rgb.g.toString(16), rgb.b.toString(16)];
 
-        for (var key in hex) {
+        for (let key in hex) {
             if (hex[key].length == 1) {
                 hex[key] = '0' + hex[key];
             }
@@ -658,11 +669,11 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
                     break;
 
                 case 'rgb':
-                    this.value = this.RGBtoHSB(value);
+                    this.value = this.RGBtoHSB(this.validateRGB(value));
                     break;
 
                 case 'hsb':
-                    this.value = value;
+                    this.value = this.validateHSB(value);
                     break;
             }
         } else {
@@ -675,13 +686,12 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
     }
 
     onDestroy() {
+        this.unbindDocumentMousemoveListener();
+        this.unbindDocumentMouseupListener();
+
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
             this.scrollHandler = null;
-        }
-
-        if (this.overlayViewChild?.nativeElement && this.autoZIndex) {
-            ZIndexUtils.clear(this.overlayViewChild?.nativeElement);
         }
     }
 }

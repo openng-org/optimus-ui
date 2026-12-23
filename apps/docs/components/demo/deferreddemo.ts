@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, EventEmitter, Inject, Input, OnInit, Output, PLATFORM_ID } from '@angular/core';
+import { Component, ElementRef, Inject, Input, OnInit, output, PLATFORM_ID } from '@angular/core';
 
 @Component({
     selector: 'p-deferred-demo',
@@ -25,7 +25,7 @@ export class DeferredDemo implements OnInit {
 
     @Input() options: any;
 
-    @Output() load: EventEmitter<boolean> = new EventEmitter<boolean>();
+    readonly loaded = output<void>();
 
     constructor(
         public el: ElementRef,
@@ -41,7 +41,7 @@ export class DeferredDemo implements OnInit {
                     this.timeout = setTimeout(() => {
                         this.visible = true;
                         this.observer.unobserve(this.el?.nativeElement);
-                        this.load.emit();
+                        this.loaded.emit();
                     }, 350);
                 }
             }, this.options);

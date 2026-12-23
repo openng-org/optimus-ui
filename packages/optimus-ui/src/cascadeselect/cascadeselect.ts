@@ -27,7 +27,7 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
-import { calculateScrollbarWidth, equals, findLastIndex, findSingle, focus, getHiddenElementOuterWidth, getOffset, getOuterWidth, getViewport, isEmpty, isNotEmpty, isPrintableCharacter, resolveFieldData, uuid } from '@openng/optimus-ui-utils';
+import { equals, findLastIndex, findSingle, focus, getHiddenElementOuterWidth, getOffset, getOuterWidth, getViewport, isEmpty, isNotEmpty, isPrintableCharacter, resolveFieldData, uuid } from '@openng/optimus-ui-utils';
 import { OverlayOptions, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -63,7 +63,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
     standalone: true,
     imports: [CommonModule, Ripple, AngleRightIcon, SharedModule, Bind],
     template: `
-        <ng-template ngFor let-processedOption [ngForOf]="options" let-i="index">
+        @for (processedOption of options; track processedOption; let i = $index) {
             <li
                 [class]="cx('option', { processedOption })"
                 role="treeitem"
@@ -73,6 +73,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                 [id]="getOptionId(processedOption)"
                 [attr.aria-label]="getOptionLabelToRender(processedOption)"
                 [attr.aria-selected]="isOptionGroup(processedOption) ? undefined : isOptionSelected(processedOption)"
+                [attr.data-p-selected-path]="isOnSelectedPath(processedOption)"
                 [attr.aria-posinset]="i + 1"
             >
                 <div
@@ -83,42 +84,46 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                     pRipple
                     [pBind]="getPTOptions(processedOption, i, 'optionContent')"
                 >
-                    <ng-container *ngIf="optionTemplate; else defaultOptionTemplate">
+                    @if (optionTemplate) {
                         <ng-container *ngTemplateOutlet="optionTemplate; context: { $implicit: processedOption?.option, level: level }"></ng-container>
-                    </ng-container>
-                    <ng-template #defaultOptionTemplate>
+                    } @else {
                         <span [class]="cx('optionText')" [pBind]="getPTOptions(processedOption, i, 'optionText')">{{ getOptionLabelToRender(processedOption) }}</span>
-                    </ng-template>
-                    <span [class]="cx('groupIcon')" *ngIf="isOptionGroup(processedOption)" [pBind]="getPTOptions(processedOption, i, 'groupIcon')">
-                        <svg data-p-icon="angle-right" *ngIf="!groupicon" [pBind]="getPTOptions(processedOption, index, 'groupIcon')" />
-                        <ng-template *ngTemplateOutlet="groupicon"></ng-template>
-                    </span>
+                    }
+                    @if (isOptionGroup(processedOption)) {
+                        <span [class]="cx('groupIcon')" [pBind]="getPTOptions(processedOption, i, 'groupIcon')">
+                            @if (!groupicon) {
+                                <svg data-p-icon="angle-right" [pBind]="getPTOptions(processedOption, index, 'groupIcon')" />
+                            }
+                            <ng-template *ngTemplateOutlet="groupicon"></ng-template>
+                        </span>
+                    }
                 </div>
-                <ul
-                    pCascadeSelectSub
-                    *ngIf="isOptionGroup(processedOption) && isOptionActive(processedOption)"
-                    [attrrole]="'group'"
-                    [class]="cx('optionList')"
-                    [selectId]="selectId"
-                    [focusedOptionId]="focusedOptionId"
-                    [activeOptionPath]="activeOptionPath"
-                    [options]="getOptionGroupChildren(processedOption)"
-                    [optionLabel]="optionLabel"
-                    [optionValue]="optionValue"
-                    [level]="level + 1"
-                    (onChange)="onChange.emit($event)"
-                    (onFocusChange)="onFocusChange.emit($event)"
-                    (onFocusEnterChange)="onFocusEnterChange.emit($event)"
-                    [optionGroupLabel]="optionGroupLabel"
-                    [optionGroupChildren]="optionGroupChildren"
-                    [dirty]="dirty"
-                    [optionTemplate]="optionTemplate"
-                    [pBind]="ptm('optionList')"
-                    [pt]="pt"
-                    [unstyled]="unstyled()"
-                ></ul>
+                @if (isOptionGroup(processedOption) && isOptionActive(processedOption)) {
+                    <ul
+                        pCascadeSelectSub
+                        [attr.role]="'group'"
+                        [class]="cx('optionList')"
+                        [selectId]="selectId"
+                        [focusedOptionId]="focusedOptionId"
+                        [activeOptionPath]="activeOptionPath"
+                        [options]="getOptionGroupChildren(processedOption)"
+                        [optionLabel]="optionLabel"
+                        [optionValue]="optionValue"
+                        [level]="level + 1"
+                        (onChange)="onChange.emit($event)"
+                        (onFocusChange)="onFocusChange.emit($event)"
+                        (onFocusEnterChange)="onFocusEnterChange.emit($event)"
+                        [optionGroupLabel]="optionGroupLabel"
+                        [optionGroupChildren]="optionGroupChildren"
+                        [dirty]="dirty"
+                        [optionTemplate]="optionTemplate"
+                        [pBind]="ptm('optionList')"
+                        [pt]="pt"
+                        [unstyled]="unstyled()"
+                    ></ul>
+                }
             </li>
-        </ng-template>
+        }
     `,
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -161,9 +166,7 @@ export class CascadeSelectSub extends BaseComponent {
 
     _componentStyle = inject(CascadeSelectStyle);
 
-    constructor(public cascadeselect: CascadeSelect) {
-        super();
-    }
+    cascadeselect: CascadeSelect = inject(forwardRef(() => CascadeSelect));
 
     getPTOptions(processedOption: any, index: number, key: string) {
         return this.ptm(key, {
@@ -234,7 +237,11 @@ export class CascadeSelectSub extends BaseComponent {
     }
 
     isOptionSelected(processedOption) {
-        return equals(this.cascadeselect?.modelValue(), processedOption?.option);
+        return !this.isOptionGroup(processedOption) && this.isOnSelectedPath(processedOption);
+    }
+
+    isOnSelectedPath(processedOption) {
+        return this.cascadeselect.isOptionOnSelectedPath(processedOption.key);
     }
 
     isOptionActive(processedOption) {
@@ -251,7 +258,7 @@ export class CascadeSelectSub extends BaseComponent {
         const viewport = <any>getViewport();
         const sublistWidth = this.el.nativeElement.childNodes[0].offsetParent ? this.el.nativeElement.children[0].offsetWidth : getHiddenElementOuterWidth(this.el.nativeElement.children[0]);
         const itemOuterWidth = <any>getOuterWidth(parentItem.children[0]);
-        if (parseInt(containerOffset.left, 10) + itemOuterWidth + sublistWidth > viewport.width - calculateScrollbarWidth()) {
+        if (parseInt(containerOffset.left, 10) + itemOuterWidth + sublistWidth > viewport.width) {
             this.el.nativeElement.children[0].style.left = '-200%';
         }
     }
@@ -291,37 +298,47 @@ export class CascadeSelectSub extends BaseComponent {
             />
         </div>
         <span [class]="cx('label')" [pBind]="ptm('label')">
-            <ng-container *ngIf="valueTemplate || _valueTemplate; else defaultValueTemplate">
+            @if (valueTemplate || _valueTemplate) {
                 <ng-container *ngTemplateOutlet="valueTemplate || _valueTemplate; context: { $implicit: value, placeholder: placeholder }"></ng-container>
-            </ng-container>
-            <ng-template #defaultValueTemplate>
+            } @else {
                 {{ label() }}
-            </ng-template>
+            }
         </span>
 
-        <ng-container *ngIf="$filled() && !$disabled() && showClear">
-            <svg data-p-icon="times" *ngIf="!clearIconTemplate && !_clearIconTemplate" [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')" [attr.aria-hidden]="true" />
-            <span *ngIf="clearIconTemplate || _clearIconTemplate" [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')" [attr.aria-hidden]="true">
-                <ng-template *ngTemplateOutlet="clearIconTemplate || _clearIconTemplate"></ng-template>
-            </span>
-        </ng-container>
+        @if ($filled() && !$disabled() && showClear) {
+            @if (!clearIconTemplate && !_clearIconTemplate) {
+                <svg data-p-icon="times" [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')" [attr.aria-hidden]="true" />
+            }
+            @if (clearIconTemplate || _clearIconTemplate) {
+                <span [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')" [attr.aria-hidden]="true">
+                    <ng-template *ngTemplateOutlet="clearIconTemplate || _clearIconTemplate"></ng-template>
+                </span>
+            }
+        }
 
         <div [class]="cx('dropdown')" role="button" aria-haspopup="listbox" [attr.aria-expanded]="overlayVisible ?? false" [pBind]="ptm('dropdown')" [attr.aria-hidden]="true">
-            <ng-container *ngIf="loading; else elseBlock">
-                <ng-container *ngIf="loadingIconTemplate || _loadingIconTemplate">
+            @if (loading) {
+                @if (loadingIconTemplate || _loadingIconTemplate) {
                     <ng-container *ngTemplateOutlet="loadingIconTemplate || _loadingIconTemplate"></ng-container>
-                </ng-container>
-                <ng-container *ngIf="!loadingIconTemplate && !_loadingIconTemplate">
-                    <span *ngIf="loadingIcon" [class]="cn(cx('loadingIcon'), loadingIcon + 'pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
-                    <span *ngIf="!loadingIcon" [class]="cn(cx('loadingIcon'), loadingIcon + ' pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
-                </ng-container>
-            </ng-container>
-            <ng-template #elseBlock>
-                <svg data-p-icon="chevron-down" *ngIf="!triggerIconTemplate && !_triggerIconTemplate" [class]="cx('dropdownIcon')" [pBind]="ptm('dropdownIcon')" />
-                <span *ngIf="triggerIconTemplate || _triggerIconTemplate" [class]="cx('dropdownIcon')" [pBind]="ptm('dropdownIcon')">
-                    <ng-template *ngTemplateOutlet="triggerIconTemplate || _triggerIconTemplate"></ng-template>
-                </span>
-            </ng-template>
+                }
+                @if (!loadingIconTemplate && !_loadingIconTemplate) {
+                    @if (loadingIcon) {
+                        <span [class]="cn(cx('loadingIcon'), loadingIcon, 'pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
+                    }
+                    @if (!loadingIcon) {
+                        <span [class]="cn(cx('loadingIcon'), 'pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
+                    }
+                }
+            } @else {
+                @if (!triggerIconTemplate && !_triggerIconTemplate) {
+                    <svg data-p-icon="chevron-down" [class]="cx('dropdownIcon')" [pBind]="ptm('dropdownIcon')" />
+                }
+                @if (triggerIconTemplate || _triggerIconTemplate) {
+                    <span [class]="cx('dropdownIcon')" [pBind]="ptm('dropdownIcon')">
+                        <ng-template *ngTemplateOutlet="triggerIconTemplate || _triggerIconTemplate"></ng-template>
+                    </span>
+                }
+            }
         </div>
         <span role="status" aria-live="polite" class="p-hidden-accessible" [pBind]="ptm('hiddenSearchResult')">
             {{ searchResultMessageText }}
@@ -338,7 +355,7 @@ export class CascadeSelectSub extends BaseComponent {
             [motionOptions]="motionOptions()"
             (onAfterLeave)="onOverlayAfterLeave()"
             (onBeforeShow)="onBeforeShow.emit($event)"
-            (onShow)="show($event)"
+            (onShow)="onShow.emit($event)"
             (onBeforeHide)="onBeforeHide.emit($event)"
             (onHide)="hide($event)"
         >
@@ -369,7 +386,7 @@ export class CascadeSelectSub extends BaseComponent {
                             [attr.role]="'tree'"
                             [attr.aria-orientation]="'horizontal'"
                             [pBind]="ptm('list')"
-                            [attr.aria-label]="listlabel"
+                            [attr.aria-label]="listLabel"
                             [pt]="pt"
                             [unstyled]="unstyled()"
                         ></ul>
@@ -468,10 +485,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     @Input() styleClass: string | undefined;
     /**
-     * An array of selectitems to display as the available options.
+     * The available options, including primitive values and nested option objects.
      * @group Props
      */
-    @Input() options: string[] | string | undefined;
+    @Input() options: readonly unknown[] | null | undefined;
     /**
      * Property name or getter function to use as the label of an option.
      * @group Props
@@ -498,10 +515,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     @Input() placeholder: string | undefined;
     /**
-     * Selected value of the component.
+     * The selected option or its configured option value.
      * @group Props
      */
-    @Input() value: string | undefined | null;
+    @Input() value: unknown;
     /**
      * A property to uniquely identify an option.
      * @group Props
@@ -744,6 +761,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     processedOptions: string[] | string | undefined = [];
 
+    private readonly selectedPathRevision = signal(0);
+
+    private readonly selectedOptionKeys = computed(() => {
+        this.selectedPathRevision();
+        return new Set<string>(this.findOptionPathByValue(this.modelValue())?.map((option) => option.key));
+    });
+
     _componentStyle = inject(CascadeSelectStyle);
 
     initialized: boolean = false;
@@ -806,6 +830,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     });
 
     label = computed(() => {
+        this.selectedPathRevision();
         const label = this.placeholder || 'p-emptylabel';
 
         if (this.hasSelectedOption()) {
@@ -870,9 +895,21 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     onChanges(changes: SimpleChanges): void {
-        if (changes.options) {
-            this.processedOptions = this.createProcessedOptions(changes.options.currentValue || []);
-            this.updateModel(null);
+        if (changes.options || changes.optionGroupChildren) {
+            this.processedOptions = this.createProcessedOptions(this.options || []);
+            this.selectedPathRevision.update((revision) => revision + 1);
+
+            const valueInOptions = isNotEmpty(this.findOptionPathByValue(this.modelValue()));
+            // On the first options value, the form hasn't written its value yet, so the reset is a no-op that keeps the old init behaviour.
+            const shouldReset = !valueInOptions && (changes.options?.firstChange || this.hasSelectedOption());
+
+            if (shouldReset) {
+                this.updateModel(null);
+            }
+        }
+
+        if (changes.optionValue || changes.dataKey) {
+            this.selectedPathRevision.update((revision) => revision + 1);
         }
     }
 
@@ -1175,7 +1212,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.focusedOptionInfo.set({ ...focusedOptionInfo, index });
             this.scrollInView();
 
-            if (this.focusOnHover) {
+            if (this.focusOnHover || (this.selectOnFocus && preventSelection === false)) {
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
@@ -1222,7 +1259,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     isOptionMatched(processedOption) {
-        return this.isValidOption(processedOption) && this.getProccessedOptionLabel(processedOption).toLocaleLowerCase(this.searchLocale).startsWith(this.searchValue?.toLocaleLowerCase(this.searchLocale));
+        return (
+            this.isValidOption(processedOption) &&
+            String(this.getProccessedOptionLabel(processedOption) ?? '')
+                .toLocaleLowerCase(this.searchLocale)
+                .startsWith(this.searchValue?.toLocaleLowerCase(this.searchLocale) ?? '')
+        );
     }
 
     isOptionDisabled(option) {
@@ -1239,6 +1281,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     isSelected(processedOption) {
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
+    }
+
+    /** @internal */
+    isOptionOnSelectedPath(key: string): boolean {
+        return this.selectedOptionKeys().has(key);
     }
 
     findOptionPathByValue(value, processedOptions?, level = 0) {
@@ -1308,7 +1355,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     searchOptions(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let optionIndex = -1;
+        let optionIndex: number;
         let matched = false;
         const focusedOptionInfo = this.focusedOptionInfo();
 
@@ -1335,7 +1382,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex);
+            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus);
         }
 
         if (this.searchTimeout) {
@@ -1368,7 +1415,6 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     show(event?, isFocus = false) {
-        this.onShow.emit(event);
         this.overlayVisible = true;
         const activeOptionPath = this.hasSelectedOption() ? this.findOptionPathByValue(this.modelValue()) : this.activeOptionPath();
         this.activeOptionPath.set(activeOptionPath);
@@ -1551,6 +1597,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onOverlayAfterLeave() {
         this.dirty = false;
+    }
+
+    override writeModelValue(value: unknown): void {
+        super.writeModelValue(value);
+        // A form can write the same option object again after mutating it.
+        this.selectedPathRevision.update((revision) => revision + 1);
     }
 
     /**

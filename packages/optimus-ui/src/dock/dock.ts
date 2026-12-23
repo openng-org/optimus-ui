@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -59,74 +59,83 @@ const DOCK_INSTANCE = new InjectionToken<Dock>('DOCK_INSTANCE');
                 [pBind]="ptm('list')"
             >
                 @for (item of model; track item.label; let i = $index) {
-                    <li
-                        *ngIf="item.visible !== false"
-                        [attr.id]="getItemId(item, i)"
-                        [class]="cn(cx('item', { item, id: getItemId(item, i) }), item?.styleClass)"
-                        [ngStyle]="item.style"
-                        role="menuitem"
-                        [attr.aria-label]="item.label"
-                        [attr.aria-disabled]="disabled(item) || false"
-                        (click)="onItemClick($event, item)"
-                        (mouseenter)="onItemMouseEnter(i)"
-                        [pBind]="getPTOptions(item, i, 'item')"
-                        [attr.data-p-focused]="isItemActive(getItemId(item, i))"
-                        [attr.data-p-disabled]="disabled(item) || false"
-                    >
-                        <div [class]="cx('itemContent')" [pBind]="getPTOptions(item, i, 'itemContent')">
-                            <a
-                                *ngIf="isClickableRouterLink(item); else elseBlock"
-                                pRipple
-                                [routerLink]="item.routerLink"
-                                [queryParams]="item.queryParams"
-                                [class]="cn(cx('itemLink'), item?.linkClass)"
-                                [ngStyle]="item?.linkStyle"
-                                routerLinkActive="router-link-active"
-                                [routerLinkActiveOptions]="item.routerLinkActiveOptions || { exact: false }"
-                                [target]="item.target"
-                                [attr.title]="item.title"
-                                [attr.data-automationid]="item.automationId"
-                                [attr.tabindex]="item.disabled ? null : item.tabindex ? item.tabindex : '-1'"
-                                pTooltip
-                                [tooltipOptions]="item.tooltipOptions"
-                                [pTooltipUnstyled]="unstyled()"
-                                [fragment]="item.fragment"
-                                [queryParamsHandling]="item.queryParamsHandling"
-                                [preserveFragment]="item.preserveFragment"
-                                [skipLocationChange]="item.skipLocationChange"
-                                [replaceUrl]="item.replaceUrl"
-                                [state]="item.state"
-                                [attr.aria-hidden]="true"
-                                [pBind]="getPTOptions(item, i, 'itemLink')"
-                            >
-                                <span [class]="cn(cx('itemIcon'), item.icon, item.iconClass)" *ngIf="item.icon && !itemTemplate && !_itemTemplate" [ngStyle]="item.iconStyle" [pBind]="getPTOptions(item, i, 'itemIcon')"></span>
-                                <ng-container *ngTemplateOutlet="itemTemplate || itemTemplate; context: { $implicit: item }"></ng-container>
-                                <p-badge *ngIf="item.badge" [styleClass]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
-                            </a>
-                            <ng-template #elseBlock>
-                                <a
-                                    [tooltipPosition]="item.tooltipPosition"
-                                    [attr.href]="item.url || null"
-                                    [class]="cn(cx('itemLink'), item?.linkClass)"
-                                    [ngStyle]="item?.linkStyle"
-                                    pRipple
-                                    pTooltip
-                                    [tooltipOptions]="item.tooltipOptions"
-                                    [pTooltipUnstyled]="unstyled()"
-                                    [target]="item.target"
-                                    [attr.title]="item.title"
-                                    [attr.data-automationid]="item.automationId"
-                                    [attr.tabindex]="item.disabled ? null : item.tabindex ? item.tabindex : '-1'"
-                                    [attr.aria-hidden]="true"
-                                    [pBind]="getPTOptions(item, i, 'itemLink')"
-                                >
-                                    <span [class]="cn(cx('itemIcon'), item.icon, item.iconClass)" *ngIf="item.icon && !itemTemplate && !_itemTemplate" [ngStyle]="item.iconStyle" [pBind]="getPTOptions(item, i, 'itemIcon')"></span>
-                                    <ng-container *ngTemplateOutlet="itemTemplate || _itemTemplate; context: { $implicit: item }"></ng-container>
-                                    <p-badge *ngIf="item.badge" [styleClass]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
-                                </a>
-                            </ng-template>
-                        </div>
-                    </li>
+                    @if (item.visible !== false) {
+                        <li
+                            [attr.id]="getItemId(item, i)"
+                            [class]="cn(cx('item', { item, id: getItemId(item, i) }), item?.styleClass)"
+                            [ngStyle]="item.style"
+                            role="menuitem"
+                            [attr.aria-label]="item.label"
+                            [attr.aria-disabled]="disabled(item) || false"
+                            (click)="onItemClick($event, item)"
+                            (mouseenter)="onItemMouseEnter(i)"
+                            [pBind]="getPTOptions(item, i, 'item')"
+                            [attr.data-p-focused]="isItemActive(getItemId(item, i))"
+                            [attr.data-p-disabled]="disabled(item) || false"
+                        >
+                            <div [class]="cx('itemContent')" [pBind]="getPTOptions(item, i, 'itemContent')">
+                                @if (isClickableRouterLink(item)) {
+                                    <a
+                                        pRipple
+                                        [routerLink]="item.routerLink"
+                                        [queryParams]="item.queryParams"
+                                        [class]="cn(cx('itemLink'), item?.linkClass)"
+                                        [ngStyle]="item?.linkStyle"
+                                        routerLinkActive="router-link-active"
+                                        [routerLinkActiveOptions]="item.routerLinkActiveOptions || { exact: false }"
+                                        [target]="item.target"
+                                        [attr.title]="item.title"
+                                        [attr.data-automationid]="item.automationId"
+                                        [attr.tabindex]="item.disabled ? null : item.tabindex ? item.tabindex : '-1'"
+                                        pTooltip
+                                        [tooltipOptions]="item.tooltipOptions"
+                                        [pTooltipUnstyled]="unstyled()"
+                                        [fragment]="item.fragment"
+                                        [queryParamsHandling]="item.queryParamsHandling"
+                                        [preserveFragment]="item.preserveFragment"
+                                        [skipLocationChange]="item.skipLocationChange"
+                                        [replaceUrl]="item.replaceUrl"
+                                        [state]="item.state"
+                                        [attr.aria-hidden]="true"
+                                        [pBind]="getPTOptions(item, i, 'itemLink')"
+                                    >
+                                        @if (item.icon && !itemTemplate && !_itemTemplate) {
+                                            <span [class]="cn(cx('itemIcon'), item.icon, item.iconClass)" [ngStyle]="item.iconStyle" [pBind]="getPTOptions(item, i, 'itemIcon')"></span>
+                                        }
+                                        <ng-container *ngTemplateOutlet="itemTemplate || itemTemplate; context: { $implicit: item }"></ng-container>
+                                        @if (item.badge) {
+                                            <p-badge [styleClass]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
+                                        }
+                                    </a>
+                                } @else {
+                                    <a
+                                        [tooltipPosition]="item.tooltipPosition"
+                                        [attr.href]="item.url || null"
+                                        [class]="cn(cx('itemLink'), item?.linkClass)"
+                                        [ngStyle]="item?.linkStyle"
+                                        pRipple
+                                        pTooltip
+                                        [tooltipOptions]="item.tooltipOptions"
+                                        [pTooltipUnstyled]="unstyled()"
+                                        [target]="item.target"
+                                        [attr.title]="item.title"
+                                        [attr.data-automationid]="item.automationId"
+                                        [attr.tabindex]="item.disabled ? null : item.tabindex ? item.tabindex : '-1'"
+                                        [attr.aria-hidden]="true"
+                                        [pBind]="getPTOptions(item, i, 'itemLink')"
+                                    >
+                                        @if (item.icon && !itemTemplate && !_itemTemplate) {
+                                            <span [class]="cn(cx('itemIcon'), item.icon, item.iconClass)" [ngStyle]="item.iconStyle" [pBind]="getPTOptions(item, i, 'itemIcon')"></span>
+                                        }
+                                        <ng-container *ngTemplateOutlet="itemTemplate || _itemTemplate; context: { $implicit: item }"></ng-container>
+                                        @if (item.badge) {
+                                            <p-badge [styleClass]="item.badgeStyleClass" [value]="item.badge" [pt]="getPTOptions(item, i, 'pcBadge')" [unstyled]="unstyled()" />
+                                        }
+                                    </a>
+                                }
+                            </div>
+                        </li>
+                    }
                 }
             </ul>
         </div>
@@ -210,6 +219,8 @@ export class Dock extends BaseComponent<DockPassThrough> {
 
     matchMediaListener: any;
 
+    unlistenMatchMedia: (() => void) | undefined;
+
     query: any;
 
     queryMatches = signal<boolean>(false);
@@ -266,10 +277,6 @@ export class Dock extends BaseComponent<DockPassThrough> {
 
     onItemMouseEnter(index: number) {
         this.currentIndex = index;
-
-        if (index === 1) {
-        }
-
         this.cd.markForCheck();
     }
 
@@ -330,7 +337,6 @@ export class Dock extends BaseComponent<DockPassThrough> {
             }
 
             case 'Enter':
-
             case 'Space': {
                 this.onSpaceKey();
                 event.preventDefault();
@@ -425,7 +431,7 @@ export class Dock extends BaseComponent<DockPassThrough> {
     }
 
     bindMatchMediaListener() {
-        if (!this.matchMediaListener) {
+        if (isPlatformBrowser(this.platformId) && !this.matchMediaListener) {
             const query = window.matchMedia(`(max-width: ${this.breakpoint})`);
             this.query = query;
             this.queryMatches.set(query.matches);
@@ -435,13 +441,14 @@ export class Dock extends BaseComponent<DockPassThrough> {
                 this.mobileActive.set(false);
             };
 
-            this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
+            this.unlistenMatchMedia = this.renderer.listen(this.query, 'change', this.matchMediaListener.bind(this));
         }
     }
 
     unbindMatchMediaListener() {
         if (this.matchMediaListener) {
-            this.matchMediaListener();
+            this.unlistenMatchMedia?.();
+            this.unlistenMatchMedia = undefined;
             this.matchMediaListener = null;
             this.query = null;
         }

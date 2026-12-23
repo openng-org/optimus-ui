@@ -1,0 +1,25 @@
+name: Setup
+description: Install pnpm, Node.js and the workspace dependencies.
+
+inputs:
+    node-version:
+        description: Node.js version to install.
+        default: 24.x
+
+runs:
+    using: composite
+
+    steps:
+        # Installs pnpm (version from packageManager), Node.js and the workspace packages.
+        # The cached store holds the Node.js binary too, and falls back to a store from an
+        # older lockfile, which keeps the packages a lockfile change did not touch.
+        - name: Install pnpm, Node.js ${{ inputs.node-version }} and packages
+          uses: pnpm/setup@v3
+          with:
+              runtime: node@${{ inputs.node-version }}
+              require-lockfile: true
+              cache: true
+              # Every job that changes the store saves its own copy, so saving from pull
+              # requests would quickly exceed the repository's 10 GB cache limit. They
+              # restore the store saved on main instead.
+              save-cache: ${{ github.ref == 'refs/heads/main' }}

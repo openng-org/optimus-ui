@@ -38,7 +38,7 @@ const DATAVIEW_INSTANCE = new InjectionToken<DataView>('DATAVIEW_INSTANCE');
             <div [pBind]="ptm('loading')" [class]="cx('loading')">
                 <div [pBind]="ptm('loadingOverlay')" [class]="cx('loadingOverlay')">
                     @if (loadingIcon) {
-                        <i [class]="cn(cx('loadingIcon'), 'pi-spin' + loadingIcon)"></i>
+                        <i [class]="cn(cx('loadingIcon'), 'pi-spin', loadingIcon)"></i>
                     } @else {
                         <ng-container>
                             <svg [pBind]="ptm('loadingIcon')" data-p-icon="spinner" [spin]="true" [class]="cx('loadingIcon')" />
@@ -78,7 +78,7 @@ const DATAVIEW_INSTANCE = new InjectionToken<DataView>('DATAVIEW_INSTANCE');
                 [unstyled]="unstyled()"
             ></p-paginator>
         }
-        <div [pBind]="ptm('content')" [class]="cx('content')">
+        <div [pBind]="ptm('content')" [class]="cn(cx('content'), layout === 'grid' ? gridStyleClass : null)">
             @if (layout === 'list') {
                 <ng-container
                     *ngTemplateOutlet="
@@ -101,9 +101,11 @@ const DATAVIEW_INSTANCE = new InjectionToken<DataView>('DATAVIEW_INSTANCE');
             }
             @if (isEmpty() && !loading) {
                 <div [pBind]="ptm('emptyMessage')" [class]="cx('emptyMessage')">
-                    <ng-container *ngIf="!emptymessageTemplate; else empty">
+                    @if (!emptymessageTemplate) {
                         {{ emptyMessageLabel }}
-                    </ng-container>
+                    } @else {
+                        <ng-template [ngTemplateOutlet]="empty"></ng-template>
+                    }
                     <ng-container #empty *ngTemplateOutlet="emptymessageTemplate"></ng-container>
                 </div>
             }
@@ -476,19 +478,25 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
         if (this.lazy) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else if (this.value) {
-            this.value.sort((data1, data2) => {
-                let value1 = resolveFieldData(data1, this.sortField);
-                let value2 = resolveFieldData(data2, this.sortField);
-                let result: number;
+            if (this.sortField) {
+                if (Object.isFrozen(this.value)) {
+                    this.value = [...this.value];
+                }
 
-                if (value1 == null && value2 != null) result = -1;
-                else if (value1 != null && value2 == null) result = 1;
-                else if (value1 == null && value2 == null) result = 0;
-                else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2);
-                else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
+                this.value.sort((data1, data2) => {
+                    let value1 = resolveFieldData(data1, this.sortField);
+                    let value2 = resolveFieldData(data2, this.sortField);
+                    let result: number;
 
-                return (this.sortOrder as number) * result;
-            });
+                    if (value1 == null && value2 != null) result = -1;
+                    else if (value1 != null && value2 == null) result = 1;
+                    else if (value1 == null && value2 == null) result = 0;
+                    else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2);
+                    else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
+
+                    return (this.sortOrder as number) * result;
+                });
+            }
 
             if (this.hasFilter()) {
                 this.filter(this.filterValue as string);
@@ -522,8 +530,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
     filter(filter: string, filterMatchMode: string = 'contains') {
         this.filterValue = filter;
 
-        if (this.value && this.value.length) {
-            let searchFields = (this.filterBy as string).split(',');
+        if (this.value && this.value.length && this.filterBy) {
+            let searchFields = this.filterBy.split(',');
             this.filteredValue = this.filterService.filter(this.value, searchFields, filter, filterMatchMode, this.filterLocale);
 
             if (this.filteredValue.length === this.value.length) {
@@ -533,6 +541,15 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
             if (this.paginator) {
                 this.first = 0;
                 this.totalRecords = this.filteredValue ? this.filteredValue.length : this.value ? this.value.length : 0;
+            }
+
+            this.cd.markForCheck();
+        } else if (this.filteredValue) {
+            this.filteredValue = null;
+
+            if (this.paginator) {
+                this.first = 0;
+                this.updateTotalRecords();
             }
 
             this.cd.markForCheck();

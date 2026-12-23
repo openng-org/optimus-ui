@@ -7,6 +7,19 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const outputPath = path.resolve(__dirname, '../../../apps/docs/doc/apidoc/');
+const outputFile = path.resolve(outputPath, 'index.json');
+
+// On a clean checkout apps/docs/doc/apidoc/index.json doesn't exist yet (it's
+// gitignored, generated output). TypeDoc bootstraps its own TS program from
+// the docs app's tsconfig, which type-checks components that `import APIDoc
+// from '@/doc/apidoc/index.json'` — so the file needs to exist, with *some*
+// valid JSON, before that program loads, or TS2307 errors abort generation
+// before the real content below ever gets written. Seed an empty placeholder
+// so the module resolves; it's overwritten with real content further down.
+if (!fs.existsSync(outputFile)) {
+    fs.mkdirSync(outputPath, { recursive: true });
+    fs.writeFileSync(outputFile, '{}', 'utf-8');
+}
 
 const staticMessages = {
     methods: "Defines methods that can be accessed by the component's reference.",
@@ -452,64 +465,6 @@ async function main() {
                             };
 
                             module_types_group.children.forEach((t) => {
-                                const parameters =
-                                    t.signatures && t.signatures[0]?.parameters
-                                        ? t.signatures[0].parameters.map((param) => ({
-                                              name: param.name,
-                                              description: param.comment && param.comment.summary.map((s) => s.text || '').join(' '),
-                                              type: param.type && param.type.name
-                                          }))
-                                        : [];
-
-                                const returnType = t.signatures && t.signatures[0]?.type ? t.signatures[0].type.name : t.type && t.type.declaration && t.type.declaration.signatures && t.type.declaration.signatures[0]?.type.name;
-
-                                const returnDescription =
-                                    t.comment && t.comment.blockTags
-                                        ? t.comment.blockTags
-                                              .filter((tag) => tag.tag === '@returns')
-                                              .map((tag) => tag.content.map((content) => content.text).join(' '))
-                                              .join(' ')
-                                        : '';
-
-                                const typeChildren =
-                                    t.children && t.children.length
-                                        ? t.children.map((child) => {
-                                              const childSignatures = child.type && child.type.declaration && child.type.declaration.signatures;
-                                              const childParameters =
-                                                  childSignatures && childSignatures[0]?.parameters
-                                                      ? childSignatures[0].parameters.map((param) => ({
-                                                            name: param.name,
-                                                            description: param.comment && param.comment.summary.map((s) => s.text || '').join(' '),
-                                                            type: param.type && param.type.name
-                                                        }))
-                                                      : [];
-
-                                              const childReturnType = childSignatures && childSignatures[0]?.type ? childSignatures[0].type.name : undefined;
-
-                                              const childReturnDescription =
-                                                  child.comment && child.comment.blockTags
-                                                      ? child.comment.blockTags
-                                                            .filter((tag) => tag.tag === '@returns')
-                                                            .map((tag) => tag.content.map((content) => content.text).join(' '))
-                                                            .join(' ')
-                                                      : '';
-
-                                              return {
-                                                  name: child.name,
-                                                  description: child.comment && child.comment.summary.map((s) => s.text || '').join(' '),
-                                                  type: childParameters.length || childReturnType ? 'function' : child.type && child.type.name,
-                                                  parameters: childParameters.length ? childParameters : undefined,
-                                                  returns: childReturnType
-                                                      ? {
-                                                            type: childReturnType,
-                                                            description: childReturnDescription
-                                                        }
-                                                      : undefined,
-                                                  deprecated: getDeprecatedText(child)
-                                              };
-                                          })
-                                        : [];
-
                                 types.values.push({
                                     name: t.name,
                                     value: getTypesValue(t),
@@ -615,13 +570,13 @@ async function main() {
         // Replace generic type "T" with "unknown" for better documentation clarity
         typedocJSON = typedocJSON.replace(/"type": "T"/g, '"type": "unknown"');
 
-        !fs.existsSync(outputPath) && fs.mkdirSync(outputPath);
-        fs.writeFileSync(path.resolve(outputPath, 'index.json'), typedocJSON);
+        !fs.existsSync(outputPath) && fs.mkdirSync(outputPath, { recursive: true });
+        fs.writeFileSync(outputFile, typedocJSON);
     }
 }
 
 function extractParameter(emitter) {
-    let { comment, type } = emitter;
+    let { type } = emitter;
 
     if (type && type.typeArguments) {
         if (type.toString()) {

@@ -1,10 +1,10 @@
-import { CommonModule } from '@angular/common';
+import { isPlatformServer } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, Directive, effect, inject, InjectionToken, Input, input, NgModule, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { addClass, createElement, hasClass, isNotEmpty, removeClass, uuid } from '@openng/optimus-ui-utils';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
-import type { BadgePassThrough } from '@openng/optimus-ui/types/badge';
+import type { BadgePassThrough, BadgeSeverity } from '@openng/optimus-ui/types/badge';
 import { BadgeStyle } from './style/badgestyle';
 
 const BADGE_INSTANCE = new InjectionToken<Badge>('BADGE_INSTANCE');
@@ -69,7 +69,7 @@ export class BadgeDirective extends BaseComponent {
      * Severity type of the badge.
      * @group Props
      */
-    @Input() severity: 'secondary' | 'info' | 'success' | 'warn' | 'danger' | 'contrast' | null | undefined;
+    @Input() severity: BadgeSeverity | null | undefined;
     /**
      * Value to display inside the badge.
      * @group Props
@@ -92,8 +92,29 @@ export class BadgeDirective extends BaseComponent {
 
     _componentStyle = inject(BadgeStyle);
 
+    /**
+     * Element the badge is attached to. Most components (p-avatar, p-chip…) render their root on the host,
+     * so the badge goes on the host. Components whose host only wraps the root (p-button renders a
+     * <button data-pc-section="root"> inside) get it on that root element. The first child node cannot be used: it can be a
+     * comment or text node, which cannot hold children.
+     */
     private get activeElement(): HTMLElement {
-        return this.el.nativeElement.nodeName.indexOf('-') != -1 ? this.el.nativeElement.firstChild : this.el.nativeElement;
+        // Resolved once: after rendering, the badge itself can become the host's first element child.
+        return (this.badgeHost ??= this.resolveBadgeHost());
+    }
+
+    private badgeHost: HTMLElement | undefined;
+
+    private resolveBadgeHost(): HTMLElement {
+        const host: HTMLElement = this.el.nativeElement;
+
+        if (host.nodeName.indexOf('-') === -1) {
+            return host;
+        }
+
+        const root = host.firstElementChild as HTMLElement | null;
+
+        return root?.getAttribute('data-pc-section') === 'root' ? root : host;
     }
 
     private get canUpdateBadge(): boolean {
@@ -209,7 +230,9 @@ export class BadgeDirective extends BaseComponent {
     }
 
     private renderBadgeContent(): void {
-        if (this.disabled) {
+        // createElement builds the node with the global document, which does not exist during SSR.
+        // The badge is added once the directive initializes in the browser.
+        if (this.disabled || isPlatformServer(this.platformId)) {
             return;
         }
 
@@ -235,7 +258,7 @@ export class BadgeDirective extends BaseComponent {
         }
     }
 
-    private setSeverity(oldSeverity?: 'success' | 'info' | 'warn' | 'danger' | null, element?: HTMLElement): void {
+    private setSeverity(oldSeverity?: BadgeSeverity | null, element?: HTMLElement): void {
         const badge = element ?? this.document.getElementById(this.id);
 
         if (!badge) {
@@ -275,7 +298,7 @@ export class BadgeDirective extends BaseComponent {
     selector: 'p-badge',
     template: `{{ value() }}`,
     standalone: true,
-    imports: [CommonModule, SharedModule, BindModule],
+    imports: [SharedModule, BindModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     providers: [BadgeStyle, { provide: BADGE_INSTANCE, useExisting: Badge }, { provide: PARENT_INSTANCE, useExisting: Badge }],
@@ -316,7 +339,7 @@ export class Badge extends BaseComponent<BadgePassThrough> {
      * Severity type of the badge.
      * @group Props
      */
-    severity = input<'secondary' | 'info' | 'success' | 'warn' | 'danger' | 'contrast' | null>();
+    severity = input<BadgeSeverity | null>();
     /**
      * Value to display inside the badge.
      * @group Props

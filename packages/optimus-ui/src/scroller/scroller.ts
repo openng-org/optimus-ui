@@ -49,51 +49,51 @@ const SCROLLER_INSTANCE = new InjectionToken<Scroller>('SCROLLER_INSTANCE');
     imports: [CommonModule, SpinnerIcon, SharedModule, Bind],
     standalone: true,
     template: `
-        <ng-container *ngIf="!_disabled; else disabledContainer">
+        @if (!_disabled) {
             <div #element [attr.id]="_id" [attr.tabindex]="tabindex" [ngStyle]="_style" [class]="cn(cx('root'), styleClass)" (scroll)="onContainerScroll($event)" [pBind]="ptm('root')">
-                <ng-container *ngIf="contentTemplate || _contentTemplate; else buildInContent">
+                @if (contentTemplate || _contentTemplate) {
                     <ng-container *ngTemplateOutlet="contentTemplate || _contentTemplate; context: { $implicit: loadedItems, options: getContentOptions() }"></ng-container>
-                </ng-container>
-                <ng-template #buildInContent>
+                } @else {
                     <div #content [class]="cn(cx('content'), contentStyleClass)" [style]="contentStyle" [pBind]="ptm('content')">
-                        <ng-container *ngFor="let item of loadedItems; let index = index; trackBy: _trackBy">
+                        @for (item of loadedItems; track _trackBy ? _trackBy($index, item) : item; let index = $index) {
                             <ng-container *ngTemplateOutlet="itemTemplate || _itemTemplate; context: { $implicit: item, options: getOptions(index) }"></ng-container>
-                        </ng-container>
+                        }
                     </div>
-                </ng-template>
-                <div *ngIf="_showSpacer" [class]="cx('spacer')" [ngStyle]="spacerStyle" [pBind]="ptm('spacer')"></div>
-                <div *ngIf="!loaderDisabled && _showLoader && d_loading" [class]="cx('loader')" [pBind]="ptm('loader')">
-                    <ng-container *ngIf="loaderTemplate || _loaderTemplate; else buildInLoader">
-                        <ng-container *ngFor="let item of loaderArr; let index = index">
-                            <ng-container
-                                *ngTemplateOutlet="
-                                    loaderTemplate || _loaderTemplate;
-                                    context: {
-                                        options: getLoaderOptions(index, both && { numCols: numItemsInViewport.cols })
-                                    }
-                                "
-                            ></ng-container>
-                        </ng-container>
-                    </ng-container>
-                    <ng-template #buildInLoader>
-                        <ng-container *ngIf="loaderIconTemplate || _loaderIconTemplate; else buildInLoaderIcon">
-                            <ng-container *ngTemplateOutlet="loaderIconTemplate || _loaderIconTemplate; context: { options: { styleClass: 'p-virtualscroller-loading-icon' } }"></ng-container>
-                        </ng-container>
-                        <ng-template #buildInLoaderIcon>
-                            <svg data-p-icon="spinner" [class]="cx('loadingIcon')" [spin]="true" [pBind]="ptm('loadingIcon')" />
-                        </ng-template>
-                    </ng-template>
-                </div>
+                }
+                @if (_showSpacer) {
+                    <div [class]="cx('spacer')" [ngStyle]="spacerStyle" [pBind]="ptm('spacer')"></div>
+                }
+                @if (!loaderDisabled && _showLoader && d_loading) {
+                    <div [class]="cx('loader')" [pBind]="ptm('loader')">
+                        @if (loaderTemplate || _loaderTemplate) {
+                            @for (item of loaderArr; track $index; let index = $index) {
+                                <ng-container
+                                    *ngTemplateOutlet="
+                                        loaderTemplate || _loaderTemplate;
+                                        context: {
+                                            options: getLoaderOptions(index, both && { numCols: numItemsInViewport.cols })
+                                        }
+                                    "
+                                ></ng-container>
+                            }
+                        } @else {
+                            @if (loaderIconTemplate || _loaderIconTemplate) {
+                                <ng-container *ngTemplateOutlet="loaderIconTemplate || _loaderIconTemplate; context: { options: { styleClass: 'p-virtualscroller-loading-icon' } }"></ng-container>
+                            } @else {
+                                <svg data-p-icon="spinner" [class]="cx('loadingIcon')" [spin]="true" [pBind]="ptm('loadingIcon')" />
+                            }
+                        }
+                    </div>
+                }
             </div>
-        </ng-container>
-        <ng-template #disabledContainer>
+        } @else {
             <ng-content></ng-content>
-            <ng-container *ngIf="contentTemplate || _contentTemplate">
+            @if (contentTemplate || _contentTemplate) {
                 <ng-container *ngTemplateOutlet="contentTemplate || _contentTemplate; context: { $implicit: items, options: { rows: _items, columns: loadedColumns } }"></ng-container>
-            </ng-container>
-        </ng-template>
+            }
+        }
     `,
-    changeDetection: ChangeDetectionStrategy.Default,
+    changeDetection: ChangeDetectionStrategy.Eager,
     encapsulation: ViewEncapsulation.None,
     providers: [ScrollerStyle, { provide: SCROLLER_INSTANCE, useExisting: Scroller }, { provide: PARENT_INSTANCE, useExisting: Scroller }],
     hostDirectives: [Bind]
@@ -511,6 +511,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     windowResizeListener: VoidListener;
 
+    visibilityObserver: ResizeObserver | undefined;
+
     defaultWidth: number | undefined;
 
     defaultHeight: number | undefined;
@@ -671,6 +673,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     onDestroy() {
         this.unbindResizeListener();
+        this.unbindVisibilityObserver();
 
         this.contentEl = null;
         this.initialized = false;
@@ -679,6 +682,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     viewInit() {
         if (isPlatformBrowser(this.platformId) && !this.initialized) {
             if (isVisible(this.elementViewChild?.nativeElement)) {
+                this.unbindVisibilityObserver();
                 this.setInitialState();
                 this.setContentEl(this.contentEl);
                 this.init();
@@ -688,6 +692,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                 this.defaultContentWidth = getWidth(this.contentEl);
                 this.defaultContentHeight = getHeight(this.contentEl);
                 this.initialized = true;
+            } else {
+                this.bindVisibilityObserver();
             }
         }
     }
@@ -743,17 +749,22 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         const valid = this.both ? (index as number[]).every((i) => i > -1) : (index as number) > -1;
 
         if (valid) {
+            const element = this.elementViewChild?.nativeElement;
+
+            if (!element) {
+                return;
+            }
+
             const first = this.first;
-            const { scrollTop = 0, scrollLeft = 0 } = this.elementViewChild?.nativeElement;
+            const { scrollTop = 0, scrollLeft = 0 } = element;
             const { numToleratedItems } = this.calculateNumItems();
             const contentPos = this.getContentPosition();
             const itemSize = this.itemSize;
             const calculateFirst = (_index = 0, _numT) => (_index <= _numT ? 0 : _index);
             const calculateCoord = (_first, _size, _cpos) => _first * _size + _cpos;
             const scrollTo = (left = 0, top = 0) => this.scrollTo({ left, top, behavior });
-            let newFirst = this.both ? { rows: 0, cols: 0 } : 0;
-            let isRangeChanged = false,
-                isScrollChanged = false;
+            let newFirst: number | { rows: number; cols: number };
+            let isRangeChanged: boolean, isScrollChanged: boolean;
 
             if (this.both) {
                 newFirst = {
@@ -906,9 +917,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                     this.contentEl.style.position = 'relative';
                     (<ElementRef>this.elementViewChild).nativeElement.style.contain = 'none';
 
-                    const [contentWidth, contentHeight] = [getWidth(this.contentEl), getHeight(this.contentEl)];
-                    contentWidth !== this.defaultContentWidth && ((<ElementRef>this.elementViewChild).nativeElement.style.width = '');
-                    contentHeight !== this.defaultContentHeight && ((<ElementRef>this.elementViewChild).nativeElement.style.height = '');
+                    // Drop the size of the scrolled axis so that the element is measured at the size of its content.
+                    (this.both || this.horizontal) && ((<ElementRef>this.elementViewChild).nativeElement.style.width = '');
+                    (this.both || this.vertical) && ((<ElementRef>this.elementViewChild).nativeElement.style.height = '');
 
                     const [width, height] = [getWidth((<ElementRef>this.elementViewChild).nativeElement), getHeight((<ElementRef>this.elementViewChild).nativeElement)];
                     (this.both || this.horizontal) && ((<ElementRef>this.elementViewChild).nativeElement.style.width = width < <number>this.defaultWidth ? width + 'px' : this._scrollWidth || this.defaultWidth + 'px');
@@ -930,9 +941,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (this.contentEl) {
             const style = getComputedStyle(this.contentEl);
             const left = parseFloat(style.paddingLeft) + Math.max(parseFloat(style.left) || 0, 0);
-            const right = parseFloat(style.paddingRight) + Math.max(parseFloat(style.right) || 0, 0);
+            const right = parseFloat(style.paddingRight);
             const top = parseFloat(style.paddingTop) + Math.max(parseFloat(style.top) || 0, 0);
-            const bottom = parseFloat(style.paddingBottom) + Math.max(parseFloat(style.bottom) || 0, 0);
+            const bottom = parseFloat(style.paddingBottom);
 
             return { left, right, top, bottom, x: left + right, y: top + bottom };
         }
@@ -1005,9 +1016,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         const contentPos = this.getContentPosition();
         const calculateScrollPos = (_pos: number, _cpos: number) => (_pos ? (_pos > _cpos ? _pos - _cpos : _pos) : 0);
         const calculateCurrentIndex = (_pos: number, _size: number) => (_size || _pos ? Math.floor(_pos / (_size || _pos)) : 0);
-        const calculateTriggerIndex = (_currentIndex: number, _first: number, _last: number, _num: number, _numT: number, _isScrollDownOrRight: any) => {
-            return _currentIndex <= _numT ? _numT : _isScrollDownOrRight ? _last - _num - _numT : _first + _numT - 1;
-        };
+        const calculateTriggerIndex = (_currentIndex: number, _first: number, _last: number, _num: number, _numT: number, _isScrollDownOrRight: any) =>
+            _currentIndex <= _numT ? _numT : _isScrollDownOrRight ? _last - _num - _numT : _first + _numT - 1;
         const calculateFirst = (_currentIndex: number, _triggerIndex: number, _first: number, _last: number, _num: number, _numT: number, _isScrollDownOrRight: any) => {
             if (_currentIndex <= _numT) return 0;
             else return Math.max(0, _isScrollDownOrRight ? (_currentIndex < _triggerIndex ? _first : _currentIndex - _numT) : _currentIndex > _triggerIndex ? _first : _currentIndex - 2 * _numT);
@@ -1087,6 +1097,13 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
             this.setContentPosition(newState);
 
+            // When the range moves anywhere other than one page forward (a backward scroll or a
+            // multi-page jump), the page before the landing page can still be (partially) visible
+            // through the tolerated items, so it must be included in the lazy load request.
+            const currentPage = this.getPageByFirst(first);
+            const previousPage = this.getPageByFirst(this.first);
+            const loadPreviousPage = currentPage !== previousPage && currentPage !== previousPage + 1;
+
             this.first = first;
             this.last = last;
             this.lastScrollPos = scrollPos;
@@ -1095,10 +1112,10 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
             if (this._lazy && this.isPageChanged(first)) {
                 const lazyLoadState = {
-                    first: this._step ? Math.min(this.getPageByFirst(first) * this._step, (<any[]>this._items).length - this._step) : first,
-                    last: Math.min(this._step ? (this.getPageByFirst(first) + 1) * this._step : last, (<any[]>this._items).length)
+                    first: this._step ? Math.max(0, Math.min((currentPage - (loadPreviousPage ? 1 : 0)) * this._step, (<any[]>this._items).length - this._step)) : first,
+                    last: Math.min(this._step ? (currentPage + 1) * this._step : last, (<any[]>this._items).length)
                 };
-                const isLazyStateChanged = this.lazyLoadState.first !== lazyLoadState.first || this.lazyLoadState.last !== lazyLoadState.last;
+                const isLazyStateChanged = lazyLoadState.first < this.lazyLoadState.first || lazyLoadState.last > this.lazyLoadState.last;
 
                 isLazyStateChanged && this.handleEvents('onLazyLoad', lazyLoadState);
                 this.lazyLoadState = lazyLoadState;
@@ -1155,6 +1172,37 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         if (this.windowResizeListener) {
             this.windowResizeListener();
             this.windowResizeListener = null;
+        }
+    }
+
+    bindVisibilityObserver() {
+        if (this.visibilityObserver || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        const element = this.elementViewChild?.nativeElement;
+
+        if (!element) {
+            return;
+        }
+
+        this.zone.runOutsideAngular(() => {
+            this.visibilityObserver = new ResizeObserver(() => {
+                // `viewInit` disconnects this observer as soon as it initializes, so there is
+                // nothing to guard against here: the callback cannot run once initialized.
+                if (isVisible(element)) {
+                    this.zone.run(() => this.viewInit());
+                }
+            });
+
+            this.visibilityObserver.observe(element);
+        });
+    }
+
+    unbindVisibilityObserver() {
+        if (this.visibilityObserver) {
+            this.visibilityObserver.disconnect();
+            this.visibilityObserver = undefined;
         }
     }
 

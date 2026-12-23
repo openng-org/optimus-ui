@@ -10,8 +10,8 @@
     },
     "devDependencies": {
         "@openng/optimus-ui-tailwindcss": "workspace:*",
-        "@tailwindcss/vite": "^4.0.0",
+        "@tailwindcss/vite": "^4.3.5",
         "tailwindcss": "^4.0.0",
-        "vite": "^6.1.0"
+        "vite": "^8.4.4"
     }
 }

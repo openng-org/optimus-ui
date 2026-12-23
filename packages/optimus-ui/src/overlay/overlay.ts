@@ -49,25 +49,27 @@ const OVERLAY_INSTANCE = new InjectionToken<Overlay>('OVERLAY_INSTANCE');
             <ng-content></ng-content>
             <ng-container *ngTemplateOutlet="contentTemplate || _contentTemplate; context: { $implicit: { mode: null } }"></ng-container>
         } @else {
-            <div *ngIf="modalVisible" #overlay [class]="cn(cx('root'), styleClass)" [style]="sx('root')" [pBind]="ptm('root')" (click)="onOverlayClick()">
-                <p-motion
-                    [visible]="visible"
-                    name="p-anchored-overlay"
-                    [appear]="true"
-                    [options]="computedMotionOptions()"
-                    (onBeforeEnter)="onOverlayBeforeEnter($event)"
-                    (onEnter)="onOverlayEnter($event)"
-                    (onAfterEnter)="onOverlayAfterEnter($event)"
-                    (onBeforeLeave)="onOverlayBeforeLeave($event)"
-                    (onLeave)="onOverlayLeave($event)"
-                    (onAfterLeave)="onOverlayAfterLeave($event)"
-                >
-                    <div #content [class]="cn(cx('content'), contentStyleClass)" [pBind]="ptm('content')" (click)="onOverlayContentClick($event)">
-                        <ng-content></ng-content>
-                        <ng-container *ngTemplateOutlet="contentTemplate || _contentTemplate; context: { $implicit: { mode: overlayMode } }"></ng-container>
-                    </div>
-                </p-motion>
-            </div>
+            @if (modalVisible) {
+                <div #overlay [class]="cn(cx('root'), styleClass)" [style]="sx('root')" [pBind]="ptm('root')" (click)="onOverlayClick()">
+                    <p-motion
+                        [visible]="visible"
+                        name="p-anchored-overlay"
+                        [appear]="true"
+                        [options]="computedMotionOptions()"
+                        (onBeforeEnter)="onOverlayBeforeEnter($event)"
+                        (onEnter)="onOverlayEnter($event)"
+                        (onAfterEnter)="onOverlayAfterEnter($event)"
+                        (onBeforeLeave)="onOverlayBeforeLeave($event)"
+                        (onLeave)="onOverlayLeave($event)"
+                        (onAfterLeave)="onOverlayAfterLeave($event)"
+                    >
+                        <div #content [class]="cn(cx('content'), contentStyleClass)" [pBind]="ptm('content')" (click)="onOverlayContentClick($event)">
+                            <ng-content></ng-content>
+                            <ng-container *ngTemplateOutlet="contentTemplate || _contentTemplate; context: { $implicit: { mode: overlayMode } }"></ng-container>
+                        </div>
+                    </p-motion>
+                </div>
+            }
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -169,10 +171,10 @@ export class Overlay extends BaseComponent {
      * @group Props
      */
     @Input() get autoZIndex(): boolean {
-        const value = this._autoZIndex || this.overlayOptions?.autoZIndex;
+        const value = this._autoZIndex ?? this.overlayOptions?.autoZIndex;
         return value === undefined ? true : value;
     }
-    set autoZIndex(value: boolean) {
+    set autoZIndex(value: boolean | undefined) {
         this._autoZIndex = value;
     }
     /**
@@ -264,12 +266,10 @@ export class Overlay extends BaseComponent {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...(this.motionOptions() || this.overlayOptions?.motionOptions)
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...(this.motionOptions() || this.overlayOptions?.motionOptions)
+    }));
     /**
      * This EventEmitter is used to notify changes in the visibility state of a component.
      * @param {Boolean} boolean - Value of visibility as boolean.
@@ -567,6 +567,11 @@ export class Overlay extends BaseComponent {
     }
 
     onOverlayAfterLeave(event: MotionEvent) {
+        // The overlay was reopened before the pending leave completed; the upcoming enter takes over.
+        if (this.visible) {
+            return;
+        }
+
         this.hide(this.overlayEl, true);
         this.container.set(null);
         this.unbindListeners();
@@ -649,7 +654,11 @@ export class Overlay extends BaseComponent {
             this.scrollHandler = new ConnectedOverlayScrollHandler(this.targetEl, (event: any) => {
                 const valid = this.listener ? this.listener(event, { type: 'scroll', mode: this.overlayMode, valid: true }) : true;
 
-                valid && this.hide(event, true);
+                if (valid) {
+                    this.zone.run(() => {
+                        this.hide(event, true);
+                    });
+                }
             });
         }
 
@@ -669,7 +678,12 @@ export class Overlay extends BaseComponent {
                 const isOutsideClicked = !isTargetClicked && !this.isOverlayContentClicked;
                 const valid = this.listener ? this.listener(event, { type: 'outside', mode: this.overlayMode, valid: event.which !== 3 && isOutsideClicked }) : isOutsideClicked;
 
-                valid && this.hide(event);
+                if (valid) {
+                    this.zone.run(() => {
+                        this.hide(event);
+                    });
+                }
+
                 this.isOverlayClicked = this.isOverlayContentClicked = false;
             });
         }
@@ -687,7 +701,11 @@ export class Overlay extends BaseComponent {
             this.documentResizeListener = this.renderer.listen(this.document.defaultView, 'resize', (event) => {
                 const valid = this.listener ? this.listener(event, { type: 'resize', mode: this.overlayMode, valid: !isTouchDevice() }) : !isTouchDevice();
 
-                valid && this.hide(event, true);
+                if (valid) {
+                    this.zone.run(() => {
+                        this.hide(event, true);
+                    });
+                }
             });
         }
     }

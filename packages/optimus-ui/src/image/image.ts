@@ -47,7 +47,7 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
     standalone: true,
     imports: [CommonModule, RefreshIcon, EyeIcon, UndoIcon, SearchMinusIcon, SearchPlusIcon, TimesIcon, FocusTrap, SharedModule, BindModule, MotionModule],
     template: `
-        <ng-container *ngIf="!imageTemplate && !_imageTemplate">
+        @if (!imageTemplate && !_imageTemplate) {
             <img
                 [attr.src]="src"
                 [attr.srcset]="srcSet"
@@ -61,18 +61,27 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                 (error)="imageError($event)"
                 [pBind]="ptm('image')"
             />
-        </ng-container>
+        }
 
         <ng-container *ngTemplateOutlet="imageTemplate || _imageTemplate; context: { errorCallback: imageError.bind(this) }"></ng-container>
 
-        <button *ngIf="preview" [attr.aria-label]="zoomImageAriaLabel" type="button" [class]="cx('previewMask')" (click)="onImageClick()" #previewButton [ngStyle]="{ height: height + 'px', width: width + 'px' }" [pBind]="ptm('previewMask')">
-            <ng-container *ngIf="indicatorTemplate || _indicatorTemplate; else defaultTemplate">
-                <ng-container *ngTemplateOutlet="indicatorTemplate || _indicatorTemplate"></ng-container>
-            </ng-container>
-            <ng-template #defaultTemplate>
-                <svg data-p-icon="eye" [class]="cx('previewIcon')" [pBind]="ptm('previewIcon')" />
-            </ng-template>
-        </button>
+        @if (preview) {
+            <button
+                [attr.aria-label]="zoomImageAriaLabel"
+                type="button"
+                [class]="cx('previewMask')"
+                (click)="onImageClick()"
+                #previewButton
+                [ngStyle]="{ height: height ? height + 'px' : null, width: width ? width + 'px' : null }"
+                [pBind]="ptm('previewMask')"
+            >
+                @if (indicatorTemplate || _indicatorTemplate) {
+                    <ng-container *ngTemplateOutlet="indicatorTemplate || _indicatorTemplate"></ng-container>
+                } @else {
+                    <svg data-p-icon="eye" [class]="cx('previewIcon')" [pBind]="ptm('previewIcon')" />
+                }
+            </button>
+        }
         @if (renderMask()) {
             <div
                 #mask
@@ -92,29 +101,39 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
             >
                 <div [class]="cx('toolbar')" (click)="handleToolbarClick($event)" [pBind]="ptm('toolbar')">
                     <button [class]="cx('rotateRightButton')" (click)="rotateRight()" type="button" [attr.aria-label]="rightAriaLabel()" [pBind]="ptm('rotateRightButton')">
-                        <svg data-p-icon="refresh" *ngIf="!rotateRightIconTemplate && !_rotateRightIconTemplate" />
+                        @if (!rotateRightIconTemplate && !_rotateRightIconTemplate) {
+                            <svg data-p-icon="refresh" />
+                        }
                         <ng-template *ngTemplateOutlet="rotateRightIconTemplate || _rotateRightIconTemplate"></ng-template>
                     </button>
                     <button [class]="cx('rotateLeftButton')" (click)="rotateLeft()" type="button" [attr.aria-label]="leftAriaLabel()" [pBind]="ptm('rotateLeftButton')">
-                        <svg data-p-icon="undo" *ngIf="!rotateLeftIconTemplate && !_rotateLeftIconTemplate" />
+                        @if (!rotateLeftIconTemplate && !_rotateLeftIconTemplate) {
+                            <svg data-p-icon="undo" />
+                        }
                         <ng-template *ngTemplateOutlet="rotateLeftIconTemplate || _rotateLeftIconTemplate"></ng-template>
                     </button>
                     <button [class]="cx('zoomOutButton')" (click)="zoomOut()" type="button" [disabled]="isZoomOutDisabled" [attr.aria-label]="zoomOutAriaLabel()" [pBind]="ptm('zoomOutButton')">
-                        <svg data-p-icon="search-minus" *ngIf="!zoomOutIconTemplate && !_zoomOutIconTemplate" />
+                        @if (!zoomOutIconTemplate && !_zoomOutIconTemplate) {
+                            <svg data-p-icon="search-minus" />
+                        }
                         <ng-template *ngTemplateOutlet="zoomOutIconTemplate || _zoomOutIconTemplate"></ng-template>
                     </button>
                     <button [class]="cx('zoomInButton')" (click)="zoomIn()" type="button" [disabled]="isZoomInDisabled" [attr.aria-label]="zoomInAriaLabel()" [pBind]="ptm('zoomInButton')">
-                        <svg data-p-icon="search-plus" *ngIf="!zoomInIconTemplate && !_zoomInIconTemplate" />
+                        @if (!zoomInIconTemplate && !_zoomInIconTemplate) {
+                            <svg data-p-icon="search-plus" />
+                        }
                         <ng-template *ngTemplateOutlet="zoomInIconTemplate || _zoomInIconTemplate"></ng-template>
                     </button>
                     <button [class]="cx('closeButton')" type="button" (click)="closePreview()" [attr.aria-label]="closeAriaLabel()" #closeButton [pBind]="ptm('closeButton')">
-                        <svg data-p-icon="times" *ngIf="!closeIconTemplate && !_closeIconTemplate" />
+                        @if (!closeIconTemplate && !_closeIconTemplate) {
+                            <svg data-p-icon="times" />
+                        }
                         <ng-template *ngTemplateOutlet="closeIconTemplate || _closeIconTemplate"></ng-template>
                     </button>
                 </div>
                 @if (renderPreview()) {
                     <p-motion [visible]="previewVisible" name="p-image-original" [appear]="true" [options]="computedMotionOptions()" (onBeforeEnter)="onAnimationStart($event)" (onBeforeLeave)="onBeforeLeave()" (onAfterLeave)="onAnimationEnd($event)">
-                        <ng-container *ngIf="!previewTemplate && !_previewTemplate">
+                        @if (!previewTemplate && !_previewTemplate) {
                             <img
                                 [attr.src]="previewImageSrc ? previewImageSrc : src"
                                 [attr.srcset]="previewImageSrcSet"
@@ -124,7 +143,7 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                                 (click)="onPreviewImageClick()"
                                 [pBind]="ptm('original')"
                             />
-                        </ng-container>
+                        }
                         <ng-container
                             *ngTemplateOutlet="
                                 previewTemplate || _previewTemplate;
@@ -262,24 +281,20 @@ export class Image extends BaseComponent<ImagePassThrough> {
      */
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMaskMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('maskMotion'),
-            ...this.maskMotionOptions()
-        };
-    });
+    computedMaskMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('maskMotion'),
+        ...this.maskMotionOptions()
+    }));
     /**
      * The motion options.
      * @group Props
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Triggered when the preview overlay is shown.
      * @group Emits
@@ -368,6 +383,14 @@ export class Image extends BaseComponent<ImagePassThrough> {
     container: Nullable<HTMLElement>;
 
     wrapper: Nullable<HTMLElement>;
+
+    private wrapperContainer: HTMLElement | null = null;
+
+    private bodyScrollBlocked = false;
+
+    private previewButtonFocusTimeout: ReturnType<typeof setTimeout> | undefined;
+
+    private closeButtonFocusTimeout: ReturnType<typeof setTimeout> | undefined;
 
     _componentStyle = inject(ImageStyle);
 
@@ -459,6 +482,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
             this.renderMask.set(true);
             this.renderPreview.set(true);
             blockBodyScroll();
+            this.bodyScrollBlocked = true;
         }
     }
 
@@ -474,7 +498,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         switch (event.code) {
             case 'Escape':
                 this.onMaskClick();
-                setTimeout(() => {
+                this.previewButtonFocusTimeout = setTimeout(() => {
                     focus(this.previewButton?.nativeElement);
                 }, 25);
                 event.preventDefault();
@@ -517,7 +541,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         this.appendContainer();
         this.moveOnTop();
         this.onShow.emit({});
-        setTimeout(() => {
+        this.closeButtonFocusTimeout = setTimeout(() => {
             focus(this.closeButton?.nativeElement);
         }, 25);
     }
@@ -537,9 +561,11 @@ export class Image extends BaseComponent<ImagePassThrough> {
         ZIndexUtils.clear(this.wrapper);
         this.container = null;
         this.wrapper = null;
+        this.wrapperContainer = null;
         this.rotate = 0;
         this.scale = this.zoomSettings.default;
         unblockBodyScroll();
+        this.bodyScrollBlocked = false;
         this.onHide.emit({});
         this.cd.markForCheck();
     }
@@ -552,8 +578,10 @@ export class Image extends BaseComponent<ImagePassThrough> {
         if (this.$appendTo() && this.$appendTo() !== 'self') {
             if (this.$appendTo() === 'body' && this.wrapper) {
                 this.document.body.appendChild(this.wrapper as HTMLElement);
+                this.wrapperContainer = this.document.body;
             } else if (this.wrapper) {
                 appendChild(this.$appendTo(), this.wrapper);
+                this.wrapperContainer = this.wrapper.parentElement;
             }
         }
     }
@@ -596,6 +624,26 @@ export class Image extends BaseComponent<ImagePassThrough> {
 
     closeAriaLabel() {
         return this.config.translation.aria ? this.config.translation.aria.close : undefined;
+    }
+
+    onDestroy() {
+        clearTimeout(this.previewButtonFocusTimeout);
+        clearTimeout(this.closeButtonFocusTimeout);
+
+        if (this.wrapper) {
+            ZIndexUtils.clear(this.wrapper);
+        }
+        if (this.wrapperContainer && this.wrapper) {
+            this.renderer.removeChild(this.wrapperContainer, this.wrapper);
+        }
+        this.wrapperContainer = null;
+        this.wrapper = null;
+        this.container = null;
+
+        if (this.bodyScrollBlocked) {
+            unblockBodyScroll();
+            this.bodyScrollBlocked = false;
+        }
     }
 
     @HostListener('document:keydown.escape') onKeydownHandler() {

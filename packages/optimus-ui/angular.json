@@ -5,6 +5,7 @@
     "projects": {
         "optimus-ui": {
             "root": "src",
+            "sourceRoot": "src",
             "projectType": "library",
             "architect": {
                 "build": {
@@ -14,16 +15,24 @@
                         "tsConfig": "tsconfig.json"
                     }
                 },
-                "test": {
-                    "builder": "@angular-devkit/build-angular:karma",
+                "build-test": {
+                    "builder": "@angular/build:application",
                     "options": {
-                        "tsConfig": "tsconfig.json",
-                        "scripts": []
+                        "tsConfig": "tsconfig.vitest.json",
+                        "aot": false
                     }
                 },
-                "lint": {
-                    "builder": "@angular-eslint/builder:lint",
-                    "options": {}
+                "test-vitest": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "runner": "vitest",
+                        "buildTarget": "optimus-ui:build-test",
+                        "tsConfig": "tsconfig.vitest.json",
+                        "browsers": ["ChromiumHeadless"],
+                        "include": ["**/*.test.ts"],
+                        "runnerConfig": "vitest.config.mts",
+                        "reporters": ["default", ["junit", { "outputFile": "reports/junit/vitest.xml" }]]
+                    }
                 }
             }
         }

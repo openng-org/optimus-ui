@@ -70,6 +70,7 @@ export const SELECT_VALUE_ACCESSOR: any = {
 };
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-selectItem',
     standalone: true,
     imports: [CommonModule, SharedModule, Ripple, CheckIcon, BlankIcon, BindModule],
@@ -92,11 +93,17 @@ export const SELECT_VALUE_ACCESSOR: any = {
             [ngStyle]="{ height: scrollerOptions?.itemSize + 'px' }"
             [class]="cx('option')"
         >
-            <ng-container *ngIf="checkmark">
-                <svg data-p-icon="check" *ngIf="selected" [class]="cx('optionCheckIcon')" [pBind]="$pcSelect?.ptm('optionCheckIcon')" />
-                <svg data-p-icon="blank" *ngIf="!selected" [class]="cx('optionBlankIcon')" [pBind]="$pcSelect?.ptm('optionBlankIcon')" />
-            </ng-container>
-            <span *ngIf="!template" [pBind]="$pcSelect?.ptm('optionLabel')">{{ label ?? 'empty' }}</span>
+            @if (checkmark) {
+                @if (selected) {
+                    <svg data-p-icon="check" [class]="cx('optionCheckIcon')" [pBind]="$pcSelect?.ptm('optionCheckIcon')" />
+                }
+                @if (!selected) {
+                    <svg data-p-icon="blank" [class]="cx('optionBlankIcon')" [pBind]="$pcSelect?.ptm('optionBlankIcon')" />
+                }
+            }
+            @if (!template) {
+                <span [pBind]="$pcSelect?.ptm('optionLabel')">{{ label ?? 'empty' }}</span>
+            }
             <ng-container *ngTemplateOutlet="template; context: { $implicit: option }"></ng-container>
         </li>
     `,
@@ -1228,8 +1235,11 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
             return;
         }
 
-        if (!this.isSelected(option)) {
-            const value = this.getOptionValue(option);
+        const value = this.getOptionValue(option);
+        // An option without a value does not change a model that is not set.
+        const isUnchanged = this.isSelected(option) || (value === undefined && this.modelValue() === undefined);
+
+        if (!isUnchanged) {
             this.updateModel(value, event);
             this.focusedOptionIndex.set(this.findSelectedOptionIndex());
             preventChange === false && this.onChange.emit({ originalEvent: event, value: value });
@@ -1262,7 +1272,14 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
 
     private isOptionValueEqualsModelValue(option: any) {
         // Don't check isValidOption here since we need to match disabled options too
-        return option !== undefined && option !== null && !this.isOptionGroup(option) && equals(this.modelValue(), this.getOptionValue(option), this.equalityKey());
+        if (option === undefined || option === null || this.isOptionGroup(option)) {
+            return false;
+        }
+
+        const optionValue = this.getOptionValue(option);
+
+        // An option without a value, e.g. when it lacks the optionValue field, is not the selection of an unset model.
+        return optionValue !== undefined && equals(this.modelValue(), optionValue, this.equalityKey());
     }
 
     onAfterViewInit() {
@@ -1415,7 +1432,11 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
 
     onOverlayBeforeEnter(event: any) {
         this.itemsWrapper = <any>findSingle(this.overlayViewChild?.overlayViewChild?.nativeElement, this.virtualScroll ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="listcontainer"]');
-        this.virtualScroll && this.scroller?.setContentEl(this.itemsViewChild?.nativeElement);
+
+        if (this.virtualScroll) {
+            this.scroller?.setContentEl(this.itemsViewChild?.nativeElement);
+            this.scroller?.viewInit();
+        }
 
         if (this.options && this.options.length) {
             if (this.virtualScroll) {
