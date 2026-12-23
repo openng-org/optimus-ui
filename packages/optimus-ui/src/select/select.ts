@@ -1286,7 +1286,6 @@ export class Select extends BaseInput<SelectPassThrough> {
         this.focusInputViewChild()?.nativeElement.focus({ preventScroll: true });
         this.onClick.emit(event);
         this.clicked.set(true);
-        this.cd.detectChanges();
     }
 
     isEmpty() {

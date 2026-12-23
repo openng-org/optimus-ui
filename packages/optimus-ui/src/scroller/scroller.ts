@@ -1069,8 +1069,6 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
                 if (changed) {
                     this.d_loading.set(true);
-
-                    this.cd.detectChanges();
                 }
             }
 
