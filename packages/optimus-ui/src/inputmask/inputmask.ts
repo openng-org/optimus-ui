@@ -293,22 +293,32 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         const caret = this.caret();
-        if (this.keepBuffer()) {
-            const buffer = this.buffer().slice();
-            for (let i = 0; i < valueBefore.length && i < (this.len() as number); i++) {
-                const c = valueBefore.charAt(i);
-                if (c !== previousDefaultBuffer?.charAt(i) && this.tests()[i]?.test(c)) {
+        const buffer = this.buffer().slice();
+        let lastMatch = -1;
+        for (let i = 0; i < (this.len() as number); i++) {
+            const c = valueBefore.charAt(i);
+            if (this.tests()[i]) {
+                if (i < valueBefore.length && c !== previousDefaultBuffer?.charAt(i) && this.tests()[i].test(c)) {
                     buffer[i] = c;
+                    lastMatch = i;
                 }
+            } else if (i < (this.partialPosition() as number)) {
+                lastMatch = i;
             }
-            this.buffer.set(buffer);
+        }
+        this.buffer.set(buffer);
+
+        const completed = this.isCompleted();
+        if (this.keepBuffer()) {
             this.inputElement.value = buffer.join('').substring(0, valueBefore.length);
+        } else if (!this.focused() && !completed && (this.autoClear() || buffer.join('') === this.defaultBuffer())) {
+            this.inputElement.value = '';
+            this.clearBuffer(0, this.len() as number);
         } else {
-            this.inputElement.value = valueBefore
-                .split('')
-                .filter((c, i) => !this.tests()[i] || c !== previousDefaultBuffer?.charAt(i))
-                .join('');
-            this.checkVal(!!this.focused());
+            this.writeBuffer();
+            if (!this.focused() && completed) {
+                this.inputElement.value = this.inputElement.value.substring(0, lastMatch + 1);
+            }
         }
         if (caret) {
             clearTimeout(this.caretTimeoutId());
