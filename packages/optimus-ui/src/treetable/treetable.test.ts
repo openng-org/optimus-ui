@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
-import { SharedModule, TreeNode } from '@openng/optimus-ui/api';
+import { SharedModule, SortMeta, TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { of } from 'rxjs';
-import { TreeTable, TreeTableModule, TreeTableService, TreeTableToggler, TTEditableColumn, TTScrollableView } from './treetable';
+import { TreeTable, TreeTableModule, TreeTableService, TreeTableToggler, TTContextMenuRow, TTEditableColumn, TTScrollableView, TTSelectableRow, TTSelectableRowDblClick, TTSortableColumn } from './treetable';
 
 describe('TreeTable', () => {
     let component: TestBasicTreeTableComponent;
@@ -6036,5 +6036,576 @@ describe('TreeTable server-side rendering', () => {
         expect(host.classList.contains('SSR_PT_CLASS')).toBe(true);
         expect(host.getAttribute('aria-label')).toBe('SSR label');
         expect(fixture.nativeElement.querySelector('p-treetabletoggler')?.getAttribute('data-ssr')).toBe('toggler');
+    });
+});
+
+async function settle(fixture: ComponentFixture<unknown>) {
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    fixture.detectChanges();
+}
+
+describe('TreeTable selection write after an emitted selection', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" selectionMode="single" dataKey="name" [selection]="selection()">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttSelectableRow]="rowNode">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class OneWaySelectionComponent {
+        nodes: TreeNode[] = [{ data: { name: 'A' } }, { data: { name: 'B' } }, { data: { name: 'C' } }];
+        selection = signal<TreeNode | undefined>(undefined);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('applies a selection write after a click whose selection the parent did not write back', async () => {
+        const fixture = TestBed.createComponent(OneWaySelectionComponent);
+        await settle(fixture);
+        const rows = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+        rows()[0].click();
+        await settle(fixture);
+        expect(rows()[0].getAttribute('aria-selected')).toBe('true');
+
+        fixture.componentInstance.selection.set(fixture.componentInstance.nodes[2]);
+        await settle(fixture);
+
+        expect(rows()[0].getAttribute('aria-selected')).toBe('false');
+        expect(rows()[2].getAttribute('aria-selected')).toBe('true');
+    });
+});
+
+describe('TreeTable contextMenuSelection write', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" dataKey="name" [contextMenu]="contextMenu" [contextMenuSelection]="contextMenuSelection()">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttContextMenuRow]="rowNode">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ContextMenuSelectionComponent {
+        nodes: TreeNode[] = [{ data: { name: 'A' } }, { data: { name: 'B' } }];
+        contextMenu = { show: () => {} };
+        contextMenuSelection = signal<TreeNode | null | undefined>(undefined);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('clears the row highlight when the parent resets contextMenuSelection', async () => {
+        const fixture = TestBed.createComponent(ContextMenuSelectionComponent);
+        await settle(fixture);
+        const rows = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+        rows()[1].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        await settle(fixture);
+        expect(rows()[1].classList).toContain('p-treetable-contextmenu-row-selected');
+
+        fixture.componentInstance.contextMenuSelection.set(null);
+        await settle(fixture);
+
+        expect(rows()[1].classList).not.toContain('p-treetable-contextmenu-row-selected');
+    });
+});
+
+describe('TreeTable disabled directives', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" selectionMode="single" dataKey="name" [selection]="selection()" [contextMenu]="contextMenu">
+                <ng-template #header>
+                    <tr>
+                        <th ttSortableColumn="name" [ttSortableColumnDisabled]="true">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr [ttSelectableRow]="rowNode" [ttSelectableRowDisabled]="true" [ttContextMenuRow]="rowNode" [ttContextMenuRowDisabled]="true">
+                        <td [ttSelectableRowDblClick]="rowNode" [ttSelectableRowDisabled]="true">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class DisabledDirectivesComponent {
+        nodes: TreeNode[] = [{ data: { name: 'A' } }, { data: { name: 'B' } }];
+        selection = signal<TreeNode | undefined>(undefined);
+        contextMenu = { show: () => {} };
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('does not update a disabled sortable column, selectable row or context menu row', async () => {
+        const fixture = TestBed.createComponent(DisabledDirectivesComponent);
+        await settle(fixture);
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const sortableColumn: TTSortableColumn = fixture.debugElement.query(By.directive(TTSortableColumn)).injector.get(TTSortableColumn);
+        const selectableRow: TTSelectableRow = fixture.debugElement.query(By.directive(TTSelectableRow)).injector.get(TTSelectableRow);
+        const dblClickRow: TTSelectableRowDblClick = fixture.debugElement.query(By.directive(TTSelectableRowDblClick)).injector.get(TTSelectableRowDblClick);
+        const contextMenuRow: TTContextMenuRow = fixture.debugElement.query(By.directive(TTContextMenuRow)).injector.get(TTContextMenuRow);
+
+        treetable.sort({ originalEvent: new MouseEvent('click'), field: 'name' });
+        fixture.componentInstance.selection.set(fixture.componentInstance.nodes[0]);
+        await settle(fixture);
+        treetable.tableService.onContextMenu(fixture.componentInstance.nodes[0]);
+        await settle(fixture);
+
+        expect(sortableColumn.sorted()).toBeFalsy();
+        expect(selectableRow.selected()).toBeFalsy();
+        expect(dblClickRow.selected()).toBeFalsy();
+        expect(contextMenuRow.selected()).toBeFalsy();
+    });
+});
+
+describe('TreeTable bound filters and multiSortMeta', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [filters]="filters" sortMode="multiple" [multiSortMeta]="multiSortMeta">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class BoundStateComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1', size: 2 } }, { data: { name: 'n2', size: 1 } }];
+        filters: any = { size: { value: 1, matchMode: 'equals' } };
+        multiSortMeta: SortMeta[] = [{ field: 'name', order: 1 }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('does not change the bound filters object in filter()', () => {
+        const fixture = TestBed.createComponent(BoundStateComponent);
+        fixture.detectChanges();
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+
+        treetable.filter('n1', 'name', 'contains');
+        treetable.filter('', 'size', 'equals');
+
+        expect(fixture.componentInstance.filters).toEqual({ size: { value: 1, matchMode: 'equals' } });
+        expect(treetable._filters()).toEqual({ name: { value: 'n1', matchMode: 'contains' } });
+    });
+
+    it('does not change the bound multiSortMeta array in a multiple sort()', () => {
+        const fixture = TestBed.createComponent(BoundStateComponent);
+        fixture.detectChanges();
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+
+        treetable.sort({ originalEvent: new MouseEvent('click', { metaKey: true }), field: 'name' });
+        treetable.sort({ originalEvent: new MouseEvent('click', { metaKey: true }), field: 'size' });
+
+        expect(fixture.componentInstance.multiSortMeta).toEqual([{ field: 'name', order: 1 }]);
+        expect(treetable._multiSortMeta()).toEqual([
+            { field: 'name', order: -1 },
+            { field: 'size', order: 1 }
+        ]);
+    });
+});
+
+describe('TreeTable reset()', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [filterDelay]="0">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ResetComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }, { data: { name: 'n2' } }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('shows all rows again after reset() of a filtered table', async () => {
+        const fixture = TestBed.createComponent(ResetComponent);
+        await settle(fixture);
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const rows = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+        treetable.filter('n1', 'name', 'equals');
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await settle(fixture);
+        expect(rows().length).toBe(1);
+
+        treetable.reset();
+        await settle(fixture);
+
+        expect(rows().length).toBe(2);
+    });
+});
+
+describe('TreeTable bound first and rows', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [paginator]="true" [first]="first()" [rows]="rows()">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class PagedComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }, { data: { name: 'n2' } }, { data: { name: 'n3' } }];
+        first = signal(0);
+        rows = signal(1);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('shows the page of a first or rows write without a value change', async () => {
+        const fixture = TestBed.createComponent(PagedComponent);
+        await settle(fixture);
+        const cells = (): string[] => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim());
+        expect(cells()).toEqual(['n1']);
+
+        fixture.componentInstance.first.set(1);
+        await settle(fixture);
+        expect(cells()).toEqual(['n2']);
+
+        fixture.componentInstance.rows.set(2);
+        await settle(fixture);
+        expect(cells()).toEqual(['n2', 'n3']);
+    });
+});
+
+describe('TreeTable lazy multiple sort', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [lazy]="true" sortMode="multiple" [multiSortMeta]="multiSortMeta()" (onLazyLoad)="lazyLoads.push($event)">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class LazyMultipleSortComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }];
+        multiSortMeta = signal<SortMeta[]>([{ field: 'name', order: 1 }]);
+        lazyLoads: any[] = [];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('emits onLazyLoad once at startup and once for a later multiSortMeta write', async () => {
+        const fixture = TestBed.createComponent(LazyMultipleSortComponent);
+        await settle(fixture);
+        expect(fixture.componentInstance.lazyLoads.length).toBe(1);
+
+        fixture.componentInstance.multiSortMeta.set([{ field: 'name', order: -1 }]);
+        await settle(fixture);
+
+        expect(fixture.componentInstance.lazyLoads.length).toBe(2);
+        expect(fixture.componentInstance.lazyLoads[1].multiSortMeta).toEqual([{ field: 'name', order: -1 }]);
+    });
+});
+
+describe('TreeTable column resize', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [resizableColumns]="true" [columnResizeMode]="columnResizeMode" [tableStyle]="{ width: '400px' }" (onColResize)="resizes.push($event)">
+                <ng-template #header>
+                    <tr>
+                        <th ttResizableColumn>Name</th>
+                        <th ttResizableColumn>Size</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                        <td>{{ rowData.size }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ResizableComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1', size: 1 } }];
+        columnResizeMode = 'fit';
+        resizes: any[] = [];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    function resize(fixture: ComponentFixture<ResizableComponent>, column: HTMLElement, by: number) {
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const x = column.getBoundingClientRect().right;
+        treetable.onColumnResizeBegin(new MouseEvent('mousedown', { clientX: x }));
+        treetable.onColumnResize(new MouseEvent('mousemove', { clientX: x + by }));
+        treetable.onColumnResizeEnd(new MouseEvent('mouseup', { clientX: x + by }), column);
+    }
+
+    it('resizes the last column in fit mode without throwing', () => {
+        const fixture = TestBed.createComponent(ResizableComponent);
+        fixture.detectChanges();
+        const headers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('thead th'));
+
+        expect(() => resize(fixture, headers[1], -20)).not.toThrow();
+        expect(fixture.componentInstance.resizes.length).toBe(1);
+    });
+
+    it('sets the container width to the table width in expand mode', () => {
+        const fixture = TestBed.createComponent(ResizableComponent);
+        fixture.componentInstance.columnResizeMode = 'expand';
+        fixture.detectChanges();
+        const headers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('thead th'));
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-treetable');
+        const table: HTMLElement = fixture.nativeElement.querySelector('table');
+
+        resize(fixture, headers[0], 30);
+
+        expect(table.style.width).toMatch(/^\d+(\.\d+)?px$/);
+        expect(host.style.width).toBe(table.style.width);
+    });
+});
+
+describe('TTEditableColumn closeEditingCell()', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td [ttEditableColumn]="rowData" ttEditableColumnField="name">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class EditableComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('removes the editing class and attribute from the cell it closes', async () => {
+        const fixture = TestBed.createComponent(EditableComponent);
+        await settle(fixture);
+        const cell: HTMLElement = fixture.nativeElement.querySelector('tbody td');
+        const editableColumn: TTEditableColumn = fixture.debugElement.query(By.directive(TTEditableColumn)).injector.get(TTEditableColumn);
+
+        cell.click();
+        expect(cell.classList).toContain('p-cell-editing');
+        expect(cell.getAttribute('data-p-cell-editing')).toBe('true');
+
+        editableColumn.closeEditingCell();
+
+        expect(cell.classList).not.toContain('p-cell-editing');
+        expect(cell.getAttribute('data-p-cell-editing')).toBe('false');
+    });
+});
+
+describe('TTSortableColumn global PT', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template #header>
+                    <tr>
+                        <th ttSortableColumn="name">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowNode let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class SortableColumnComponent {
+        nodes: TreeNode[] = [{ data: { name: 'n1' } }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [provideZonelessChangeDetection(), provideOptimus({ pt: { treeTable: { sortableColumn: 'GLOBAL_SORTABLE_COLUMN' } } })]
+        });
+    });
+
+    it('applies the global treeTable sortableColumn pass-through', async () => {
+        const fixture = TestBed.createComponent(SortableColumnComponent);
+        await settle(fixture);
+        await settle(fixture);
+
+        expect(fixture.nativeElement.querySelector('th').classList).toContain('GLOBAL_SORTABLE_COLUMN');
+    });
+});
+
+describe('TreeTable scroll sync', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable
+                [value]="nodes"
+                [scrollable]="true"
+                scrollHeight="60px"
+                [virtualScroll]="virtualScroll()"
+                [virtualScrollItemSize]="20"
+                [frozenColumns]="frozen() ? frozenColumns : undefined"
+                [tableStyle]="{ width: '600px' }"
+                style="display: block; width: 300px"
+            >
+                <ng-template #header>
+                    <tr>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-rowData="rowData">
+                    <tr style="height: 20px">
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #footer>
+                    <tr>
+                        <td>Footer</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ScrollSyncComponent {
+        nodes = Array.from({ length: 20 }, (_, index) => ({ data: { name: 'Row ' + index } }));
+        virtualScroll = signal(false);
+        frozen = signal(false);
+        frozenColumns = [{ field: 'name' }];
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    function scrolled(element: HTMLElement) {
+        return Promise.race([new Promise<void>((resolve) => element.addEventListener('scroll', () => resolve(), { once: true })), new Promise<void>((resolve) => setTimeout(resolve, 500))]);
+    }
+
+    function sections(fixture: ComponentFixture<ScrollSyncComponent>, name: string): HTMLElement[] {
+        return Array.from(fixture.nativeElement.querySelectorAll(`[data-pc-section="${name}"]`));
+    }
+
+    it('moves the body when the header is scrolled', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        await settle(fixture);
+        const [header] = sections(fixture, 'scrollableheader');
+        const [body] = sections(fixture, 'scrollablebody');
+        header.style.overflow = 'hidden';
+        body.style.overflowX = 'auto';
+
+        header.scrollLeft = 40;
+        await scrolled(header);
+
+        expect(header.scrollLeft).toBe(40);
+        expect(body.scrollLeft).toBe(40);
+    });
+
+    it('moves the header with the body rendered after virtualScroll changed', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        fixture.componentInstance.virtualScroll.set(true);
+        await settle(fixture);
+        fixture.componentInstance.virtualScroll.set(false);
+        await settle(fixture);
+        const [headerBox] = sections(fixture, 'scrollableheaderbox');
+        const [body] = sections(fixture, 'scrollablebody');
+        body.style.overflowX = 'auto';
+
+        body.scrollLeft = 30;
+        await scrolled(body);
+
+        expect(body.scrollLeft).toBe(30);
+        expect(headerBox.style.marginLeft).toBe('-30px');
+    });
+
+    it('moves the frozen pane with a body scroll that merges a footer move and a vertical move', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        fixture.componentInstance.frozen.set(true);
+        await settle(fixture);
+        const [frozenBody, body] = sections(fixture, 'scrollablebody');
+        const [, footer] = sections(fixture, 'scrollablefooter');
+        body.parentElement!.style.width = '200px';
+        frozenBody.style.height = body.style.height = '60px';
+        frozenBody.style.overflowY = 'hidden';
+        body.style.overflow = 'auto';
+        footer.style.overflow = 'hidden';
+        expect(footer.scrollWidth).toBeGreaterThan(footer.clientWidth);
+        footer.addEventListener('scroll', () => (body.scrollTop = 30), { once: true });
+
+        footer.scrollLeft = 40;
+        await scrolled(footer);
+        await scrolled(body);
+
+        expect(body.scrollLeft).toBe(40);
+        expect(body.scrollTop).toBe(30);
+        expect(frozenBody.scrollTop).toBe(30);
+    });
+
+    it('moves the body when the frozen pane is scrolled by code', async () => {
+        const fixture = TestBed.createComponent(ScrollSyncComponent);
+        fixture.componentInstance.frozen.set(true);
+        await settle(fixture);
+        const [frozenBody, body] = sections(fixture, 'scrollablebody');
+        frozenBody.style.height = body.style.height = '60px';
+        frozenBody.style.overflowY = 'hidden';
+        body.style.overflow = 'auto';
+
+        frozenBody.scrollTop = 30;
+        await scrolled(frozenBody);
+        await scrolled(body);
+
+        expect(frozenBody.scrollTop).toBe(30);
+        expect(body.scrollTop).toBe(30);
     });
 });
