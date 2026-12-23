@@ -461,7 +461,7 @@ export class PanelMenuList extends BaseComponent {
     }
 
     isItemActive(processedItem) {
-        return !!processedItem.parent?.expanded;
+        return !!processedItem.parent?.expanded && !processedItem.parent.separator;
     }
 
     isItemGroup(processedItem) {
