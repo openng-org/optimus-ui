@@ -2250,6 +2250,55 @@ describe('InputMaskDirective', () => {
             expect(inputEl.value).toBe('A__');
             expect(directive.buffer().join('')).toBe('A__');
         });
+
+        it('should keep the focused text when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 51 }));
+            expect(inputEl.value).toBe('123');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('123');
+            expect(fixture.componentInstance.value).toBe('123');
+        });
+
+        it('should keep a kept incomplete value when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputEl.blur();
+            expect(inputEl.value).toBe('12_');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12#');
+            expect(fixture.componentInstance.value).toBe('12#');
+        });
     });
 });
 
