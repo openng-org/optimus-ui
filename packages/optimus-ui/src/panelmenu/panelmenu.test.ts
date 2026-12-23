@@ -1596,3 +1596,102 @@ describe('PanelMenu root headers', () => {
         expect(a.classList).toContain('p-panelmenu-header-active');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+})
+class TestNestedLeafPanelMenuComponent {
+    model: MenuItem[] = [
+        {
+            label: 'Files',
+            expanded: true,
+            items: [
+                { label: 'Archive', items: [{ label: 'Old', visible: false }] },
+                { label: 'Drafts', expanded: true, items: [{ separator: true }] },
+                { label: 'Reports', items: [{ label: 'Hidden', visible: false }, { label: 'Q1' }] },
+                { label: 'Leaf' }
+            ]
+        }
+    ];
+}
+
+describe('PanelMenu nested item without visible children', () => {
+    let fixture: ComponentFixture<TestNestedLeafPanelMenuComponent>;
+
+    const treeItem = (label: string) => fixture.nativeElement.querySelector(`li[role="treeitem"][aria-label="${label}"]`) as HTMLElement;
+
+    const submenuIcon = (label: string) => treeItem(label).querySelector(':scope > .p-panelmenu-item-content .p-panelmenu-submenu-icon');
+
+    const rootList = () => fixture.nativeElement.querySelector('[data-pc-section="rootlist"]') as HTMLElement;
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const pressKey = async (element: HTMLElement, code: string) => {
+        element.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }));
+        await render();
+    };
+
+    const focusFirstItem = async () => {
+        const header = fixture.nativeElement.querySelector('[data-pc-section="header"]') as HTMLElement;
+
+        header.focus();
+        await pressKey(header, 'ArrowDown');
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestNestedLeafPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestNestedLeafPanelMenuComponent);
+        await render();
+    });
+
+    it('should not show the submenu icon or aria-expanded on an item whose children are all hidden or separators', () => {
+        expect(submenuIcon('Archive')).toBeNull();
+        expect(treeItem('Archive').hasAttribute('aria-expanded')).toBe(false);
+        expect(submenuIcon('Drafts')).toBeNull();
+        expect(treeItem('Drafts').hasAttribute('aria-expanded')).toBe(false);
+    });
+
+    it('should not mark the content container of an expanded item without visible children as expanded', () => {
+        const content = treeItem('Drafts').querySelector(':scope > .p-panelmenu-content-container') as HTMLElement;
+
+        expect(content.classList).not.toContain('p-panelmenu-expanded');
+    });
+
+    it('should still treat an item with at least one visible child as a group', () => {
+        expect(submenuIcon('Reports')).not.toBeNull();
+        expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should treat an item whose children are all hidden as a leaf on ArrowRight', async () => {
+        await focusFirstItem();
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Archive').id);
+
+        await pressKey(rootList(), 'ArrowRight');
+        await pressKey(rootList(), 'ArrowRight');
+
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Archive').id);
+        expect(treeItem('Archive').hasAttribute('aria-expanded')).toBe(false);
+    });
+
+    it('should still expand an item with at least one visible child on ArrowRight', async () => {
+        await focusFirstItem();
+        await pressKey(rootList(), 'ArrowDown');
+        await pressKey(rootList(), 'ArrowDown');
+        expect(rootList().getAttribute('aria-activedescendant')).toBe(treeItem('Reports').id);
+
+        await pressKey(rootList(), 'ArrowRight');
+
+        expect(treeItem('Reports').getAttribute('aria-expanded')).toBe('true');
+    });
+});
