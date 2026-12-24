@@ -105,7 +105,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                     [draggable]="tree.draggableNodes"
                     [pBind]="getPTOptions('nodeContent')"
                 >
-                    <button type="button" [class]="cx('nodeToggleButton')" (click)="toggle($event)" pRipple tabindex="-1" [pBind]="getPTOptions('nodeToggleButton')">
+                    <button type="button" [attr.aria-label]="togglerAriaLabel" [class]="cx('nodeToggleButton')" (click)="toggle($event)" pRipple tabindex="-1" [pBind]="getPTOptions('nodeToggleButton')">
                         @if (!tree.togglerIconTemplate && !tree._togglerIconTemplate) {
                             @if (!node.loading) {
                                 @if (!node.expanded) {
@@ -187,6 +187,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                                 [itemSize]="itemSize"
                                 [level]="level + 1"
                                 [loadingMode]="loadingMode"
+                                [togglerAriaLabel]="togglerAriaLabel"
                                 [pt]="pt"
                                 [unstyled]="unstyled()"
                             ></p-treeNode>
@@ -225,6 +226,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     @Input({ transform: numberAttribute }) itemSize: number | undefined;
 
     @Input() loadingMode: string;
+
+    @Input() togglerAriaLabel: string;
 
     tree: Tree = inject(forwardRef(() => Tree));
 
@@ -849,6 +852,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                                         [itemSize]="scrollerOptions.itemSize"
                                         [indentation]="indentation"
                                         [loadingMode]="loadingMode"
+                                        [togglerAriaLabel]="togglerAriaLabel"
                                         [pt]="pt"
                                         [unstyled]="unstyled()"
                                     ></p-treeNode>
@@ -868,7 +872,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                     @if (getRootNode()) {
                         <ul #content [class]="cx('rootChildren')" role="tree" [attr.aria-label]="ariaLabel" [attr.aria-labelledby]="ariaLabelledBy" [pBind]="ptm('rootChildren')">
                             @for (node of getRootNode(); track trackBy.bind(this)(index, node); let firstChild = $first; let lastChild = $last; let index = $index) {
-                                <p-treeNode [node]="node" [firstChild]="firstChild" [lastChild]="lastChild" [index]="index" [level]="0" [loadingMode]="loadingMode" [pt]="pt" [unstyled]="unstyled()"></p-treeNode>
+                                <p-treeNode [node]="node" [firstChild]="firstChild" [lastChild]="lastChild" [index]="index" [level]="0" [loadingMode]="loadingMode" [togglerAriaLabel]="togglerAriaLabel" [pt]="pt" [unstyled]="unstyled()"></p-treeNode>
                             }
                         </ul>
                     }
