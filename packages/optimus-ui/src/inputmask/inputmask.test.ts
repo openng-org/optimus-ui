@@ -2617,6 +2617,23 @@ describe('InputMaskDirective', () => {
             expect(fixture.componentInstance.value).toBe('01022026');
         });
 
+        it('should leave a short unformatted value alone when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '01';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('01');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('01');
+            expect(fixture.componentInstance.value).toBe('01');
+        });
+
         it('should leave an unformatted value alone when slotChar changes with keepBuffer', async () => {
             const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
             fixture.componentInstance.value = '01022026';
