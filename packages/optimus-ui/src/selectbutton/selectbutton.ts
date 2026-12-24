@@ -104,7 +104,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      */
     @Input() optionDisabled: string | undefined;
     /**
-     * Whether selection can be cleared.
+     * Whether selection can not be cleared.
      * @group Props
      */
     get unselectable(): boolean {
@@ -129,7 +129,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      */
     @Input({ transform: booleanAttribute }) multiple: boolean | undefined;
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) allowEmpty: boolean = true;
@@ -293,7 +293,10 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
     }
 
     removeOption(option: any): void {
-        this.value = this.value.filter((val: any) => !equals(val, this.getOptionValue(option), this.dataKey));
+        this.value = this.value.filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey || undefined));
+        this.writeModelValue(this.value);
+        this.onModelChange(this.value);
+        this.cd.markForCheck();
     }
 
     isSelected(option: any) {
@@ -303,7 +306,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
         if (this.multiple) {
             if (this.value && Array.isArray(this.value)) {
                 for (let val of this.value) {
-                    if (equals(val, optionValue, this.dataKey)) {
+                    if (equals(val, optionValue, this.equalityKey || undefined)) {
                         selected = true;
                         break;
                     }

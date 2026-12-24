@@ -392,12 +392,10 @@ export class Menu extends BaseComponent<MenuPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke when overlay menu is shown.
      * @group Emits
@@ -441,9 +439,7 @@ export class Menu extends BaseComponent<MenuPassThrough> {
 
     visible: boolean | undefined;
 
-    focusedOptionId = computed(() => {
-        return this.focusedOptionIndex() !== -1 ? this.focusedOptionIndex() : null;
-    });
+    focusedOptionId = computed(() => (this.focusedOptionIndex() !== -1 ? this.focusedOptionIndex() : null));
 
     public focusedOptionIndex: any = signal<any>(-1);
 

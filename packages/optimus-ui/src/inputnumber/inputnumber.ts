@@ -366,6 +366,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     @Input({ transform: (value: unknown) => numberAttribute(value, undefined) }) minFractionDigits: number | undefined;
     /**
      * The maximum number of fraction digits to use. Possible values are from 0 to 20; the default for plain number formatting is the larger of minimumFractionDigits and 3; the default for currency formatting is the larger of minimumFractionDigits and the number of minor unit digits provided by the ISO 4217 currency code list (2 if the list doesn't provide that information).
+     * The decimal separator key is only accepted when this is set to a value greater than 0; without it, typing is limited to integers.
      * @group Props
      */
     @Input({ transform: (value: unknown) => numberAttribute(value, undefined) }) maxFractionDigits: number | undefined;
@@ -1150,7 +1151,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             } else if (decimalCharIndex > selectionStart && decimalCharIndex < selectionEnd) {
                 newValueStr = this.insertText(inputValue, text, selectionStart, selectionEnd);
                 this.updateValue(event, newValueStr, text, 'insert');
-            } else if (decimalCharIndex === -1 && this.numberFormat.resolvedOptions().maximumFractionDigits) {
+            } else if (decimalCharIndex === -1 && this.maxFractionDigits) {
                 newValueStr = this.insertText(inputValue, text, selectionStart, selectionEnd);
                 this.updateValue(event, newValueStr, text, 'insert');
             }
@@ -1283,7 +1284,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     updateValue(event: Event, valueStr: Nullable<string>, insertedValueStr: Nullable<string>, operation: Nullable<string>) {
         let currentValue = this.input?.nativeElement.value;
-        let newValue: any = null;
+        let newValue: any;
 
         if (valueStr != null) {
             newValue = this.parseValue(valueStr);

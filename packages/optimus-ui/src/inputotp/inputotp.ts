@@ -348,7 +348,7 @@ export class InputOtp extends BaseEditableHolder<InputOtpPassThrough> implements
 
                 break;
 
-            default:
+            default: {
                 const target = event.target;
                 const hasSelection = target.selectionStart !== target.selectionEnd;
                 const isAtMaxLength = this.tokens.join('').length >= this.length;
@@ -359,6 +359,7 @@ export class InputOtp extends BaseEditableHolder<InputOtpPassThrough> implements
                 }
 
                 break;
+            }
         }
     }
 

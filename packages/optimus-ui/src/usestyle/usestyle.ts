@@ -11,7 +11,7 @@ export class UseStyle {
     use(css, options: any = {}) {
         let isLoaded = false;
         let cssRef = css;
-        let styleRef: HTMLStyleElement | null = null;
+        let styleRef: HTMLStyleElement;
 
         const { immediate = true, manual = false, name = `style_${++_id}`, id = undefined, media = undefined, nonce = undefined, first = false, props = {} } = options;
 

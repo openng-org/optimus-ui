@@ -1,6 +1,6 @@
 {
     "name": "@openng/optimus-ui-styled",
-    "version": "2.2.1",
+    "version": "2.2.3",
     "author": "OpenNG",
     "description": "Styled utilities for Optimus UI Libraries",
     "keywords": ["styled", "css", "style utilities", "optimus", "angular"],
@@ -41,7 +41,7 @@
         "@openng/optimus-ui-utils": "workspace:*"
     },
     "devDependencies": {
-        "vitest": "^4.1.11"
+        "vitest": "^5.1.2"
     },
     "engines": {
         "node": ">=12.11.0"

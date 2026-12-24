@@ -1,6 +1,6 @@
 {
     "name": "@openng/optimus-ui-tailwindcss",
-    "version": "2.2.1",
+    "version": "2.2.3",
     "author": "OpenNg",
     "description": "Tailwind CSS utilities for Optimus UI Libraries",
     "homepage": "https://www.openng.org/",

@@ -20,7 +20,7 @@ import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
                 is present, behavior is changed in a way that selecting a new row requires meta key to be present. Note that in touch enabled devices, DataTable always ignores metaKey.
             </p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <div class="flex justify-center items-center mb-6 gap-2">
                     <p-toggleswitch [(ngModel)]="metaKey" inputId="input-metakey" />

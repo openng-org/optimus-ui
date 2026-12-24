@@ -1417,6 +1417,62 @@ describe('TreeSelect', () => {
         });
     });
 
+    describe('Filter Reset On Hide', () => {
+        const openAndFilter = async (resetFilterOnHide: boolean) => {
+            testComponent.filter = true;
+            testComponent.resetFilterOnHide = resetFilterOnHide;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const treeSelectInstance: TreeSelect = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            // the filter input is rendered by the child p-tree
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild?.filterViewChild?.nativeElement;
+            expect(filterInput).toBeTruthy();
+            filterInput.value = 'Events';
+            filterInput.dispatchEvent(new Event('input'));
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            expect(treeSelectInstance.treeViewChild?.filteredNodes?.map((node) => node.label)).toEqual(['Events']);
+
+            return { treeSelectInstance, filterInput };
+        };
+
+        const hideAndReopen = async (treeSelectInstance: TreeSelect) => {
+            treeSelectInstance.hide();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+        };
+
+        it('should clear the tree filter text and results on hide when resetFilterOnHide is true', async () => {
+            const { treeSelectInstance } = await openAndFilter(true);
+
+            await hideAndReopen(treeSelectInstance);
+
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild?.filterViewChild?.nativeElement;
+            expect(filterInput.value).toBe('');
+            expect(treeSelectInstance.treeViewChild?.filteredNodes).toBeFalsy();
+            expect(treeSelectInstance.filterValue).toBeNull();
+        });
+
+        it('should keep the filtered nodes on hide when resetFilterOnHide is false', async () => {
+            const { treeSelectInstance } = await openAndFilter(false);
+
+            await hideAndReopen(treeSelectInstance);
+
+            expect(treeSelectInstance.filteredNodes?.map((node) => node.label)).toEqual(['Events']);
+        });
+    });
+
     describe('Performance and Optimization', () => {
         beforeEach(() => {
             testFixture.detectChanges();

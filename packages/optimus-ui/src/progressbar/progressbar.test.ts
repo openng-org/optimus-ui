@@ -791,11 +791,9 @@ describe('ProgressBar', () => {
                 fixture.detectChanges();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.value >= 50 ? 'HIGH_VALUE' : 'LOW_VALUE'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.value >= 50 ? 'HIGH_VALUE' : 'LOW_VALUE'
+                    })
                 });
                 fixture.detectChanges();
 
@@ -807,11 +805,9 @@ describe('ProgressBar', () => {
                 fixture.detectChanges();
 
                 fixture.componentRef.setInput('pt', {
-                    value: ({ instance }: any) => {
-                        return {
-                            'data-mode': instance?.mode
-                        };
-                    }
+                    value: ({ instance }: any) => ({
+                        'data-mode': instance?.mode
+                    })
                 });
                 fixture.detectChanges();
 
@@ -824,13 +820,11 @@ describe('ProgressBar', () => {
                 fixture.detectChanges();
 
                 fixture.componentRef.setInput('pt', {
-                    label: ({ instance }: any) => {
-                        return {
-                            style: {
-                                display: instance?.showValue ? 'flex' : 'none'
-                            }
-                        };
-                    }
+                    label: ({ instance }: any) => ({
+                        style: {
+                            display: instance?.showValue ? 'flex' : 'none'
+                        }
+                    })
                 });
                 fixture.detectChanges();
 
