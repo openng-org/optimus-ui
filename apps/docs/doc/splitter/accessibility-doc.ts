@@ -8,7 +8,10 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
     template: ` <div>
         <app-docsectiontext>
             <h3>Screen Reader</h3>
-            <p>Splitter bar defines <i>separator</i> as the role with <i>aria-orientation</i> set to either horizontal or vertical.</p>
+            <p>
+                Splitter bar defines <i>separator</i> as the role with <i>aria-orientation</i> set to the orientation of the bar itself: <i>vertical</i> when the layout is horizontal and the panels sit side by side, <i>horizontal</i> when the layout
+                is vertical and the panels are stacked.
+            </p>
             <h3>Keyboard Support</h3>
             <div class="doc-tablewrapper">
                 <table class="doc-table">
