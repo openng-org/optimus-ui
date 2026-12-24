@@ -288,7 +288,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     private refreshInputValue(previousDefaultBuffer: Nullable<string>) {
         const valueBefore = this.inputElement.value;
-        if (!valueBefore || valueBefore.length > (this.len() as number)) {
+        if (!valueBefore || valueBefore.length > (this.len() as number) || valueBefore.length < (this.partialPosition() as number)) {
             return;
         }
         const buffer = this.buffer().slice();
