@@ -3,14 +3,12 @@ import { Observable, Subject } from 'rxjs';
  * Dynamic Dialog instance.
  * @group Components
  */
-export class DynamicDialogRef<ComponentType = any> {
-    constructor() {}
-
+export class DynamicDialogRef<ComponentType = any, CloseResult = any> {
     /**
      * Closes dialog.
      * @group Method
      */
-    close(result?: any) {
+    close(result?: CloseResult) {
         this._onClose.next(result);
 
         setTimeout(() => {
@@ -58,66 +56,66 @@ export class DynamicDialogRef<ComponentType = any> {
     }
     /**
      * Callback to invoke on dialog is maximized.
-     * @param {*} value - Size value.
+     * @param {{ maximized: boolean }} value - Size value.
      * @group Method
      */
-    maximize(value: any) {
+    maximize(value: { maximized: boolean }) {
         this._onMaximize.next(value);
     }
 
-    private readonly _onClose = new Subject<any>();
+    private readonly _onClose = new Subject<CloseResult | undefined>();
     /**
      * Event triggered on dialog is closed.
      * @group Events
      */
-    onClose: Observable<any> = this._onClose.asObservable();
+    onClose: Observable<CloseResult | undefined> = this._onClose.asObservable();
 
-    private readonly _onDestroy = new Subject<any>();
+    private readonly _onDestroy = new Subject<null>();
     /**
      * Event triggered on dialog instance is destroyed.
      * @group Events
      */
-    onDestroy: Observable<any> = this._onDestroy.asObservable();
+    onDestroy: Observable<null> = this._onDestroy.asObservable();
 
-    private readonly _onDragStart = new Subject<any>();
+    private readonly _onDragStart = new Subject<MouseEvent>();
     /**
      * Event triggered on drag start.
      * @param {MouseEvent} event - Mouse event.
      * @group Events
      */
-    onDragStart: Observable<any> = this._onDragStart.asObservable();
+    onDragStart: Observable<MouseEvent> = this._onDragStart.asObservable();
 
-    private readonly _onDragEnd = new Subject<any>();
+    private readonly _onDragEnd = new Subject<MouseEvent>();
     /**
      * Event triggered on drag end.
      * @param {MouseEvent} event - Mouse event.
      * @group Events
      */
-    onDragEnd: Observable<any> = this._onDragEnd.asObservable();
+    onDragEnd: Observable<MouseEvent> = this._onDragEnd.asObservable();
 
-    private readonly _onResizeInit = new Subject<any>();
+    private readonly _onResizeInit = new Subject<MouseEvent>();
     /**
      * Event triggered on resize start.
      * @param {MouseEvent} event - Mouse event.
      * @group Events
      */
-    onResizeInit: Observable<any> = this._onResizeInit.asObservable();
+    onResizeInit: Observable<MouseEvent> = this._onResizeInit.asObservable();
 
-    private readonly _onResizeEnd = new Subject<any>();
+    private readonly _onResizeEnd = new Subject<MouseEvent>();
     /**
      * Event triggered on resize end.
      * @param {MouseEvent} event - Mouse event.
      * @group Events
      */
-    onResizeEnd: Observable<any> = this._onResizeEnd.asObservable();
+    onResizeEnd: Observable<MouseEvent> = this._onResizeEnd.asObservable();
 
-    private readonly _onMaximize = new Subject<any>();
+    private readonly _onMaximize = new Subject<{ maximized: boolean }>();
     /**
      * Event triggered on dialog is maximized.
-     * @param {*} value - Size value.
+     * @param {{ maximized: boolean }} value - Size value.
      * @group Events
      */
-    onMaximize: Observable<any> = this._onMaximize.asObservable();
+    onMaximize: Observable<{ maximized: boolean }> = this._onMaximize.asObservable();
 
     /**
      * Event triggered on child component load.
