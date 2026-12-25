@@ -664,8 +664,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     get hourFormat(): string {
         return this._hourFormat;
     }
-    set hourFormat(value: string) {
-        this._hourFormat = value;
+    set hourFormat(value: string | number) {
+        this._hourFormat = String(value);
         if (this.initialized) {
             this.updateInputfield();
         }
