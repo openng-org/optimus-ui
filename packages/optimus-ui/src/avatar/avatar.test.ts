@@ -1153,11 +1153,9 @@ describe('Avatar', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.size === 'large' ? 'LARGE_SIZE' : 'NORMAL_SIZE'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.size === 'large' ? 'LARGE_SIZE' : 'NORMAL_SIZE'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1170,13 +1168,11 @@ describe('Avatar', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.componentRef.setInput('pt', {
-                    label: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.shape === 'circle' ? 'yellow' : 'red'
-                            }
-                        };
-                    }
+                    label: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.shape === 'circle' ? 'yellow' : 'red'
+                        }
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1190,13 +1186,11 @@ describe('Avatar', () => {
                 fixture.componentRef.setInput('icon', 'pi pi-user');
                 fixture.componentRef.setInput('label', 'TEST');
                 fixture.componentRef.setInput('pt', {
-                    icon: ({ instance }: any) => {
-                        return {
-                            class: {
-                                HAS_LABEL: !!instance?.label
-                            }
-                        };
-                    }
+                    icon: ({ instance }: any) => ({
+                        class: {
+                            HAS_LABEL: !!instance?.label
+                        }
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1217,11 +1211,9 @@ describe('Avatar', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.componentRef.setInput('pt', {
-                    image: ({ instance }: any) => {
-                        return {
-                            'data-has-aria': instance?.ariaLabel ? 'true' : 'false'
-                        };
-                    }
+                    image: ({ instance }: any) => ({
+                        'data-has-aria': instance?.ariaLabel ? 'true' : 'false'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();

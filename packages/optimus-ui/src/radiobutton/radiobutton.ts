@@ -50,9 +50,7 @@ export class RadioControlRegistry {
     }
 
     remove(accessor: RadioButton) {
-        this.accessors = this.accessors.filter((c) => {
-            return c[1] !== accessor;
-        });
+        this.accessors = this.accessors.filter((c) => c[1] !== accessor);
     }
 
     select(accessor: RadioButton) {

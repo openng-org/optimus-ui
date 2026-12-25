@@ -2088,21 +2088,19 @@ class TestDynamicDataSourcesMultiSelectComponent {
     filterSignal = signal(true);
 
     // Computed signals
-    computedOptions = computed(() => {
-        return this.citySignal().map((city) => ({
+    computedOptions = computed(() =>
+        this.citySignal().map((city) => ({
             ...city,
             displayName: `${city.name} (${city.code})`
-        }));
-    });
+        }))
+    );
 
     computedPlaceholder = computed(() => {
         const count = this.citySignal().length;
         return `Select from ${count} computed options`;
     });
 
-    computedMaxLabels = computed(() => {
-        return Math.min(3, this.citySignal().length);
-    });
+    computedMaxLabels = computed(() => Math.min(3, this.citySignal().length));
 
     // Observables
     private citiesSubject = new BehaviorSubject<City[]>([
