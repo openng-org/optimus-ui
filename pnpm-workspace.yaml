@@ -35,7 +35,7 @@ catalogs:
     "@angular/ssr": ^22.3.2
     "@angular-eslint/schematics": ^22.8.0
     angular-eslint: ^22.8.0
-    "ng-packagr": ^22.1.1
+    "ng-packagr": ^22.3.0
     "typescript": ^6.0.0
 
 minimumReleaseAgeExclude:
