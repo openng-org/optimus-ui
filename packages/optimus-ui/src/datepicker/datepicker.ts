@@ -461,10 +461,10 @@ const DATEPICKER_INSTANCE = new InjectionToken<DatePicker>('DATEPICKER_INSTANCE'
                             </ng-template>
                         </p-button>
                     </div>
-                    <div [class]="cx('separator')" *ngIf="hourFormat == '12'" [pBind]="ptm('separatorContainer')">
+                    <div [class]="cx('separator')" *ngIf="hourFormat === '12'" [pBind]="ptm('separatorContainer')">
                         <span [pBind]="ptm('separator')">{{ timeSeparator }}</span>
                     </div>
-                    <div [class]="cx('ampmPicker')" *ngIf="hourFormat == '12'" [pBind]="ptm('ampmPicker')">
+                    <div [class]="cx('ampmPicker')" *ngIf="hourFormat === '12'" [pBind]="ptm('ampmPicker')">
                         <p-button
                             text
                             rounded
@@ -664,8 +664,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     get hourFormat(): string {
         return this._hourFormat;
     }
-    set hourFormat(value: string) {
-        this._hourFormat = value;
+    set hourFormat(value: string | number) {
+        this._hourFormat = String(value);
         if (this.initialized) {
             this.updateInputfield();
         }

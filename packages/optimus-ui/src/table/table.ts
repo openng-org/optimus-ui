@@ -160,7 +160,7 @@ export class TableService {
                 <ng-container *ngTemplateOutlet="captionTemplate || _captionTemplate"></ng-container>
             </div>
         }
-        @if (paginator && (paginatorPosition === 'top' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'top' || paginatorPosition === 'both')) {
             <p-paginator
                 [rows]="rows"
                 [first]="first"
@@ -324,7 +324,7 @@ export class TableService {
             </ng-template>
         </div>
 
-        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition === 'both')) {
             <p-paginator
                 [rows]="rows"
                 [first]="first"

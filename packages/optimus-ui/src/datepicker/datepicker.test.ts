@@ -96,7 +96,7 @@ class TestDatePickerComponent {
     showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
     hideTransitionOptions: string = '.1s linear';
     timeOnly: boolean = false;
-    hourFormat: string = '24';
+    hourFormat: string | number = '24';
     stepHour: number = 1;
     stepMinute: number = 1;
     stepSecond: number = 1;
@@ -710,8 +710,8 @@ describe('DatePicker', () => {
             expect(datePickerComponent.showSeconds).toBe(true);
         });
 
-        it('should handle 12-hour format', async () => {
-            testComponent.hourFormat = '12';
+        it.each(['12', 12])('should normalize the 12-hour format from %j', async (format) => {
+            testComponent.hourFormat = format;
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
