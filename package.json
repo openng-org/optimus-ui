@@ -76,7 +76,7 @@
         "publint": "^0.3.25",
         "tsdown": "^0.23.11",
         "typescript": "catalog:angular22",
-        "typescript-eslint": "^8.76.0"
+        "typescript-eslint": "^8.77.0"
     },
     "publishConfig": {
         "access": "public"
