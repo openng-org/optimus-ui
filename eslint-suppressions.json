@@ -1676,11 +1676,6 @@
       "count": 3
     }
   },
-  "packages/optimus-ui/src/accordion/style/accordionstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/animateonscroll/animateonscroll.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -1715,11 +1710,6 @@
       "count": 25
     }
   },
-  "packages/optimus-ui/src/autocomplete/style/autocompletestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/autofocus/autofocus.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -1735,24 +1725,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/avatar/style/avatarstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/avatargroup/style/avatargroupstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/badge/badge.ts": {
     "@angular-eslint/no-input-rename": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/badge/style/badgestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/basecomponent/basecomponent.ts": {
@@ -1781,24 +1756,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/button/style/buttonstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/buttongroup/style/buttongroupstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/card/card.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/card/style/cardstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/carousel/carousel.test.ts": {
@@ -1812,11 +1772,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 17
-    }
-  },
-  "packages/optimus-ui/src/carousel/style/carouselstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/cascadeselect/cascadeselect.test.ts": {
@@ -1835,28 +1790,13 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/cascadeselect/style/cascadeselectstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/chart/chart.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
     }
   },
-  "packages/optimus-ui/src/chart/style/chartstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/checkbox/checkbox.test.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/checkbox/style/checkboxstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -1873,11 +1813,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/chip/style/chipstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/colorpicker/colorpicker.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
@@ -1886,11 +1821,6 @@
   "packages/optimus-ui/src/colorpicker/colorpicker.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/colorpicker/style/colorpickerstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/config/themeprovider.ts": {
@@ -1911,22 +1841,12 @@
       "count": 5
     }
   },
-  "packages/optimus-ui/src/confirmdialog/style/confirmdialogstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/confirmpopup/confirmpopup.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 6
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 7
-    }
-  },
-  "packages/optimus-ui/src/confirmpopup/style/confirmpopupstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/contextmenu/contextmenu.test.ts": {
@@ -1945,11 +1865,6 @@
       "count": 18
     }
   },
-  "packages/optimus-ui/src/contextmenu/style/contextmenustyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/dataview/dataview.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -1957,11 +1872,6 @@
   },
   "packages/optimus-ui/src/dataview/dataview.ts": {
     "@angular-eslint/template/eqeqeq": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/dataview/style/dataviewstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -1977,11 +1887,6 @@
     },
     "@typescript-eslint/ban-ts-comment": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/datepicker/style/datepickerstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/dialog/dialog.test.ts": {
@@ -2000,19 +1905,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/dialog/style/dialogstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/divider/divider.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/divider/style/dividerstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/dock/dock.test.ts": {
@@ -2023,11 +1918,6 @@
   "packages/optimus-ui/src/dock/dock.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/dock/style/dockstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/dom/domhandler.ts": {
@@ -2054,11 +1944,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/drawer/style/drawerstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/dynamicdialog/dialogservice.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 3
@@ -2080,11 +1965,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/dynamicdialog/style/dynamicdialogstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/editor/editor.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 9
@@ -2093,16 +1973,6 @@
   "packages/optimus-ui/src/editor/editor.ts": {
     "@angular-eslint/no-output-rename": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/editor/style/editorstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/fieldset/style/fieldsetstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/fileupload/fileupload.test.ts": {
@@ -2118,24 +1988,9 @@
       "count": 27
     }
   },
-  "packages/optimus-ui/src/fileupload/style/fileuploadstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/floatlabel/style/floatlabelstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/fluid/fluid.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/fluid/style/fluidstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/focustrap/focustrap.test.ts": {
@@ -2162,18 +2017,8 @@
       "count": 2
     }
   },
-  "packages/optimus-ui/src/galleria/style/galleriastyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/iconfield/iconfield.test.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/iconfield/style/iconfieldstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -2255,11 +2100,6 @@
   "packages/optimus-ui/src/icons/bars/bars.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/icons/baseicon/style/baseiconstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/icons/blank/blank.ts": {
@@ -2457,19 +2297,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/iftalabel/style/iftalabelstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/image/image.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    }
-  },
-  "packages/optimus-ui/src/image/style/imagestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/imagecompare/imagecompare.test.ts": {
@@ -2478,11 +2308,6 @@
     },
     "no-prototype-builtins": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/imagecompare/style/imagecomparestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/inplace/inplace.test.ts": {
@@ -2498,11 +2323,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/inplace/style/inplacestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/inputgroup/inputgroup.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -2511,11 +2331,6 @@
   "packages/optimus-ui/src/inputgroup/inputgroup.ts": {
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/inputgroup/style/inputgroupstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/inputgroupaddon/inputgroupaddon.test.ts": {
@@ -2536,22 +2351,12 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/inputmask/style/inputmaskstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/inputnumber/inputnumber.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
     },
     "@angular-eslint/template/eqeqeq": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/inputnumber/style/inputnumberstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/inputotp/inputotp.test.ts": {
@@ -2564,19 +2369,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/inputotp/style/inputotpstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/inputtext/inputtext.ts": {
     "@angular-eslint/no-input-rename": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/inputtext/style/inputtextstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/keyfilter/keyfilter.ts": {
@@ -2590,11 +2385,6 @@
   "packages/optimus-ui/src/knob/knob.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/knob/style/knobstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/listbox/listbox.test.ts": {
@@ -2623,11 +2413,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/megamenu/style/megamenustyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/menu/menu.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -2644,11 +2429,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/menu/style/menustyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/menubar/menubar.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 6
@@ -2660,11 +2440,6 @@
   "packages/optimus-ui/src/message/message.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 7
-    }
-  },
-  "packages/optimus-ui/src/message/style/messagestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/metergroup/metergroup.test.ts": {
@@ -2680,19 +2455,9 @@
       "count": 3
     }
   },
-  "packages/optimus-ui/src/metergroup/style/metergroupstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/motion/motion.component.ts": {
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/motion/style/motion.style.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/multiselect/multiselect.test.ts": {
@@ -2717,16 +2482,6 @@
       "count": 40
     }
   },
-  "packages/optimus-ui/src/multiselect/style/multiselectstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/orderlist/style/orderliststyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/organizationchart/organizationchart.ts": {
     "@angular-eslint/component-selector": {
       "count": 1
@@ -2744,11 +2499,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/organizationchart/style/organizationchartstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/overlay/overlay.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
@@ -2760,11 +2510,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    }
-  },
-  "packages/optimus-ui/src/paginator/style/paginatorstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/panel/panel.test.ts": {
@@ -2790,11 +2535,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/panelmenu/style/panelmenustyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/password/password.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 4
@@ -2808,38 +2548,13 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/password/style/passwordstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/picklist/picklist.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 36
     }
   },
-  "packages/optimus-ui/src/picklist/style/pickliststyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/progressbar/style/progressbarstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/progressspinner/style/progressspinnerstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/radiobutton/radiobutton.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/radiobutton/style/radiobuttonstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -2848,19 +2563,9 @@
       "count": 4
     }
   },
-  "packages/optimus-ui/src/rating/style/ratingstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/ripple/ripple.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/ripple/style/ripplestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/scroller/scroller.test.ts": {
@@ -2879,28 +2584,13 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/scroller/style/scrollerstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/scrollpanel/scrollpanel.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
     }
   },
-  "packages/optimus-ui/src/scrollpanel/style/scrollpanelstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/scrolltop/scrolltop.test.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/scrolltop/style/scrolltopstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -2918,19 +2608,9 @@
       "count": 30
     }
   },
-  "packages/optimus-ui/src/select/style/selectstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/selectbutton/selectbutton.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/selectbutton/style/selectbuttonstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/skeleton/skeleton.test.ts": {
@@ -2938,19 +2618,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/skeleton/style/skeletonstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/slider/slider.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 8
-    }
-  },
-  "packages/optimus-ui/src/slider/style/sliderstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/speeddial/speeddial.test.ts": {
@@ -2958,24 +2628,9 @@
       "count": 5
     }
   },
-  "packages/optimus-ui/src/speeddial/style/speeddialstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/splitbutton/style/splitbuttonstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/splitter/splitter.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/splitter/style/splitterstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/stepper/stepper.test.ts": {
@@ -2983,43 +2638,8 @@
       "count": 4
     }
   },
-  "packages/optimus-ui/src/stepper/style/stepitemstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/stepper/style/stepliststyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/stepper/style/steppanelsstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/stepper/style/steppanelstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/stepper/style/stepperstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/stepper/style/stepstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/steps/steps.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/steps/style/stepsstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -3068,44 +2688,9 @@
       "count": 2
     }
   },
-  "packages/optimus-ui/src/tabs/style/tabliststyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/tabs/style/tabpanelsstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/tabs/style/tabpanelstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/tabs/style/tabsstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/tabs/style/tabstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/tabs/tabs.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    }
-  },
-  "packages/optimus-ui/src/tag/style/tagstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/terminal/style/terminalstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/terminal/terminal.test.ts": {
@@ -3119,16 +2704,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/textarea/style/textareastyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/tieredmenu/style/tieredmenustyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/tieredmenu/tieredmenu.test.ts": {
@@ -3147,19 +2722,9 @@
       "count": 18
     }
   },
-  "packages/optimus-ui/src/timeline/style/timelinestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/timeline/timeline.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/toast/style/toaststyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/toast/toast.test.ts": {
@@ -3175,29 +2740,9 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/togglebutton/style/togglebuttonstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/toggleswitch/style/toggleswitchstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/toolbar/style/toolbarstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/toolbar/toolbar.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/tooltip/style/tooltipstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/tooltip/tooltip.test.ts": {
@@ -3207,11 +2752,6 @@
   },
   "packages/optimus-ui/src/tooltip/tooltip.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 2
-    }
-  },
-  "packages/optimus-ui/src/tree/style/treestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
     }
   },
@@ -3226,11 +2766,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/treeselect/style/treeselectstyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/treeselect/treeselect.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -3239,11 +2774,6 @@
   "packages/optimus-ui/src/treeselect/treeselect.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/treetable/style/treetablestyle.ts": {
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/treetable/treetable.test.ts": {
