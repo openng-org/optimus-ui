@@ -629,12 +629,11 @@ describe('ImageCompare', () => {
                 await testFixture.whenStable();
 
                 testComponent.pt = {
-                    root: ({ instance }) => {
+                    root: ({ instance }) =>
                         // Instance parameter is available in PT functions
-                        return {
+                        ({
                             class: instance?.tabindex ? 'HAS_TAB_VALUE' : 'NO_TAB_VALUE'
-                        };
-                    }
+                        })
                 };
                 testFixture.changeDetectorRef.markForCheck();
                 await testFixture.whenStable();
@@ -651,13 +650,11 @@ describe('ImageCompare', () => {
                 imageCompareInstance.isRTL = true;
 
                 testComponent.pt = {
-                    slider: ({ instance }) => {
-                        return {
-                            style: {
-                                direction: instance?.isRTL ? 'rtl' : 'ltr'
-                            }
-                        };
-                    }
+                    slider: ({ instance }) => ({
+                        style: {
+                            direction: instance?.isRTL ? 'rtl' : 'ltr'
+                        }
+                    })
                 };
                 testFixture.changeDetectorRef.markForCheck();
                 await testFixture.whenStable();
@@ -672,12 +669,11 @@ describe('ImageCompare', () => {
                 await testFixture.whenStable();
 
                 testComponent.pt = {
-                    root: ({ instance }) => {
+                    root: ({ instance }) =>
                         // PT functions can access instance and return dynamic values
-                        return {
+                        ({
                             class: 'DYNAMIC_PT_CLASS'
-                        };
-                    }
+                        })
                 };
                 testFixture.changeDetectorRef.markForCheck();
                 await testFixture.whenStable();
@@ -719,13 +715,11 @@ describe('ImageCompare', () => {
 
                 testComponent.tabindex = 10;
                 testComponent.pt = {
-                    root: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceTabindex = instance?.tabindex;
-                            }
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        onclick: () => {
+                            instanceTabindex = instance?.tabindex;
+                        }
+                    })
                 };
                 testFixture.detectChanges();
 

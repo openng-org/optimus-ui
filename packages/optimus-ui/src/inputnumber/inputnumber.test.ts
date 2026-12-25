@@ -1342,11 +1342,9 @@ describe('InputNumber', () => {
             class TestPTCase4Component {
                 value: number = 20;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
-                        };
-                    },
+                    root: ({ instance }: any) => ({
+                        class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
+                    }),
                     pcInputText: ({ instance }) => ({
                         root: {
                             style: {

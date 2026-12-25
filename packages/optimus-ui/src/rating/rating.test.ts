@@ -207,9 +207,7 @@ describe('Rating', () => {
 
         it('should render correct number of star options', () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
             expect(starOptions.length).toBe(5 as any);
         });
 
@@ -246,9 +244,7 @@ describe('Rating', () => {
 
         it('should select rating on click', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[2].nativeElement.click();
             fixture.detectChanges();
@@ -261,9 +257,7 @@ describe('Rating', () => {
 
         it('should emit onRate event', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[3].nativeElement.click();
             fixture.detectChanges();
@@ -277,9 +271,7 @@ describe('Rating', () => {
 
         it('should toggle rating when clicking same star', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             // First click - set to 3
             starOptions[2].nativeElement.click();
@@ -358,9 +350,7 @@ describe('Rating', () => {
             expect(ratingInstance.starsArray?.length).toBe(10);
 
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
             expect(starOptions.length).toBe(10);
         });
 
@@ -371,9 +361,7 @@ describe('Rating', () => {
             await fixture.whenStable();
 
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
             const initialValue = component.value;
 
             starOptions[4].nativeElement.click();
@@ -392,9 +380,7 @@ describe('Rating', () => {
             await fixture.whenStable();
 
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
             const initialValue = component.value;
 
             starOptions[4].nativeElement.click();
@@ -448,9 +434,7 @@ describe('Rating', () => {
 
         it('should integrate with reactive forms', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[2].nativeElement.click();
             fixture.detectChanges();
@@ -476,9 +460,7 @@ describe('Rating', () => {
 
         it('should update form when rating changes', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[3].nativeElement.click();
             fixture.detectChanges();
@@ -499,9 +481,7 @@ describe('Rating', () => {
 
         it('should reset form correctly', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[2].nativeElement.click();
             fixture.detectChanges();
@@ -774,9 +754,7 @@ describe('Rating', () => {
 
         it('should handle rapid clicks', async () => {
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[0].nativeElement.click();
             starOptions[1].nativeElement.click();
@@ -800,9 +778,7 @@ describe('Rating', () => {
             await fixture.whenStable();
 
             // Find divs that are direct children of ng-template and contain input elements
-            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => {
-                return el.query(By.css('input[type="radio"]'));
-            });
+            const starOptions = fixture.debugElement.queryAll(By.css('div')).filter((el) => el.query(By.css('input[type="radio"]')));
 
             starOptions[2].nativeElement.click();
             fixture.detectChanges();
@@ -1208,18 +1184,14 @@ describe('Rating', () => {
             class TestPTCase4Component {
                 value: number = 4;
                 pt = {
-                    host: ({ instance }: any) => {
-                        return {
-                            class: instance?.value > 2 ? 'HIGH_RATING_CLASS' : 'LOW_RATING_CLASS'
-                        };
-                    },
-                    option: ({ instance }: any) => {
-                        return {
-                            style: {
-                                opacity: instance?.value > 2 ? '1' : '0.5'
-                            }
-                        };
-                    }
+                    host: ({ instance }: any) => ({
+                        class: instance?.value > 2 ? 'HIGH_RATING_CLASS' : 'LOW_RATING_CLASS'
+                    }),
+                    option: ({ instance }: any) => ({
+                        style: {
+                            opacity: instance?.value > 2 ? '1' : '0.5'
+                        }
+                    })
                 };
             }
 

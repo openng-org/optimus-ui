@@ -1234,18 +1234,14 @@ describe('Drawer', () => {
                 visible = true;
                 position = 'right';
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    header: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.position() === 'right' ? 'lightblue' : 'white'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    header: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.position() === 'right' ? 'lightblue' : 'white'
+                        }
+                    })
                 };
             }
 
