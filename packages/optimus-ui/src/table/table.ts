@@ -2291,7 +2291,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                     let localFiltered = false;
 
                     for (let prop in this.filters) {
-                        if (this.filters.hasOwnProperty(prop) && prop !== 'global') {
+                        if (Object.prototype.hasOwnProperty.call(this.filters, prop) && prop !== 'global') {
                             localFiltered = true;
                             let filterField = prop;
                             let filterMeta = this.filters[filterField];
@@ -2384,7 +2384,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     hasFilter() {
         let empty = true;
         for (let prop in this.filters) {
-            if (this.filters.hasOwnProperty(prop)) {
+            if (Object.prototype.hasOwnProperty.call(this.filters, prop)) {
                 empty = false;
                 break;
             }

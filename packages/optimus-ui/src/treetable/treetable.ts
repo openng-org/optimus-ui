@@ -2013,7 +2013,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         // legacy selection support, will be removed in v18
         if (node && this.selection) {
             if (this.dataKey) {
-                if (node.hasOwnProperty('checked')) {
+                if (Object.prototype.hasOwnProperty.call(node, 'checked')) {
                     return node['checked'];
                 } else {
                     return this.selectedKeys[resolveFieldData(node.data, this.dataKey)] !== undefined;
@@ -2182,7 +2182,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     let paramsWithoutNode;
 
                     for (let prop in this.filters) {
-                        if (this.filters.hasOwnProperty(prop) && prop !== 'global') {
+                        if (Object.prototype.hasOwnProperty.call(this.filters, prop) && prop !== 'global') {
                             let filterMeta = <FilterMetadata>this.filters[prop];
                             let filterField = prop;
                             let filterValue = filterMeta.value;
@@ -2313,7 +2313,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     hasFilter() {
         let empty = true;
         for (let prop in this.filters) {
-            if (this.filters.hasOwnProperty(prop)) {
+            if (Object.prototype.hasOwnProperty.call(this.filters, prop)) {
                 empty = false;
                 break;
             }
