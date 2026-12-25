@@ -497,7 +497,7 @@ describe('ImageCompare', () => {
             expect(typeof imageCompareInstance.observeDirectionChanges).toBe('function');
 
             // Test that the component has a mutation observer property
-            expect(Object.hasOwn(imageCompareInstance, 'mutationObserver')).toBe(true);
+            expect(Object.prototype.hasOwnProperty.call(imageCompareInstance, 'mutationObserver')).toBe(true);
         });
     });
 
