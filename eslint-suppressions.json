@@ -2,30 +2,16 @@
   "apps/docs/components/demo/deferreddemo.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/components/doc/app.doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/components/doc/app.docapisection.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 2
     }
   },
   "apps/docs/components/doc/app.docptviewer.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 3
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/components/doc/app.docsection.ts": {
@@ -44,11 +30,6 @@
   "apps/docs/components/doc/app.docstyledpreset.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 3
-    }
-  },
-  "apps/docs/components/doc/app.docthemingsection.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/components/doc/codeeditor/index.ts": {
@@ -121,14 +102,6 @@
   "apps/docs/doc/autocomplete/template-doc.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/autocomplete/virtual-scroll-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/blockui/document-doc.ts": {
@@ -139,49 +112,6 @@
   "apps/docs/doc/carousel/pt/PTViewer.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/basic-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/clearicon-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/filled-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/floatlabel-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/fluid-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/iftalabel-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/invalid-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/cascadeselect/pt/PTViewer.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/cascadeselect/reactiveforms-doc.ts": {
@@ -189,17 +119,9 @@
       "count": 1
     }
   },
-  "apps/docs/doc/cascadeselect/sizes-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
   "apps/docs/doc/cascadeselect/template-doc.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 3
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/chart/basic-doc.ts": {
@@ -250,9 +172,6 @@
   "apps/docs/doc/chart/pt/PTViewer.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/chart/radar-doc.ts": {
@@ -272,9 +191,6 @@
   },
   "apps/docs/doc/checkbox/dynamic-doc.ts": {
     "@angular-eslint/template/prefer-control-flow": {
-      "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
@@ -359,9 +275,6 @@
   "apps/docs/doc/dataview/basic-doc.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/dataview/layout-doc.ts": {
@@ -370,9 +283,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/dataview/loading-doc.ts": {
@@ -381,9 +291,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/dataview/pagination-doc.ts": {
@@ -391,9 +298,6 @@
       "count": 1
     },
     "@angular-eslint/template/prefer-control-flow": {
-      "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
@@ -410,9 +314,6 @@
       "count": 1
     },
     "@angular-eslint/template/prefer-control-flow": {
-      "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
@@ -452,9 +353,6 @@
   "apps/docs/doc/dragdrop/dropindicator-doc.ts": {
     "@angular-eslint/template/prefer-control-flow": {
       "count": 3
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/dynamicdialog/close-doc.ts": {
@@ -480,9 +378,6 @@
   "apps/docs/doc/dynamicdialog/infodemo.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/dynamicdialog/open-doc.ts": {
@@ -572,9 +467,6 @@
   "apps/docs/doc/galleria/pt/PTViewer.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/galleria/thumbnail-doc.ts": {
@@ -582,26 +474,13 @@
       "count": 1
     }
   },
-  "apps/docs/doc/guides/animations/anchoredoverlays-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
   "apps/docs/doc/icons/list-doc.ts": {
     "@angular-eslint/template/prefer-control-flow": {
-      "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
   "apps/docs/doc/inplace/lazy-doc.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/inputgroup/button-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
@@ -755,16 +634,6 @@
       "count": 1
     }
   },
-  "apps/docs/doc/scroller/basic-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/scroller/delay-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
   "apps/docs/doc/scroller/grid-doc.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
@@ -773,31 +642,8 @@
       "count": 1
     }
   },
-  "apps/docs/doc/scroller/horizontal-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
   "apps/docs/doc/scroller/lazyload-doc.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/scroller/loader-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/scroller/pt/PTViewer.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/scroller/template-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
@@ -808,11 +654,6 @@
   },
   "apps/docs/doc/scrolltop/element-doc.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "apps/docs/doc/select/disabled-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
       "count": 1
     }
   },
@@ -1220,11 +1061,6 @@
       "count": 1
     }
   },
-  "apps/docs/doc/theming/unstyled/architecture-doc.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    }
-  },
   "apps/docs/doc/theming/unstyled/example-doc.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -1418,9 +1254,6 @@
   "apps/docs/doc/treeselect/lazy-doc.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/treeselect/multiple-doc.ts": {
@@ -1544,9 +1377,6 @@
   "apps/docs/doc/treetable/pt/PTViewer.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "apps/docs/doc/treetable/reorder-doc.ts": {
@@ -1740,9 +1570,6 @@
     }
   },
   "packages/optimus-ui/src/basecomponent/basecomponent.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 8
-    },
     "no-prototype-builtins": {
       "count": 2
     }
@@ -1750,9 +1577,6 @@
   "packages/optimus-ui/src/bind/bind.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/blockui/blockui.ts": {
@@ -1875,11 +1699,6 @@
   "packages/optimus-ui/src/colorpicker/style/colorpickerstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
-    }
-  },
-  "packages/optimus-ui/src/config/themeprovider.ts": {
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/confirmdialog/confirmdialog.test.ts": {
@@ -2698,9 +2517,6 @@
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 2
     },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -3007,9 +2823,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 15
-    },
-    "@angular-eslint/use-lifecycle-interface": {
-      "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3

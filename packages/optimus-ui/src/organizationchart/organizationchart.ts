@@ -17,7 +17,8 @@ import {
     Output,
     QueryList,
     TemplateRef,
-    ViewEncapsulation
+    ViewEncapsulation,
+    AfterViewChecked
 } from '@angular/core';
 import { hasClass, isAttributeEquals } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule, TreeNode } from '@openng/optimus-ui/api';
@@ -209,7 +210,7 @@ export class OrganizationChartNode extends BaseComponent {
     },
     hostDirectives: [Bind]
 })
-export class OrganizationChart extends BaseComponent<OrganizationChartPassThrough> {
+export class OrganizationChart extends BaseComponent<OrganizationChartPassThrough> implements AfterViewChecked {
     componentName = 'OrganizationChart';
 
     /**

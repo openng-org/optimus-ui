@@ -1,6 +1,6 @@
 import APIDoc from '@/doc/apidoc/index.json';
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, Input, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ObjectUtils } from '@openng/optimus-ui/utils';
 import { AppDocApiTable } from './app.docapitable';
@@ -21,7 +21,7 @@ import { AppDocSectionNav } from './app.docsection-nav';
         <app-docsection-nav [docs]="_docs()"></app-docsection-nav>`,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AppDocApiSection {
+export class AppDocApiSection implements OnInit, OnDestroy {
     @Input() header!: string;
 
     docs = input<any[] | undefined>([]);
