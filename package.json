@@ -69,7 +69,7 @@
         "angular-eslint": "catalog:angular22",
         "cross-env": "^10.1.0",
         "eslint": "^10.17.0",
-        "globals": "^17.15.0",
+        "globals": "^17.15.1",
         "lefthook": "^2.3.3",
         "ng-packagr": "catalog:angular22",
         "oxfmt": "0.83.0",
