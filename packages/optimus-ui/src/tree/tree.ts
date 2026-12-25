@@ -616,7 +616,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             if (nodeElement?.parentElement?.nextElementSibling) {
                 this.focusRowChange(nodeElement, nodeElement.parentElement.nextElementSibling);
             } else {
-                let nextSiblingAncestor = this.findNextSiblingOfAncestor(nodeElement?.parentElement!);
+                let nextSiblingAncestor = this.findNextSiblingOfAncestor(nodeElement?.parentElement);
 
                 if (nextSiblingAncestor) {
                     this.focusRowChange(nodeElement, nextSiblingAncestor);
@@ -650,7 +650,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             return;
         }
 
-        let parentNodeElement = this.getParentNodeElement(nodeElement?.parentElement!);
+        let parentNodeElement = this.getParentNodeElement(nodeElement?.parentElement);
 
         if (parentNodeElement) {
             this.focusRowChange(event.currentTarget, parentNodeElement);
@@ -722,8 +722,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
         }
     }
 
-    getParentNodeElement(nodeElement: HTMLElement | Element) {
-        const parentNodeElement = nodeElement.parentElement?.parentElement?.parentElement;
+    getParentNodeElement(nodeElement: HTMLElement | Element | null | undefined) {
+        const parentNodeElement = nodeElement?.parentElement?.parentElement?.parentElement;
 
         return parentNodeElement?.tagName === 'P-TREENODE' ? parentNodeElement : null;
     }

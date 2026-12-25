@@ -47,12 +47,11 @@ const devDependencies = {
     vitest: '^4.0.8'
 };
 
-const getComponentName = (selector: string) => {
-    return selector
+const getComponentName = (selector: string) =>
+    selector
         .split('-')
         .map((el) => el.charAt(0).toUpperCase() + el.slice(1))
         .join('');
-};
 
 const getExternalFiles = (files: ExtFile[]) => {
     const extFiles = {};

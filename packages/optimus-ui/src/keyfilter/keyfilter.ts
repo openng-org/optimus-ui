@@ -223,7 +223,6 @@ export class KeyFilter implements Validator {
 
         let c = this.getCharCode(e);
         let cc = String.fromCharCode(c);
-        let ok = true;
 
         if (!browser.mozilla && (this.isSpecialKey(e) || !cc)) {
             return;
@@ -232,7 +231,7 @@ export class KeyFilter implements Validator {
         let existingValue = this.el.nativeElement.value || '';
         let combinedValue = existingValue + cc;
 
-        ok = (<RegExp>this.regex).test(combinedValue);
+        const ok = (<RegExp>this.regex).test(combinedValue);
 
         if (!ok) {
             e.preventDefault();
