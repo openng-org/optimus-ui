@@ -376,12 +376,10 @@ export class Toast extends BaseComponent<ToastPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Object literal to define styles per screen size.
      * @group Props
@@ -520,11 +518,7 @@ export class Toast extends BaseComponent<ToastPassThrough> {
             return false;
         }
 
-        return (
-            collection.find((m) => {
-                return m.summary === message.summary && m.detail == message.detail && m.severity === message.severity;
-            }) != null
-        );
+        return collection.find((m) => m.summary === message.summary && m.detail == message.detail && m.severity === message.severity) != null;
     }
 
     onMessageClose(event: ToastItemCloseEvent) {

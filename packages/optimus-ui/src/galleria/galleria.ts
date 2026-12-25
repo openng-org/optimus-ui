@@ -255,24 +255,20 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * The mask motion options.
      * @group Props
      */
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMaskMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('maskMotion'),
-            ...this.maskMotionOptions()
-        };
-    });
+    computedMaskMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('maskMotion'),
+        ...this.maskMotionOptions()
+    }));
     /**
      * Specifies the visibility of the mask on fullscreen mode.
      * @group Props
@@ -1297,7 +1293,7 @@ export class GalleriaThumbnails extends BaseComponent<GalleriaPassThrough> {
     }
 
     onAfterContentChecked() {
-        let totalShiftedItems = this.totalShiftedItems;
+        let totalShiftedItems: number;
 
         if ((this._oldNumVisible !== this.d_numVisible || this._oldactiveIndex !== this._activeIndex) && this.itemsContainer) {
             if (this._activeIndex <= this.getMedianItemIndex()) {
@@ -1448,7 +1444,7 @@ export class GalleriaThumbnails extends BaseComponent<GalleriaPassThrough> {
         let selectedItemIndex = index;
         if (selectedItemIndex !== this._activeIndex) {
             const diff = selectedItemIndex + this.totalShiftedItems;
-            let dir = 0;
+            let dir: number;
             if (selectedItemIndex < this._activeIndex) {
                 dir = this.d_numVisible - diff - 1 - this.getMedianItemIndex();
                 if (dir > 0 && -1 * this.totalShiftedItems !== 0) {

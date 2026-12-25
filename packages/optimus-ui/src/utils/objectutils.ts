@@ -162,7 +162,7 @@ export class ObjectUtils {
     }
 
     public static compare(value1, value2, locale, order = 1) {
-        let result = -1;
+        let result: number;
         const emptyValue1 = this.isEmpty(value1);
         const emptyValue2 = this.isEmpty(value2);
 

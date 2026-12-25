@@ -1356,7 +1356,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     searchOptions(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let optionIndex = -1;
+        let optionIndex: number;
         let matched = false;
         const focusedOptionInfo = this.focusedOptionInfo();
 

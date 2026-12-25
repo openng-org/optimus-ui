@@ -1675,7 +1675,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                     this.value.sort((data1, data2) => {
                         let value1 = ObjectUtils.resolveFieldData(data1, field);
                         let value2 = ObjectUtils.resolveFieldData(data2, field);
-                        let result: any = null;
+                        let result: any;
 
                         if (value1 == null && value2 != null) result = -1;
                         else if (value1 != null && value2 == null) result = 1;
@@ -1720,9 +1720,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                         multiSortMeta: this.multiSortMeta
                     });
                 } else {
-                    this.value.sort((data1, data2) => {
-                        return this.multisortField(data1, data2, <SortMeta[]>this.multiSortMeta, 0);
-                    });
+                    this.value.sort((data1, data2) => this.multisortField(data1, data2, <SortMeta[]>this.multiSortMeta, 0));
 
                     this._value = [...this.value];
                 }
@@ -3521,7 +3519,7 @@ export class TableBody extends BaseComponent {
     }
 
     shouldRenderRowspan(value: any, rowData: any, i: number) {
-        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy!);
+        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy);
         let prevRowData = value[i - 1];
         if (prevRowData) {
             let previousRowFieldData = ObjectUtils.resolveFieldData(prevRowData, this.dataTable?.groupRowsBy || '');
@@ -3532,7 +3530,7 @@ export class TableBody extends BaseComponent {
     }
 
     calculateRowGroupSize(value: any, rowData: any, index: number) {
-        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy!);
+        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy);
         let nextRowFieldData = currentRowFieldData;
         let groupRowSpan = 0;
 
@@ -3803,10 +3801,14 @@ export class SortableColumn extends BaseComponent {
     }
 
     isFilterElement(element: HTMLElement) {
-        return this.isFilterElementIconOrButton(element) || this.isFilterElementIconOrButton(element?.parentElement?.parentElement!);
+        return this.isFilterElementIconOrButton(element) || this.isFilterElementIconOrButton(element?.parentElement?.parentElement);
     }
 
-    private isFilterElementIconOrButton(element: HTMLElement) {
+    private isFilterElementIconOrButton(element: HTMLElement | null | undefined) {
+        if (!element) {
+            return false;
+        }
+
         return getAttribute(element, '[data-pc-name="pccolumnfilterbutton"]') || getAttribute(element, '[data-pc-section="columnfilterbuttonicon"]');
     }
 
@@ -5904,12 +5906,10 @@ export class ColumnFilter extends BaseComponent {
     };
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke on overlay is shown.
      * @param {AnimationEvent} originalEvent - animation event.
@@ -6087,12 +6087,10 @@ export class ColumnFilter extends BaseComponent {
     generateMatchModeOptions() {
         this.matchModes =
             this.matchModeOptions ||
-            (this.config as any).filterMatchModeOptions[this.type]?.map((key: any) => {
-                return {
-                    label: this.config.getTranslation(key),
-                    value: key
-                };
-            });
+            (this.config as any).filterMatchModeOptions[this.type]?.map((key: any) => ({
+                label: this.config.getTranslation(key),
+                value: key
+            }));
     }
 
     generateOperatorOptions() {

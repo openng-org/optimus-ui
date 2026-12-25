@@ -100,9 +100,7 @@ export class AppDoc implements OnInit, OnChanges {
 
     docType = input<'component' | 'page'>('component');
 
-    _componentName = computed(() => {
-        return this.componentName() || this.themeDocs() || this.header();
-    });
+    _componentName = computed(() => this.componentName() || this.themeDocs() || this.header());
 
     isComponentDoc = computed(() => !!(this.docs() && (this.apiDocs() || this.themeDocs() || this.ptDocs())));
 
