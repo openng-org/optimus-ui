@@ -3703,7 +3703,6 @@ export class TTEditableColumn extends BaseComponent {
         let targetCell = this.findPreviousEditableColumn(currentCell);
 
         if (targetCell) {
-            // @ts-ignore
             invokeElementMethod(targetCell as HTMLElement, 'click', undefined);
             event.preventDefault();
         }
@@ -3715,8 +3714,7 @@ export class TTEditableColumn extends BaseComponent {
         let targetCell = this.findNextEditableColumn(currentCell);
 
         if (targetCell) {
-            // @ts-ignore
-            invokeElementMethod(targetCell, 'click', undefined);
+            invokeElementMethod(targetCell as HTMLElement, 'click', undefined);
             event.preventDefault();
         }
     }

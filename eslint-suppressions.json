@@ -32,11 +32,6 @@
       "count": 3
     }
   },
-  "apps/docs/components/doc/codeeditor/index.ts": {
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 1
-    }
-  },
   "apps/docs/components/layout/menu/app.menu.component.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 3
@@ -1579,16 +1574,6 @@
       "count": 2
     }
   },
-  "packages/optimus-ui/src/blockui/blockui.ts": {
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 3
-    }
-  },
-  "packages/optimus-ui/src/button/button.ts": {
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 1
-    }
-  },
   "packages/optimus-ui/src/button/style/buttonstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
@@ -1674,9 +1659,6 @@
     }
   },
   "packages/optimus-ui/src/chip/chip.ts": {
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -1769,9 +1751,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 55
-    },
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/datepicker/style/datepickerstyle.ts": {
@@ -1946,9 +1925,6 @@
     },
     "@angular-eslint/prefer-standalone": {
       "count": 5
-    },
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/galleria/style/galleriastyle.ts": {
@@ -2648,9 +2624,6 @@
     },
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
-    },
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/scroller/style/scrollerstyle.ts": {
@@ -3032,9 +3005,6 @@
     },
     "@angular-eslint/prefer-standalone": {
       "count": 16
-    },
-    "@typescript-eslint/ban-ts-comment": {
-      "count": 2
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
