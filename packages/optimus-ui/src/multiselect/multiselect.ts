@@ -1311,9 +1311,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         return label;
     });
 
-    chipSelectedItems = computed(() => {
-        return isNotEmpty(this.maxSelectedLabels) && this.modelValue() && this.modelValue()?.length > (this.maxSelectedLabels || 0) ? this.modelValue()?.slice(0, this.maxSelectedLabels) : this.modelValue();
-    });
+    chipSelectedItems = computed(() => (isNotEmpty(this.maxSelectedLabels) && this.modelValue() && this.modelValue()?.length > (this.maxSelectedLabels || 0) ? this.modelValue()?.slice(0, this.maxSelectedLabels) : this.modelValue()));
 
     constructor(
         private zone: NgZone,
@@ -1413,7 +1411,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         }
 
         let selected = this.isSelected(option);
-        let value: any[] = [];
+        let value: any[];
 
         if (selected) {
             value = this.modelValue().filter((val) => !equals(val, this.getOptionValue(option), this.equalityKey() || ''));
@@ -2211,7 +2209,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
     searchOptions(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let optionIndex = -1;
+        let optionIndex: number;
         let matched = false;
 
         if (this.focusedOptionIndex() !== -1) {

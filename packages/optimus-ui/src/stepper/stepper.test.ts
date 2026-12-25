@@ -773,12 +773,10 @@ describe('Stepper', () => {
 
         it('should use instance variables in PT functions', async () => {
             ptComponent.pt = {
-                root: ({ instance }) => {
-                    return {
-                        class: instance?.linear() ? 'LINEAR' : 'NON_LINEAR',
-                        'data-value': instance?.value()
-                    };
-                }
+                root: ({ instance }) => ({
+                    class: instance?.linear() ? 'LINEAR' : 'NON_LINEAR',
+                    'data-value': instance?.value()
+                })
             };
             ptFixture.detectChanges();
             await new Promise((resolve) => setTimeout(resolve, 100));

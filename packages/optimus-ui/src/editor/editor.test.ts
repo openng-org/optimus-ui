@@ -932,23 +932,17 @@ describe('Editor', () => {
                 isReadonly = true;
                 placeholder = 'Test placeholder';
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.readonly ? 'READONLY_CLASS' : 'NOT_READONLY_CLASS'
-                        };
-                    },
-                    toolbar: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.readonly ? 'yellow' : 'red'
-                            } as any
-                        };
-                    },
-                    content: ({ instance }: any) => {
-                        return {
-                            'data-placeholder': instance?.placeholder
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.readonly ? 'READONLY_CLASS' : 'NOT_READONLY_CLASS'
+                    }),
+                    toolbar: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.readonly ? 'yellow' : 'red'
+                        } as any
+                    }),
+                    content: ({ instance }: any) => ({
+                        'data-placeholder': instance?.placeholder
+                    })
                 };
             }
 
@@ -1005,20 +999,16 @@ describe('Editor', () => {
                 text: string = '<div>Test</div>';
                 clickedElement: string = '';
                 pt = {
-                    bold: ({ instance }: any) => {
-                        return {
-                            onclick: (event: Event) => {
-                                this.clickedElement = 'bold';
-                            }
-                        };
-                    },
-                    italic: ({ instance }: any) => {
-                        return {
-                            onclick: (event: Event) => {
-                                this.clickedElement = 'italic';
-                            }
-                        };
-                    }
+                    bold: ({ instance }: any) => ({
+                        onclick: (event: Event) => {
+                            this.clickedElement = 'bold';
+                        }
+                    }),
+                    italic: ({ instance }: any) => ({
+                        onclick: (event: Event) => {
+                            this.clickedElement = 'italic';
+                        }
+                    })
                 };
             }
 

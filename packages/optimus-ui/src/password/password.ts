@@ -142,6 +142,9 @@ export class PasswordDirective extends BaseEditableHolder {
      */
     pSize = input<'large' | 'small' | undefined>(undefined);
 
+    /** @deprecated Use pSize instead. */
+    readonly size = this.pSize;
+
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
     $variant = computed(() => this.variant() || this.config.inputStyle() || this.config.inputVariant());
@@ -861,8 +864,8 @@ export class Password extends BaseInput<PasswordPassThrough> {
     }
 
     updateUI(value: string) {
-        let label = null;
-        let meter: { strength: string; width: string } | null = null;
+        let label: string;
+        let meter: { strength: string; width: string } | null;
 
         switch (this.testStrength(value)) {
             case 1:

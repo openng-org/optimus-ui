@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-    AfterViewChecked,
     booleanAttribute,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -210,7 +209,7 @@ export class OrganizationChartNode extends BaseComponent {
     },
     hostDirectives: [Bind]
 })
-export class OrganizationChart extends BaseComponent<OrganizationChartPassThrough> implements AfterViewChecked {
+export class OrganizationChart extends BaseComponent<OrganizationChartPassThrough> {
     componentName = 'OrganizationChart';
 
     /**
