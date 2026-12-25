@@ -1640,16 +1640,6 @@
       "count": 5
     }
   },
-  "apps/docs/scripts/build-demo-code.mjs": {
-    "no-useless-escape": {
-      "count": 3
-    }
-  },
-  "apps/docs/scripts/fetch-demo-assets.mjs": {
-    "no-useless-escape": {
-      "count": 1
-    }
-  },
   "apps/docs/service/appconfigservice.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -1668,9 +1658,6 @@
   "packages/optimus-ui-styled/src/utils/sharedUtils.ts": {
     "no-prototype-builtins": {
       "count": 2
-    },
-    "no-useless-escape": {
-      "count": 3
     }
   },
   "packages/optimus-ui/src/accordion/style/accordionstyle.ts": {
@@ -1984,9 +1971,6 @@
     },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 17
-    },
-    "no-useless-escape": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/dialog/style/dialogstyle.ts": {
@@ -2025,9 +2009,6 @@
     },
     "no-prototype-builtins": {
       "count": 1
-    },
-    "no-useless-escape": {
-      "count": 3
     }
   },
   "packages/optimus-ui/src/dragdrop/dragdrop.ts": {
@@ -2568,9 +2549,6 @@
   "packages/optimus-ui/src/keyfilter/keyfilter.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 3
-    },
-    "no-useless-escape": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/knob/knob.test.ts": {
@@ -2684,9 +2662,6 @@
   "packages/optimus-ui/src/multiselect/multiselect.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 5
-    },
-    "no-useless-escape": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/multiselect/multiselect.ts": {

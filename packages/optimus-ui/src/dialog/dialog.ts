@@ -716,7 +716,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
     }
 
     parseDurationToMilliseconds(durationString: string): number | undefined {
-        const transitionTimeRegex = /([\d\.]+)(ms|s)\b/g;
+        const transitionTimeRegex = /([\d.]+)(ms|s)\b/g;
         let totalMilliseconds = 0;
         let match;
         while ((match = transitionTimeRegex.exec(durationString)) !== null) {

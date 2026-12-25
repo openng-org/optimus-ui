@@ -34,11 +34,11 @@ type Keys = {
 const DEFAULT_MASKS: Record<KeyFilterPattern, RegExp> = {
     pint: /^[\d]*$/,
     int: /^[-]?[\d]*$/,
-    pnum: /^[\d\.]*$/,
-    money: /^[\d\.\s,]*$/,
-    num: /^[-]?[\d\.]*$/,
+    pnum: /^[\d.]*$/,
+    money: /^[\d.\s,]*$/,
+    num: /^[-]?[\d.]*$/,
     hex: /^[0-9a-f]*$/i,
-    email: /^[a-z0-9_\.\-@]*$/i,
+    email: /^[a-z0-9_.\-@]*$/i,
     alpha: /^[a-z_]*$/i,
     alphanum: /^[a-z0-9_]*$/i
 };
