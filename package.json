@@ -72,7 +72,7 @@
         "globals": "^17.15.0",
         "lefthook": "^2.3.3",
         "ng-packagr": "catalog:angular22",
-        "oxfmt": "0.83.0",
+        "oxfmt": "0.84.0",
         "publint": "^0.3.25",
         "tsdown": "^0.23.11",
         "typescript": "catalog:angular22",
