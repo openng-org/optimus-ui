@@ -1326,18 +1326,14 @@ describe('ConfirmDialog', () => {
             class TestPTCase4Component {
                 isVisible = false;
                 pt = {
-                    pcDialog: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    message: ({ instance }: any) => {
-                        return {
-                            style: {
-                                color: instance?.visible ? 'black' : 'gray'
-                            }
-                        };
-                    }
+                    pcDialog: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    message: ({ instance }: any) => ({
+                        style: {
+                            color: instance?.visible ? 'black' : 'gray'
+                        }
+                    })
                 };
 
                 constructor(private confirmationService: ConfirmationService) {}

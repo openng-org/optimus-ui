@@ -1053,6 +1053,23 @@ describe('DatePicker', () => {
             expect(datePickerComponent.firstDayOfWeek).toBe(1);
         });
 
+        it('should build week day headers when first day of week is a string', async () => {
+            const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
+
+            testComponent.firstDayOfWeek = 1; // Monday
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            datePickerComponent.createWeekDays();
+            const expectedWeekDays = [...datePickerComponent.weekDays!];
+
+            testComponent.firstDayOfWeek = '1' as any;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            datePickerComponent.createWeekDays();
+
+            expect(datePickerComponent.weekDays).toEqual(expectedWeekDays);
+        });
+
         it('should handle show week numbers', async () => {
             testComponent.showWeek = true;
             testFixture.changeDetectorRef.markForCheck();
