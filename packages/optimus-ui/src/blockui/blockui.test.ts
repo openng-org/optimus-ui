@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, provideZonelessChangeDetection, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, PLATFORM_ID, provideZonelessChangeDetection, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -63,6 +63,13 @@ class TestContentBlockUIComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
+    template: `<p-blockui [unstyled]="true" style="color: red"><span>Loading...</span></p-blockui>`
+})
+class TestUnstyledBlockUIComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'test-template-blockui',
     template: `
         <p-blockui [blocked]="blocked">
@@ -115,7 +122,9 @@ class MockBlockableComponent {
         <mock-blockable #blockableTarget>
             <p>Blockable content</p>
         </mock-blockable>
-        <p-blockui [blocked]="blocked" [target]="blockableTarget"></p-blockui>
+        <p-blockui [blocked]="blocked" [target]="blockableTarget">
+            <div class="target-mask-content">Loading...</div>
+        </p-blockui>
     `
 })
 class TestBlockableTargetBlockUIComponent {
@@ -165,6 +174,7 @@ describe('BlockUI', () => {
                 TestAutoZIndexBlockUIComponent,
                 TestStyleClassBlockUIComponent,
                 TestContentBlockUIComponent,
+                TestUnstyledBlockUIComponent,
                 TestTemplateBlockUIComponent,
                 TestTargetBlockUIComponent,
                 MockBlockableComponent,
@@ -173,6 +183,28 @@ describe('BlockUI', () => {
                 TestDynamicBlockUIComponent
             ],
             providers: [provideZonelessChangeDetection()]
+        });
+    });
+
+    describe('Initial rendering', () => {
+        it('should hide content in unstyled mode while preserving consumer styles', async () => {
+            const fixture = TestBed.createComponent(TestUnstyledBlockUIComponent);
+            await fixture.whenStable();
+
+            const element = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            expect(element.querySelector('span')?.textContent).toBe('Loading...');
+            expect(getComputedStyle(element).display).toBe('none');
+            expect(element.style.color).toBe('red');
+        });
+
+        it('should render unblocked content hidden on the server', async () => {
+            TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
+            const fixture = TestBed.createComponent(TestContentBlockUIComponent);
+            await fixture.whenStable();
+
+            const element = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            expect(element.querySelector('.custom-content')).toBeTruthy();
+            expect(element.style.display).toBe('none');
         });
     });
 
@@ -222,7 +254,7 @@ describe('BlockUI', () => {
         });
 
         it('should not be visible by default', () => {
-            expect(element.style.display).not.toBe('flex');
+            expect(getComputedStyle(element).display).toBe('none');
         });
 
         it('should have aria-busy false by default', () => {
@@ -249,7 +281,17 @@ describe('BlockUI', () => {
         it('should not be blocked initially', () => {
             expect(blockUIComponent.blocked).toBe(false);
             expect(element.getAttribute('aria-busy')).toBe('false');
-            expect(element.style.display).not.toBe('flex');
+            expect(getComputedStyle(element).display).toBe('none');
+        });
+
+        it('should be visible when initially blocked', async () => {
+            const initialFixture = TestBed.createComponent(TestBlockedBlockUIComponent);
+            initialFixture.componentInstance.blocked = true;
+            await initialFixture.whenStable();
+
+            const initialElement = initialFixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            expect(getComputedStyle(initialElement).display).toBe('flex');
+            initialFixture.destroy();
         });
 
         it('should block when blocked property is true', async () => {
@@ -413,15 +455,35 @@ describe('BlockUI', () => {
 
             const customContent = fixture.debugElement.query(By.css('.custom-content'));
             expect(customContent).toBeTruthy();
+            expect(getComputedStyle(customContent.nativeElement.parentElement).display).toBe('flex');
         });
 
-        it('should hide projected content when not blocked', async () => {
+        it('should hide projected content initially', () => {
+            const blockUIElement = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            expect(blockUIElement.querySelector('.custom-content')).toBeTruthy();
+            expect(getComputedStyle(blockUIElement).display).toBe('none');
+        });
+
+        it('should remain visible during the exit animation and hide afterwards, then block again', async () => {
+            const blockUIElement = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            component.blocked = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(getComputedStyle(blockUIElement).display).toBe('flex');
+
             component.blocked = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
+            expect(getComputedStyle(blockUIElement).display).toBe('flex');
+            expect(blockUIElement.classList.contains('p-overlay-mask-leave-active')).toBe(true);
 
-            const blockUIElement = fixture.debugElement.query(By.directive(BlockUI)).nativeElement;
-            expect(blockUIElement.style.display).not.toBe('flex');
+            blockUIElement.dispatchEvent(new Event('animationend'));
+            expect(blockUIElement.style.display).toBe('none');
+
+            component.blocked = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(getComputedStyle(blockUIElement).display).toBe('flex');
         });
     });
 
@@ -446,8 +508,9 @@ describe('BlockUI', () => {
         });
 
         it('should handle template content when not blocked', () => {
-            const blockUIElement = fixture.debugElement.query(By.directive(BlockUI)).nativeElement;
-            expect(blockUIElement.style.display).not.toBe('flex');
+            const blockUIElement = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            expect(blockUIElement.querySelector('.template-content')).toBeTruthy();
+            expect(getComputedStyle(blockUIElement).display).toBe('none');
         });
     });
 
@@ -487,6 +550,30 @@ describe('BlockUI', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             expect(blockUIComponent.blocked).toBe(false);
+        });
+
+        it('should hide and show projected content across target block transitions', async () => {
+            const element = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+            expect(element.querySelector('.target-mask-content')).toBeTruthy();
+            expect(getComputedStyle(element).display).toBe('none');
+
+            component.blocked = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(getComputedStyle(element).display).toBe('flex');
+            expect(element.parentElement).toBe(component.blockableTarget.getBlockableElement());
+
+            component.blocked = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(getComputedStyle(element).display).toBe('flex');
+            element.dispatchEvent(new Event('animationend'));
+            expect(getComputedStyle(element).display).toBe('none');
+
+            component.blocked = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(getComputedStyle(element).display).toBe('flex');
         });
     });
 
