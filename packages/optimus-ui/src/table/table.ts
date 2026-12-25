@@ -4186,6 +4186,7 @@ export class SelectableRow extends BaseComponent {
 export class SelectableRowDblClick extends BaseComponent {
     @Input('pSelectableRowDblClick') data: any;
 
+    // eslint-disable-next-line @angular-eslint/no-input-rename -- pSelectableRowIndex is the public template name; index is what the directive's handlers read
     @Input('pSelectableRowIndex') index: number | undefined;
 
     @Input({ transform: booleanAttribute }) pSelectableRowDisabled: boolean | undefined;
