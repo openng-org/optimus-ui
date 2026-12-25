@@ -386,12 +386,10 @@ export class AccordionContent extends BaseComponent<AccordionContentPassThrough>
 
     ptParams = computed(() => ({ context: this.active() }));
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion', this.ptParams()),
-            ...this.pcAccordion.computedMotionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion', this.ptParams()),
+        ...this.pcAccordion.computedMotionOptions()
+    }));
 }
 
 /**
@@ -468,12 +466,10 @@ export class Accordion extends BaseComponent<AccordionPassThrough> implements Bl
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
 
     /**
      * Callback to invoke when an active tab is collapsed by clicking on the header.

@@ -1113,18 +1113,14 @@ describe('PassThrough (PT) Tests', () => {
             checked: boolean = false;
             disabled: boolean = false;
             pt = {
-                root: ({ instance }: any) => {
-                    return {
-                        class: instance?.checked() ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
-                    };
-                },
-                slider: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'background-color': instance?.$disabled() ? 'gray' : 'green'
-                        } as any
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    class: instance?.checked() ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
+                }),
+                slider: ({ instance }: any) => ({
+                    style: {
+                        'background-color': instance?.$disabled() ? 'gray' : 'green'
+                    } as any
+                })
             };
         }
 
@@ -1172,13 +1168,11 @@ describe('PassThrough (PT) Tests', () => {
             checked: boolean = false;
             clickCount: number = 0;
             pt = {
-                slider: ({ instance }: any) => {
-                    return {
-                        onclick: (event: Event) => {
-                            this.clickCount++;
-                        }
-                    };
-                }
+                slider: ({ instance }: any) => ({
+                    onclick: (event: Event) => {
+                        this.clickCount++;
+                    }
+                })
             };
         }
 

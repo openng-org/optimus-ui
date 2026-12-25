@@ -1157,11 +1157,9 @@ describe('Badge', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.value() ? 'HAS_VALUE' : 'NO_VALUE'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.value() ? 'HAS_VALUE' : 'NO_VALUE'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1175,13 +1173,11 @@ describe('Badge', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'border-color': instance?.severity() === 'success' ? 'green' : 'red'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        style: {
+                            'border-color': instance?.severity() === 'success' ? 'green' : 'red'
+                        }
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1195,11 +1191,9 @@ describe('Badge', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    host: ({ instance }: any) => {
-                        return {
-                            'data-size': instance?.badgeSize() || 'normal'
-                        };
-                    }
+                    host: ({ instance }: any) => ({
+                        'data-size': instance?.badgeSize() || 'normal'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
