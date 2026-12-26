@@ -1817,11 +1817,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/drawer/drawer.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "packages/optimus-ui/src/drawer/style/drawerstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
