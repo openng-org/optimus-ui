@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, linkedSignal, NgModule, numberAttribute, signal, TemplateRef, ViewEncapsulation, contentChild, contentChildren, effect, output } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { equals, resolveFieldData } from '@openng/optimus-ui-utils';
@@ -29,6 +29,7 @@ export const SELECTBUTTON_VALUE_ACCESSOR: any = {
     template: `
         @for (option of options(); track getOptionLabel(option); let i = $index) {
             <p-togglebutton
+                [tabindex]="tabindex()"
                 [class]="styleClass()"
                 [ngModel]="isSelected(option)"
                 [ngModelOptions]="{ standalone: true }"
@@ -93,7 +94,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
      * Index of the element in tabbing order.
      * @group Props
      */
-    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
+    readonly tabindex = input<number, unknown>(0, { transform: (value: unknown) => numberAttribute(value, 0) });
     /**
      * When specified, allows selecting multiple values.
      * @group Props
@@ -202,6 +203,16 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
         effect(() => this.$allowEmpty());
     }
 
+    onAfterViewInit() {
+        if (isPlatformBrowser(this.platformId) && this.autofocus()) {
+            setTimeout(() => {
+                if (this.autofocus() && !this.$disabled()) {
+                    this.el.nativeElement.querySelector(':scope > p-togglebutton:not([data-p-disabled="true"])')?.focus();
+                }
+            });
+        }
+    }
+
     getAllowEmpty = computed(() => {
         if (this.multiple()) {
             // a bound unselectable locks every selected option, unless allowEmpty was set to true after it
@@ -267,7 +278,11 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
         let firstTabableChild, index;
 
         for (let i = 0; i <= this.el.nativeElement.children.length - 1; i++) {
-            if (this.el.nativeElement.children[i].getAttribute('tabindex') === '0') firstTabableChild = { elem: this.el.nativeElement.children[i], index: i };
+            if (this.el.nativeElement.children[i].getAttribute('tabindex') === String(this.tabindex())) firstTabableChild = { elem: this.el.nativeElement.children[i], index: i };
+        }
+
+        if (!firstTabableChild) {
+            return;
         }
 
         if (direction === 'prev') {
@@ -291,7 +306,25 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> {
     }
 
     removeOption(option: any): void {
-        this.value.set(this.value().filter((val: any) => !equals(val, this.getOptionValue(option), this.equalityKey() || undefined)));
+        const optionValue = this.getOptionValue(option);
+
+        if (this.multiple()) {
+            const current = Array.isArray(this.value()) ? this.value() : [];
+            const newValue = current.filter((val: any) => !equals(val, optionValue, this.equalityKey() || undefined));
+
+            if (newValue.length === current.length) {
+                return;
+            }
+
+            this.value.set(newValue);
+        } else {
+            if (this.value() == null || !equals(this.value(), optionValue, this.equalityKey() || undefined)) {
+                return;
+            }
+
+            this.value.set(null);
+        }
+
         this.writeModelValue(this.value());
         this.onModelChange(this.value());
     }

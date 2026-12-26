@@ -1607,3 +1607,318 @@ describe('SelectButton multiple selection with optionValue and dataKey', () => {
         expect(pressed()).toEqual(['true', 'false', 'false']);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `<p-selectbutton [options]="[{ label: 'A', value: 'a' }]" multiple />`
+})
+class TestRemoveOptionWithoutValueComponent {}
+
+describe('SelectButton removeOption without a value', () => {
+    it('should not throw, keep the value and not report a model change', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestRemoveOptionWithoutValueComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestRemoveOptionWithoutValueComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const selectButton: SelectButton = fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+        const modelChange = vi.spyOn(selectButton, 'onModelChange');
+
+        expect(() => selectButton.removeOption(selectButton.options()![0])).not.toThrow();
+        expect(selectButton.value()).toBeUndefined();
+        expect(modelChange).not.toHaveBeenCalled();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `<p-selectbutton [options]="options" [tabindex]="tabindex" [autofocus]="autofocus" [disabled]="disabled" />`
+})
+class TestTabindexAutofocusComponent {
+    options = [
+        { label: 'A', value: 'a', disabled: true },
+        { label: 'B', value: 'b' },
+        { label: 'C', value: 'c' }
+    ];
+
+    tabindex = 3;
+
+    autofocus = false;
+
+    disabled = false;
+}
+
+describe('SelectButton tabindex and autofocus', () => {
+    let fixture: ComponentFixture<TestTabindexAutofocusComponent>;
+
+    const buttons = (): HTMLElement[] => fixture.debugElement.queryAll(By.css('p-togglebutton')).map((button) => button.nativeElement);
+
+    const render = async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTabindexAutofocusComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTabindexAutofocusComponent);
+    });
+
+    it('should pass tabindex to the enabled toggle buttons', async () => {
+        await render();
+
+        expect(buttons().map((button) => button.getAttribute('tabindex'))).toEqual(['-1', '3', '3']);
+    });
+
+    it('should focus the first enabled toggle button when autofocus is set', async () => {
+        fixture.componentInstance.autofocus = true;
+        await render();
+
+        expect(document.activeElement).toBe(buttons()[1]);
+    });
+
+    it('should not focus a toggle button without autofocus', async () => {
+        await render();
+
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+
+    it('should not focus a toggle button when the component is disabled', async () => {
+        fixture.componentInstance.autofocus = true;
+        fixture.componentInstance.disabled = true;
+        await render();
+
+        expect(buttons()).not.toContain(document.activeElement);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `
+        <p-selectbutton id="custom" [options]="options" [tabindex]="3" />
+        <p-selectbutton id="unset" [options]="options" [tabindex]="undefined" />
+    `
+})
+class TestTabindexValueComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' },
+        { label: 'C', value: 'c' }
+    ];
+}
+
+describe('SelectButton tabindex values', () => {
+    let fixture: ComponentFixture<TestTabindexValueComponent>;
+
+    const selectButton = (id: string): SelectButton => fixture.debugElement.query(By.css(`#${id}`)).componentInstance;
+
+    const buttons = (id: string): HTMLElement[] => fixture.debugElement.queryAll(By.css(`#${id} p-togglebutton`)).map((button) => button.nativeElement);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTabindexValueComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTabindexValueComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should move focus with changeTabIndexes() when tabindex is not 0', () => {
+        expect(() => selectButton('custom').changeTabIndexes(null, 'next')).not.toThrow();
+        expect(document.activeElement).toBe(buttons('custom')[0]);
+
+        expect(() => selectButton('custom').changeTabIndexes(null, 'prev')).not.toThrow();
+        expect(document.activeElement).toBe(buttons('custom')[1]);
+    });
+
+    it('should keep the toggle buttons in the tab order when tabindex is bound to undefined', () => {
+        expect(buttons('unset').map((button) => button.getAttribute('tabindex'))).toEqual(['0', '0', '0']);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton],
+    template: `
+        <p-selectbutton [options]="options" autofocus>
+            <ng-template #item let-item>
+                <button type="button">{{ item.label }}</button>
+            </ng-template>
+        </p-selectbutton>
+    `
+})
+class TestAutofocusItemTemplateComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' }
+    ];
+}
+
+describe('SelectButton autofocus on load', () => {
+    const render = async (fixture: ComponentFixture<unknown>) => {
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    const buttons = (fixture: ComponentFixture<unknown>): HTMLElement[] => fixture.debugElement.queryAll(By.css('p-togglebutton')).map((button) => button.nativeElement);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestAutofocusItemTemplateComponent, TestTabindexAutofocusComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    it('should focus the toggle button, not a focusable element in the item template', async () => {
+        const fixture = TestBed.createComponent(TestAutofocusItemTemplateComponent);
+        await render(fixture);
+
+        expect(document.activeElement).toBe(buttons(fixture)[0]);
+    });
+
+    it('should not focus a toggle button when the component is disabled before the focus runs', async () => {
+        const fixture = TestBed.createComponent(TestTabindexAutofocusComponent);
+        fixture.componentInstance.autofocus = true;
+        fixture.detectChanges();
+        fixture.componentInstance.disabled = true;
+        await render(fixture);
+
+        expect(buttons(fixture)).not.toContain(document.activeElement);
+    });
+
+    it('should not move focus to a toggle button when the options change later', async () => {
+        const fixture = TestBed.createComponent(TestTabindexAutofocusComponent);
+        fixture.componentInstance.autofocus = true;
+        await render(fixture);
+        expect(document.activeElement).toBe(buttons(fixture)[1]);
+
+        buttons(fixture)[1].blur();
+        fixture.componentInstance.options = [
+            { label: 'C', value: 'c' },
+            { label: 'B', value: 'b' }
+        ];
+        await render(fixture);
+
+        expect(buttons(fixture)).not.toContain(document.activeElement);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton, FormsModule],
+    template: `<p-selectbutton [options]="options" [(ngModel)]="value" />`
+})
+class TestRemoveOptionSingleNgModelComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' }
+    ];
+
+    value: string | null = 'a';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [SelectButton, ReactiveFormsModule],
+    template: `<p-selectbutton [options]="options" [formControl]="control" [multiple]="multiple" />`
+})
+class TestRemoveOptionFormControlComponent {
+    options = [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' },
+        { label: 'None', value: null }
+    ];
+
+    multiple = false;
+
+    control = new FormControl<any>('a');
+}
+
+describe('SelectButton removeOption', () => {
+    const selectButton = (fixture: ComponentFixture<unknown>): SelectButton => fixture.debugElement.query(By.directive(SelectButton)).componentInstance;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestRemoveOptionSingleNgModelComponent, TestRemoveOptionFormControlComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    it('should clear the selected option with ngModel in single mode', async () => {
+        const fixture = TestBed.createComponent(TestRemoveOptionSingleNgModelComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(() => selectButton(fixture).removeOption(fixture.componentInstance.options[1])).not.toThrow();
+        expect(fixture.componentInstance.value).toBe('a');
+
+        expect(() => selectButton(fixture).removeOption(fixture.componentInstance.options[0])).not.toThrow();
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(selectButton(fixture).value()).toBeNull();
+
+        selectButton(fixture).removeOption(fixture.componentInstance.options[0]);
+        expect(fixture.componentInstance.value).toBeNull();
+    });
+
+    it('should clear the selected option with a FormControl in single mode', async () => {
+        const fixture = TestBed.createComponent(TestRemoveOptionFormControlComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const control = fixture.componentInstance.control;
+
+        selectButton(fixture).removeOption(fixture.componentInstance.options[1]);
+        expect(control.value).toBe('a');
+        expect(control.pristine).toBe(true);
+
+        selectButton(fixture).removeOption(fixture.componentInstance.options[0]);
+        expect(control.value).toBeNull();
+    });
+
+    it('should leave a null FormControl value untouched when removing an option with a null value in single mode', async () => {
+        const fixture = TestBed.createComponent(TestRemoveOptionFormControlComponent);
+        fixture.componentInstance.control.setValue(null);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const control = fixture.componentInstance.control;
+        const valueChanges = vi.fn();
+        control.valueChanges.subscribe(valueChanges);
+
+        selectButton(fixture).removeOption(fixture.componentInstance.options[2]);
+        selectButton(fixture).removeOption(fixture.componentInstance.options[2]);
+
+        expect(control.value).toBeNull();
+        expect(control.pristine).toBe(true);
+        expect(valueChanges).not.toHaveBeenCalled();
+    });
+
+    it('should leave a FormControl untouched when removing an unselected option in multiple mode', async () => {
+        const fixture = TestBed.createComponent(TestRemoveOptionFormControlComponent);
+        fixture.componentInstance.multiple = true;
+        fixture.componentInstance.control.setValue(['a']);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const control = fixture.componentInstance.control;
+        const valueChanges = vi.fn();
+        control.valueChanges.subscribe(valueChanges);
+
+        selectButton(fixture).removeOption(fixture.componentInstance.options[1]);
+
+        expect(control.value).toEqual(['a']);
+        expect(control.pristine).toBe(true);
+        expect(valueChanges).not.toHaveBeenCalled();
+    });
+});
