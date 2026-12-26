@@ -136,6 +136,17 @@ class TestMultipleInputMaskComponent {
     dateValue: string | null = null as any;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [InputMask, FormsModule],
+    template: `<p-inputmask [ngModel]="value" [mask]="mask" [keepBuffer]="keepBuffer" />`
+})
+class TestMaskStateInputMaskComponent {
+    value: string | null = null;
+    mask: string = '999';
+    keepBuffer = false;
+}
+
 describe('InputMask', () => {
     let component: InputMask;
     let fixture: ComponentFixture<InputMask>;
@@ -1115,6 +1126,123 @@ describe('InputMask', () => {
         });
     });
 
+    describe('Mask state and cleanup', () => {
+        let testComponent: TestMaskStateInputMaskComponent;
+        let testFixture: ComponentFixture<TestMaskStateInputMaskComponent>;
+        let inputMask: InputMask;
+
+        beforeEach(() => {
+            testFixture = TestBed.createComponent(TestMaskStateInputMaskComponent);
+            testComponent = testFixture.componentInstance;
+            testFixture.detectChanges();
+            inputMask = testFixture.debugElement.query(By.directive(InputMask)).componentInstance;
+        });
+
+        it('should reset lastRequiredNonMaskPos when the new mask has no required slots', async () => {
+            testComponent.mask = '9';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testComponent.mask = '?999';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            expect(inputMask.lastRequiredNonMaskPos).toBeUndefined();
+
+            const completeSpy = vi.spyOn(inputMask.onComplete, 'emit');
+            inputMask.inputViewChild!.nativeElement.focus();
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+
+            expect(completeSpy).not.toHaveBeenCalled();
+        });
+
+        it('should reset the model value on clear', async () => {
+            testComponent.value = '123';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            expect(inputMask.modelValue()).toBe('123');
+            expect(inputMask.$filled()).toBe(true);
+
+            inputMask.clear();
+
+            expect(inputMask.modelValue()).toBeNull();
+            expect(inputMask.$filled()).toBe(false);
+        });
+
+        it('should not bring back the cleared text on the next focus with keepBuffer', async () => {
+            testComponent.keepBuffer = true;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputMask.onKeyPress(new KeyboardEvent('keypress', { keyCode: 51 }));
+            input.blur();
+            expect(input.value).toBe('123');
+
+            inputMask.clear();
+            input.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            input.blur();
+
+            expect(input.value).toBe('___');
+            expect(inputMask.modelValue()).toBe('___');
+        });
+
+        it('should cancel the pending focus caret timer on clear', async () => {
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            inputMask.clear();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            expect(input.value).toBe('');
+        });
+
+        it('should not bring back placeholders when an onInput handler calls clear', async () => {
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputMask.onInput.subscribe(() => inputMask.clear());
+
+            input.value = '1';
+            input.dispatchEvent(new Event('input'));
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            expect(input.value).toBe('');
+            expect(inputMask.modelValue()).toBeNull();
+        });
+
+        it('should clear without a mask', async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(component.defaultBuffer).toBeUndefined();
+            expect(() => component.clear()).not.toThrow();
+            expect(component.modelValue()).toBeNull();
+        });
+
+        it('should cancel pending timers on destroy', async () => {
+            const input: HTMLInputElement = inputMask.inputViewChild!.nativeElement;
+            input.focus();
+            input.value = '123';
+            input.dispatchEvent(new Event('input'));
+
+            const caretSpy = vi.spyOn(inputMask, 'caret');
+            const modelChangeSpy = vi.spyOn(inputMask, 'onModelChange');
+            const completeSpy = vi.spyOn(inputMask.onComplete, 'emit');
+
+            testFixture.destroy();
+            await new Promise((resolve) => setTimeout(resolve, 30));
+
+            expect(caretSpy).not.toHaveBeenCalled();
+            expect(modelChangeSpy).not.toHaveBeenCalled();
+            expect(completeSpy).not.toHaveBeenCalled();
+        });
+    });
+
     describe('PassThrough (PT) Support', () => {
         describe('Case 1: Simple string classes', () => {
             it('should apply PT with simple string classes to pcInputText', () => {
@@ -2051,6 +2179,495 @@ describe('InputMaskDirective', () => {
             await fixture.whenStable();
 
             expect(directive.slotChar()).toBe('#');
+        });
+    });
+    describe('Mask state and cleanup', () => {
+        it('should reset lastRequiredNonMaskPos when the new mask has no required slots', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '9';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            fixture.componentInstance.mask = '?999';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            expect(directive.lastRequiredNonMaskPos).toBeUndefined();
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+
+            expect(fixture.componentInstance.completeCalled).toBe(false);
+        });
+
+        it('should cancel pending timers on destroy', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            inputEl.value = '123';
+            directive.handleInputChange(new Event('input'));
+
+            const caretSpy = vi.spyOn(directive, 'caret');
+            const unmaskedChangeSpy = vi.spyOn(directive.onUnmaskedChange, 'emit');
+
+            fixture.destroy();
+            await new Promise((resolve) => setTimeout(resolve, 30));
+
+            expect(caretSpy).not.toHaveBeenCalled();
+            expect(unmaskedChangeSpy).not.toHaveBeenCalled();
+            expect(fixture.componentInstance.completeCalled).toBe(false);
+        });
+
+        it('should rewrite the focused input when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            expect(inputEl.value).toBe('12/__/____');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##/####');
+            expect(fixture.componentInstance.value).toBe('12/##/####');
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 51 }));
+            expect(inputEl.value).toBe('12/3#/####');
+        });
+
+        it('should rewrite a kept incomplete value when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputEl.blur();
+            expect(inputEl.value).toBe('12/__/____');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##/####');
+        });
+
+        it('should rewrite the focused input when characterPattern changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 65 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 98 }));
+            expect(inputEl.value).toBe('Ab_');
+
+            fixture.componentInstance.characterPattern = '[A-Z]';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A__');
+            expect(directive.buffer.join('')).toBe('A__');
+        });
+
+        it('should keep the focused text when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 51 }));
+            expect(inputEl.value).toBe('123');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('123');
+            expect(fixture.componentInstance.value).toBe('123');
+        });
+
+        it('should keep a kept incomplete value when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputEl.blur();
+            expect(inputEl.value).toBe('12_');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12#');
+            expect(fixture.componentInstance.value).toBe('12#');
+        });
+
+        it('should keep the caret when slotChar changes on a focused input', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputEl.setSelectionRange(1, 1);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##/####');
+            expect(inputEl.selectionStart).toBe(1);
+            expect(inputEl.selectionEnd).toBe(1);
+        });
+
+        it('should not keep old slot characters that match the pattern when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.slotChar = 'x';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 65 }));
+            expect(inputEl.value).toBe('Axx');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A##');
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 66 }));
+            expect(inputEl.value).toBe('AB#');
+            expect(fixture.componentInstance.completeCalled).toBe(false);
+        });
+
+        it('should not keep old slot characters that match the pattern when slotChar changes on a focused input', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.slotChar = 'x';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 65 }));
+            expect(inputEl.value).toBe('Axx');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A##');
+            expect(fixture.componentInstance.value).toBe('A##');
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 66 }));
+            expect(inputEl.value).toBe('AB#');
+            expect(fixture.componentInstance.completeCalled).toBe(false);
+        });
+
+        it('should not keep old slot characters that match the pattern when slotChar changes on a kept value', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.slotChar = 'x';
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 65 }));
+            inputEl.blur();
+            expect(inputEl.value).toBe('Axx');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A##');
+            expect(fixture.componentInstance.value).toBe('A##');
+            expect(directive.getUnmaskedValue()).toBe('A');
+        });
+
+        it('should clear an unfocused value that the new characterPattern makes invalid', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.value = 'Abc';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('Abc');
+
+            fixture.componentInstance.characterPattern = '[A-Z]';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(document.activeElement).not.toBe(inputEl);
+            expect(inputEl.value).toBe('');
+            expect(fixture.componentInstance.value).toBe('');
+        });
+
+        it('should rewrite an unfocused incomplete value when slotChar changes with keepBuffer and autoClear', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '999';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 49 }));
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            inputEl.blur();
+            expect(inputEl.value).toBe('12_');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12#');
+            expect(fixture.componentInstance.value).toBe('12#');
+        });
+
+        it('should keep the caret when slotChar changes right after focus', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '1234';
+            fixture.componentInstance.autoClear = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            inputEl.focus();
+            inputEl.setSelectionRange(1, 1);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.detectChanges();
+            expect(inputEl.value).toBe('12/34/####');
+
+            await new Promise((resolve) => setTimeout(resolve, 30));
+
+            expect(inputEl.selectionStart).toBe(1);
+            expect(inputEl.selectionEnd).toBe(1);
+        });
+
+        it('should not read a mask literal as a typed character when slotChar changes on a focused input', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '919';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputEl.setSelectionRange(2, 2);
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 50 }));
+            expect(inputEl.value).toBe('_12');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('#12');
+            expect(fixture.componentInstance.value).toBe('#12');
+            expect(directive.getUnmaskedValue()).toBe('2');
+        });
+
+        it('should not read a mask literal as a typed character when slotChar changes on a kept value', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '919';
+            fixture.componentInstance.autoClear = false;
+            fixture.componentInstance.value = '_12';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+            expect(inputEl.value).toBe('_12');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('#12');
+            expect(fixture.componentInstance.value).toBe('#12');
+            expect(directive.getUnmaskedValue()).toBe('2');
+        });
+
+        it('should keep a complete value with a mask literal when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '919';
+            fixture.componentInstance.value = '111';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+            expect(inputEl.value).toBe('111');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('111');
+            expect(fixture.componentInstance.value).toBe('111');
+            expect(directive.getUnmaskedValue()).toBe('11');
+        });
+
+        it('should not fill an empty slot with a mask literal when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aA';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+            const unmaskedChangeSpy = vi.spyOn(directive.onUnmaskedChange, 'emit');
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(inputEl.value).toBe('_A');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('#A');
+            expect(directive.getUnmaskedValue()).toBe('');
+            expect(unmaskedChangeSpy).toHaveBeenLastCalledWith('');
+        });
+
+        it('should leave an unformatted value alone when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '01022026';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('01022026');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('01022026');
+            expect(fixture.componentInstance.value).toBe('01022026');
+        });
+
+        it('should leave a short unformatted value alone when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '01';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('01');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('01');
+            expect(fixture.componentInstance.value).toBe('01');
+        });
+
+        it('should leave an unformatted value alone when slotChar changes with keepBuffer', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.value = '01022026';
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('01022026');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('01022026');
+            expect(fixture.componentInstance.value).toBe('01022026');
+        });
+
+        it('should keep typed characters that equal the new slotChar', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aaa';
+            fixture.componentInstance.value = 'ABC';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('ABC');
+
+            fixture.componentInstance.slotChar = 'A';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('ABC');
+            expect(fixture.componentInstance.value).toBe('ABC');
         });
     });
 });
