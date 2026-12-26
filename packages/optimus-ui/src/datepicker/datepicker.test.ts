@@ -1740,6 +1740,21 @@ describe('DatePicker', () => {
             expect(component.getSundayIndex()).toBe(0);
         });
 
+        it('should move the weekday header and the days together when firstDayOfWeek changes', async () => {
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
+            const localeFixture = TestBed.createComponent(DatePicker);
+            localeFixture.componentRef.setInput('inline', true);
+            localeFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            await localeFixture.whenStable();
+
+            localeFixture.componentRef.setInput('firstDayOfWeek', 0);
+            await localeFixture.whenStable();
+
+            const { weekDays, months } = localeFixture.componentInstance;
+            const column = months()[0].dates![0].findIndex((date) => date.day === 1 && date.month === 1);
+            expect(weekDays()?.[column]).toBe('Su');
+        });
+
         it('should fall back to the locale first day of week when firstDayOfWeek is not set', () => {
             TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
 

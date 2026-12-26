@@ -1247,7 +1247,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
             }
 
-            untracked(() => this.createWeekDays());
+            untracked(() => {
+                this.createWeekDays();
+                if (this.initialized()) {
+                    this.createMonths(this.currentMonth(), this.currentYear());
+                }
+            });
         });
 
         let viewChanged = false;
