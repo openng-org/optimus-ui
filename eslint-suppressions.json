@@ -1334,9 +1334,6 @@
   "apps/docs/doc/treetable/edit-doc.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 1
-    },
-    "@angular-eslint/template/prefer-control-flow": {
-      "count": 3
     }
   },
   "apps/docs/doc/treetable/filter-doc.ts": {
