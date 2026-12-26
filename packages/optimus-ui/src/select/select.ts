@@ -1020,10 +1020,9 @@ export class Select extends BaseInput<SelectPassThrough> {
                 } else {
                     // If no valid selected option found but we have a model value,
                     // try to find the option including disabled ones for template display
-                    const disabledSelectedIndex = visibleOptions.findIndex((option) => this.isSelected(option));
-                    if (disabledSelectedIndex !== -1) {
-                        this.selectedOption.set(visibleOptions[disabledSelectedIndex]);
-                    }
+                    const allOptions = this.getAllVisibleAndNonVisibleOptions();
+                    const disabledSelectedIndex = allOptions.findIndex((option) => this.isSelected(option));
+                    this.selectedOption.set(disabledSelectedIndex !== -1 ? allOptions[disabledSelectedIndex] : null);
                 }
             }
 
@@ -1057,6 +1056,7 @@ export class Select extends BaseInput<SelectPassThrough> {
         // `_options` compares each new array with the one it holds, so it is read on every pass and never skips one
         effect(() => {
             this._options();
+            untracked(() => this.optionsChanged.set(true));
         });
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
