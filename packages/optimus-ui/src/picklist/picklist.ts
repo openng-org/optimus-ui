@@ -1505,7 +1505,7 @@ export class PickList extends BaseComponent {
     }
 
     moveAllRight() {
-        if (this.source() && !this.sourceLazy) {
+        if (this.source() && !this.isLazy(this.SOURCE_LIST)) {
             let movedItems: any = [];
 
             for (let i = 0; i < this.source().length; i++) {
@@ -1568,7 +1568,7 @@ export class PickList extends BaseComponent {
     }
 
     moveAllLeft() {
-        if (this.target() && !this.targetLazy) {
+        if (this.target() && !this.isLazy(this.TARGET_LIST)) {
             let movedItems: any = [];
 
             for (let i = 0; i < this.target().length; i++) {
@@ -1602,10 +1602,24 @@ export class PickList extends BaseComponent {
     }
 
     private getMovableItems(items: any[], listType: number) {
-        const lazy = listType === this.SOURCE_LIST ? this.sourceLazy : this.targetLazy;
+        if (!this.isLazy(listType)) {
+            return [...items];
+        }
 
-        // Skip disabled entries of a lazy list, e.g. unloaded placeholders
-        return lazy ? items.filter((item) => !this.isOptionDisabled(item, listType)) : [...items];
+        const list = listType === this.SOURCE_LIST ? this.source() : this.target();
+
+        // Skip disabled entries, e.g. unloaded placeholders, and selected entries that a later lazy load has replaced in the list
+        return items.filter((item) => !this.isOptionDisabled(item, listType) && findIndexInList(item, list || []) !== -1);
+    }
+
+    private isLazy(listType: number): boolean {
+        const isSource = listType === this.SOURCE_LIST;
+        const lazy = isSource ? this.sourceLazy : this.targetLazy;
+        const virtualScroll = isSource ? this.sourceVirtualScroll : this.targetVirtualScroll;
+        const options = isSource ? this.sourceVirtualScrollOptions : this.targetVirtualScrollOptions;
+
+        // The scroller options can enable lazy loading as well
+        return lazy || (!!virtualScroll && !!options?.lazy);
     }
 
     private isOptionDisabled(item: any, listType: number) {
@@ -1913,11 +1927,11 @@ export class PickList extends BaseComponent {
     }
 
     moveAllRightDisabled() {
-        return this.disabled || this.sourceLazy || isEmpty(this.source());
+        return this.disabled || this.isLazy(this.SOURCE_LIST) || isEmpty(this.source());
     }
 
     moveAllLeftDisabled() {
-        return this.disabled || this.targetLazy || isEmpty(this.target());
+        return this.disabled || this.isLazy(this.TARGET_LIST) || isEmpty(this.target());
     }
 
     destroyStyle() {

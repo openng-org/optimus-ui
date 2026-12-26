@@ -387,6 +387,72 @@ describe('PickList', () => {
             expect(component.moveToSourceEvent).toBeNull();
         });
 
+        it('should not move all source entries when lazy is enabled through sourceVirtualScrollOptions', () => {
+            component.source = [{}, {}];
+            component.target = [];
+            component.sourceVirtualScroll = true;
+            component.sourceVirtualScrollItemSize = 32;
+            fixture.detectChanges();
+            picklistComponent.sourceVirtualScrollOptions = { lazy: true };
+
+            expect(picklistComponent.moveAllRightDisabled()).toBe(true);
+            picklistComponent.moveAllRight();
+
+            expect(picklistComponent.source().length).toBe(2);
+            expect(picklistComponent.target()).toEqual([]);
+            expect(component.moveAllToTargetEvent).toBeNull();
+        });
+
+        it('should not move all target entries when lazy is enabled through targetVirtualScrollOptions', () => {
+            component.source = [];
+            component.target = [{}, {}];
+            component.targetVirtualScroll = true;
+            component.targetVirtualScrollItemSize = 32;
+            fixture.detectChanges();
+            picklistComponent.targetVirtualScrollOptions = { lazy: true };
+
+            expect(picklistComponent.moveAllLeftDisabled()).toBe(true);
+            picklistComponent.moveAllLeft();
+
+            expect(picklistComponent.target().length).toBe(2);
+            expect(picklistComponent.source()).toEqual([]);
+            expect(component.moveAllToSourceEvent).toBeNull();
+        });
+
+        it('should only move source entries that are still in the lazy list on moveRight', () => {
+            const replaced = { id: 0, name: 'Product #0' };
+            const loaded = { id: 1, name: 'Product #1' };
+            const placeholder = {};
+            component.source = [{ ...replaced }, loaded, placeholder];
+            component.target = [];
+            component.sourceLazy = true;
+            fixture.detectChanges();
+            picklistComponent.selectedItemsSource = [replaced, loaded];
+
+            picklistComponent.moveRight();
+
+            expect(picklistComponent.target()).toEqual([loaded]);
+            expect(picklistComponent.source()).toEqual([replaced, placeholder]);
+            expect(component.moveToTargetEvent?.items).toEqual([loaded]);
+        });
+
+        it('should only move target entries that are still in the lazy list on moveLeft', () => {
+            const replaced = { id: 0, name: 'Product #0' };
+            const loaded = { id: 1, name: 'Product #1' };
+            const placeholder = {};
+            component.source = [];
+            component.target = [{ ...replaced }, loaded, placeholder];
+            component.targetLazy = true;
+            fixture.detectChanges();
+            picklistComponent.selectedItemsTarget = [replaced, loaded];
+
+            picklistComponent.moveLeft();
+
+            expect(picklistComponent.source()).toEqual([loaded]);
+            expect(picklistComponent.target()).toEqual([replaced, placeholder]);
+            expect(component.moveToSourceEvent?.items).toEqual([loaded]);
+        });
+
         it('should keep moving selected disabled entries when the lists are not lazy', () => {
             const sourceItem = { name: 'A', locked: true };
             const targetItem = { name: 'B', locked: true };
