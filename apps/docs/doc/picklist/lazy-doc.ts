@@ -19,6 +19,10 @@ import { PickListModule, PickListMoveAllToSourceEvent, PickListMoveToSourceEvent
                 <i>onMoveToTarget</i>, <i>onMoveToSource</i> and <i>onMoveAllToSource</i>. The move all to target action is not available while <i>sourceLazy</i> is enabled, and the source reorder controls are hidden since reordering a partially
                 loaded list cannot be mirrored to the backing data source.
             </p>
+            <p>
+                Drag and drop is not supported while one of the lists uses lazy loading or virtual scrolling, so <i>dragdrop</i> has no effect in that case. Filtering with <i>filterBy</i> is not supported on a lazy list either, since it only runs on
+                the client over the entries that are already loaded.
+            </p>
         </app-docsectiontext>
         <div class="card">
             <p-picklist
@@ -29,8 +33,7 @@ import { PickListModule, PickListMoveAllToSourceEvent, PickListMoveToSourceEvent
                 [sourceLazy]="true"
                 [sourceVirtualScroll]="true"
                 [sourceVirtualScrollItemSize]="41"
-                [sourceStyle]="{ height: '20rem' }"
-                [targetStyle]="{ height: '20rem' }"
+                scrollHeight="20rem"
                 [sourceOptionDisabled]="isUnloaded"
                 [showSourceControls]="false"
                 (onSourceLazyLoad)="onSourceLazyLoad($event)"
@@ -43,7 +46,7 @@ import { PickListModule, PickListMoveAllToSourceEvent, PickListMoveToSourceEvent
                 </ng-template>
             </p-picklist>
         </div>
-        <app-code [extFiles]="['Product']"></app-code>
+        <app-code></app-code>
     `
 })
 export class LazyDoc {
