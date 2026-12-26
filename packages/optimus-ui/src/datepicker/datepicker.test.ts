@@ -1314,6 +1314,47 @@ describe('DatePicker', () => {
             expect(component.currentMinute()).toBe(30);
         });
 
+        it('should convert the hour picked in a time-only picker before any value was written', async () => {
+            const timeFixture = TestBed.createComponent(DatePicker);
+            const picker = timeFixture.componentInstance;
+            timeFixture.componentRef.setInput('timeOnly', true);
+            timeFixture.componentRef.setInput('hourFormat', '12');
+            timeFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7, 15, 0));
+            await timeFixture.whenStable();
+
+            const event = { preventDefault: vi.fn() };
+            picker.incrementHour(event);
+            picker.incrementHour(event);
+            picker.incrementHour(event);
+            expect([picker.currentHour(), picker.pm()]).toEqual([3, true]);
+
+            timeFixture.componentRef.setInput('hourFormat', '24');
+            await timeFixture.whenStable();
+
+            expect(picker.currentHour()).toBe(15);
+        });
+
+        it('should convert the hour picked after timeOnly was turned on when hourFormat changes', async () => {
+            const timeFixture = TestBed.createComponent(DatePicker);
+            const picker = timeFixture.componentInstance;
+            timeFixture.componentRef.setInput('hourFormat', '12');
+            timeFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7, 15, 0));
+            await timeFixture.whenStable();
+            timeFixture.componentRef.setInput('timeOnly', true);
+            await timeFixture.whenStable();
+
+            const event = { preventDefault: vi.fn() };
+            picker.incrementHour(event);
+            picker.incrementHour(event);
+            picker.incrementHour(event);
+            expect([picker.currentHour(), picker.pm()]).toEqual([3, true]);
+
+            timeFixture.componentRef.setInput('hourFormat', '24');
+            await timeFixture.whenStable();
+
+            expect(picker.currentHour()).toBe(15);
+        });
+
         it('should handle time steps', async () => {
             testComponent.showTime = true;
             testComponent.stepHour = 2;
@@ -2903,6 +2944,15 @@ class DatePickerDefaultDateControlHostComponent {
     selectionMode = signal<'single' | 'multiple'>('single');
 }
 
+@Component({
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [showTime]="true" [inline]="true" [hourFormat]="hourFormat()" [formControl]="control()" />`
+})
+class DatePickerHourFormatControlHostComponent {
+    hourFormat = signal('12');
+    control = signal(new FormControl<Date | null>(new Date(2026, 1, 7, 14, 30)));
+}
+
 describe('DatePicker signal inputs', () => {
     let fixture: ComponentFixture<DatePickerSignalInputsHostComponent>;
     let host: DatePickerSignalInputsHostComponent;
@@ -2960,6 +3010,25 @@ describe('DatePicker signal inputs', () => {
         await fixture.whenStable();
 
         expect(inputValue()).toBe('15/01/2026');
+    });
+
+    it('should not convert the hour of a value written together with the new hourFormat', async () => {
+        const hostFixture = TestBed.createComponent(DatePickerHourFormatControlHostComponent);
+        await hostFixture.whenStable();
+        const picker: DatePicker = hostFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+        hostFixture.componentInstance.hourFormat.set('24');
+        hostFixture.componentInstance.control.set(new FormControl<Date | null>(new Date(2026, 1, 7, 15, 30)));
+        await hostFixture.whenStable();
+
+        expect(picker.currentHour()).toBe(15);
+
+        hostFixture.componentInstance.hourFormat.set('12');
+        hostFixture.componentInstance.control.set(new FormControl<Date | null>(new Date(2026, 1, 7, 15, 30)));
+        await hostFixture.whenStable();
+
+        expect(picker.currentHour()).toBe(3);
+        expect(picker.pm()).toBe(true);
     });
 
     it('should rebuild the months when minDate changes', async () => {

@@ -1113,6 +1113,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     initialized = signal<Nullable<boolean>>(undefined);
 
+    private currentHourFormat: string | undefined;
+
     currentView = linkedSignal<Nullable<string>>(() => this.view());
 
     attributeSelector = uuid('pn_id_');
@@ -1143,23 +1145,18 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
-        let previousHourFormat: string | undefined;
         effect(() => {
             const hourFormat = this.hourFormat();
-            const previous = previousHourFormat;
-            previousHourFormat = hourFormat;
-
-            if (previous === undefined || previous === hourFormat) {
-                return;
-            }
 
             untracked(() => {
                 const hour = this.currentHour();
-                if (hour == null) {
+                const previous = this.currentHourFormat;
+                if (hour == null || previous === hourFormat) {
+                    this.currentHourFormat = hourFormat;
                     return;
                 }
 
-                // convert from the previous format, as convertTo24Hour() already reads the new one
+                // convert from the format the hour is in, as convertTo24Hour() already reads the new one
                 const pm = !!this.pm();
                 const hour24 = previous != '12' ? hour : hour === 12 ? (pm ? 12 : 0) : pm ? hour + 12 : hour;
                 this.setCurrentHourPM(hour24);
@@ -1515,6 +1512,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             this.setCurrentHourPM(date.getHours());
         } else if (this.timeOnly()) {
             this.currentMinute.set(0);
+            this.currentHourFormat = this.hourFormat();
             this.currentHour.set(0);
             this.currentSecond.set(0);
         }
@@ -1793,6 +1791,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     setCurrentHourPM(hours: number) {
+        this.currentHourFormat = this.hourFormat();
         if (this.hourFormat() == '12') {
             this.pm.set(hours > 11);
             if (hours >= 12) {
