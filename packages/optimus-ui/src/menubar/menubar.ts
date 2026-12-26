@@ -757,7 +757,6 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
                 this.matchMediaListener = () => {
                     this.queryMatches.set(query.matches);
                     this.closeMobileMenu();
-                    this.cd.markForCheck();
                 };
 
                 query.addEventListener('change', this.matchMediaListener);
@@ -1290,6 +1289,7 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
     private closeMobileMenu() {
         this.mobileActive = false;
+        this.cd.markForCheck();
 
         if (isEmpty(this.activeItemPath())) {
             this.unbindOutsideClickListener();

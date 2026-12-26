@@ -380,6 +380,25 @@ describe('Menubar state after init', () => {
         expect(menubar.resizeListener).toBeFalsy();
     });
 
+    it('should render the mobile menu as closed after an outside click', async () => {
+        const button = host.querySelector('.p-menubar-button') as HTMLElement;
+        button.click();
+        await fixture.whenStable();
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+
+        const fileItem = host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement;
+        fileItem.click();
+        await fixture.whenStable();
+        fileItem.click();
+        await fixture.whenStable();
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(host.querySelector('p-menubar')!.classList).not.toContain('p-menubar-mobile-active');
+    });
+
     it('should keep the mobile menu open on a resize after a submenu was opened and closed', async () => {
         (host.querySelector('.p-menubar-button') as HTMLElement).click();
         await fixture.whenStable();
