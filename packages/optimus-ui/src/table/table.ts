@@ -181,7 +181,7 @@ export class TableService {
                 [showJumpToPageDropdown]="showJumpToPageDropdown"
                 [showJumpToPageInput]="showJumpToPageInput"
                 [showPageLinks]="showPageLinks"
-                [styleClass]="cx('pcPaginator') + ' ' + paginatorStyleClass && paginatorStyleClass"
+                [styleClass]="cn(cx('pcPaginator'), paginatorStyleClass)"
                 [locale]="paginatorLocale"
                 [pt]="ptm('pcPaginator')"
                 [unstyled]="unstyled()"
@@ -345,7 +345,7 @@ export class TableService {
                 [showJumpToPageDropdown]="showJumpToPageDropdown"
                 [showJumpToPageInput]="showJumpToPageInput"
                 [showPageLinks]="showPageLinks"
-                [styleClass]="cx('pcPaginator') + ' ' + paginatorStyleClass && paginatorStyleClass"
+                [styleClass]="cn(cx('pcPaginator'), paginatorStyleClass)"
                 [locale]="paginatorLocale"
                 [pt]="ptm('pcPaginator')"
                 [unstyled]="unstyled()"
@@ -1414,7 +1414,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     }
 
     onChanges(simpleChange: SimpleChanges) {
-        if (simpleChange.totalRecords && simpleChange.totalRecords.firstChange) {
+        if (simpleChange.totalRecords) {
             this._totalRecords = simpleChange.totalRecords.currentValue;
         }
 
@@ -1452,8 +1452,6 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         if (simpleChange.sortField) {
-            this._sortField = simpleChange.sortField.currentValue;
-
             //avoid triggering lazy load prior to lazy initialization at onInit
             if (!this.lazy || this.initialized) {
                 if (this.sortMode === 'single') {
@@ -1472,8 +1470,6 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         if (simpleChange.sortOrder) {
-            this._sortOrder = simpleChange.sortOrder.currentValue;
-
             //avoid triggering lazy load prior to lazy initialization at onInit
             if (!this.lazy || this.initialized) {
                 if (this.sortMode === 'single') {
@@ -1492,7 +1488,6 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         if (simpleChange.multiSortMeta) {
-            this._multiSortMeta = simpleChange.multiSortMeta.currentValue;
             if (this.sortMode === 'multiple' && (this.initialized || (!this.lazy && !this.virtualScroll))) {
                 this.sortMultiple();
             }
@@ -1805,6 +1800,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 let selected = this.isSelected(rowData);
 
                 if (!selected && !this.isRowSelectable(rowData, rowIndex)) {
+                    this.preventSelectionSetterPropagation = false;
                     return;
                 }
 
@@ -2027,7 +2023,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
             let rangeRowData = this.filteredValue ? this.filteredValue[i] : this.value[i];
             if (!this.isSelected(rangeRowData) && !isMetaKeySelection) {
-                if (!this.isRowSelectable(rangeRowData, rowIndex)) {
+                if (!this.isRowSelectable(rangeRowData, this.lazy && this.paginator ? i + <number>this.first : i)) {
                     continue;
                 }
 
@@ -2063,8 +2059,13 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             rangeEnd = this.rangeRowIndex;
         }
 
+        if (this.lazy && this.paginator) {
+            (rangeStart as number) -= <number>this.first;
+            (rangeEnd as number) -= <number>this.first;
+        }
+
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
-            let rangeRowData = this.value[i];
+            let rangeRowData = this.filteredValue ? this.filteredValue[i] : this.value[i];
             let selectionIndex = this.findIndexInSelection(rangeRowData);
             this._selection = this.selection.filter((val: any, i: number) => i != selectionIndex);
             let dataKeyValue = this.dataKey ? String(ObjectUtils.resolveFieldData(rangeRowData, this.dataKey)) : null;
@@ -2119,6 +2120,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
 
         if (this.selection != rowData) {
             if (!this.isRowSelectable(rowData, event.rowIndex)) {
+                this.preventSelectionSetterPropagation = false;
                 return;
             }
 
@@ -2174,6 +2176,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
         } else {
             if (!this.isRowSelectable(rowData, event.rowIndex)) {
+                this.preventSelectionSetterPropagation = false;
                 return;
             }
 
@@ -2468,7 +2471,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
         }
 
-        const exportableColumns: any[] = (<any[]>columns).filter((column) => column.exportable !== false && column.field);
+        const exportableColumns: any[] = (columns || []).filter((column) => column.exportable !== false && column.field);
 
         //headers
         csv += exportableColumns.map((column) => '"' + this.getExportHeader(column) + '"').join(this.csvSeparator);
@@ -3268,7 +3271,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     selector: '[pTableBody]',
     standalone: false,
     template: `
-        @if (!dataTable.expandedRowTemplate && !dataTable._expandedRowTemplate) {
+        @if (!dataTable.expandedRowTemplate && !dataTable._expandedRowTemplate && !(frozen && (dataTable.frozenExpandedRowTemplate || dataTable._frozenExpandedRowTemplate))) {
             @for (rowData of value; track dataTable.rowTrackBy(rowIndex, rowData); let rowIndex = $index) {
                 @if ((dataTable.groupHeaderTemplate || dataTable._groupHeaderTemplate) && !dataTable.virtualScroll && dataTable.rowGroupMode === 'subheader' && shouldRenderRowGroupHeader(value, rowData, getRowIndex(rowIndex))) {
                     <ng-container role="row">
@@ -3336,21 +3339,19 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
         @if ((dataTable.expandedRowTemplate || dataTable._expandedRowTemplate) && !(frozen && (dataTable.frozenExpandedRowTemplate || dataTable._frozenExpandedRowTemplate))) {
             @for (rowData of value; track dataTable.rowTrackBy(rowIndex, rowData); let rowIndex = $index) {
-                @if (!(dataTable.groupHeaderTemplate && dataTable._groupHeaderTemplate)) {
-                    <ng-container
-                        *ngTemplateOutlet="
-                            template;
-                            context: {
-                                $implicit: rowData,
-                                rowIndex: getRowIndex(rowIndex),
-                                columns: columns,
-                                expanded: dataTable.isRowExpanded(rowData),
-                                editing: dataTable.editMode === 'row' && dataTable.isRowEditing(rowData),
-                                frozen: frozen
-                            }
-                        "
-                    ></ng-container>
-                }
+                <ng-container
+                    *ngTemplateOutlet="
+                        template;
+                        context: {
+                            $implicit: rowData,
+                            rowIndex: getRowIndex(rowIndex),
+                            columns: columns,
+                            expanded: dataTable.isRowExpanded(rowData),
+                            editing: dataTable.editMode === 'row' && dataTable.isRowEditing(rowData),
+                            frozen: frozen
+                        }
+                    "
+                ></ng-container>
                 @if ((dataTable.groupHeaderTemplate || dataTable._groupHeaderTemplate) && dataTable.rowGroupMode === 'subheader' && shouldRenderRowGroupHeader(value, rowData, getRowIndex(rowIndex))) {
                     <ng-container role="row">
                         <ng-container
@@ -3474,9 +3475,17 @@ export class TableBody extends BaseComponent {
 
     _value: any[] | undefined;
 
+    private headerResizeObserver: ResizeObserver | undefined;
+
     onAfterViewInit() {
         if (this.frozenRows) {
             this.updateFrozenRowStickyPosition();
+
+            const header = this.el.nativeElement.previousElementSibling;
+            if (isPlatformBrowser(this.platformId) && header) {
+                this.headerResizeObserver = new ResizeObserver(() => this.updateFrozenRowStickyPosition());
+                this.headerResizeObserver.observe(header);
+            }
         }
 
         if (this.dataTable.scrollable && this.dataTable.rowGroupMode === 'subheader') {
@@ -3551,6 +3560,8 @@ export class TableBody extends BaseComponent {
         if (this.subscription) {
             this.subscription.unsubscribe();
         }
+
+        this.headerResizeObserver?.disconnect();
     }
 
     updateFrozenRowStickyPosition() {
@@ -3623,7 +3634,9 @@ export class FrozenColumn extends BaseComponent {
 
     set frozen(val: boolean) {
         this._frozen = val;
-        Promise.resolve(null).then(() => this.updateStickyPosition());
+        if (isPlatformBrowser(this.platformId)) {
+            Promise.resolve(null).then(() => this.updateStickyPosition());
+        }
     }
 
     @Input() alignFrozen: string = 'left';
@@ -3892,7 +3905,7 @@ export class SortIcon extends BaseComponent {
         if (multiSortMeta && this.dataTable.sortMode === 'multiple' && this.dataTable.showInitialSortBadge && multiSortMeta.length > 1) {
             for (let i = 0; i < multiSortMeta.length; i++) {
                 let meta = multiSortMeta[i];
-                if (meta.field === this.field || meta.field === this.field) {
+                if (meta.field === this.field) {
                     index = i;
                     break;
                 }
@@ -4588,7 +4601,7 @@ export class EditableColumn extends BaseComponent {
     }
 
     public onChanges(changes: SimpleChanges): void {
-        if (this.el.nativeElement && !changes.data?.firstChange) {
+        if (this.el.nativeElement && !changes.data?.firstChange && this.dataTable.editingCell === this.el.nativeElement) {
             this.dataTable.updateEditingCell(this.el.nativeElement, this.data, this.field, <number>this.rowIndex);
         }
     }
@@ -6263,7 +6276,7 @@ export class ColumnFilter extends BaseComponent {
                     }
                     event.preventDefault();
                 } else if (event.altKey) {
-                    this.overlayVisible = true;
+                    this.show();
                     event.preventDefault();
                 }
                 break;
