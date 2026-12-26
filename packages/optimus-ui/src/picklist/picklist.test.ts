@@ -5,6 +5,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { provideOptimus } from '@openng/optimus-ui/config';
+import type { ScrollerOptions } from '@openng/optimus-ui/api';
+import { Listbox } from '@openng/optimus-ui/listbox';
+import { Scroller } from '@openng/optimus-ui/scroller';
 import {
     PickListMoveAllToSourceEvent,
     PickListMoveAllToTargetEvent,
@@ -15,6 +18,7 @@ import {
     PickListTargetReorderEvent,
     PickListTargetSelectEvent
 } from '@openng/optimus-ui/types/picklist';
+import type { ScrollerLazyLoadEvent } from '@openng/optimus-ui/types/scroller';
 import { PickList } from './picklist';
 
 @Component({
@@ -37,6 +41,12 @@ import { PickList } from './picklist';
             [sourceStyle]="sourceStyle"
             [targetStyle]="targetStyle"
             [dataKey]="dataKey"
+            [sourceLazy]="sourceLazy"
+            [targetLazy]="targetLazy"
+            [sourceVirtualScroll]="sourceVirtualScroll"
+            [targetVirtualScroll]="targetVirtualScroll"
+            [sourceVirtualScrollItemSize]="sourceVirtualScrollItemSize"
+            [targetVirtualScrollItemSize]="targetVirtualScrollItemSize"
             (onMoveToTarget)="onMoveToTarget($event)"
             (onMoveToSource)="onMoveToSource($event)"
             (onMoveAllToTarget)="onMoveAllToTarget($event)"
@@ -45,6 +55,8 @@ import { PickList } from './picklist';
             (onTargetSelect)="onTargetSelect($event)"
             (onSourceReorder)="onSourceReorder($event)"
             (onTargetReorder)="onTargetReorder($event)"
+            (onSourceLazyLoad)="onSourceLazyLoad($event)"
+            (onTargetLazyLoad)="onTargetLazyLoad($event)"
         >
             <ng-template pTemplate="item" let-item>
                 <div class="item-template">{{ item.name }}</div>
@@ -84,6 +96,12 @@ class TestPickListComponent {
     sourceStyle: any = null as any;
     targetStyle: any = null as any;
     dataKey: string | undefined;
+    sourceLazy: boolean = false;
+    targetLazy: boolean = false;
+    sourceVirtualScroll: boolean = false;
+    targetVirtualScroll: boolean = false;
+    sourceVirtualScrollItemSize: number | undefined;
+    targetVirtualScrollItemSize: number | undefined;
 
     // Event handlers
     onMoveToTarget(event: PickListMoveToTargetEvent) {
@@ -118,6 +136,14 @@ class TestPickListComponent {
         this.targetReorderEvent = event;
     }
 
+    onSourceLazyLoad(event: ScrollerLazyLoadEvent) {
+        this.sourceLazyLoadEvent = event;
+    }
+
+    onTargetLazyLoad(event: ScrollerLazyLoadEvent) {
+        this.targetLazyLoadEvent = event;
+    }
+
     // Event tracking
     moveToTargetEvent: PickListMoveToTargetEvent | null = null as any;
     moveToSourceEvent: PickListMoveToSourceEvent | null = null as any;
@@ -127,6 +153,8 @@ class TestPickListComponent {
     targetSelectEvent: PickListTargetSelectEvent | null = null as any;
     sourceReorderEvent: PickListSourceReorderEvent | null = null as any;
     targetReorderEvent: PickListTargetReorderEvent | null = null as any;
+    sourceLazyLoadEvent: ScrollerLazyLoadEvent | null = null as any;
+    targetLazyLoadEvent: ScrollerLazyLoadEvent | null = null as any;
 }
 
 describe('PickList', () => {
@@ -165,6 +193,323 @@ describe('PickList', () => {
             // Check if headers are passed to the component
             expect(component.sourceHeader).toBe('Available Items');
             expect(component.targetHeader).toBe('Selected Items');
+        });
+    });
+
+    describe('Lazy Loading & VirtualScroll', () => {
+        it('should not enable lazy and virtualScroll by default for both lists', () => {
+            const unboundPicklist = TestBed.createComponent(PickList).componentInstance;
+
+            expect(unboundPicklist.sourceLazy).toBe(false);
+            expect(unboundPicklist.targetLazy).toBe(false);
+            expect(unboundPicklist.sourceVirtualScroll).toBeFalsy();
+            expect(unboundPicklist.targetVirtualScroll).toBeFalsy();
+        });
+
+        it('should forward sourceLazy and sourceVirtualScroll to the source listbox', () => {
+            component.sourceLazy = true;
+            component.sourceVirtualScroll = true;
+            component.sourceVirtualScrollItemSize = 32;
+            fixture.detectChanges();
+
+            const sourceListbox = fixture.debugElement.queryAll(By.css('p-listbox'))[0].componentInstance;
+            expect(sourceListbox.lazy).toBe(true);
+            expect(sourceListbox.virtualScroll).toBe(true);
+            expect(sourceListbox.virtualScrollItemSize).toBe(32);
+        });
+
+        it('should forward targetLazy and targetVirtualScroll to the target listbox', () => {
+            component.targetLazy = true;
+            component.targetVirtualScroll = true;
+            component.targetVirtualScrollItemSize = 48;
+            fixture.detectChanges();
+
+            const targetListbox = fixture.debugElement.queryAll(By.css('p-listbox'))[1].componentInstance;
+            expect(targetListbox.lazy).toBe(true);
+            expect(targetListbox.virtualScroll).toBe(true);
+            expect(targetListbox.virtualScrollItemSize).toBe(48);
+        });
+
+        it('should keep source and target lazy/virtualScroll configuration independent', () => {
+            component.sourceLazy = true;
+            component.sourceVirtualScroll = true;
+            component.targetLazy = false;
+            component.targetVirtualScroll = false;
+            fixture.detectChanges();
+
+            const listboxes = fixture.debugElement.queryAll(By.css('p-listbox'));
+            expect(listboxes[0].componentInstance.lazy).toBe(true);
+            expect(listboxes[0].componentInstance.virtualScroll).toBe(true);
+            expect(listboxes[1].componentInstance.lazy).toBe(false);
+            expect(listboxes[1].componentInstance.virtualScroll).toBe(false);
+        });
+
+        it('should emit onSourceLazyLoad when the source listbox emits onLazyLoad', () => {
+            const event: ScrollerLazyLoadEvent = { first: 0, last: 50 } as ScrollerLazyLoadEvent;
+
+            fixture.debugElement.queryAll(By.directive(Listbox))[0].componentInstance.onLazyLoad.emit(event);
+
+            expect(component.sourceLazyLoadEvent).toBe(event);
+        });
+
+        it('should emit onTargetLazyLoad when the target listbox emits onLazyLoad', () => {
+            const event: ScrollerLazyLoadEvent = { first: 10, last: 60 } as ScrollerLazyLoadEvent;
+
+            fixture.debugElement.queryAll(By.directive(Listbox))[1].componentInstance.onLazyLoad.emit(event);
+
+            expect(component.targetLazyLoadEvent).toBe(event);
+        });
+
+        it('should disable move all to target while sourceLazy is enabled', () => {
+            component.sourceLazy = true;
+            fixture.detectChanges();
+
+            expect(picklistComponent.moveAllRightDisabled()).toBe(true);
+            expect(picklistComponent.moveAllLeftDisabled()).toBe(false);
+        });
+
+        it('should disable move all to source while targetLazy is enabled', () => {
+            component.targetLazy = true;
+            fixture.detectChanges();
+
+            expect(picklistComponent.moveAllLeftDisabled()).toBe(true);
+            expect(picklistComponent.moveAllRightDisabled()).toBe(false);
+        });
+
+        it('should not transfer unloaded placeholder entries on moveAllRight when sourceLazy is enabled', () => {
+            const placeholders = Array.from({ length: 5 }, () => ({}));
+            component.source = placeholders;
+            component.target = [];
+            component.sourceLazy = true;
+            fixture.detectChanges();
+
+            picklistComponent.moveAllRight();
+
+            expect(picklistComponent.source().length).toBe(5);
+            expect(picklistComponent.target().length).toBe(0);
+            expect(component.moveAllToTargetEvent).toBeNull();
+        });
+
+        it('should not transfer unloaded placeholder entries on moveAllLeft when targetLazy is enabled', () => {
+            const placeholders = Array.from({ length: 5 }, () => ({}));
+            component.source = [];
+            component.target = placeholders;
+            component.targetLazy = true;
+            fixture.detectChanges();
+
+            picklistComponent.moveAllLeft();
+
+            expect(picklistComponent.target().length).toBe(5);
+            expect(picklistComponent.source().length).toBe(0);
+            expect(component.moveAllToSourceEvent).toBeNull();
+        });
+
+        it('should only move loaded (non disabled) source entries on moveRight', () => {
+            const loaded = { id: 0, name: 'Product #0' };
+            const placeholder = {};
+            component.source = [loaded, placeholder, {}];
+            component.target = [];
+            component.sourceLazy = true;
+            fixture.detectChanges();
+            picklistComponent.sourceOptionDisabled = (item: any) => item?.id === undefined;
+
+            picklistComponent.selectedItemsSource = [loaded, placeholder];
+            picklistComponent.moveRight();
+
+            expect(picklistComponent.target()).toEqual([loaded]);
+            expect(picklistComponent.source().length).toBe(2);
+            expect(picklistComponent.source()).toContain(placeholder);
+            expect(component.moveToTargetEvent?.items).toEqual([loaded]);
+        });
+
+        it('should only move loaded (non disabled) target entries on moveLeft', () => {
+            const loaded = { id: 0, name: 'Product #0', loaded: true };
+            const placeholder = { loaded: false };
+            component.source = [];
+            component.target = [loaded, placeholder];
+            component.targetLazy = true;
+            fixture.detectChanges();
+            picklistComponent.targetOptionDisabled = (item: any) => !item.loaded;
+
+            picklistComponent.selectedItemsTarget = [loaded, placeholder];
+            picklistComponent.moveLeft();
+
+            expect(picklistComponent.source()).toEqual([loaded]);
+            expect(picklistComponent.target()).toEqual([placeholder]);
+            expect(component.moveToSourceEvent?.items).toEqual([loaded]);
+        });
+
+        it('should resolve sourceOptionDisabled given as a field name', () => {
+            const enabled = { name: 'A', unloaded: false };
+            const disabledItem = { name: 'B', unloaded: true };
+            component.source = [enabled, disabledItem];
+            component.target = [];
+            component.sourceLazy = true;
+            fixture.detectChanges();
+            picklistComponent.sourceOptionDisabled = 'unloaded';
+
+            picklistComponent.selectedItemsSource = [enabled, disabledItem];
+            picklistComponent.moveRight();
+
+            expect(picklistComponent.target()).toEqual([enabled]);
+            expect(picklistComponent.source()).toEqual([disabledItem]);
+        });
+
+        it('should not emit or clear the selection on moveRight when every selected source entry is disabled', () => {
+            const placeholder = {};
+            component.source = [placeholder];
+            component.target = [];
+            component.sourceLazy = true;
+            fixture.detectChanges();
+            picklistComponent.sourceOptionDisabled = (item: any) => item?.id === undefined;
+            picklistComponent.selectedItemsSource = [placeholder];
+
+            picklistComponent.moveRight();
+
+            expect(picklistComponent.source()).toEqual([placeholder]);
+            expect(picklistComponent.target()).toEqual([]);
+            expect(picklistComponent.selectedItemsSource).toEqual([placeholder]);
+            expect(component.moveToTargetEvent).toBeNull();
+        });
+
+        it('should not emit or clear the selection on moveLeft when every selected target entry is disabled', () => {
+            const placeholder = {};
+            component.source = [];
+            component.target = [placeholder];
+            component.targetLazy = true;
+            fixture.detectChanges();
+            picklistComponent.targetOptionDisabled = (item: any) => item?.id === undefined;
+            picklistComponent.selectedItemsTarget = [placeholder];
+
+            picklistComponent.moveLeft();
+
+            expect(picklistComponent.target()).toEqual([placeholder]);
+            expect(picklistComponent.source()).toEqual([]);
+            expect(picklistComponent.selectedItemsTarget).toEqual([placeholder]);
+            expect(component.moveToSourceEvent).toBeNull();
+        });
+
+        it('should not move all source entries when lazy is enabled through sourceVirtualScrollOptions', () => {
+            component.source = [{}, {}];
+            component.target = [];
+            component.sourceVirtualScroll = true;
+            component.sourceVirtualScrollItemSize = 32;
+            fixture.detectChanges();
+            picklistComponent.sourceVirtualScrollOptions = { lazy: true };
+
+            expect(picklistComponent.moveAllRightDisabled()).toBe(true);
+            picklistComponent.moveAllRight();
+
+            expect(picklistComponent.source().length).toBe(2);
+            expect(picklistComponent.target()).toEqual([]);
+            expect(component.moveAllToTargetEvent).toBeNull();
+        });
+
+        it('should not move all target entries when lazy is enabled through targetVirtualScrollOptions', () => {
+            component.source = [];
+            component.target = [{}, {}];
+            component.targetVirtualScroll = true;
+            component.targetVirtualScrollItemSize = 32;
+            fixture.detectChanges();
+            picklistComponent.targetVirtualScrollOptions = { lazy: true };
+
+            expect(picklistComponent.moveAllLeftDisabled()).toBe(true);
+            picklistComponent.moveAllLeft();
+
+            expect(picklistComponent.target().length).toBe(2);
+            expect(picklistComponent.source()).toEqual([]);
+            expect(component.moveAllToSourceEvent).toBeNull();
+        });
+
+        it.each(['source', 'target'] as const)('should turn lazy loading off in the scroller when the %s options no longer enable it', (list) => {
+            component[`${list}VirtualScroll`] = true;
+            component[`${list}VirtualScrollItemSize`] = 32;
+            fixture.detectChanges();
+
+            const setOptions = (options: ScrollerOptions) => {
+                picklistComponent[`${list}VirtualScrollOptions`] = options;
+                picklistComponent.cd.markForCheck();
+                fixture.detectChanges();
+            };
+            const scroller: Scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
+            const moveAllDisabled = () => (list === 'source' ? picklistComponent.moveAllRightDisabled() : picklistComponent.moveAllLeftDisabled());
+
+            setOptions({ lazy: true });
+            expect(scroller.lazy).toBe(true);
+            expect(moveAllDisabled()).toBe(true);
+
+            setOptions({});
+            expect(scroller.lazy).toBe(false);
+            expect(moveAllDisabled()).toBe(false);
+        });
+
+        it('should only move source entries that are still in the lazy list on moveRight', () => {
+            const replaced = { id: 0, name: 'Product #0' };
+            const loaded = { id: 1, name: 'Product #1' };
+            const placeholder = {};
+            component.source = [{ ...replaced }, loaded, placeholder];
+            component.target = [];
+            component.sourceLazy = true;
+            fixture.detectChanges();
+            picklistComponent.selectedItemsSource = [replaced, loaded];
+
+            picklistComponent.moveRight();
+
+            expect(picklistComponent.target()).toEqual([loaded]);
+            expect(picklistComponent.source()).toEqual([replaced, placeholder]);
+            expect(component.moveToTargetEvent?.items).toEqual([loaded]);
+        });
+
+        it('should only move target entries that are still in the lazy list on moveLeft', () => {
+            const replaced = { id: 0, name: 'Product #0' };
+            const loaded = { id: 1, name: 'Product #1' };
+            const placeholder = {};
+            component.source = [];
+            component.target = [{ ...replaced }, loaded, placeholder];
+            component.targetLazy = true;
+            fixture.detectChanges();
+            picklistComponent.selectedItemsTarget = [replaced, loaded];
+
+            picklistComponent.moveLeft();
+
+            expect(picklistComponent.source()).toEqual([loaded]);
+            expect(picklistComponent.target()).toEqual([replaced, placeholder]);
+            expect(component.moveToSourceEvent?.items).toEqual([loaded]);
+        });
+
+        it('should keep moving selected disabled entries when the lists are not lazy', () => {
+            const sourceItem = { name: 'A', locked: true };
+            const targetItem = { name: 'B', locked: true };
+            component.source = [sourceItem];
+            component.target = [targetItem];
+            fixture.detectChanges();
+            picklistComponent.sourceOptionDisabled = 'locked';
+            picklistComponent.targetOptionDisabled = 'locked';
+
+            picklistComponent.selectedItemsSource = [sourceItem];
+            picklistComponent.moveRight();
+            expect(picklistComponent.target()).toEqual([targetItem, sourceItem]);
+
+            picklistComponent.selectedItemsTarget = [targetItem];
+            picklistComponent.moveLeft();
+            expect(picklistComponent.source()).toEqual([targetItem]);
+        });
+
+        it('should enable drag and drop on both listboxes when no list is lazy or virtual', () => {
+            component.dragdrop = true;
+            fixture.detectChanges();
+
+            const listboxes = fixture.debugElement.queryAll(By.directive(Listbox));
+            expect(listboxes.map((listbox) => listbox.componentInstance.dragdrop)).toEqual([true, true]);
+        });
+
+        it.each(['sourceLazy', 'targetLazy', 'sourceVirtualScroll', 'targetVirtualScroll'] as const)('should disable drag and drop on both listboxes while %s is enabled', (input) => {
+            component.dragdrop = true;
+            component[input] = true;
+            fixture.detectChanges();
+
+            const listboxes = fixture.debugElement.queryAll(By.directive(Listbox));
+            expect(listboxes.map((listbox) => listbox.componentInstance.dragdrop)).toEqual([false, false]);
         });
     });
 
