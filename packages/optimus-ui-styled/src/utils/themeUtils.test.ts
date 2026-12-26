@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getVariableValue } from './sharedUtils';
 import ThemeUtils from './themeUtils';
 
 const defaults = {
@@ -106,14 +107,15 @@ describe('ThemeUtils.getCommon', () => {
 
         expect(result.semantic.css).toContain('--p-primary-color:var(--p-blue-500)');
         expect(result.semantic.css).toContain('--p-surface-0:#ffffff');
-        expect(result.semantic.css.indexOf('--p-surface-0:#ffffff')).toBeLessThan(result.semantic.css.indexOf('--p-primary-color:var(--p-blue-500)'));
+        // colorScheme.light is emitted after the top-level tokens so it wins for the same variable (#1754)
+        expect(result.semantic.css.indexOf('--p-primary-color:var(--p-blue-500)')).toBeLessThan(result.semantic.css.indexOf('--p-surface-0:#ffffff'));
         expect(result.semantic.css).toContain('@media (prefers-color-scheme: dark)');
         expect(result.semantic.css).toContain('--p-surface-0:#000000');
         expect(result.semantic.tokens).toEqual(expect.arrayContaining(['primary.color', 'surface.0']));
 
         expect(result.global.css).toContain('--p-somekey:val');
         expect(result.global.css).toContain('--p-extra:e1');
-        expect(result.global.css.indexOf('--p-extra:e1')).toBeLessThan(result.global.css.indexOf('--p-somekey:val'));
+        expect(result.global.css.indexOf('--p-somekey:val')).toBeLessThan(result.global.css.indexOf('--p-extra:e1'));
         expect(result.global.css).toContain('color-scheme:light');
         expect(result.global.css).toContain('--p-extra:e2');
         expect(result.global.css).toContain('color-scheme:dark');
@@ -130,6 +132,18 @@ describe('ThemeUtils.getCommon', () => {
         // No semantic/colorScheme tokens contributed since semantic/extend were absent.
         expect(result.semantic.tokens).toEqual([]);
         expect(result.global.tokens).toEqual([]);
+    });
+});
+
+describe('ThemeUtils.createTokens', () => {
+    // https://github.com/openng-org/optimus-ui/issues/2564
+    it('wraps every expression in calc(), whatever was computed before', () => {
+        const tokens = ThemeUtils.createTokens({ base: '4', a: '{base} * 2', b: '{base} * 3' }, defaults);
+
+        expect(tokens.a.computed('light').value).toBe('calc(4 * 2)');
+        expect(getVariableValue('{base} * 2', '', 'p')).toBe('calc(var(--p-base) * 2)');
+        expect(tokens.a.computed('light').value).toBe('calc(4 * 2)');
+        expect(tokens.b.computed('light').value).toBe('calc(4 * 3)');
     });
 });
 
@@ -177,7 +191,7 @@ describe('ThemeUtils.getPreset', () => {
 
         expect(result.css).toContain('--p-button-foo:bar');
         expect(result.css).toContain('--p-button-x:1');
-        expect(result.css.indexOf('--p-button-x:1')).toBeLessThan(result.css.indexOf('--p-button-foo:bar'));
+        expect(result.css.indexOf('--p-button-foo:bar')).toBeLessThan(result.css.indexOf('--p-button-x:1'));
         expect(result.css).toContain('@media (prefers-color-scheme: dark)');
         expect(result.css).toContain('--p-button-bg:2');
         expect(result.css).toContain('--p-button-x:2');

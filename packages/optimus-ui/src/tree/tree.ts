@@ -126,7 +126,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                         }
                     </button>
 
-                    @if (tree.selectionMode == 'checkbox') {
+                    @if (tree.selectionMode === 'checkbox') {
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"
@@ -548,7 +548,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     onKeyDown(event: KeyboardEvent) {
-        if (!this.isSameNode(event) || (this.tree.contextMenu && this.tree.contextMenu.containerViewChild?.nativeElement.style.display === 'block')) {
+        if (!this.isSameNode(event) || this.tree.contextMenu?.visible?.()) {
             return;
         }
 
@@ -616,7 +616,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             if (nodeElement?.parentElement?.nextElementSibling) {
                 this.focusRowChange(nodeElement, nodeElement.parentElement.nextElementSibling);
             } else {
-                let nextSiblingAncestor = this.findNextSiblingOfAncestor(nodeElement?.parentElement!);
+                let nextSiblingAncestor = this.findNextSiblingOfAncestor(nodeElement?.parentElement);
 
                 if (nextSiblingAncestor) {
                     this.focusRowChange(nodeElement, nextSiblingAncestor);
@@ -650,7 +650,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             return;
         }
 
-        let parentNodeElement = this.getParentNodeElement(nodeElement?.parentElement!);
+        let parentNodeElement = this.getParentNodeElement(nodeElement?.parentElement);
 
         if (parentNodeElement) {
             this.focusRowChange(event.currentTarget, parentNodeElement);
@@ -722,8 +722,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
         }
     }
 
-    getParentNodeElement(nodeElement: HTMLElement | Element) {
-        const parentNodeElement = nodeElement.parentElement?.parentElement?.parentElement;
+    getParentNodeElement(nodeElement: HTMLElement | Element | null | undefined) {
+        const parentNodeElement = nodeElement?.parentElement?.parentElement?.parentElement;
 
         return parentNodeElement?.tagName === 'P-TREENODE' ? parentNodeElement : null;
     }
@@ -1433,7 +1433,13 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
             }
 
             if (this.hasFilteredNodes()) {
-                node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this.filteredNodes) as TreeNode;
+                if (this.isCheckboxSelectionMode()) {
+                    // checkbox propagation must walk the full tree, not only the children left visible by the filter
+                    this.linkParentNodes(<TreeNode<any>[]>this.value, undefined);
+                    node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this.value) as TreeNode;
+                } else {
+                    node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this.filteredNodes) as TreeNode;
+                }
                 if (!node) {
                     return;
                 }
@@ -1616,6 +1622,15 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
                 if (matchedNode) {
                     return matchedNode;
                 }
+            }
+        }
+    }
+
+    linkParentNodes(nodes: TreeNode<any>[] | undefined, parent: TreeNode<any> | undefined) {
+        if (nodes) {
+            for (let node of nodes) {
+                node.parent = parent;
+                this.linkParentNodes(node.children, node);
             }
         }
     }

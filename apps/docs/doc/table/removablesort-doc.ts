@@ -15,7 +15,7 @@ import { Table, TableModule } from '@openng/optimus-ui/table';
         <app-docsectiontext>
             <p>The removable sort can be implemented using the <i>customSort</i> property.</p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table #dt [value]="products" (sortFunction)="customSort($event)" [customSort]="true">
                     <ng-template #header>
@@ -97,7 +97,7 @@ export class RemovableSortDoc {
         event.data.sort((data1, data2) => {
             let value1 = data1[event.field];
             let value2 = data2[event.field];
-            let result = null;
+            let result;
             if (value1 == null && value2 != null) result = -1;
             else if (value1 != null && value2 == null) result = 1;
             else if (value1 == null && value2 == null) result = 0;

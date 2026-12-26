@@ -955,11 +955,9 @@ describe('Divider', () => {
                 const ptFixture = TestBed.createComponent(Divider);
                 ptFixture.componentRef.setInput('layout', 'vertical');
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.layout === 'vertical' ? 'VERTICAL_LAYOUT' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.layout === 'vertical' ? 'VERTICAL_LAYOUT' : ''
+                    })
                 });
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
@@ -971,13 +969,11 @@ describe('Divider', () => {
                 const ptFixture = TestBed.createComponent(Divider);
                 ptFixture.componentRef.setInput('type', 'dashed');
                 ptFixture.componentRef.setInput('pt', {
-                    content: ({ instance }) => {
-                        return {
-                            style: {
-                                'border-color': instance.type === 'dashed' ? 'yellow' : 'red'
-                            }
-                        };
-                    }
+                    content: ({ instance }) => ({
+                        style: {
+                            'border-color': instance.type === 'dashed' ? 'yellow' : 'red'
+                        }
+                    })
                 });
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
@@ -990,11 +986,9 @@ describe('Divider', () => {
                 const ptFixture = TestBed.createComponent(Divider);
                 ptFixture.componentRef.setInput('align', 'center');
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.align === 'center' ? 'CENTERED' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.align === 'center' ? 'CENTERED' : ''
+                    })
                 });
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
@@ -1007,11 +1001,9 @@ describe('Divider', () => {
                 ptFixture.componentRef.setInput('layout', 'horizontal');
                 ptFixture.componentRef.setInput('type', 'dotted');
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.layout === 'horizontal' && instance.type === 'dotted' ? 'HORIZONTAL_DOTTED' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.layout === 'horizontal' && instance.type === 'dotted' ? 'HORIZONTAL_DOTTED' : ''
+                    })
                 });
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();
@@ -1061,13 +1053,11 @@ describe('Divider', () => {
                 let instanceLayout = '';
                 ptFixture.componentRef.setInput('layout', 'vertical');
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceLayout = instance.layout || '';
-                            }
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        onclick: () => {
+                            instanceLayout = instance.layout || '';
+                        }
+                    })
                 });
                 ptFixture.changeDetectorRef.markForCheck();
                 await ptFixture.whenStable();

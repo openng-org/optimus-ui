@@ -1,6 +1,6 @@
 import APIDoc from '@/doc/apidoc/index.json';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, computed, ElementRef, inject, input, InputSignal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, ElementRef, inject, input, InputSignal, viewChild, AfterViewChecked } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { addClass, find, removeClass } from '@openng/optimus-ui-utils/dom';
 import { Optimus } from '@openng/optimus-ui/config';
@@ -106,7 +106,7 @@ export const getPTOptions = (name) => {
         </div>
     `
 })
-export class AppDocPtViewer {
+export class AppDocPtViewer implements AfterViewChecked {
     header: InputSignal<any[] | undefined | null> = input<any[] | undefined | null>();
 
     docs: InputSignal<Doc[] | undefined | null> = input<Doc[] | undefined | null>(null);
@@ -165,7 +165,7 @@ export class AppDocPtViewer {
 
         if (componentName === 'ConfirmDialog') cmpName = 'Dialog';
         if (componentName === 'ScrollTop') selector = `[data-pc-extend="button"][data-pc-section="root"]`;
-        if (item.label === 'host') selector = `p-${cmpName.toLowerCase()}[data-pc-section="host"]`;
+        else if (item.label === 'host') selector = `p-${cmpName.toLowerCase()}[data-pc-section="host"]`;
         else if (item.label === 'root') selector = `[data-pc-name="${cmpName.toLowerCase()}"][data-pc-section="root"]`;
         else if (item.label.startsWith('pc')) selector = `[data-pc-name="${item.label.toLowerCase()}"][data-pc-section="root"]`;
         else if (componentName === 'InputMask') selector = `[data-pc-name="inputtext"][data-pc-section="root"]`;

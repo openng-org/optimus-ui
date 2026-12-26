@@ -33,10 +33,6 @@
                         "runnerConfig": "vitest.config.mts",
                         "reporters": ["default", ["junit", { "outputFile": "reports/junit/vitest.xml" }]]
                     }
-                },
-                "lint": {
-                    "builder": "@angular-eslint/builder:lint",
-                    "options": {}
                 }
             }
         }

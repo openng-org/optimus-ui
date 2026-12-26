@@ -375,12 +375,10 @@ export class Toast extends BaseComponent<ToastPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Object literal to define styles per screen size.
      * @group Props
@@ -519,11 +517,7 @@ export class Toast extends BaseComponent<ToastPassThrough> {
             return false;
         }
 
-        return (
-            collection.find((m) => {
-                return m.summary === message.summary && m.detail == message.detail && m.severity === message.severity;
-            }) != null
-        );
+        return collection.find((m) => m.summary === message.summary && m.detail == message.detail && m.severity === message.severity) != null;
     }
 
     onMessageClose(event: ToastItemCloseEvent) {
@@ -537,7 +531,6 @@ export class Toast extends BaseComponent<ToastPassThrough> {
     }
 
     onAnimationStart() {
-        this.renderer.setAttribute(this.el?.nativeElement, this.id, '');
         if (this.autoZIndex && this.el?.nativeElement.style.zIndex === '') {
             ZIndexUtils.set('modal', this.el?.nativeElement, this.baseZIndex || this.config.zIndex.modal);
         }
@@ -551,6 +544,7 @@ export class Toast extends BaseComponent<ToastPassThrough> {
 
     createStyle() {
         if (!this.styleElement) {
+            this.renderer.setAttribute(this.el?.nativeElement, this.id, '');
             this.styleElement = this.renderer.createElement('style');
             this.styleElement.type = 'text/css';
             setAttribute(this.styleElement, 'nonce', this.config?.csp()?.nonce);

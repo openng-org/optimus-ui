@@ -1,4 +1,5 @@
 import { Code, ExtFile, RouteFile } from '@/domain/code';
+import packageJson from '@/package.json';
 import { services } from './services';
 
 export interface Props {
@@ -10,7 +11,7 @@ export interface Props {
     routeFiles?: RouteFile[];
     selector?: string;
 }
-const version = require('@/package.json').version;
+const version = packageJson.version;
 
 const dependencies = {
     '@angular/cdk': '^22.0.0',
@@ -46,12 +47,11 @@ const devDependencies = {
     vitest: '^4.0.8'
 };
 
-const getComponentName = (selector: string) => {
-    return selector
+const getComponentName = (selector: string) =>
+    selector
         .split('-')
         .map((el) => el.charAt(0).toUpperCase() + el.slice(1))
         .join('');
-};
 
 const getExternalFiles = (files: ExtFile[]) => {
     const extFiles = {};
@@ -709,14 +709,15 @@ export class ThemeSwitcher {
             colorScheme: {
               light: {
                 primary: {
-                  color: '{primary.600}',
+                  // Cyan, the docs default, uses darker steps so white text on it keeps AA contrast.
+                  color: color.name === 'cyan' ? '{primary.700}' : '{primary.600}',
                   contrastColor: '#ffffff',
-                  hoverColor: '{primary.700}',
-                  activeColor: '{primary.800}',
+                  hoverColor: color.name === 'cyan' ? '{primary.800}' : '{primary.700}',
+                  activeColor: color.name === 'cyan' ? '{primary.900}' : '{primary.800}',
                 },
                 highlight: {
-                  background: '{primary.600}',
-                  focusBackground: '{primary.700}',
+                  background: color.name === 'cyan' ? '{primary.700}' : '{primary.600}',
+                  focusBackground: color.name === 'cyan' ? '{primary.800}' : '{primary.700}',
                   color: '#ffffff',
                   focusColor: '#ffffff',
                 },
@@ -745,10 +746,11 @@ export class ThemeSwitcher {
             colorScheme: {
               light: {
                 primary: {
-                  color: '{primary.500}',
+                  // Cyan, the docs default, uses darker steps so white text on it keeps AA contrast.
+                  color: color.name === 'cyan' ? '{primary.700}' : '{primary.500}',
                   contrastColor: '#ffffff',
-                  hoverColor: '{primary.400}',
-                  activeColor: '{primary.300}',
+                  hoverColor: color.name === 'cyan' ? '{primary.800}' : '{primary.400}',
+                  activeColor: color.name === 'cyan' ? '{primary.900}' : '{primary.300}',
                 },
                 highlight: {
                   background:
@@ -784,12 +786,11 @@ export class ThemeSwitcher {
             primary: color.palette,
             colorScheme: {
               light: {
-                primary: {
-                  color: '{primary.500}',
-                  contrastColor: '#ffffff',
-                  hoverColor: '{primary.600}',
-                  activeColor: '{primary.700}',
-                },
+                // Cyan, the docs default, uses darker steps so white text on it keeps AA contrast.
+                primary:
+                  color.name === 'cyan'
+                    ? { color: '{primary.700}', contrastColor: '#ffffff', hoverColor: '{primary.800}', activeColor: '{primary.900}' }
+                    : { color: '{primary.500}', contrastColor: '#ffffff', hoverColor: '{primary.600}', activeColor: '{primary.700}' },
                 highlight: {
                   background: '{primary.50}',
                   focusBackground: '{primary.100}',
@@ -902,7 +903,7 @@ export class ThemeSwitcher {
     }
     return {
       preset: 'Aura',
-      primary: 'noir',
+      primary: 'cyan',
       surface: null,
       darkTheme: false,
     };

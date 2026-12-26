@@ -821,6 +821,103 @@ describe('DataView', () => {
             expect(dataview.filteredValue![0].price).toBe(100);
             expect(dataview.filteredValue![1].price).toBe(300);
         });
+
+        it('should clear the filter result when value is emptied', async () => {
+            component.filterBy = 'name';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Product 1');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(dataview.filteredValue!.length).toBe(1);
+
+            component.products = [];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(dataview.filteredValue).toBeFalsy();
+            expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(0);
+        });
+
+        it('should keep sorting the bound array in place', async () => {
+            const products = component.products;
+            component.sortField = 'price';
+            component.sortOrder = -1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(dataview.value).toBe(products);
+            expect(products[0].price).toBe(500);
+
+            products.splice(0, 1);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const items = fixture.debugElement.queryAll(By.css('.list-item'));
+            expect(items.length).toBe(4);
+            expect(items[0].nativeElement.textContent).toContain('Product 4');
+        });
+
+        it('should reapply the filter when sort() runs without a sortField', async () => {
+            component.filterBy = 'category';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Category A');
+            expect(dataview.filteredValue!.length).toBe(2);
+
+            component.products.splice(0, 1);
+            component.sortOrder = -1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(dataview.filteredValue!.map((p: any) => p.name)).toEqual(['Product 3']);
+        });
+
+        it('should sort a frozen bound array', async () => {
+            component.products = Object.freeze([...component.products]) as any;
+            component.sortField = 'price';
+            component.sortOrder = -1;
+            fixture.changeDetectorRef.markForCheck();
+
+            expect(() => fixture.detectChanges()).not.toThrow();
+            expect(dataview.value![0].price).toBe(500);
+            expect(component.products[0].price).toBe(100);
+        });
+
+        it('should not throw when filtering without filterBy', async () => {
+            component.filterBy = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(() => dataview.filter('Product 1')).not.toThrow();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(dataview.filteredValue).toBeFalsy();
+            expect(fixture.debugElement.queryAll(By.css('.list-item')).length).toBe(5);
+        });
+
+        it('should restore the paginator count when filterBy is cleared', async () => {
+            component.paginator = true;
+            component.filterBy = 'name';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Product 1');
+            expect(dataview.totalRecords).toBe(1);
+
+            component.filterBy = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            dataview.first = 3;
+            dataview.filter('Product 1');
+
+            expect(dataview.filteredValue).toBeFalsy();
+            expect(dataview.totalRecords).toBe(5);
+            expect(dataview.first).toBe(0);
+        });
     });
 
     describe('Loading State', () => {
@@ -842,6 +939,18 @@ describe('DataView', () => {
             const loadingIcon = fixture.debugElement.query(By.css('i'));
             expect(loadingIcon).toBeTruthy();
             expect(loadingIcon.nativeElement.className).toContain('pi-spinner');
+        });
+
+        it('should separate pi-spin from a custom loading icon', async () => {
+            component.loading = true;
+            component.loadingIcon = 'pi pi-spinner';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const classList = fixture.debugElement.query(By.css('i')).nativeElement.classList;
+            expect(classList).toContain('pi-spin');
+            expect(classList).toContain('pi');
+            expect(classList).toContain('pi-spinner');
         });
 
         it('should hide content when loading', async () => {
@@ -985,6 +1094,16 @@ describe('DataView', () => {
             await fixture.whenStable();
 
             expect(dataview.gridStyleClass).toBe('custom-grid-class');
+            expect(fixture.debugElement.query(By.css('.p-dataview-content')).nativeElement.classList).toContain('custom-grid-class');
+        });
+
+        it('should not apply gridStyleClass in list layout', async () => {
+            component.gridStyleClass = 'custom-grid-class';
+            component.layout = 'list';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('.p-dataview-content')).nativeElement.classList).not.toContain('custom-grid-class');
         });
 
         it('should apply correct classes for loading state', async () => {
