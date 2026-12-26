@@ -133,7 +133,12 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
      * Callback to invoke when the mask is completed.
      * @group Emits
      */
-    onCompleteEvent = output<void>({ alias: 'onComplete' });
+    onComplete = output<void>();
+
+    /** @deprecated Use onComplete instead. */
+    get onCompleteEvent() {
+        return this.onComplete;
+    }
 
     /**
      * Callback to invoke when value changes, emits unmasked value.
@@ -409,7 +414,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         if (completed) {
-            this.onCompleteEvent.emit();
+            this.onComplete.emit();
         }
     }
 
@@ -553,7 +558,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 this.caret(pos.begin, pos.begin);
                 this.onUnmaskedChange.emit(this.getUnmaskedValue());
                 if (this.isCompleted()) {
-                    this.onCompleteEvent.emit();
+                    this.onComplete.emit();
                 }
             }, 0);
         } else {
@@ -564,7 +569,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 this.caret(pos.begin, pos.begin);
                 this.onUnmaskedChange.emit(this.getUnmaskedValue());
                 if (this.isCompleted()) {
-                    this.onCompleteEvent.emit();
+                    this.onComplete.emit();
                 }
             }, 0);
         }
@@ -580,7 +585,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.caret(pos);
             this.onUnmaskedChange.emit(this.getUnmaskedValue());
             if (this.isCompleted()) {
-                this.onCompleteEvent.emit();
+                this.onComplete.emit();
             }
         }, 0);
     }
