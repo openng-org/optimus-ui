@@ -2147,3 +2147,135 @@ describe('Table loading rows with row expansion', () => {
         expect(rows.map((row) => row.className)).toEqual(['body-row', 'expanded-row', 'loading-row']);
     });
 });
+
+describe('Table single row expand mode', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table
+                [value]="products"
+                [frozenValue]="frozenProducts"
+                [dataKey]="dataKey"
+                [groupRowsBy]="groupRowsBy"
+                [rowExpandMode]="rowExpandMode"
+                [expandedRowKeys]="expandedRowKeys"
+                (onRowExpand)="events.push('expand ' + $event.data.name)"
+                (onRowCollapse)="events.push('collapse ' + $event.data.name); collapseEvent = $event.originalEvent"
+            >
+                <ng-template #frozenbody let-product>
+                    <tr>
+                        <td>
+                            <button type="button" [pRowToggler]="product">{{ product.name }}</button>
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-product>
+                    <tr>
+                        <td>
+                            <button type="button" [pRowToggler]="product">{{ product.name }}</button>
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template #expandedrow let-product>
+                    <tr class="expansion">
+                        <td>{{ product.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestRowExpandModeComponent {
+        products = [
+            { id: 1, name: 'A', category: 'x' },
+            { id: 2, name: 'B', category: 'y' },
+            { id: 3, name: 'C', category: 'y' }
+        ];
+        frozenProducts: { id: number; name: string; category: string }[] | undefined;
+        dataKey: string | undefined = 'id';
+        groupRowsBy: string | undefined;
+        rowExpandMode: 'single' | 'multiple' = 'single';
+        expandedRowKeys: { [key: string]: boolean } = {};
+        events: string[] = [];
+        collapseEvent: Event | undefined;
+    }
+
+    async function setup(inputs: Partial<TestRowExpandModeComponent> = {}) {
+        await TestBed.configureTestingModule({ imports: [TestRowExpandModeComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestRowExpandModeComponent);
+        Object.assign(fixture.componentInstance, inputs);
+        fixture.detectChanges();
+
+        const click = (index: number) => {
+            fixture.nativeElement.querySelectorAll('button')[index].click();
+            fixture.detectChanges();
+        };
+
+        return { fixture, host: fixture.componentInstance, click };
+    }
+
+    it('should emit onRowCollapse for the open row when another row is expanded', async () => {
+        const { fixture, host, click } = await setup();
+
+        click(0);
+        click(1);
+
+        expect(host.events).toEqual(['expand A', 'collapse A', 'expand B']);
+        expect(host.collapseEvent).toBeInstanceOf(Event);
+        expect(fixture.nativeElement.querySelectorAll('.expansion').length).toBe(1);
+    });
+
+    it('should emit onRowCollapse once when the open row itself is collapsed', async () => {
+        const { host, click } = await setup();
+
+        click(0);
+        click(0);
+
+        expect(host.events).toEqual(['expand A', 'collapse A']);
+    });
+
+    it('should emit onRowCollapse for a row that was expanded through expandedRowKeys', async () => {
+        const { host, click } = await setup({ expandedRowKeys: { 3: true } });
+
+        click(0);
+
+        expect(host.events).toEqual(['collapse C', 'expand A']);
+    });
+
+    it('should emit onRowCollapse once per group when rows are grouped', async () => {
+        const { host, click } = await setup({ dataKey: undefined, groupRowsBy: 'category' });
+
+        click(1);
+        click(0);
+
+        expect(host.events).toEqual(['expand B', 'collapse B', 'expand A']);
+    });
+
+    it('should emit onRowCollapse for an open frozen row', async () => {
+        const { host, click } = await setup({ frozenProducts: [{ id: 0, name: 'Frozen', category: 'x' }] });
+
+        click(0);
+        click(1);
+
+        expect(host.events).toEqual(['expand Frozen', 'collapse Frozen', 'expand A']);
+    });
+
+    it('should not emit onRowCollapse for a key that has no row', async () => {
+        const { host, click } = await setup({ expandedRowKeys: { 99: true } });
+
+        click(0);
+
+        expect(host.events).toEqual(['expand A']);
+    });
+
+    it('should keep the other rows open in multiple mode', async () => {
+        const { fixture, host, click } = await setup({ rowExpandMode: 'multiple' });
+
+        click(0);
+        click(1);
+
+        expect(host.events).toEqual(['expand A', 'expand B']);
+        expect(fixture.nativeElement.querySelectorAll('.expansion').length).toBe(2);
+    });
+});

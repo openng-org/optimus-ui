@@ -2638,7 +2638,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             });
         } else {
             if (this.rowExpandMode === 'single') {
-                this.expandedRowKeys = {};
+                this.collapseExpandedRows(event);
             }
 
             this.expandedRowKeys[dataKeyValue] = true;
@@ -2655,6 +2655,17 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         if (this.isStateful()) {
             this.saveState();
         }
+    }
+
+    private collapseExpandedRows(event?: Event) {
+        const field = this.groupRowsBy || this.dataKey;
+        const rows: any[] = [...(this.frozenValue ?? []), ...(this.value ?? [])];
+        const collapsedRows = Object.keys(this.expandedRowKeys)
+            .map((key) => rows.find((rowData) => String(ObjectUtils.resolveFieldData(rowData, field)) === key))
+            .filter((rowData) => rowData != null);
+
+        this.expandedRowKeys = {};
+        collapsedRows.forEach((data) => this.onRowCollapse.emit({ originalEvent: <Event>event, data }));
     }
 
     isRowExpanded(rowData: any): boolean {
