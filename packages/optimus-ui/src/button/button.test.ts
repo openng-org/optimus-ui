@@ -1871,3 +1871,253 @@ describe('ButtonDirective buttonProps-only updates', () => {
         expect(directive._label()).toBe('Q');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Button],
+    template: `<p-button [icon]="icon" [iconPos]="iconPos" [loading]="loading" [buttonProps]="buttonProps" />`
+})
+class TestButtonPropsComponent {
+    icon: string | undefined = 'pi pi-check';
+    iconPos: 'left' | 'right' | 'top' | 'bottom' = 'left';
+    loading = false;
+    buttonProps: any = { label: 'Save' };
+}
+
+describe('Button buttonProps', () => {
+    let fixture: ComponentFixture<TestButtonPropsComponent>;
+    let component: TestButtonPropsComponent;
+    const button = (): HTMLButtonElement => fixture.debugElement.query(By.css('button')).nativeElement;
+    const icon = () => button().querySelector('[data-pc-section="icon"]') as HTMLElement;
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [TestButtonPropsComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        fixture = TestBed.createComponent(TestButtonPropsComponent);
+        component = fixture.componentInstance;
+    });
+
+    it('should add only the icon position class of the current iconPos when buttonProps has the label', async () => {
+        await render();
+
+        expect(icon().classList.contains('p-button-icon-left')).toBe(true);
+        expect(icon().classList.contains('p-button-icon-right')).toBe(false);
+        expect(icon().classList.contains('p-button-icon-top')).toBe(false);
+        expect(icon().classList.contains('p-button-icon-bottom')).toBe(false);
+    });
+
+    it('should not add the buttonProps icon next to the icon input', async () => {
+        component.buttonProps = { icon: 'pi pi-times' };
+        await render();
+
+        expect(icon().classList.contains('pi-check')).toBe(true);
+        expect(icon().classList.contains('pi-times')).toBe(false);
+    });
+
+    it('should give the default spinner the loading icon classes only', async () => {
+        component.loading = true;
+        await render();
+
+        const spinner = button().querySelector('svg[data-p-icon="spinner"]') as SVGElement;
+
+        expect(spinner.classList.contains('p-button-loading-icon')).toBe(true);
+        expect(spinner.classList.contains('p-button-icon-left')).toBe(true);
+        expect(spinner.classList.contains('0')).toBe(false);
+        expect(spinner.classList.contains('pi-check')).toBe(false);
+    });
+
+    it('should disable the button while buttonProps.loading is set', async () => {
+        component.buttonProps = { loading: true };
+        await render();
+
+        expect(button().classList.contains('p-button-loading')).toBe(true);
+        expect(button().disabled).toBe(true);
+        expect(button().getAttribute('data-p-disabled')).toBe('true');
+    });
+
+    it('should use the buttonProps label for the vertical and icon-only flags', async () => {
+        component.iconPos = 'top';
+        await render();
+
+        expect(button().classList.contains('p-button-vertical')).toBe(true);
+        expect(button().classList.contains('p-button-icon-only')).toBe(false);
+        expect(button().getAttribute('data-p')).toContain('vertical');
+        expect(button().getAttribute('data-p')).not.toContain('icon-only');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ButtonDirective, ButtonIcon],
+    template: `
+        <button pButton [severity]="severity"><i pButtonIcon class="pi pi-check"></i></button>
+        <button pButton label="Save" icon="pi pi-check" [text]="text" [size]="size" [rounded]="rounded" [iconPos]="iconPos" [loading]="loading" [loadingIcon]="loadingIcon"></button>
+        <button pButton [buttonProps]="buttonProps"></button>
+        <button pButton label="Save" [pButtonUnstyled]="unstyled"></button>
+        <button pButton label="Save" loading></button>
+        <button pButton label="Save" icon="pi pi-check" [pButtonUnstyled]="unstyledFromStart"></button>
+        <button pButton [label]="lateLabel" [pButtonUnstyled]="unstyledFromStart"></button>
+    `
+})
+class TestButtonDirectiveSyncComponent {
+    severity: string | undefined;
+    text = false;
+    size: 'small' | 'large' | undefined;
+    rounded = false;
+    iconPos: 'left' | 'right' | 'top' | 'bottom' = 'left';
+    loading = false;
+    loadingIcon: string | undefined;
+    buttonProps: any = { label: 'A' };
+    unstyled: boolean | undefined;
+    unstyledFromStart = true;
+    lateLabel: string | undefined;
+}
+
+describe('ButtonDirective keeps the DOM in sync', () => {
+    let fixture: ComponentFixture<TestButtonDirectiveSyncComponent>;
+    let component: TestButtonDirectiveSyncComponent;
+    const button = (index: number): HTMLButtonElement => fixture.debugElement.queryAll(By.css('button'))[index].nativeElement;
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [TestButtonDirectiveSyncComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        fixture = TestBed.createComponent(TestButtonDirectiveSyncComponent);
+        component = fixture.componentInstance;
+        await render();
+    });
+
+    it('should keep p-button-icon-only on a pButtonIcon icon-only button when severity changes', async () => {
+        expect(button(0).classList.contains('p-button-icon-only')).toBe(true);
+
+        component.severity = 'danger';
+        await render();
+
+        expect(button(0).classList.contains('p-button-danger')).toBe(true);
+        expect(button(0).classList.contains('p-button-icon-only')).toBe(true);
+    });
+
+    it('should update the classes when text, size and rounded change after the first render', async () => {
+        component.text = true;
+        component.size = 'small';
+        component.rounded = true;
+        await render();
+
+        expect(button(1).classList.contains('p-button-text')).toBe(true);
+        expect(button(1).classList.contains('p-button-sm')).toBe(true);
+        expect(button(1).classList.contains('p-button-rounded')).toBe(true);
+
+        component.text = false;
+        component.size = undefined;
+        component.rounded = false;
+        await render();
+
+        expect(button(1).classList.contains('p-button-text')).toBe(false);
+        expect(button(1).classList.contains('p-button-sm')).toBe(false);
+        expect(button(1).classList.contains('p-button-rounded')).toBe(false);
+    });
+
+    it('should update the icon when iconPos and loadingIcon change after the first render', async () => {
+        const icon = () => button(1).querySelector('[data-pc-section="buttonicon"]') as HTMLElement;
+
+        component.iconPos = 'right';
+        await render();
+
+        expect(icon().classList.contains('p-button-icon-right')).toBe(true);
+        expect(icon().classList.contains('p-button-icon-left')).toBe(false);
+
+        component.loading = true;
+        await render();
+
+        expect(icon().querySelector('svg')).not.toBeNull();
+
+        component.loadingIcon = 'pi pi-spinner';
+        await render();
+
+        expect(icon().classList.contains('pi-spinner')).toBe(true);
+        expect(icon().querySelector('svg')).toBeNull();
+    });
+
+    it('should update the DOM when only buttonProps changes', async () => {
+        const label = () => button(2).querySelector('[data-pc-section="buttonlabel"]');
+
+        expect(label()?.textContent).toBe('A');
+
+        component.buttonProps = { label: 'B', severity: 'danger' };
+        await render();
+
+        expect(label()?.textContent).toBe('B');
+        expect(button(2).classList.contains('p-button-danger')).toBe(true);
+    });
+
+    it('should restore the classes when pButtonUnstyled is turned off again', async () => {
+        component.unstyled = true;
+        await render();
+
+        expect(button(3).classList.contains('p-button')).toBe(false);
+
+        component.unstyled = false;
+        await render();
+
+        expect(button(3).classList.contains('p-button')).toBe(true);
+        expect(button(3).classList.contains('p-component')).toBe(true);
+    });
+
+    it('should restore the label and icon classes of a button that starts unstyled', async () => {
+        const label = () => button(5).querySelector('[data-pc-section="buttonlabel"]') as HTMLElement;
+        const icon = () => button(5).querySelector('[data-pc-section="buttonicon"]') as HTMLElement;
+
+        expect(label().classList.contains('p-button-label')).toBe(false);
+
+        component.unstyledFromStart = false;
+        await render();
+
+        expect(label().classList.contains('p-button-label')).toBe(true);
+        expect(icon().classList.contains('p-button-icon')).toBe(true);
+        expect(icon().classList.contains('p-button-icon-left')).toBe(true);
+    });
+
+    it('should restore the label class of a label added while unstyled', async () => {
+        const label = () => button(6).querySelector('[data-pc-section="buttonlabel"]') as HTMLElement;
+
+        component.lateLabel = 'Save';
+        await render();
+
+        expect(label().classList.contains('p-button-label')).toBe(false);
+
+        component.unstyledFromStart = false;
+        await render();
+
+        expect(label().classList.contains('p-button-label')).toBe(true);
+    });
+
+    it('should remove the label and icon classes when pButtonUnstyled is turned on', async () => {
+        const label = () => button(5).querySelector('[data-pc-section="buttonlabel"]') as HTMLElement;
+        const icon = () => button(5).querySelector('[data-pc-section="buttonicon"]') as HTMLElement;
+
+        component.unstyledFromStart = false;
+        await render();
+
+        component.unstyledFromStart = true;
+        await render();
+
+        expect(button(5).classList.contains('p-button')).toBe(false);
+        expect(label().classList.contains('p-button-label')).toBe(false);
+        expect(icon().classList.contains('p-button-icon')).toBe(false);
+    });
+
+    it('should show the loading state for a bare loading attribute', () => {
+        expect(button(4).classList.contains('p-button-loading')).toBe(true);
+    });
+});
