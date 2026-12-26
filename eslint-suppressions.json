@@ -1554,11 +1554,6 @@
       "count": 2
     }
   },
-  "packages/optimus-ui/src/badge/badge.ts": {
-    "@angular-eslint/no-input-rename": {
-      "count": 1
-    }
-  },
   "packages/optimus-ui/src/badge/style/badgestyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
@@ -1764,9 +1759,6 @@
     }
   },
   "packages/optimus-ui/src/dialog/dialog.ts": {
-    "@angular-eslint/no-input-rename": {
-      "count": 1
-    },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 17
     }
@@ -2331,11 +2323,6 @@
       "count": 2
     }
   },
-  "packages/optimus-ui/src/inputtext/inputtext.ts": {
-    "@angular-eslint/no-input-rename": {
-      "count": 1
-    }
-  },
   "packages/optimus-ui/src/inputtext/style/inputtextstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
@@ -2522,11 +2509,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui/src/panel/panel.ts": {
-    "@angular-eslint/no-input-rename": {
-      "count": 1
-    }
-  },
   "packages/optimus-ui/src/panelmenu/panelmenu.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 4
@@ -2551,9 +2533,6 @@
     }
   },
   "packages/optimus-ui/src/password/password.ts": {
-    "@angular-eslint/no-input-rename": {
-      "count": 1
-    },
     "@angular-eslint/prefer-inject": {
       "count": 1
     }
@@ -2782,9 +2761,6 @@
     "@angular-eslint/component-selector": {
       "count": 7
     },
-    "@angular-eslint/no-input-rename": {
-      "count": 1
-    },
     "@angular-eslint/prefer-inject": {
       "count": 40
     },
@@ -2993,9 +2969,6 @@
     },
     "@angular-eslint/directive-selector": {
       "count": 8
-    },
-    "@angular-eslint/no-input-rename": {
-      "count": 1
     },
     "@angular-eslint/prefer-inject": {
       "count": 30
