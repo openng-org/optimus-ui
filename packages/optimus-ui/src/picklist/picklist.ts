@@ -169,7 +169,7 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     [filterLocale]="filterLocale"
                     [filterMatchMode]="filterMatchMode"
                     [filterPlaceHolder]="sourceFilterPlaceholder"
-                    [dragdrop]="dragdrop"
+                    [dragdrop]="isDragDropEnabled()"
                     [dropListData]="source()"
                     [lazy]="sourceLazy"
                     [virtualScroll]="sourceVirtualScroll"
@@ -318,7 +318,7 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     [filterLocale]="filterLocale"
                     [filterMatchMode]="filterMatchMode"
                     [filterPlaceHolder]="targetFilterPlaceholder"
-                    [dragdrop]="dragdrop"
+                    [dragdrop]="isDragDropEnabled()"
                     [dropListData]="target()"
                     [lazy]="targetLazy"
                     [virtualScroll]="targetVirtualScroll"
@@ -575,6 +575,7 @@ export class PickList extends BaseComponent {
     @Input({ transform: booleanAttribute }) metaKeySelection: boolean = false;
     /**
      * Whether to enable dragdrop based reordering.
+     * Not supported, and therefore ignored for both lists, while one of the lists uses lazy loading or virtual scrolling.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) dragdrop: boolean = false;
@@ -629,6 +630,7 @@ export class PickList extends BaseComponent {
      * While enabled, the "move all to target" action is unavailable since the source may contain unloaded placeholder entries.
      * Use sourceOptionDisabled to mark unloaded entries so they cannot be selected or moved, and keep the backing data source in sync with onMoveToTarget/onMoveToSource,
      * as moved items are removed from the source array.
+     * Filtering with filterBy is not supported since it only runs on the client, over the entries that are already loaded.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) sourceLazy: boolean = false;
@@ -637,6 +639,7 @@ export class PickList extends BaseComponent {
      * While enabled, the "move all to source" action is unavailable since the target may contain unloaded placeholder entries.
      * Use targetOptionDisabled to mark unloaded entries so they cannot be selected or moved, and keep the backing data source in sync with onMoveToTarget/onMoveToSource,
      * as moved items are removed from the target array.
+     * Filtering with filterBy is not supported since it only runs on the client, over the entries that are already loaded.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) targetLazy: boolean = false;
@@ -1467,7 +1470,12 @@ export class PickList extends BaseComponent {
 
     moveRight() {
         if (this.selectedItemsSource && this.selectedItemsSource.length) {
-            let itemsToMove = this.selectedItemsSource.filter((item) => !this.isOptionDisabled(item, this.SOURCE_LIST));
+            let itemsToMove = this.getMovableItems(this.selectedItemsSource, this.SOURCE_LIST);
+
+            if (!itemsToMove.length) {
+                return;
+            }
+
             for (let i = 0; i < itemsToMove.length; i++) {
                 let selectedItem = itemsToMove[i];
                 if (findIndexInList(selectedItem, this.target() || []) == -1) {
@@ -1528,7 +1536,12 @@ export class PickList extends BaseComponent {
 
     moveLeft() {
         if (this.selectedItemsTarget && this.selectedItemsTarget.length) {
-            let itemsToMove = this.selectedItemsTarget.filter((item) => !this.isOptionDisabled(item, this.TARGET_LIST));
+            let itemsToMove = this.getMovableItems(this.selectedItemsTarget, this.TARGET_LIST);
+
+            if (!itemsToMove.length) {
+                return;
+            }
+
             for (let i = 0; i < itemsToMove.length; i++) {
                 let selectedItem = itemsToMove[i];
                 if (findIndexInList(selectedItem, this.source() || []) == -1) {
@@ -1583,7 +1596,19 @@ export class PickList extends BaseComponent {
         }
     }
 
-    isOptionDisabled(item: any, listType: number) {
+    isDragDropEnabled() {
+        // The drop indexes only count the rendered rows, so they don't match the bound arrays of a virtual or partially loaded list
+        return this.dragdrop && !this.sourceLazy && !this.targetLazy && !this.sourceVirtualScroll && !this.targetVirtualScroll;
+    }
+
+    private getMovableItems(items: any[], listType: number) {
+        const lazy = listType === this.SOURCE_LIST ? this.sourceLazy : this.targetLazy;
+
+        // Skip disabled entries of a lazy list, e.g. unloaded placeholders
+        return lazy ? items.filter((item) => !this.isOptionDisabled(item, listType)) : [...items];
+    }
+
+    private isOptionDisabled(item: any, listType: number) {
         const optionDisabled = listType === this.SOURCE_LIST ? this.sourceOptionDisabled : this.targetOptionDisabled;
 
         if (isFunction(optionDisabled)) {
@@ -1618,13 +1643,6 @@ export class PickList extends BaseComponent {
                 } else {
                     // Move only the dragged item
                     itemsToMove = [event.item.data];
-                }
-
-                // Skip disabled entries, e.g. unloaded placeholders of a lazy list
-                itemsToMove = itemsToMove.filter((item) => !this.isOptionDisabled(item, this.TARGET_LIST));
-
-                if (!itemsToMove.length) {
-                    return;
                 }
 
                 // Sort items by their index in target (to maintain order)
@@ -1683,13 +1701,6 @@ export class PickList extends BaseComponent {
                 } else {
                     // Move only the dragged item
                     itemsToMove = [event.item.data];
-                }
-
-                // Skip disabled entries, e.g. unloaded placeholders of a lazy list
-                itemsToMove = itemsToMove.filter((item) => !this.isOptionDisabled(item, this.SOURCE_LIST));
-
-                if (!itemsToMove.length) {
-                    return;
                 }
 
                 // Sort items by their index in source (to maintain order)

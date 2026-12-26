@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { Listbox } from '@openng/optimus-ui/listbox';
 import {
     PickListMoveAllToSourceEvent,
     PickListMoveAllToTargetEvent,
@@ -194,11 +195,13 @@ describe('PickList', () => {
     });
 
     describe('Lazy Loading & VirtualScroll', () => {
-        it('should default lazy and virtualScroll to false for both lists', () => {
-            expect(picklistComponent.sourceLazy).toBe(false);
-            expect(picklistComponent.targetLazy).toBe(false);
-            expect(picklistComponent.sourceVirtualScroll).toBe(false);
-            expect(picklistComponent.targetVirtualScroll).toBe(false);
+        it('should not enable lazy and virtualScroll by default for both lists', () => {
+            const unboundPicklist = TestBed.createComponent(PickList).componentInstance;
+
+            expect(unboundPicklist.sourceLazy).toBe(false);
+            expect(unboundPicklist.targetLazy).toBe(false);
+            expect(unboundPicklist.sourceVirtualScroll).toBeFalsy();
+            expect(unboundPicklist.targetVirtualScroll).toBeFalsy();
         });
 
         it('should forward sourceLazy and sourceVirtualScroll to the source listbox', () => {
@@ -242,7 +245,7 @@ describe('PickList', () => {
         it('should emit onSourceLazyLoad when the source listbox emits onLazyLoad', () => {
             const event: ScrollerLazyLoadEvent = { first: 0, last: 50 } as ScrollerLazyLoadEvent;
 
-            picklistComponent.onSourceLazyLoad.emit(event);
+            fixture.debugElement.queryAll(By.directive(Listbox))[0].componentInstance.onLazyLoad.emit(event);
 
             expect(component.sourceLazyLoadEvent).toBe(event);
         });
@@ -250,7 +253,7 @@ describe('PickList', () => {
         it('should emit onTargetLazyLoad when the target listbox emits onLazyLoad', () => {
             const event: ScrollerLazyLoadEvent = { first: 10, last: 60 } as ScrollerLazyLoadEvent;
 
-            picklistComponent.onTargetLazyLoad.emit(event);
+            fixture.debugElement.queryAll(By.directive(Listbox))[1].componentInstance.onLazyLoad.emit(event);
 
             expect(component.targetLazyLoadEvent).toBe(event);
         });
@@ -339,6 +342,7 @@ describe('PickList', () => {
             const disabledItem = { name: 'B', unloaded: true };
             component.source = [enabled, disabledItem];
             component.target = [];
+            component.sourceLazy = true;
             fixture.detectChanges();
             picklistComponent.sourceOptionDisabled = 'unloaded';
 
@@ -349,65 +353,73 @@ describe('PickList', () => {
             expect(picklistComponent.source()).toEqual([disabledItem]);
         });
 
-        function transferDropEvent(item: any, previousIndex = 0, currentIndex = 0): CdkDragDrop<any[]> {
-            return {
-                previousContainer: { id: 'from-list' } as any,
-                container: { id: 'to-list' } as any,
-                previousIndex,
-                currentIndex,
-                item: { data: item } as any,
-                isPointerOverContainer: true,
-                distance: { x: 0, y: 0 },
-                dropPoint: { x: 0, y: 0 },
-                event: new MouseEvent('mouseup')
-            };
-        }
-
-        it('should not transfer a disabled source entry dropped on the target', () => {
+        it('should not emit or clear the selection on moveRight when every selected source entry is disabled', () => {
             const placeholder = {};
-            component.source = [placeholder, { id: 1, name: 'Product #1' }];
+            component.source = [placeholder];
             component.target = [];
             component.sourceLazy = true;
             fixture.detectChanges();
             picklistComponent.sourceOptionDisabled = (item: any) => item?.id === undefined;
+            picklistComponent.selectedItemsSource = [placeholder];
 
-            picklistComponent.onDrop(transferDropEvent(placeholder), picklistComponent.TARGET_LIST);
+            picklistComponent.moveRight();
 
-            expect(picklistComponent.source().length).toBe(2);
+            expect(picklistComponent.source()).toEqual([placeholder]);
             expect(picklistComponent.target()).toEqual([]);
+            expect(picklistComponent.selectedItemsSource).toEqual([placeholder]);
             expect(component.moveToTargetEvent).toBeNull();
         });
 
-        it('should only transfer the enabled selected source entries dropped on the target', () => {
-            const loaded = { id: 0, name: 'Product #0' };
+        it('should not emit or clear the selection on moveLeft when every selected target entry is disabled', () => {
             const placeholder = {};
-            component.source = [loaded, placeholder];
-            component.target = [];
-            component.sourceLazy = true;
-            fixture.detectChanges();
-            picklistComponent.sourceOptionDisabled = (item: any) => item?.id === undefined;
-            picklistComponent.selectedItemsSource = [loaded, placeholder];
-
-            picklistComponent.onDrop(transferDropEvent(loaded), picklistComponent.TARGET_LIST);
-
-            expect(picklistComponent.target()).toEqual([loaded]);
-            expect(picklistComponent.source()).toEqual([placeholder]);
-            expect(component.moveToTargetEvent?.items).toEqual([loaded]);
-        });
-
-        it('should not transfer a disabled target entry dropped on the source', () => {
-            const placeholder = { loaded: false };
             component.source = [];
             component.target = [placeholder];
             component.targetLazy = true;
             fixture.detectChanges();
-            picklistComponent.targetOptionDisabled = (item: any) => !item.loaded;
+            picklistComponent.targetOptionDisabled = (item: any) => item?.id === undefined;
+            picklistComponent.selectedItemsTarget = [placeholder];
 
-            picklistComponent.onDrop(transferDropEvent(placeholder), picklistComponent.SOURCE_LIST);
+            picklistComponent.moveLeft();
 
             expect(picklistComponent.target()).toEqual([placeholder]);
             expect(picklistComponent.source()).toEqual([]);
+            expect(picklistComponent.selectedItemsTarget).toEqual([placeholder]);
             expect(component.moveToSourceEvent).toBeNull();
+        });
+
+        it('should keep moving selected disabled entries when the lists are not lazy', () => {
+            const sourceItem = { name: 'A', locked: true };
+            const targetItem = { name: 'B', locked: true };
+            component.source = [sourceItem];
+            component.target = [targetItem];
+            fixture.detectChanges();
+            picklistComponent.sourceOptionDisabled = 'locked';
+            picklistComponent.targetOptionDisabled = 'locked';
+
+            picklistComponent.selectedItemsSource = [sourceItem];
+            picklistComponent.moveRight();
+            expect(picklistComponent.target()).toEqual([targetItem, sourceItem]);
+
+            picklistComponent.selectedItemsTarget = [targetItem];
+            picklistComponent.moveLeft();
+            expect(picklistComponent.source()).toEqual([targetItem]);
+        });
+
+        it('should enable drag and drop on both listboxes when no list is lazy or virtual', () => {
+            component.dragdrop = true;
+            fixture.detectChanges();
+
+            const listboxes = fixture.debugElement.queryAll(By.directive(Listbox));
+            expect(listboxes.map((listbox) => listbox.componentInstance.dragdrop)).toEqual([true, true]);
+        });
+
+        it.each(['sourceLazy', 'targetLazy', 'sourceVirtualScroll', 'targetVirtualScroll'] as const)('should disable drag and drop on both listboxes while %s is enabled', (input) => {
+            component.dragdrop = true;
+            component[input] = true;
+            fixture.detectChanges();
+
+            const listboxes = fixture.debugElement.queryAll(By.directive(Listbox));
+            expect(listboxes.map((listbox) => listbox.componentInstance.dragdrop)).toEqual([false, false]);
         });
     });
 
