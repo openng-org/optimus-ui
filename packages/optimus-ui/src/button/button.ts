@@ -18,7 +18,9 @@ import {
     numberAttribute,
     Output,
     QueryList,
+    SimpleChanges,
     TemplateRef,
+    untracked,
     ViewEncapsulation
 } from '@angular/core';
 import { addClass, createElement, findSingle, isEmpty } from '@openng/optimus-ui-utils';
@@ -214,16 +216,28 @@ export class ButtonDirective extends BaseComponent {
         });
 
         effect(() => {
-            this.pButtonUnstyled() && this.directiveUnstyled.set(this.pButtonUnstyled());
+            this.directiveUnstyled.set(this.pButtonUnstyled() || undefined);
         });
 
         effect(() => {
-            const unstyled = this.$unstyled();
+            this.$unstyled();
 
-            if (this.initialized && unstyled) {
-                this.setStyleClass();
-            }
+            untracked(() => {
+                if (this.initialized) {
+                    this.setStyleClass();
+                    this.updateLabel();
+                    this.updateIcon();
+                }
+            });
         });
+    }
+
+    onChanges(changes: SimpleChanges): void {
+        if (this.initialized && ['text', 'plain', 'raised', 'size', 'outlined', 'rounded', 'iconPos', 'loadingIcon', 'fluid', 'buttonProps'].some((key) => key in changes)) {
+            this.updateLabel();
+            this.updateIcon();
+            this.setStyleClass();
+        }
     }
 
     /**
@@ -305,6 +319,8 @@ export class ButtonDirective extends BaseComponent {
 
     private _internalClasses: string[] = Object.values(INTERNAL_BUTTON_CLASSES);
 
+    private _styleClasses: string[] = [];
+
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
     isTextButton = computed(() => !!(!this.iconSignal() && this.labelSignal() && this.text));
@@ -350,7 +366,7 @@ export class ButtonDirective extends BaseComponent {
      * Whether the button is in loading state.
      * @group Props
      */
-    @Input() get loading(): boolean {
+    @Input({ transform: booleanAttribute }) get loading(): boolean {
         return this._loading;
     }
 
@@ -412,7 +428,10 @@ export class ButtonDirective extends BaseComponent {
     </svg>`;
 
     onAfterViewInit() {
-        !this.$unstyled() && addClass(this.htmlElement, this.getStyleClass().join(' '));
+        if (!this.$unstyled()) {
+            this._styleClasses = this.getStyleClass();
+            addClass(this.htmlElement, this._styleClasses.join(' '));
+        }
 
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
@@ -424,7 +443,7 @@ export class ButtonDirective extends BaseComponent {
     getStyleClass(): string[] {
         const styleClass: string[] = [INTERNAL_BUTTON_CLASSES.button, INTERNAL_BUTTON_CLASSES.component];
 
-        if (this.icon && !this.label && isEmpty(this.htmlElement.textContent)) {
+        if ((this.icon && !this.label && isEmpty(this.htmlElement.textContent)) || this.isIconOnly()) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.iconOnly);
         }
 
@@ -491,8 +510,9 @@ export class ButtonDirective extends BaseComponent {
         const styleClass = this.getStyleClass();
         this.removeExistingSeverityClass();
 
-        this.htmlElement.classList.remove(...this._internalClasses);
+        this.htmlElement.classList.remove(...this._internalClasses, ...this._styleClasses);
         this.htmlElement.classList.add(...styleClass);
+        this._styleClasses = styleClass;
     }
 
     removeExistingSeverityClass() {
@@ -536,7 +556,12 @@ export class ButtonDirective extends BaseComponent {
             return;
         }
 
-        labelElement ? (labelElement.textContent = this.label) : this.createLabel();
+        if (labelElement) {
+            labelElement.textContent = this.label;
+            labelElement.classList.toggle('p-button-label', !this.$unstyled());
+        } else {
+            this.createLabel();
+        }
     }
 
     updateIcon() {
@@ -555,6 +580,8 @@ export class ButtonDirective extends BaseComponent {
             } else {
                 iconElement.className = 'p-button-icon ' + this.getIconClass();
             }
+        } else if (iconElement) {
+            iconElement.className = '';
         } else {
             this.createIcon();
         }
@@ -581,7 +608,7 @@ export class ButtonDirective extends BaseComponent {
             [attr.type]="type || buttonProps?.type"
             [attr.aria-label]="ariaLabel || buttonProps?.ariaLabel"
             [ngStyle]="style || buttonProps?.style"
-            [disabled]="disabled || loading || buttonProps?.disabled"
+            [disabled]="disabled || loading || buttonProps?.disabled || buttonProps?.loading"
             [class]="cn(cx('root'), styleClass, buttonProps?.styleClass)"
             (click)="onClick.emit($event)"
             (focus)="onFocus.emit($event)"
@@ -591,7 +618,7 @@ export class ButtonDirective extends BaseComponent {
             [pAutoFocus]="autofocus || buttonProps?.autofocus"
             [pBind]="ptm('root')"
             [attr.data-p]="dataP"
-            [attr.data-p-disabled]="disabled || loading || buttonProps?.disabled"
+            [attr.data-p-disabled]="disabled || loading || buttonProps?.disabled || buttonProps?.loading"
             [attr.data-p-severity]="severity || buttonProps?.severity"
         >
             <ng-content></ng-content>
@@ -858,6 +885,14 @@ export class Button extends BaseComponent<ButtonPassThrough> {
         return this.icon || this.buttonProps?.icon || this.iconTemplate || this._iconTemplate || this.loadingIcon || this.loadingIconTemplate || this._loadingIconTemplate;
     }
 
+    get hasLabel() {
+        return this.label || this.buttonProps?.label;
+    }
+
+    get hasBadge() {
+        return this.badge || this.buttonProps?.badge;
+    }
+
     _contentTemplate: TemplateRef<void> | undefined;
 
     _iconTemplate: TemplateRef<ButtonIconTemplateContext> | undefined;
@@ -887,17 +922,19 @@ export class Button extends BaseComponent<ButtonPassThrough> {
     }
 
     get dataP() {
+        const iconPos = this.iconPos || this.buttonProps?.iconPos;
+
         return this.cn({
             [this.size as string]: this.size,
-            'icon-only': this.hasIcon && !this.label && !this.badge,
-            loading: this.loading,
+            'icon-only': this.hasIcon && !this.hasLabel && !this.hasBadge,
+            loading: this.loading || this.buttonProps?.loading,
             fluid: this.hasFluid,
             rounded: this.rounded,
             raised: this.raised,
             outlined: this.outlined || this.variant === 'outlined',
             text: this.text || this.variant === 'text',
             link: this.link,
-            vertical: (this.iconPos === 'top' || this.iconPos === 'bottom') && this.label
+            vertical: (iconPos === 'top' || iconPos === 'bottom') && this.hasLabel
         });
     }
 
@@ -911,7 +948,7 @@ export class Button extends BaseComponent<ButtonPassThrough> {
     get dataLabelP() {
         return this.cn({
             [this.size as string]: this.size,
-            'icon-only': this.hasIcon && !this.label && !this.badge
+            'icon-only': this.hasIcon && !this.hasLabel && !this.hasBadge
         });
     }
 }
