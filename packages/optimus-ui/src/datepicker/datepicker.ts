@@ -1121,6 +1121,29 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
+        let previousHourFormat: string | undefined;
+        effect(() => {
+            const hourFormat = this.hourFormat();
+            const previous = previousHourFormat;
+            previousHourFormat = hourFormat;
+
+            if (previous === undefined || previous === hourFormat) {
+                return;
+            }
+
+            untracked(() => {
+                const hour = this.currentHour();
+                if (hour == null) {
+                    return;
+                }
+
+                // convert from the previous format, as convertTo24Hour() already reads the new one
+                const pm = !!this.pm();
+                const hour24 = previous != '12' ? hour : hour === 12 ? (pm ? 12 : 0) : pm ? hour + 12 : hour;
+                this.setCurrentHourPM(hour24);
+            });
+        });
+
         let formatChanged = false;
         effect(() => {
             this.dateFormat();
@@ -3315,7 +3338,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDateOfWeek() {
-        return this.firstDayOfWeek() || this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
+        return this.firstDayOfWeek() ?? this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
     }
 
     // Ported from jquery-ui datepicker formatDate
