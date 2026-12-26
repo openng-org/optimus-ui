@@ -4,6 +4,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     Directive,
     effect,
     ElementRef,
@@ -25,7 +26,7 @@ import {
     output
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { AbstractControl, NG_VALUE_ACCESSOR, NgControl } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { absolutePosition, addClass, hasClass, isTouchDevice, removeClass } from '@openng/optimus-ui-utils';
 import { OverlayOptions, OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -41,6 +42,7 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 import { Overlay } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { PasswordIconTemplateContext, PasswordPassThrough } from '@openng/optimus-ui/types/password';
+import { Subscription } from 'rxjs';
 import { PasswordStyle } from './style/passwordstyle';
 
 type Meter = {
@@ -164,6 +166,16 @@ export class PasswordDirective extends BaseEditableHolder {
 
     _componentStyle = inject(PasswordStyle);
 
+    ngControl = inject(NgControl, { optional: true, self: true });
+
+    private destroyRef = inject(DestroyRef);
+
+    private strengthValue: string | null | undefined;
+
+    private valueChangesControl: AbstractControl | null | undefined;
+
+    private valueChangesSubscription: Subscription | null = null;
+
     constructor() {
         super();
 
@@ -202,6 +214,25 @@ export class PasswordDirective extends BaseEditableHolder {
 
     onInput(e: Event) {
         this.writeModelValue(this.el.nativeElement.value);
+        this.updateStrength(this.el.nativeElement.value);
+    }
+
+    onAfterViewChecked() {
+        this.bindValueChanges();
+
+        if (this.panel() && this.el.nativeElement.value !== this.strengthValue) {
+            this.updateStrength(this.el.nativeElement.value);
+        }
+    }
+
+    private bindValueChanges() {
+        const control = this.ngControl?.control;
+
+        if (control !== this.valueChangesControl) {
+            this.valueChangesSubscription?.unsubscribe();
+            this.valueChangesControl = control;
+            this.valueChangesSubscription = control?.valueChanges?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateStrength(this.el.nativeElement.value)) ?? null;
+        }
     }
 
     createPanel() {
@@ -234,7 +265,7 @@ export class PasswordDirective extends BaseEditableHolder {
             this.meter.set(meter);
             this.label.set(label);
             this.info.set(info);
-            this.updateMeter();
+            this.updateStrength(this.el.nativeElement.value);
         }
     }
 
@@ -245,6 +276,15 @@ export class PasswordDirective extends BaseEditableHolder {
         if (this.hideTimeout) {
             clearTimeout(this.hideTimeout);
             this.hideTimeout = null;
+        }
+    }
+
+    private showTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    private clearShowTimeout() {
+        if (this.showTimeout) {
+            clearTimeout(this.showTimeout);
+            this.showTimeout = null;
         }
     }
 
@@ -260,8 +300,10 @@ export class PasswordDirective extends BaseEditableHolder {
 
             this.renderer.setStyle(this.panel(), 'zIndex', String(++DomHandler.zindex));
             this.renderer.setStyle(this.panel(), 'display', 'block');
+            this.clearShowTimeout();
             this.zone.runOutsideAngular(() => {
-                setTimeout(() => {
+                this.showTimeout = setTimeout(() => {
+                    this.showTimeout = null;
                     addClass(this.panel()!, 'p-connected-overlay-visible');
                     this.bindScrollListener();
                     this.bindDocumentResizeListener();
@@ -276,6 +318,7 @@ export class PasswordDirective extends BaseEditableHolder {
 
         // not gated on `feedback`: a panel opened before `feedback` turned false still has to be torn down
         if (panel) {
+            this.clearShowTimeout();
             addClass(panel, 'p-connected-overlay-hidden');
             removeClass(panel, 'p-connected-overlay-visible');
             this.unbindScrollListener();
@@ -307,64 +350,69 @@ export class PasswordDirective extends BaseEditableHolder {
 
     onKeyup(e: Event) {
         if (this.feedback()) {
-            let value = (e.target as HTMLInputElement).value,
-                label: string,
-                strength: PasswordStrength | null = null,
-                meterPos: string;
-
-            if (value.length === 0) {
-                label = this.promptLabel();
-                meterPos = '0px 0px';
-            } else {
-                const score = this.testStrength(value);
-
-                if (score < 30) {
-                    strength = 'weak';
-                    label = this.weakLabel();
-                    meterPos = '0px -10px';
-                } else if (score < 80) {
-                    strength = 'medium';
-                    label = this.mediumLabel();
-                    meterPos = '0px -20px';
-                } else {
-                    strength = 'strong';
-                    label = this.strongLabel();
-                    meterPos = '0px -30px';
-                }
-            }
-
-            this.strength.set(strength);
-            this.labelSignal.set(label);
-            this.updateMeter();
+            this.updateStrength((e.target as HTMLInputElement).value);
 
             const panel = this.panel();
 
             if (!panel || !hasClass(panel, 'p-connected-overlay-visible')) {
                 this.showOverlay();
             }
+        }
+    }
 
-            if (this.meter()) {
-                this.renderer.setStyle(this.meter(), 'backgroundPosition', meterPos);
+    updateStrength(value: string | null | undefined) {
+        let label: string,
+            strength: PasswordStrength | null = null,
+            meterPos: string;
+
+        this.strengthValue = value;
+
+        if (!value) {
+            label = this.promptLabel();
+            meterPos = '0px 0px';
+        } else {
+            const score = this.testStrength(value);
+
+            if (score < 30) {
+                strength = 'weak';
+                label = this.weakLabel();
+                meterPos = '0px -10px';
+            } else if (score < 80) {
+                strength = 'medium';
+                label = this.mediumLabel();
+                meterPos = '0px -20px';
+            } else {
+                strength = 'strong';
+                label = this.strongLabel();
+                meterPos = '0px -30px';
             }
+        }
+
+        this.strength.set(strength);
+        this.labelSignal.set(label);
+        this.updateMeter();
+
+        if (this.meter()) {
+            this.renderer.setStyle(this.meter(), 'backgroundPosition', meterPos);
         }
     }
 
     updateMeter() {
-        const meter = this.meter();
+        const label = this.label();
         const info = this.info();
 
-        if (meter && info) {
+        if (label && info) {
             const strength = this.strength();
 
             for (const level of PASSWORD_STRENGTHS) {
-                this.renderer.removeClass(meter, this.strengthClass(level));
+                this.renderer.removeClass(label, this.strengthClass(level));
             }
 
             if (strength) {
-                this.renderer.addClass(meter, this.strengthClass(strength));
-                this.renderer.setStyle(meter, 'width', this.getWidth(strength));
+                this.renderer.addClass(label, this.strengthClass(strength));
+                this.renderer.setStyle(label, 'width', this.getWidth(strength));
             } else {
-                this.renderer.removeStyle(meter, 'width');
+                this.renderer.removeStyle(label, 'width');
             }
 
             info.textContent = this.labelSignal() || this.promptLabel();
@@ -451,6 +499,7 @@ export class PasswordDirective extends BaseEditableHolder {
 
     onDestroy() {
         this.clearHideTimeout();
+        this.clearShowTimeout();
 
         if (this.panel()) {
             const scrollHandler = this.scrollHandler();

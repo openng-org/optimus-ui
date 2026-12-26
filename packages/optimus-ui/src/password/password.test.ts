@@ -1448,6 +1448,8 @@ describe('PasswordDirective', () => {
         it('should handle keyup event and update meter', async () => {
             component.feedback = true;
             fixture.detectChanges();
+            // let ngModel write its initial value first, or it would clear the typed one
+            await fixture.whenStable();
 
             const inputEl = fixture.debugElement.query(By.css('input'));
             inputEl.nativeElement.value = 'abc';
@@ -1470,7 +1472,7 @@ describe('PasswordDirective', () => {
             Object.defineProperty(keyupEvent, 'target', { value: input });
             directive.onKeyup(keyupEvent);
         };
-        const strengthClasses = () => ['weak', 'medium', 'strong'].filter((level) => directive.meter()!.classList.contains(`p-password-meter-${level}`));
+        const strengthClasses = () => ['weak', 'medium', 'strong'].filter((level) => directive.label()!.classList.contains(`p-password-meter-${level}`));
 
         afterEach(() => directive.ngOnDestroy());
 
@@ -1482,12 +1484,12 @@ describe('PasswordDirective', () => {
 
             expect(() => type('a')).not.toThrow();
             expect(strengthClasses()).toEqual(['weak']);
-            expect(directive.meter()!.style.width).toBe('33.33%');
+            expect(directive.label()!.style.width).toBe('33.33%');
             expect(directive.info()!.textContent).toBe('Schwach');
 
             expect(() => type('aA1!aA1!aA1!')).not.toThrow();
             expect(strengthClasses()).toEqual(['strong']);
-            expect(directive.meter()!.style.width).toBe('100%');
+            expect(directive.label()!.style.width).toBe('100%');
             expect(directive.info()!.textContent).toBe('Sehr stark');
         });
 
@@ -1500,7 +1502,7 @@ describe('PasswordDirective', () => {
             type('');
 
             expect(strengthClasses()).toEqual([]);
-            expect(directive.meter()!.style.width).toBe('');
+            expect(directive.label()!.style.width).toBe('');
             expect(directive.info()!.textContent).toBe('Enter password');
             expect(directive.strength()).toBeNull();
         });
@@ -1928,6 +1930,156 @@ describe('PasswordDirective', () => {
                 expect(checkedCount).toBeGreaterThan(0);
             });
         });
+    });
+});
+
+describe('PasswordDirective strength meter', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [PasswordDirective, ReactiveFormsModule],
+        template: ` <input pPassword [formControl]="ctrl" /> `
+    })
+    class TestPasswordDirectiveFormControlComponent {
+        ctrl = new FormControl('');
+    }
+
+    let fixture: ComponentFixture<TestPasswordDirectiveFormControlComponent>;
+    let directive: PasswordDirective;
+    let input: HTMLInputElement;
+
+    const type = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        input.dispatchEvent(new KeyboardEvent('keyup'));
+    };
+    const meter = () => document.body.querySelector('.p-password-meter') as HTMLElement;
+    const meterLabel = () => document.body.querySelector('.p-password-meter-label') as HTMLElement;
+    const strengthClasses = (el: HTMLElement) => ['weak', 'medium', 'strong'].filter((level) => el.classList.contains(`p-password-meter-${level}`));
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPasswordDirectiveFormControlComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestPasswordDirectiveFormControlComponent);
+        fixture.detectChanges();
+        directive = fixture.debugElement.query(By.directive(PasswordDirective)).injector.get(PasswordDirective);
+        input = fixture.debugElement.query(By.css('input')).nativeElement;
+    });
+
+    afterEach(() => fixture.destroy());
+
+    it('puts the strength class and the width on the meter label, which the theme fills', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+        expect(meterLabel().style.width).toBe('100%');
+        expect(strengthClasses(meter())).toEqual([]);
+        expect(meter().style.width).toBe('');
+
+        type('a');
+
+        expect(strengthClasses(meterLabel())).toEqual(['weak']);
+        expect(meterLabel().style.width).toBe('33.33%');
+    });
+
+    it('resets the meter when the value is cleared with setValue()', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+
+        fixture.componentInstance.ctrl.setValue('');
+
+        expect(strengthClasses(meterLabel())).toEqual([]);
+        expect(meterLabel().style.width).toBe('');
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Enter a password');
+        expect(directive.strength()).toBeNull();
+    });
+
+    it('resets the meter when the form control is reset', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        fixture.componentInstance.ctrl.reset();
+
+        expect(strengthClasses(meterLabel())).toEqual([]);
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Enter a password');
+    });
+
+    it('follows a value written with setValue() while the panel is open', () => {
+        input.dispatchEvent(new Event('focus'));
+
+        fixture.componentInstance.ctrl.setValue('Abcdef12!@#xyzQ');
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+        expect(meterLabel().style.width).toBe('100%');
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Strong');
+    });
+
+    it('follows a value written with setValue() without emitting an event', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        fixture.componentInstance.ctrl.setValue('', { emitEvent: false });
+        fixture.detectChanges();
+
+        expect(strengthClasses(meterLabel())).toEqual([]);
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Enter a password');
+    });
+
+    it('follows the bound control after [formControl] is replaced', () => {
+        input.dispatchEvent(new Event('focus'));
+        type('Abcdef12!@#xyzQ');
+
+        const replacement = new FormControl('a');
+        fixture.componentInstance.ctrl = replacement;
+        fixture.detectChanges();
+
+        expect(strengthClasses(meterLabel())).toEqual(['weak']);
+
+        replacement.setValue('Abcdef12!@#xyzQ');
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Strong');
+    });
+
+    it('shows the strength of a value written before the panel opens', () => {
+        fixture.componentInstance.ctrl.setValue('a');
+
+        input.dispatchEvent(new Event('focus'));
+
+        expect(strengthClasses(meterLabel())).toEqual(['weak']);
+        expect(document.body.querySelector('.p-password-meter-text')!.textContent).toBe('Weak');
+    });
+
+    it('updates the meter on input events without a keyup', () => {
+        input.dispatchEvent(new Event('focus'));
+
+        input.value = 'Abcdef12!@#xyzQ';
+        input.dispatchEvent(new Event('input'));
+
+        expect(strengthClasses(meterLabel())).toEqual(['strong']);
+    });
+
+    it('binds no scroll or resize listener when destroyed within 1 ms of showing the overlay', () => {
+        vi.useFakeTimers();
+        try {
+            const addListenerSpy = vi.spyOn(window, 'addEventListener');
+
+            input.dispatchEvent(new Event('focus'));
+            fixture.destroy();
+            vi.advanceTimersByTime(1);
+
+            expect(directive.panel()).toBeNull();
+            expect(addListenerSpy.mock.calls.some(([type]) => type === 'resize')).toBe(false);
+            expect(directive.documentResizeListener()).toBeFalsy();
+            expect(directive.scrollHandler()).toBeFalsy();
+            expect(document.body.querySelector('.p-password-overlay')).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 
@@ -2771,21 +2923,21 @@ describe('PasswordDirective overlay', () => {
         expect(panel.isConnected).toBe(false);
     });
 
-    it('should keep only the current strength class on the meter', async () => {
+    it('should keep only the current strength class on the meter label', async () => {
         input.dispatchEvent(new Event('focus'));
         await wait(10);
 
         input.value = 'abc';
         input.dispatchEvent(new Event('keyup'));
-        const meter = overlay()!.querySelector('.p-password-meter') as HTMLElement;
-        expect(meter.classList.contains('p-password-meter-weak')).toBe(true);
+        const meterLabel = overlay()!.querySelector('.p-password-meter-label') as HTMLElement;
+        expect(meterLabel.classList.contains('p-password-meter-weak')).toBe(true);
 
         input.value = 'Abcdef1!xyz';
         input.dispatchEvent(new Event('keyup'));
 
-        expect(meter.classList.contains('p-password-meter-strong')).toBe(true);
-        expect(meter.classList.contains('p-password-meter-weak')).toBe(false);
-        expect(meter.classList.contains('p-password-meter-medium')).toBe(false);
+        expect(meterLabel.classList.contains('p-password-meter-strong')).toBe(true);
+        expect(meterLabel.classList.contains('p-password-meter-weak')).toBe(false);
+        expect(meterLabel.classList.contains('p-password-meter-medium')).toBe(false);
     });
 });
 
