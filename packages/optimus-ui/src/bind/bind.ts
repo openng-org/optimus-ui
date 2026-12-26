@@ -1,4 +1,4 @@
-import { computed, Directive, effect, ElementRef, input, NgModule, Renderer2, signal } from '@angular/core';
+import { computed, Directive, effect, ElementRef, input, NgModule, Renderer2, signal, OnDestroy } from '@angular/core';
 import { cn, equals } from '@openng/optimus-ui-utils';
 
 /**
@@ -13,7 +13,7 @@ import { cn, equals } from '@openng/optimus-ui-utils';
         '[class]': 'classes()'
     }
 })
-export class Bind {
+export class Bind implements OnDestroy {
     /**
      * Dynamic attributes, properties, and event listeners to be applied to the host element.
      * @group Props

@@ -272,7 +272,7 @@ export class PasswordDirective extends BaseEditableHolder {
                 label = this.promptLabel;
                 meterPos = '0px 0px';
             } else {
-                var score = this.testStrength(value);
+                let score = this.testStrength(value);
 
                 if (score < 30) {
                     label = this.weakLabel;
@@ -861,8 +861,8 @@ export class Password extends BaseInput<PasswordPassThrough> {
     }
 
     updateUI(value: string) {
-        let label = null;
-        let meter: { strength: string; width: string } | null = null;
+        let label: string;
+        let meter: { strength: string; width: string } | null;
 
         switch (this.testStrength(value)) {
             case 1:
@@ -947,6 +947,10 @@ export class Password extends BaseInput<PasswordPassThrough> {
     clear() {
         this.value = null;
         this.onModelChange(this.value);
+        // The clear icon is not part of the input, so no blur follows this interaction.
+        // Under updateOn: 'blur' onModelChange only stages the value, so mark the control
+        // as touched to commit it - otherwise the control keeps the previous password.
+        this.onModelTouched();
         this.writeValue(this.value);
         this.onClear.emit();
     }

@@ -46,7 +46,9 @@ export function collectApi({ libDir, apiDocs }) {
         const types = [];
         const classes = [];
 
-        for (let symbol of checker.getExportsOfModule(moduleSymbol)) {
+        // Sort by name: the export order in the typings depends on the bundler ng-packagr uses
+        const exportedSymbols = checker.getExportsOfModule(moduleSymbol).toSorted((a, b) => a.name.localeCompare(b.name));
+        for (let symbol of exportedSymbols) {
             if (symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
             if (seen.has(symbol)) continue;
 

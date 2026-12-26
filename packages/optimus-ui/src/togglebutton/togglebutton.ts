@@ -51,7 +51,7 @@ export const TOGGLEBUTTON_VALUE_ACCESSOR: any = {
         '[attr.aria-label]': 'ariaLabel',
         '[attr.aria-pressed]': 'checked ? "true" : "false"',
         '[attr.role]': '"button"',
-        '[attr.tabindex]': 'tabindex !== undefined ? tabindex : (!$disabled() ? 0 : -1)',
+        '[attr.tabindex]': '$disabled() ? -1 : (tabindex ?? 0)',
         '[attr.data-pc-name]': "'togglebutton'",
         '[attr.data-p-checked]': 'active',
         '[attr.data-p-disabled]': '$disabled()',
@@ -171,11 +171,12 @@ export class ToggleButton extends BaseEditableHolder<ToggleButtonPassThrough> {
     @Input({ transform: booleanAttribute }) autofocus: boolean | undefined;
     /**
      * Defines the size of the component.
+     * @defaultValue undefined
      * @group Props
      */
-    @Input() size: 'large' | 'small';
+    size = input<'small' | 'large' | undefined>();
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     @Input() allowEmpty: boolean | undefined;
@@ -270,7 +271,7 @@ export class ToggleButton extends BaseEditableHolder<ToggleButtonPassThrough> {
         return this.cn({
             checked: this.active,
             invalid: this.invalid(),
-            [this.size as string]: this.size
+            [this.size() as string]: this.size()
         });
     }
 }
