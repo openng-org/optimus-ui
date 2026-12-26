@@ -927,7 +927,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
             this.cd.markForCheck();
         });
 
-        this.autoUpdateModel();
+        this.keepAutoSelectedValue(() => this.autoUpdateModel());
 
         if (this.filterBy) {
             this.filterOptions = {
