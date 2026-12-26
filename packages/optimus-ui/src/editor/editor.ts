@@ -94,6 +94,12 @@ export class Editor extends BaseEditableHolder<EditorPassThrough> {
 
     onAfterViewChecked(): void {
         this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+
+        if (this.delayedCommand && this.isAttachedQuillEditorToDOM) {
+            const command = this.delayedCommand;
+            this.delayedCommand = null;
+            command();
+        }
     }
 
     /**
@@ -254,26 +260,19 @@ export class Editor extends BaseEditableHolder<EditorPassThrough> {
         this.value = value;
 
         if (this.quill) {
-            if (value) {
-                const command = (): void => {
-                    this.quill.setContents(this.quill.clipboard.convert(this.dynamicQuill.version.startsWith('2') ? { html: this.value } : this.value));
-                };
+            const command = value
+                ? (): void => {
+                      this.quill.setContents(this.quill.clipboard.convert(this.dynamicQuill.version.startsWith('2') ? { html: this.value } : this.value));
+                  }
+                : (): void => {
+                      this.quill.setText('');
+                  };
 
-                if (this.isAttachedQuillEditorToDOM) {
-                    command();
-                } else {
-                    this.delayedCommand = command;
-                }
+            if (this.isAttachedQuillEditorToDOM) {
+                this.delayedCommand = null;
+                command();
             } else {
-                const command = (): void => {
-                    this.quill.setText('');
-                };
-
-                if (this.isAttachedQuillEditorToDOM) {
-                    command();
-                } else {
-                    this.delayedCommand = command;
-                }
+                this.delayedCommand = command;
             }
         }
     }
