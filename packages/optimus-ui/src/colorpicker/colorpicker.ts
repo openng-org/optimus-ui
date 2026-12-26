@@ -342,7 +342,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> impl
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let rect = this.colorSelectorViewChild?.nativeElement.getBoundingClientRect();
         let top = rect.top + ((this.document as any).defaultView.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
-        let left = rect.left + this.document.body.scrollLeft;
+        let left = rect.left + ((this.document as any).defaultView.pageXOffset || this.document.documentElement.scrollLeft || this.document.body.scrollLeft || 0);
         let saturation = Math.floor((100 * Math.max(0, Math.min(150, pageX - left))) / 150);
         let brightness = Math.floor((100 * (150 - Math.max(0, Math.min(150, pageY - top)))) / 150);
         this.value = this.validateHSB({
