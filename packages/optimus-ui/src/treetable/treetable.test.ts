@@ -4161,3 +4161,215 @@ describe('TTRow keyboard navigation with frozen columns', () => {
         expect(scrollableRows().length).toBe(2);
     });
 });
+
+describe('TreeTable row checkbox focus (#2408)', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [columns]="columns" selectionMode="checkbox" dataKey="key" [(selectionKeys)]="selectionKeys" [(selection)]="selection" (onNodeSelect)="selects = selects + 1">
+                <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                    @if (paired && selectableOnly) {
+                        <tr [ttSelectableRow]="rowNode" tabindex="0">
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="true" /></td>
+                            <td><p-treetable-checkbox [value]="rowNode" /></td>
+                        </tr>
+                    } @else if (paired) {
+                        <tr [ttRow]="rowNode">
+                            <td><p-treetable-checkbox [value]="rowNode" /></td>
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="true" /></td>
+                        </tr>
+                    } @else if (splitRow) {
+                        <tr [ttRow]="rowNode">
+                            <td>{{ rowData.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
+                        </tr>
+                    } @else if (selectableOnly) {
+                        <tr [ttSelectableRow]="rowNode" tabindex="0">
+                            <td><input type="checkbox" disabled /></td>
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
+                        </tr>
+                    } @else if (combined) {
+                        <tr [ttRow]="rowNode" [ttSelectableRow]="rowNode">
+                            <td><p-treetable-checkbox [value]="rowNode" [disabled]="disabled" /></td>
+                        </tr>
+                    } @else {
+                        <tr [ttRow]="rowNode">
+                            @for (col of columns; track col; let i = $index) {
+                                <td>
+                                    @if (i === 0) {
+                                        <p-treetable-checkbox [value]="rowNode" />
+                                    }
+                                    {{ rowData[col.field] }}
+                                </td>
+                            }
+                        </tr>
+                    }
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class CheckboxRowTreeTableComponent {
+        nodes: TreeNode[] = [
+            { key: '0', data: { name: 'Root 1' } },
+            { key: '1', data: { name: 'Root 2' } }
+        ];
+        columns = [{ field: 'name', header: 'Name' }];
+        selectionKeys: any = {};
+        selection: TreeNode[] = [];
+        paired = false;
+        splitRow = false;
+        selectableOnly = false;
+        combined = false;
+        disabled = false;
+        selects = 0;
+    }
+
+    let fixture: ComponentFixture<CheckboxRowTreeTableComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [CheckboxRowTreeTableComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(CheckboxRowTreeTableComponent);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    });
+
+    function firstRow(): HTMLTableRowElement {
+        return fixture.nativeElement.querySelector('.p-treetable-tbody > tr');
+    }
+
+    function pressKey(row: HTMLElement, code: string) {
+        const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true });
+        row.dispatchEvent(event);
+        return event;
+    }
+
+    it('should keep the native row checkbox input out of the tab order', () => {
+        const input = firstRow().querySelector('p-treetable-checkbox input[type="checkbox"]');
+
+        expect(input?.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('should toggle the node checkbox on Space and Enter for a row with only [ttRow]', async () => {
+        const row = firstRow();
+
+        const spaceEvent = pressKey(row, 'Space');
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(row.getAttribute('aria-selected')).toBe('true');
+        expect(spaceEvent.defaultPrevented).toBe(true);
+        expect(fixture.componentInstance.selectionKeys['0']?.checked).toBe(true);
+
+        pressKey(row, 'Enter');
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.selectionKeys['0']?.checked).toBeFalsy();
+        expect(row.getAttribute('aria-selected')).toBe('false');
+    });
+
+    it('should only update selectionKeys when both row directives are present', async () => {
+        const host = fixture.componentInstance;
+        host.combined = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+        expect(host.selects).toBe(0);
+        expect(host.selection).toHaveLength(0);
+    });
+
+    for (const selectableOnly of [false, true]) {
+        it(`should prefer an enabled local checkbox with ${selectableOnly ? 'ttSelectableRow' : 'ttRow'}`, async () => {
+            const host = fixture.componentInstance;
+            host.paired = true;
+            host.selectableOnly = selectableOnly;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            pressKey(firstRow(), 'Space');
+            await fixture.whenStable();
+            expect(host.selectionKeys['0']?.checked).toBe(true);
+            pressKey(firstRow(), 'Enter');
+            await fixture.whenStable();
+            expect(host.selectionKeys['0']).toBeUndefined();
+        });
+    }
+
+    it('should keep an enabled checkbox in sync when a disabled copy shares the node', async () => {
+        const host = fixture.componentInstance;
+        host.paired = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        const input = firstRow().querySelector<HTMLInputElement>('input[type="checkbox"]:enabled')!;
+        input.click();
+        await fixture.whenStable();
+        expect(input.checked).toBe(true);
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+        input.click();
+        await fixture.whenStable();
+        expect(input.checked).toBe(false);
+        expect(host.selectionKeys['0']).toBeUndefined();
+    });
+
+    it('should respect a disabled checkbox rendered in a separate row for the same node', async () => {
+        const host = fixture.componentInstance;
+        host.splitRow = true;
+        host.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']).toBeUndefined();
+
+        host.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Enter');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+    });
+
+    it('should ignore unrelated disabled inputs on a selectable-only row', async () => {
+        const host = fixture.componentInstance;
+        host.selectableOnly = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+
+        host.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Enter');
+        await fixture.whenStable();
+        expect(host.selectionKeys['0']?.checked).toBe(true);
+    });
+
+    it('should toggle legacy selection once and respect a disabled checkbox', async () => {
+        const host = fixture.componentInstance;
+        host.combined = true;
+        host.selectionKeys = undefined;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Space');
+        await fixture.whenStable();
+        expect(host.selection).toHaveLength(1);
+
+        host.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        pressKey(firstRow(), 'Enter');
+        await fixture.whenStable();
+        expect(host.selection).toHaveLength(1);
+    });
+});
