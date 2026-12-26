@@ -332,7 +332,7 @@ export class PanelMenuSub extends BaseComponent {
     }
 
     isItemGroup(processedItem) {
-        return isNotEmpty(processedItem.items);
+        return isNotEmpty(processedItem.items) && processedItem.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     getAriaSetSize() {
@@ -437,7 +437,13 @@ export class PanelMenuList extends BaseComponent {
     }
 
     onChanges(changes: SimpleChanges) {
+        const focusedItem = this.focusedItem();
+
         this.processedItems.set(this.createProcessedItems(changes?.items?.currentValue || this.items || []));
+
+        if (focusedItem) {
+            this.focusedItem.set(this.visibleItems().find((processedItem: any) => processedItem.key === focusedItem.key) ?? null);
+        }
     }
 
     getItemProp(processedItem, name) {
@@ -457,11 +463,11 @@ export class PanelMenuList extends BaseComponent {
     }
 
     isItemActive(processedItem) {
-        return this.activeItemPath().some((path) => path.key === processedItem.parentKey);
+        return !!processedItem.parent?.expanded && !processedItem.parent.separator;
     }
 
     isItemGroup(processedItem) {
-        return isNotEmpty(processedItem.items);
+        return isNotEmpty(processedItem.items) && processedItem.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     isElementInPanel(event, element) {
@@ -679,11 +685,10 @@ export class PanelMenuList extends BaseComponent {
 
     onArrowLeftKey(event) {
         if (isNotEmpty(this.focusedItem())) {
-            const matched = this.activeItemPath().some((p) => p.key === this.focusedItem().key);
+            const matched = this.isItemGroup(this.focusedItem()) && !!this.focusedItem().expanded;
 
             if (matched) {
-                const activeItemPath = this.activeItemPath().filter((p) => p.key !== this.focusedItem().key);
-                this.activeItemPath.set(activeItemPath);
+                this.onItemToggle({ processedItem: this.focusedItem(), expanded: false });
             } else {
                 const focusedItem = isNotEmpty(this.focusedItem().parent) ? this.focusedItem().parent : this.focusedItem();
                 this.focusedItem.set(focusedItem);
@@ -698,15 +703,12 @@ export class PanelMenuList extends BaseComponent {
             const grouped = this.isItemGroup(this.focusedItem());
 
             if (grouped) {
-                const matched = this.activeItemPath().some((p) => p.key === this.focusedItem().key);
+                const matched = !!this.focusedItem().expanded;
 
                 if (matched) {
                     this.onArrowDownKey(event);
                 } else {
-                    const activeItemPath = this.activeItemPath().filter((p) => p.parentKey !== this.focusedItem().parentKey);
-                    activeItemPath.push(this.focusedItem());
-
-                    this.activeItemPath.set(activeItemPath);
+                    this.onItemToggle({ processedItem: this.focusedItem(), expanded: true });
                 }
             }
 
@@ -1063,7 +1065,7 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
             context: {
                 item: item,
                 index,
-                active: this.isItemActive(item)
+                active: this.isItemGroup(item) && this.isItemActive(item)
             }
         });
     }
