@@ -1,7 +1,7 @@
 import { afterRenderEffect, computed, Directive, effect, inject, InjectionToken, input, output, untracked } from '@angular/core';
 import { createMotion, resolveDuration, type ClassNameOptions, type MotionEvent, type MotionInstance, type MotionOptions, type MotionPhase } from '@openng/optimus-ui-motion';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
-import { applyHiddenStyles, resetStyles } from './motion.utils';
+import { hideElement, showElement } from './motion.utils';
 import { MotionStyle } from './style/motion.style';
 
 const MOTION_DIRECTIVE_INSTANCE = new InjectionToken<MotionDirective>('MOTION_DIRECTIVE_INSTANCE');
@@ -16,6 +16,8 @@ const MOTION_DIRECTIVE_INSTANCE = new InjectionToken<MotionDirective>('MOTION_DI
 })
 export class MotionDirective extends BaseComponent {
     $pcMotionDirective: MotionDirective | undefined = inject(MOTION_DIRECTIVE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
+
+    _componentStyle = inject(MotionStyle);
 
     /******************** Inputs ********************/
 
@@ -242,7 +244,7 @@ export class MotionDirective extends BaseComponent {
             const hideStrategy = this.hideStrategy();
 
             if (this.visible()) {
-                resetStyles(this.$el, hideStrategy);
+                showElement(this.$el);
 
                 if (shouldAppear || !this.isInitialMount) {
                     this.applyMotionDuration('enter');
@@ -252,11 +254,11 @@ export class MotionDirective extends BaseComponent {
                 this.applyMotionDuration('leave');
                 this.motion?.leave()?.then(() => {
                     if (this.$el && !this.cancelled && !this.visible()) {
-                        applyHiddenStyles(this.$el, hideStrategy);
+                        hideElement(this.$el, hideStrategy);
                     }
                 });
             } else {
-                applyHiddenStyles(this.$el, hideStrategy);
+                hideElement(this.$el, hideStrategy);
             }
 
             this.isInitialMount = false;
@@ -286,7 +288,7 @@ export class MotionDirective extends BaseComponent {
         this.motion?.cancel();
         this.motion = undefined;
 
-        resetStyles(this.$el, this.hideStrategy());
+        showElement(this.$el);
 
         this.$el?.remove();
 
