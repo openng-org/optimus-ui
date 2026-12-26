@@ -2869,7 +2869,7 @@
   },
   "packages/optimus-ui/src/tieredmenu/tieredmenu.test.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/optimus-ui/src/tieredmenu/tieredmenu.ts": {
