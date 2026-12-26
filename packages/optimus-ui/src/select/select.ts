@@ -710,6 +710,7 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
     set options(val: any[] | null | undefined) {
         if (!deepEquals(val, this._options())) {
             this._options.set(val);
+            this.optionsChanged = true;
         }
     }
     /**
@@ -1074,10 +1075,9 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
                 } else {
                     // If no valid selected option found but we have a model value,
                     // try to find the option including disabled ones for template display
-                    const disabledSelectedIndex = visibleOptions.findIndex((option) => this.isSelected(option));
-                    if (disabledSelectedIndex !== -1) {
-                        this.selectedOption = visibleOptions[disabledSelectedIndex];
-                    }
+                    const allOptions = this.getAllVisibleAndNonVisibleOptions();
+                    const disabledSelectedIndex = allOptions.findIndex((option) => this.isSelected(option));
+                    this.selectedOption = disabledSelectedIndex !== -1 ? allOptions[disabledSelectedIndex] : null;
                 }
             }
 
