@@ -229,7 +229,7 @@ export class MenubarService {
     `,
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[attr.id]': 'root() ? menuId() : null',
+        '[attr.id]': "root() ? menuId() + '_list' : null",
         '[attr.aria-activedescendant]': 'focusedItemId()',
         '[class]': "level() === 0 ? cx('rootList') : cx('submenu')",
         '[attr.role]': "'menubar'",
@@ -385,7 +385,7 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
                 role="button"
                 [attr.aria-haspopup]="(model()?.length ?? 0) > 0"
                 [attr.aria-expanded]="mobileActive()"
-                [attr.aria-controls]="$id()"
+                [attr.aria-controls]="$id() + '_list'"
                 [attr.aria-label]="config.translation.aria.navigation"
                 [class]="cx('button')"
                 [pBind]="ptm('button')"
@@ -590,15 +590,39 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
         super();
         effect(() => {
             const path = this.activeItemPath();
+            const mobileActive = this.mobileActive();
 
             // the listener fields are signals; reading them here would re-run the effect when `toggle()` binds one
             untracked(() => {
                 if (isNotEmpty(path)) {
                     this.bindOutsideClickListener();
                     this.bindResizeListener();
-                } else {
+                } else if (!mobileActive) {
+                    // an open mobile menu keeps its listeners until it is closed, even with no active item
                     this.unbindOutsideClickListener();
                     this.unbindResizeListener();
+                }
+            });
+        });
+
+        effect(() => {
+            this.menubarService.autoHide = this.autoHide();
+            this.menubarService.autoHideDelay = this.autoHideDelay();
+        });
+
+        effect(() => {
+            const breakpoint = this.breakpoint();
+
+            untracked(() => {
+                if (this.matchMediaListener() && this.query()?.media !== `(max-width: ${breakpoint})`) {
+                    const queryMatches = this.queryMatches();
+
+                    this.unbindMatchMediaListener();
+                    this.bindMatchMediaListener();
+
+                    if (this.queryMatches() !== queryMatches) {
+                        this.matchMediaListener()?.();
+                    }
                 }
             });
         });
@@ -612,8 +636,6 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
     onInit(): void {
         this.bindMatchMediaListener();
-        this.menubarService.autoHide = this.autoHide();
-        this.menubarService.autoHideDelay = this.autoHideDelay();
     }
 
     /**
@@ -1278,6 +1300,8 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.searchTimeout());
+        this.searchTimeout.set(null);
         this.unbindOutsideClickListener();
         this.unbindResizeListener();
         this.unbindMatchMediaListener();

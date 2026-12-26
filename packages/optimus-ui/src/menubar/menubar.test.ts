@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem, SharedModule } from '@openng/optimus-ui/api';
-import { Menubar, MenubarSub } from './menubar';
+import { Menubar, MenubarService, MenubarSub } from './menubar';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 @Component({
@@ -306,6 +306,153 @@ class TestAutoHideMenubarComponent {
     template: '<div>Target Page</div>'
 })
 class TestTargetComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menubar],
+    template: `<div class="outside"></div>
+        <p-menubar id="nav" [model]="model" [autoHide]="autoHide" [autoHideDelay]="autoHideDelay" [breakpoint]="bp" />`
+})
+class TestIssue2356MenubarComponent {
+    model: MenuItem[] = [{ label: 'File', items: [{ label: 'New' }] }, { label: 'Edit' }];
+    autoHide = false;
+    autoHideDelay = 100;
+    bp = '960px';
+}
+
+describe('Menubar state after init', () => {
+    let fixture: ComponentFixture<TestIssue2356MenubarComponent>;
+    let host: HTMLElement;
+    let menubar: Menubar;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestIssue2356MenubarComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestIssue2356MenubarComponent);
+        host = fixture.nativeElement;
+        menubar = fixture.debugElement.query(By.directive(Menubar)).componentInstance;
+        await fixture.whenStable();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should close the mobile menu on an outside click after a submenu was opened and closed', async () => {
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(menubar.mobileActive()).toBe(true);
+
+        const fileItem = host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement;
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.activeItemPath().length).toBe(1);
+
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.activeItemPath().length).toBe(0);
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.mobileActive()).toBe(false);
+    });
+
+    it('should remove the document listeners when an outside click closes the mobile menu', async () => {
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+
+        const fileItem = host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement;
+        fileItem.click();
+        await fixture.whenStable();
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.resizeListener()).toBeTruthy();
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.mobileActive()).toBe(false);
+        expect(menubar.outsideClickListener()).toBeFalsy();
+        expect(menubar.resizeListener()).toBeFalsy();
+    });
+
+    it('should leave mobile mode when a breakpoint change switches to the desktop layout', async () => {
+        fixture.componentInstance.bp = '10000px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+        (host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement).click();
+        await fixture.whenStable();
+
+        fixture.componentInstance.bp = '9000px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(menubar.mobileActive()).toBe(true);
+
+        fixture.componentInstance.bp = '1px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(menubar.queryMatches()).toBe(false);
+        expect(menubar.mobileActive()).toBe(false);
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.activeItemPath().length).toBe(0);
+    });
+
+    it('should render a static id once and point aria-controls at the root list', () => {
+        const withId = host.querySelectorAll('[id="nav"]');
+        const rootList = host.querySelector('ul[pMenubarSub]') as HTMLElement;
+
+        expect(withId.length).toBe(1);
+        expect(withId[0].tagName.toLowerCase()).toBe('p-menubar');
+        expect(host.querySelector('.p-menubar-button')!.getAttribute('aria-controls')).toBe(rootList.id);
+        expect(host.querySelectorAll(`[id="${rootList.id}"]`).length).toBe(1);
+    });
+
+    it('should pass runtime changes of autoHide and autoHideDelay to the service', async () => {
+        const service = fixture.debugElement.query(By.directive(Menubar)).injector.get(MenubarService);
+
+        fixture.componentInstance.autoHide = true;
+        fixture.componentInstance.autoHideDelay = 300;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(menubar.autoHide()).toBe(true);
+        expect(service.autoHide).toBe(true);
+        expect(service.autoHideDelay).toBe(300);
+    });
+
+    it('should rebuild the media query when the breakpoint changes', async () => {
+        expect((menubar as any).query().media).toBe('(max-width: 960px)');
+
+        fixture.componentInstance.bp = '200px';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect((menubar as any).query().media).toBe('(max-width: 200px)');
+    });
+
+    it('should clear the type-ahead timeout on destroy', () => {
+        vi.useFakeTimers();
+        const rootList = host.querySelector('ul[pMenubarSub]') as HTMLElement;
+
+        rootList.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', bubbles: true }));
+        expect(menubar.searchValue()).toBe('e');
+
+        fixture.destroy();
+        vi.advanceTimersByTime(500);
+
+        expect(menubar.searchValue()).toBe('e');
+    });
+});
 
 describe('Menubar', () => {
     let component: TestBasicMenubarComponent;
@@ -1145,15 +1292,15 @@ describe('Menubar', () => {
             const button = () => fixture.debugElement.query(By.css('.p-menubar-button')).nativeElement;
 
             expect(generatedId).toMatch(/^pn_id_/);
-            expect(list().id).toBe(generatedId);
-            expect(button().getAttribute('aria-controls')).toBe(generatedId);
+            expect(list().id).toBe(`${generatedId}_list`);
+            expect(button().getAttribute('aria-controls')).toBe(`${generatedId}_list`);
 
             component.id = 'custom-menubar';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(list().id).toBe('custom-menubar');
-            expect(button().getAttribute('aria-controls')).toBe('custom-menubar');
+            expect(list().id).toBe('custom-menubar_list');
+            expect(button().getAttribute('aria-controls')).toBe('custom-menubar_list');
             expect(list().querySelector('li[role="menuitem"]').id).toBe('custom-menubar_0');
         });
 
