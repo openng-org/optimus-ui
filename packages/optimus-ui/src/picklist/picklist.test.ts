@@ -5,7 +5,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { provideOptimus } from '@openng/optimus-ui/config';
+import type { ScrollerOptions } from '@openng/optimus-ui/api';
 import { Listbox } from '@openng/optimus-ui/listbox';
+import { Scroller } from '@openng/optimus-ui/scroller';
 import {
     PickListMoveAllToSourceEvent,
     PickListMoveAllToTargetEvent,
@@ -417,6 +419,28 @@ describe('PickList', () => {
             expect(picklistComponent.target().length).toBe(2);
             expect(picklistComponent.source()).toEqual([]);
             expect(component.moveAllToSourceEvent).toBeNull();
+        });
+
+        it.each(['source', 'target'] as const)('should turn lazy loading off in the scroller when the %s options no longer enable it', (list) => {
+            component[`${list}VirtualScroll`] = true;
+            component[`${list}VirtualScrollItemSize`] = 32;
+            fixture.detectChanges();
+
+            const setOptions = (options: ScrollerOptions) => {
+                picklistComponent[`${list}VirtualScrollOptions`] = options;
+                picklistComponent.cd.markForCheck();
+                fixture.detectChanges();
+            };
+            const scroller: Scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
+            const moveAllDisabled = () => (list === 'source' ? picklistComponent.moveAllRightDisabled() : picklistComponent.moveAllLeftDisabled());
+
+            setOptions({ lazy: true });
+            expect(scroller.lazy).toBe(true);
+            expect(moveAllDisabled()).toBe(true);
+
+            setOptions({});
+            expect(scroller.lazy).toBe(false);
+            expect(moveAllDisabled()).toBe(false);
         });
 
         it('should only move source entries that are still in the lazy list on moveRight', () => {

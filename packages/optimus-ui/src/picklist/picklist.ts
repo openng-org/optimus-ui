@@ -171,7 +171,7 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     [filterPlaceHolder]="sourceFilterPlaceholder"
                     [dragdrop]="isDragDropEnabled()"
                     [dropListData]="source()"
-                    [lazy]="sourceLazy"
+                    [lazy]="isLazy(SOURCE_LIST)"
                     [virtualScroll]="sourceVirtualScroll"
                     [virtualScrollItemSize]="sourceVirtualScrollItemSize"
                     [virtualScrollOptions]="sourceVirtualScrollOptions"
@@ -320,7 +320,7 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     [filterPlaceHolder]="targetFilterPlaceholder"
                     [dragdrop]="isDragDropEnabled()"
                     [dropListData]="target()"
-                    [lazy]="targetLazy"
+                    [lazy]="isLazy(TARGET_LIST)"
                     [virtualScroll]="targetVirtualScroll"
                     [virtualScrollItemSize]="targetVirtualScrollItemSize"
                     [virtualScrollOptions]="targetVirtualScrollOptions"
@@ -1612,7 +1612,7 @@ export class PickList extends BaseComponent {
         return items.filter((item) => !this.isOptionDisabled(item, listType) && findIndexInList(item, list || []) !== -1);
     }
 
-    private isLazy(listType: number): boolean {
+    isLazy(listType: number): boolean {
         const isSource = listType === this.SOURCE_LIST;
         const lazy = isSource ? this.sourceLazy : this.targetLazy;
         const virtualScroll = isSource ? this.sourceVirtualScroll : this.targetVirtualScroll;
