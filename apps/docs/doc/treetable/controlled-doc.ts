@@ -16,7 +16,7 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
         </app-docsectiontext>
         <div class="card">
             <p-button (click)="toggleApplications()" label="Toggle Applications" class="block mb-4" />
-            <p-deferred-demo (load)="loadDemoData()">
+            <p-deferred-demo (loaded)="loadDemoData()">
                 <p-treetable [value]="files" [scrollable]="true" [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header>
                         <tr>

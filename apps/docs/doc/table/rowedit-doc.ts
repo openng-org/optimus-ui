@@ -34,7 +34,7 @@ import { ToastModule } from '@openng/optimus-ui/toast';
                 whose key is the dataKey of the record where the value is any arbitrary number greater than zero.
             </p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-toast />
                 <p-table [value]="products" dataKey="id" editMode="row" [tableStyle]="{ 'min-width': '50rem' }">

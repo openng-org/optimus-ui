@@ -34,11 +34,11 @@ type Keys = {
 const DEFAULT_MASKS: Record<KeyFilterPattern, RegExp> = {
     pint: /^[\d]*$/,
     int: /^[-]?[\d]*$/,
-    pnum: /^[\d\.]*$/,
-    money: /^[\d\.\s,]*$/,
-    num: /^[-]?[\d\.]*$/,
+    pnum: /^[\d.]*$/,
+    money: /^[\d.\s,]*$/,
+    num: /^[-]?[\d.]*$/,
     hex: /^[0-9a-f]*$/i,
-    email: /^[a-z0-9_\.\-@]*$/i,
+    email: /^[a-z0-9_.\-@]*$/i,
     alpha: /^[a-z_]*$/i,
     alphanum: /^[a-z0-9_]*$/i
 };
@@ -223,7 +223,6 @@ export class KeyFilter implements Validator {
 
         let c = this.getCharCode(e);
         let cc = String.fromCharCode(c);
-        let ok = true;
 
         if (!browser.mozilla && (this.isSpecialKey(e) || !cc)) {
             return;
@@ -232,7 +231,7 @@ export class KeyFilter implements Validator {
         let existingValue = this.el.nativeElement.value || '';
         let combinedValue = existingValue + cc;
 
-        ok = (<RegExp>this.regex).test(combinedValue);
+        const ok = (<RegExp>this.regex).test(combinedValue);
 
         if (!ok) {
             e.preventDefault();

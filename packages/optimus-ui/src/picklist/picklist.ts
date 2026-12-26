@@ -1415,7 +1415,6 @@ export class PickList extends BaseComponent {
                 this.selectedItemsTarget = [...this.selectedItemsTarget, ...itemsToMove];
             }
 
-            itemsToMove = [];
             this.selectedItemsSource = [];
 
             if (this.filterValueTarget) {
@@ -1464,7 +1463,7 @@ export class PickList extends BaseComponent {
                     this.source()?.push(this.target()?.splice(findIndexInList(selectedItem, this.target()), 1)[0]);
 
                     if (this.visibleOptionsTarget?.includes(selectedItem)) {
-                        this.visibleOptionsTarget.splice(findIndexInList(selectedItem, this.visibleOptionsTarget), 1)[0];
+                        this.visibleOptionsTarget.splice(findIndexInList(selectedItem, this.visibleOptionsTarget), 1);
                     }
                 }
             }
@@ -1474,7 +1473,6 @@ export class PickList extends BaseComponent {
             if (this.keepSelection) {
                 this.selectedItemsSource = [...this.selectedItemsSource, itemsToMove];
             }
-            itemsToMove = [];
             this.selectedItemsTarget = [];
 
             if (this.filterValueSource) {
@@ -1529,7 +1527,7 @@ export class PickList extends BaseComponent {
         if (listType === this.SOURCE_LIST) {
             if (isTransfer) {
                 // Moving from target to source
-                let itemsToMove: any[] = [];
+                let itemsToMove: any[];
 
                 // Check if dragged item is in selected items
                 if (this.selectedItemsTarget && this.selectedItemsTarget.length > 0 && findIndexInList(event.item.data, this.selectedItemsTarget) !== -1) {
@@ -1587,7 +1585,7 @@ export class PickList extends BaseComponent {
         } else {
             if (isTransfer) {
                 // Moving from source to target
-                let itemsToMove: any[] = [];
+                let itemsToMove: any[];
 
                 // Check if dragged item is in selected items
                 if (this.selectedItemsSource && this.selectedItemsSource.length > 0 && findIndexInList(event.item.data, this.selectedItemsSource) !== -1) {
@@ -1819,7 +1817,6 @@ export class PickList extends BaseComponent {
         if (this.styleElement) {
             this.renderer.removeChild(this.document.head, this.styleElement);
             this.styleElement = null;
-            ``;
         }
     }
 

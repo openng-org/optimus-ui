@@ -478,6 +478,7 @@ export enum TableClasses {
     /**
      * Class name of the row editor cancel element
      */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values -- alias of pcRowEditorCancel, both names are public API
     rowEditorCancel = 'p-datatable-row-editor-cancel',
     /**
      * Class name of the frozen column element

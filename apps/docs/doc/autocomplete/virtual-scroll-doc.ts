@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteModule } from '@openng/optimus-ui/autocomplete';
 import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
@@ -24,7 +24,7 @@ interface AutoCompleteCompleteEvent {
         </div>
         <app-code></app-code>`
 })
-export class VirtualScrollDoc {
+export class VirtualScrollDoc implements OnInit {
     selectedItem: any;
 
     filteredItems: any[] | undefined;

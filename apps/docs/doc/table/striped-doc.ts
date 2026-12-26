@@ -13,7 +13,7 @@ import { TableModule } from '@openng/optimus-ui/table';
     template: ` <app-docsectiontext>
             <p>Alternating rows are displayed when <i>stripedRows</i> property is present.</p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table [value]="products" stripedRows [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header>

@@ -390,7 +390,7 @@ describe('ToggleButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(toggleButtonInstance.size).toBe('large');
+            expect(toggleButtonInstance.size()).toBe('large');
         });
     });
 
@@ -634,6 +634,24 @@ describe('ToggleButton', () => {
             fixture.detectChanges();
 
             expect(toggleButtonInstance.checked).toBe(initialChecked); // Should not change when disabled
+            expect(toggleButtonElement.nativeElement.getAttribute('tabindex')).toBe('-1');
+        });
+
+        it('should be removed from the tab order when disabled even with an explicit tabindex', async () => {
+            component.tabindex = 5;
+            component.disabled = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(toggleButtonElement.nativeElement.getAttribute('tabindex')).toBe('-1');
+
+            component.disabled = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(toggleButtonElement.nativeElement.getAttribute('tabindex')).toBe('5');
         });
     });
 
@@ -1148,18 +1166,14 @@ describe('ToggleButton', () => {
                 checked: boolean = false;
                 disabled: boolean = false;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.checked ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
-                        };
-                    },
-                    content: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.$disabled() ? 'gray' : 'green'
-                            } as any
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.checked ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
+                    }),
+                    content: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.$disabled() ? 'gray' : 'green'
+                        } as any
+                    })
                 };
             }
 
@@ -1207,13 +1221,11 @@ describe('ToggleButton', () => {
                 checked: boolean = false;
                 clickCount: number = 0;
                 pt = {
-                    content: ({ instance }: any) => {
-                        return {
-                            onclick: (event: Event) => {
-                                this.clickCount++;
-                            }
-                        };
-                    }
+                    content: ({ instance }: any) => ({
+                        onclick: (event: Event) => {
+                            this.clickCount++;
+                        }
+                    })
                 };
             }
 
