@@ -1022,6 +1022,36 @@ describe('DatePicker', () => {
             expect(inputElement).toBeTruthy(); // Basic check that element exists
         });
 
+        it.each([
+            { start: 0, weekends: false, adjacent: false, day: 15, home: 13, end: 19 },
+            { start: 1, weekends: false, adjacent: false, day: 15, home: 14, end: 20 },
+            { start: 0, weekends: true, adjacent: false, day: 16, home: 14, end: 18 },
+            { start: 0, weekends: false, adjacent: false, day: 1, home: 1, end: 5 },
+            { start: 0, weekends: false, adjacent: true, day: 3, home: -1, end: 5 }
+        ])('should focus enabled week boundaries $home and $end from December $day', async ({ start, weekends, adjacent, day, home, end }) => {
+            const grid = TestBed.createComponent(TestDatePickerComponent);
+            const host = grid.componentInstance;
+            host.inline = true;
+            host.firstDayOfWeek = start;
+            host.disabledDays = weekends ? [0, 6] : [];
+            host.selectOtherMonths = adjacent;
+            host.selectedDate = new Date(2026, 11, day);
+            await grid.whenStable();
+
+            const picker = grid.debugElement.query(By.css('p-datepicker')).componentInstance;
+            const cell = (date: number) => grid.nativeElement.querySelector(`span[data-date='${picker.formatDateKey(new Date(2026, 11, date))}']`);
+            const press = (date: number, which: number) => {
+                const event = new KeyboardEvent('keydown', { bubbles: true });
+                Object.defineProperty(event, 'which', { value: which });
+                cell(date).dispatchEvent(event);
+            };
+
+            press(day, 36);
+            expect(document.activeElement).toBe(cell(home));
+            press(home, 35);
+            expect(document.activeElement).toBe(cell(end));
+        });
+
         it('should handle Escape key to close calendar', async () => {
             const inputElement = testFixture.debugElement.query(By.css('input'));
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;

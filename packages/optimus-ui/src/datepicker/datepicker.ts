@@ -2380,28 +2380,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             //home
-            case 36: {
-                cellContent.tabIndex = '-1';
-                const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-                const firstDayDateKey = this.formatDateKey(firstDayDate);
-                const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}']:not(.p-disabled):not(.p-ink)`);
-                if (firstDayCell) {
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                }
-                event.preventDefault();
-                break;
-            }
-
-            //end
+            case 36:
             case 35: {
-                cellContent.tabIndex = '-1';
-                const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-                const lastDayDateKey = this.formatDateKey(lastDayDate);
-                const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
-                if (lastDayCell) {
-                    lastDayCell.tabIndex = '0';
-                    lastDayCell.focus();
+                const days = find(cell.parentElement, 'span[data-date]:not(.p-disabled)') as HTMLElement[];
+                const target = event.which === 36 ? days[0] : days[days.length - 1];
+                if (target) {
+                    cellContent.tabIndex = -1;
+                    target.tabIndex = 0;
+                    target.focus();
                 }
                 event.preventDefault();
                 break;
