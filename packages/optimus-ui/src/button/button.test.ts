@@ -1584,3 +1584,36 @@ describe('ButtonDirective', () => {
         });
     });
 });
+
+// Anchor styled as a button with the pButton directive
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <a pButton href="#">
+            <span pButtonLabel>Anchor Button</span>
+        </a>
+    `
+})
+class TestAnchorButtonDirectiveComponent {}
+
+describe('ButtonDirective on an anchor', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            declarations: [TestAnchorButtonDirectiveComponent],
+            imports: [ButtonDirective, ButtonLabel],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    it('should not underline the anchor like a default link', async () => {
+        const anchorFixture = TestBed.createComponent(TestAnchorButtonDirectiveComponent);
+        anchorFixture.detectChanges();
+        await anchorFixture.whenStable();
+
+        const anchorElement: HTMLAnchorElement = anchorFixture.nativeElement.querySelector('a');
+
+        expect(anchorElement.classList.contains('p-button')).toBe(true);
+        expect(getComputedStyle(anchorElement).textDecorationLine).toBe('none');
+    });
+});
