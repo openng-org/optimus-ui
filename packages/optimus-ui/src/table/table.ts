@@ -2661,6 +2661,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         const field = this.groupRowsBy || this.dataKey;
         const rows: any[] = [...(this.frozenValue ?? []), ...(this.value ?? [])];
         const collapsedRows = Object.keys(this.expandedRowKeys)
+            .filter((key) => this.expandedRowKeys[key] === true)
             .map((key) => rows.find((rowData) => String(ObjectUtils.resolveFieldData(rowData, field)) === key))
             .filter((rowData) => rowData != null);
 

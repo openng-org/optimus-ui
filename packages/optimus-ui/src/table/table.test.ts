@@ -2269,6 +2269,14 @@ describe('Table single row expand mode', () => {
         expect(host.events).toEqual(['expand A']);
     });
 
+    it('should not emit onRowCollapse for a row whose expandedRowKeys value is false', async () => {
+        const { host, click } = await setup({ expandedRowKeys: { 3: false } });
+
+        click(0);
+
+        expect(host.events).toEqual(['expand A']);
+    });
+
     it('should keep the other rows open in multiple mode', async () => {
         const { fixture, host, click } = await setup({ rowExpandMode: 'multiple' });
 
