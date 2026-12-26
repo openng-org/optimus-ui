@@ -360,6 +360,21 @@ describe('Knob', () => {
 
             expect(mouseUpEvent.preventDefault).toHaveBeenCalled();
         });
+
+        it('should remove both window listeners when the drag ends', () => {
+            const svgElement = fixture.debugElement.query(By.css('svg'));
+
+            svgElement.nativeElement.dispatchEvent(new MouseEvent('mousedown'));
+            window.dispatchEvent(new MouseEvent('mouseup', { cancelable: true }));
+
+            expect(knobInstance.windowMouseMoveListener).toBeNull();
+            expect(knobInstance.windowMouseUpListener).toBeNull();
+
+            const laterMouseUp = new MouseEvent('mouseup', { cancelable: true });
+            window.dispatchEvent(laterMouseUp);
+
+            expect(laterMouseUp.defaultPrevented).toBe(false);
+        });
     });
 
     describe('Touch Interaction Tests', () => {
@@ -511,6 +526,30 @@ describe('Knob', () => {
             svgElement.nativeElement.dispatchEvent(clickEvent);
 
             expect(knobInstance.updateValue).not.toHaveBeenCalled();
+        });
+
+        it('should remove both window listeners when the knob becomes readonly during a drag', () => {
+            const svgElement = fixture.debugElement.query(By.css('svg'));
+
+            svgElement.nativeElement.dispatchEvent(new MouseEvent('mousedown'));
+            component.readonly = true;
+            fixture.detectChanges();
+            window.dispatchEvent(new MouseEvent('mouseup', { cancelable: true }));
+
+            expect(knobInstance.windowMouseMoveListener).toBeNull();
+            expect(knobInstance.windowMouseUpListener).toBeNull();
+        });
+
+        it('should remove both window touch listeners when the knob becomes readonly during a touch drag', () => {
+            const svgElement = fixture.debugElement.query(By.css('svg'));
+
+            svgElement.nativeElement.dispatchEvent(new TouchEvent('touchstart', { cancelable: true }));
+            component.readonly = true;
+            fixture.detectChanges();
+            window.dispatchEvent(new TouchEvent('touchend', { cancelable: true }));
+
+            expect(knobInstance.windowTouchMoveListener).toBeNull();
+            expect(knobInstance.windowTouchEndListener).toBeNull();
         });
 
         it('should emit onChange events', async () => {
