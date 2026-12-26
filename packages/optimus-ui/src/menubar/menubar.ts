@@ -1276,7 +1276,12 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
                         const isOutsideMenuButton = this.mobileActive() && menubutton?.nativeElement !== event.target && !menubutton?.nativeElement?.contains(event.target);
 
                         if (isOutsideContainer) {
-                            isOutsideMenuButton ? this.mobileActive.set(false) : this.hide();
+                            if (isOutsideMenuButton) {
+                                this.activeItemPath.set([]);
+                                this.mobileActive.set(false);
+                            } else {
+                                this.hide();
+                            }
                         }
                     })
                 );
