@@ -2172,3 +2172,43 @@ describe('DatePicker overlay alignment when its size changes', () => {
         expect(parsedDate2.getDate()).toEqual(10);
     });
 });
+
+describe('DatePicker text input without keydown', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [DatePicker, ReactiveFormsModule],
+        template: `<p-datepicker dateFormat="dd.mm.yy" [formControl]="control" />`
+    })
+    class DatePickerInputTypeHostComponent {
+        control = new FormControl<Date | null>(null);
+    }
+
+    let fixture: ComponentFixture<DatePickerInputTypeHostComponent>;
+    let dateInput: HTMLInputElement;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [DatePickerInputTypeHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(DatePickerInputTypeHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        dateInput = fixture.nativeElement.querySelector('p-datepicker input');
+    });
+
+    function insertWithoutKeydown(text: string, inputType: string) {
+        dateInput.value = text;
+        dateInput.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }));
+    }
+
+    it.each(['insertFromPaste', 'insertFromDrop', 'insertReplacementText'])('should pass a date inserted by %s to the form control', (inputType) => {
+        insertWithoutKeydown('29.02.2024', inputType);
+
+        const value = fixture.componentInstance.control.value;
+        expect(value).toBeInstanceOf(Date);
+        expect([value!.getFullYear(), value!.getMonth(), value!.getDate()]).toEqual([2024, 1, 29]);
+    });
+});

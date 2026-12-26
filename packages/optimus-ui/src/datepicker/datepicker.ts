@@ -58,6 +58,11 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Subscription } from 'rxjs';
 import { DatePickerStyle } from './style/datepickerstyle';
 
+/**
+ * Input types that change the text without a preceding keydown: pasted text, dropped text and text the browser fills in.
+ */
+const INPUT_TYPES_WITHOUT_KEYDOWN = ['insertFromPaste', 'insertFromDrop', 'insertReplacementText'];
+
 export const DATEPICKER_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
     useExisting: forwardRef(() => DatePicker),
@@ -3040,7 +3045,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     onUserInput(event: InputEvent) {
         // IE 11 Workaround for input placeholder : https://github.com/primefaces/primeng/issues/2026
 
-        if (!this.isKeydown && event.inputType !== 'insertFromPaste') {
+        if (!this.isKeydown && !INPUT_TYPES_WITHOUT_KEYDOWN.includes(event.inputType)) {
             return;
         }
         this.isKeydown = false;
