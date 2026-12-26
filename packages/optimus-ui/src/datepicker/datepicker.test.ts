@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
@@ -3051,5 +3052,85 @@ describe('DatePicker server-side rendering', () => {
         expect(element.getAttribute('data-pc-name')).toBe('datepicker');
         expect(element.classList.contains('SSR_PT_CLASS')).toBe(true);
         expect(element.getAttribute('aria-label')).toBe('SSR label');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [DatePicker, FormField],
+    template: `<p-datepicker [inline]="true" [showTime]="showTime()" [timeOnly]="timeOnly()" [selectionMode]="selectionMode()" [defaultDate]="defaultDate()" [formField]="form.date" />`
+})
+class SignalFormDatePickerComponent {
+    showTime = signal(true);
+    timeOnly = signal(false);
+    selectionMode = signal<'single' | 'multiple' | 'range'>('single');
+    defaultDate = signal<Date | null>(null);
+    model = signal<{ date: any }>({ date: new Date(2020, 1, 7, 14, 30) });
+    form = form(this.model);
+}
+
+describe('DatePicker initial value of a signal form', () => {
+    let fixture: ComponentFixture<SignalFormDatePickerComponent>;
+    let host: SignalFormDatePickerComponent;
+
+    const text = (selector: string) => fixture.nativeElement.querySelector(selector)?.textContent.trim();
+    const month = () => `${text('.p-datepicker-select-month')} ${text('.p-datepicker-select-year')}`;
+    const time = () => `${text('[data-pc-section="hour"]')}:${text('[data-pc-section="minute"]')}`;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ imports: [SignalFormDatePickerComponent], providers: [provideZonelessChangeDetection()] });
+        fixture = TestBed.createComponent(SignalFormDatePickerComponent);
+        host = fixture.componentInstance;
+    });
+
+    it('should show the month, day and time of the value', async () => {
+        await fixture.whenStable();
+
+        expect(month()).toBe('February 2020');
+        expect(text('.p-datepicker-day-selected')).toBe('7');
+        expect(time()).toBe('14:30');
+    });
+
+    it('should keep the hour of the value when the minute is changed', async () => {
+        await fixture.whenStable();
+
+        const increment = fixture.nativeElement.querySelector('[data-pc-section="minutepicker"] button') as HTMLElement;
+        increment.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        increment.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        await fixture.whenStable();
+
+        expect(host.model().date).toEqual(new Date(2020, 1, 7, 14, 31));
+    });
+
+    it('should show the time of the value with timeOnly', async () => {
+        host.showTime.set(false);
+        host.timeOnly.set(true);
+        await fixture.whenStable();
+
+        expect(time()).toBe('14:30');
+    });
+
+    it('should show the end of a range instead of defaultDate', async () => {
+        host.selectionMode.set('range');
+        host.defaultDate.set(new Date(2019, 4, 5, 8, 20));
+        host.model.set({ date: [new Date(2020, 0, 3, 9, 15), new Date(2020, 1, 7, 14, 30)] });
+        await fixture.whenStable();
+
+        expect(month()).toBe('February 2020');
+        expect(time()).toBe('14:30');
+    });
+
+    it.each([
+        ['null', 'single', null],
+        ['an empty selection', 'multiple', []],
+        ['an invalid date', 'single', new Date(NaN)]
+    ] as const)('should show defaultDate when the value is %s', async (_, selectionMode, date) => {
+        host.selectionMode.set(selectionMode);
+        host.defaultDate.set(new Date(2019, 4, 5, 8, 20));
+        host.model.set({ date });
+        await fixture.whenStable();
+
+        expect(month()).toBe('May 2019');
+        expect(time()).toBe('08:20');
     });
 });
