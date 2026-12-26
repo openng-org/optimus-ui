@@ -8,6 +8,12 @@ import { ProgressBarStyle } from './style/progressbarstyle';
 
 const PROGRESSBAR_INSTANCE = new InjectionToken<ProgressBar>('PROGRESSBAR_INSTANCE');
 
+function toOptionalNumber(value: unknown): number | undefined {
+    const result = numberAttribute(value);
+
+    return isNaN(result) ? undefined : result;
+}
+
 /**
  * ProgressBar is a process status indicator.
  * @group Components
@@ -18,7 +24,7 @@ const PROGRESSBAR_INSTANCE = new InjectionToken<ProgressBar>('PROGRESSBAR_INSTAN
     imports: [CommonModule, SharedModule, Bind],
     template: `
         @if (mode === 'determinate') {
-            <div [class]="cn(cx('value'), valueStyleClass)" [pBind]="ptm('value')" [style.width]="value + '%'" [style.display]="'flex'" [style.background]="color" [attr.data-p]="dataP">
+            <div [class]="cn(cx('value'), valueStyleClass)" [pBind]="ptm('value')" [style.width]="value != null ? value + '%' : null" [style.display]="'flex'" [style.background]="color" [attr.data-p]="dataP">
                 <div [class]="cx('label')" [pBind]="ptm('label')" [attr.data-p]="dataP">
                     @if (showValue && !contentTemplate && !_contentTemplate) {
                         <div [style.display]="value != null && value !== 0 ? 'flex' : 'none'">{{ value }}{{ unit }}</div>
@@ -39,7 +45,7 @@ const PROGRESSBAR_INSTANCE = new InjectionToken<ProgressBar>('PROGRESSBAR_INSTAN
         '[attr.aria-valuemin]': '0',
         '[attr.aria-valuenow]': 'value',
         '[attr.aria-valuemax]': '100',
-        '[attr.aria-level]': 'value + unit',
+        '[attr.aria-valuetext]': 'value != null ? value + unit : null',
         '[class]': "cn(cx('root'), styleClass)",
         '[attr.data-p]': 'dataP'
     },
@@ -56,7 +62,7 @@ export class ProgressBar extends BaseComponent<ProgressBarPassThrough> {
      * Current value of the progress.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) value: number | undefined;
+    @Input({ transform: toOptionalNumber }) value: number | undefined;
     /**
      * Whether to display the progress bar value.
      * @group Props
