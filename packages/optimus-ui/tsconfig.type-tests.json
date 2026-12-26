@@ -4,7 +4,7 @@
         "noEmit": true,
         "strict": true,
         "paths": {
-            "@openng/optimus-ui/cascadeselect": ["./dist/types/openng-optimus-ui-cascadeselect.d.ts"]
+            "@openng/optimus-ui/*": ["./dist/types/openng-optimus-ui-*.d.ts"]
         }
     },
     "angularCompilerOptions": {
