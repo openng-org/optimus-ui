@@ -156,6 +156,40 @@ export declare namespace ToggleSwitchTokenSections {
          * @designToken toggleswitch.checked.hover.background
          */
         checkedHoverBackground?: string;
+        /**
+         * Sm of root
+         */
+        sm?: {
+            /**
+             * Sm width of root
+             *
+             * @designToken toggleswitch.sm.width
+             */
+            width?: string;
+            /**
+             * Sm height of root
+             *
+             * @designToken toggleswitch.sm.height
+             */
+            height?: string;
+        };
+        /**
+         * Lg of root
+         */
+        lg?: {
+            /**
+             * Lg width of root
+             *
+             * @designToken toggleswitch.lg.width
+             */
+            width?: string;
+            /**
+             * Lg height of root
+             *
+             * @designToken toggleswitch.lg.height
+             */
+            height?: string;
+        };
     }
 
     interface Handle {
@@ -225,6 +259,28 @@ export declare namespace ToggleSwitchTokenSections {
          * @designToken toggleswitch.handle.checked.hover.color
          */
         checkedHoverColor?: string;
+        /**
+         * Sm of handle
+         */
+        sm?: {
+            /**
+             * Sm size of handle
+             *
+             * @designToken toggleswitch.handle.sm.size
+             */
+            size?: string;
+        };
+        /**
+         * Lg of handle
+         */
+        lg?: {
+            /**
+             * Lg size of handle
+             *
+             * @designToken toggleswitch.handle.lg.size
+             */
+            size?: string;
+        };
     }
 
     /* Static Sections */

@@ -114,32 +114,32 @@ export const style = /*css*/ `
     }
 
     .p-toggleswitch-sm {
-        width: 2rem;
-        height: 1.25rem;
+        width: dt('toggleswitch.sm.width');
+        height: dt('toggleswitch.sm.height');
     }
 
     .p-toggleswitch-sm .p-toggleswitch-handle {
-        width: 0.75rem;
-        height: 0.75rem;
-        margin-block-start: -0.375rem;
+        width: dt('toggleswitch.handle.sm.size');
+        height: dt('toggleswitch.handle.sm.size');
+        margin-block-start: calc(-1 * calc(dt('toggleswitch.handle.sm.size') / 2));
     }
 
     .p-toggleswitch-sm.p-toggleswitch-checked .p-toggleswitch-handle {
-        inset-inline-start: calc(2rem - (0.75rem + dt('toggleswitch.gap')));
+        inset-inline-start: calc(dt('toggleswitch.sm.width') - calc(dt('toggleswitch.handle.sm.size') + dt('toggleswitch.gap')));
     }
 
     .p-toggleswitch-lg {
-        width: 3rem;
-        height: 1.75rem;
+        width: dt('toggleswitch.lg.width');
+        height: dt('toggleswitch.lg.height');
     }
 
     .p-toggleswitch-lg .p-toggleswitch-handle {
-        width: 1.25rem;
-        height: 1.25rem;
-        margin-block-start: -0.625rem;
+        width: dt('toggleswitch.handle.lg.size');
+        height: dt('toggleswitch.handle.lg.size');
+        margin-block-start: calc(-1 * calc(dt('toggleswitch.handle.lg.size') / 2));
     }
 
     .p-toggleswitch-lg.p-toggleswitch-checked .p-toggleswitch-handle {
-        inset-inline-start: calc(3rem - (1.25rem + dt('toggleswitch.gap')));
+        inset-inline-start: calc(dt('toggleswitch.lg.width') - calc(dt('toggleswitch.handle.lg.size') + dt('toggleswitch.gap')));
     }
 `;
