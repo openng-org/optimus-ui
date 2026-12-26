@@ -21,6 +21,7 @@ import {
     QueryList,
     Renderer2,
     signal,
+    SimpleChanges,
     TemplateRef,
     ViewChild,
     ViewEncapsulation
@@ -233,7 +234,7 @@ export class MenubarService {
     `,
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[attr.id]': 'root ? menuId : null',
+        '[attr.id]': "root ? menuId + '_list' : null",
         '[attr.aria-activedescendant]': 'focusedItemId',
         '[class]': "level === 0 ? cx('rootList') : cx('submenu')",
         '[attr.role]': "'menubar'",
@@ -392,7 +393,7 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
                 role="button"
                 [attr.aria-haspopup]="model.length && model.length > 0 ? true : false"
                 [attr.aria-expanded]="mobileActive"
-                [attr.aria-controls]="id"
+                [attr.aria-controls]="id + '_list'"
                 [attr.aria-label]="config.translation.aria.navigation"
                 [class]="cx('button')"
                 [pBind]="ptm('button')"
@@ -609,7 +610,8 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
             if (isNotEmpty(path)) {
                 this.bindOutsideClickListener();
                 this.bindResizeListener();
-            } else {
+            } else if (!this.mobileActive) {
+                // an open mobile menu keeps its listeners until it is closed, even with no active item
                 this.unbindOutsideClickListener();
                 this.unbindResizeListener();
             }
@@ -624,6 +626,27 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
             this.hide();
         });
         this.id = this.id || uuid('pn_id_');
+    }
+
+    onChanges(changes: SimpleChanges): void {
+        if (changes.autoHide) {
+            this.menubarService.autoHide = this.autoHide;
+        }
+
+        if (changes.autoHideDelay) {
+            this.menubarService.autoHideDelay = this.autoHideDelay;
+        }
+
+        if (changes.breakpoint && !changes.breakpoint.firstChange) {
+            const queryMatches = this.queryMatches();
+
+            this.unbindMatchMediaListener();
+            this.bindMatchMediaListener();
+
+            if (this.queryMatches() !== queryMatches) {
+                this.matchMediaListener?.();
+            }
+        }
     }
 
     /**
@@ -730,7 +753,7 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
                 this.matchMediaListener = () => {
                     this.queryMatches.set(query.matches);
-                    this.mobileActive = false;
+                    this.closeMobileMenu();
                     this.cd.markForCheck();
                 };
 
@@ -1241,7 +1264,7 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
                         this.hide(event, true);
                     }
 
-                    this.mobileActive = false;
+                    this.closeMobileMenu();
                 });
             }
         }
@@ -1255,10 +1278,19 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
                     const isOutsideMenuButton = this.mobileActive && this.menubutton?.nativeElement !== event.target && !this.menubutton?.nativeElement?.contains(event.target);
 
                     if (isOutsideContainer) {
-                        isOutsideMenuButton ? (this.mobileActive = false) : this.hide();
+                        isOutsideMenuButton ? this.closeMobileMenu() : this.hide();
                     }
                 });
             }
+        }
+    }
+
+    private closeMobileMenu() {
+        this.mobileActive = false;
+
+        if (isEmpty(this.activeItemPath())) {
+            this.unbindOutsideClickListener();
+            this.unbindResizeListener();
         }
     }
 
@@ -1277,6 +1309,11 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
     }
 
     onDestroy() {
+        if (this.searchTimeout) {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = null;
+        }
+
         this.mouseLeaveSubscriber?.unsubscribe();
         this.unbindOutsideClickListener();
         this.unbindResizeListener();
