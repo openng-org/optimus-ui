@@ -1476,7 +1476,7 @@ describe('ToastItem', () => {
             fixture.detectChanges();
         });
 
-        it('should initialize timeout for non-sticky messages', async () => {
+        it('should initialize timeout for non-sticky messages', () => {
             component.message = {
                 severity: 'success',
                 summary: 'Auto Close',
@@ -1485,13 +1485,19 @@ describe('ToastItem', () => {
             };
             component.life = 1000;
 
-            component.initTimeout();
+            // Fake timers keep the test synchronous, so no real hover can clear the timeout halfway.
+            vi.useFakeTimers();
+            try {
+                component.initTimeout();
+                vi.advanceTimersByTime(999);
+                expect(component.visible()).toBe(true);
 
-            await new Promise((resolve) => setTimeout(resolve, 1100));
-            await fixture.whenStable();
-
-            // After timeout, visible should be set to false (onClose emits after animation ends)
-            expect(component.visible()).toBe(false);
+                vi.advanceTimersByTime(1);
+                // After timeout, visible should be set to false (onClose emits after animation ends)
+                expect(component.visible()).toBe(false);
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('should not initialize timeout for sticky messages', () => {

@@ -63,6 +63,7 @@ packages/optimus-ui/schematics/.esm-scope-fixture
 packages/optimus-ui/schematics/utils/versions.json
 # vitest browser-mode failure artifacts
 .vitest-attachments
+.vitest/
 __screenshots__
 
 # junit test reports
