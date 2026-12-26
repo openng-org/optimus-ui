@@ -16,7 +16,7 @@
 
     This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-menubar`. A tag that already has its own `[class]` binding next to `[styleClass]` is reported for manual review instead of being rewritten.
 
-- **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the root list and the menu items is generated as before; read the effective value from `$id()`.
+- **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the menu items is generated as before; read the effective value from `$id()`.
 
     **Before**
 
@@ -31,6 +31,8 @@
     ```
 
     This depends on how the member is used, so it is not suited to an automated codemod.
+
+- **Changed**: the root list's id is now `$id()` with a `_list` suffix, so a static `id` on `p-menubar` is no longer rendered twice. Code and styles that select the root list by `#<id>` need `#<id>_list`. Menu item ids are unchanged.
 
 - **Removed**: `_model` property (the backing field of the `model` input; read `model()`), the `mouseLeaveSubscriber` property of `Menubar` and `MenubarSub` (the subscriptions now end with the component through `takeUntilDestroyed()`), the `$pcMenubar` property (dead — nothing in the library read it; it only exposed a parent `Menubar` injected through the private `MENUBAR_INSTANCE` token, which was removed with it), and `onAfterContentInit()` (the `pTemplate` templates are now resolved by `computed()`s).
 
