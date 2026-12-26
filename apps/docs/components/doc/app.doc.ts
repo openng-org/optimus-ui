@@ -1,6 +1,6 @@
 import { Doc } from '@/domain/doc';
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnChanges, OnInit, Renderer2, signal, SimpleChanges, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnChanges, OnInit, Renderer2, signal, SimpleChanges, ViewEncapsulation, OnDestroy } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { switchMap, from, catchError, of, map } from 'rxjs';
 import { Meta, Title } from '@angular/platform-browser';
@@ -83,7 +83,7 @@ import { AppDocIssuesSection } from './app.docissuessection';
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None
 })
-export class AppDoc implements OnInit, OnChanges {
+export class AppDoc implements OnInit, OnChanges, OnDestroy {
     docTitle = input<string>('');
 
     docs = input<Doc[]>();
@@ -100,9 +100,7 @@ export class AppDoc implements OnInit, OnChanges {
 
     docType = input<'component' | 'page'>('component');
 
-    _componentName = computed(() => {
-        return this.componentName() || this.themeDocs() || this.header();
-    });
+    _componentName = computed(() => this.componentName() || this.themeDocs() || this.header());
 
     isComponentDoc = computed(() => !!(this.docs() && (this.apiDocs() || this.themeDocs() || this.ptDocs())));
 

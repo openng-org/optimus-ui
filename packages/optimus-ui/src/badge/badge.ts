@@ -1,3 +1,4 @@
+import { isPlatformServer } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, Directive, effect, inject, InjectionToken, Input, input, NgModule, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { addClass, createElement, hasClass, isNotEmpty, removeClass, uuid } from '@openng/optimus-ui-utils';
 import { SharedModule } from '@openng/optimus-ui/api';
@@ -91,8 +92,29 @@ export class BadgeDirective extends BaseComponent {
 
     _componentStyle = inject(BadgeStyle);
 
+    /**
+     * Element the badge is attached to. Most components (p-avatar, p-chip…) render their root on the host,
+     * so the badge goes on the host. Components whose host only wraps the root (p-button renders a
+     * <button data-pc-section="root"> inside) get it on that root element. The first child node cannot be used: it can be a
+     * comment or text node, which cannot hold children.
+     */
     private get activeElement(): HTMLElement {
-        return this.el.nativeElement.nodeName.indexOf('-') != -1 ? this.el.nativeElement.firstChild : this.el.nativeElement;
+        // Resolved once: after rendering, the badge itself can become the host's first element child.
+        return (this.badgeHost ??= this.resolveBadgeHost());
+    }
+
+    private badgeHost: HTMLElement | undefined;
+
+    private resolveBadgeHost(): HTMLElement {
+        const host: HTMLElement = this.el.nativeElement;
+
+        if (host.nodeName.indexOf('-') === -1) {
+            return host;
+        }
+
+        const root = host.firstElementChild as HTMLElement | null;
+
+        return root?.getAttribute('data-pc-section') === 'root' ? root : host;
     }
 
     private get canUpdateBadge(): boolean {
@@ -208,7 +230,9 @@ export class BadgeDirective extends BaseComponent {
     }
 
     private renderBadgeContent(): void {
-        if (this.disabled) {
+        // createElement builds the node with the global document, which does not exist during SSR.
+        // The badge is added once the directive initializes in the browser.
+        if (this.disabled || isPlatformServer(this.platformId)) {
             return;
         }
 

@@ -1758,13 +1758,11 @@ describe('PickList', () => {
             it('should access instance.disabled property in PT callback', async () => {
                 ptPicklist.disabled = true;
                 ptFixture.componentRef.setInput('pt', {
-                    sourceControls: ({ instance }) => {
-                        return {
-                            class: {
-                                DISABLED_STATE: instance?.disabled
-                            }
-                        };
-                    }
+                    sourceControls: ({ instance }) => ({
+                        class: {
+                            DISABLED_STATE: instance?.disabled
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1779,13 +1777,11 @@ describe('PickList', () => {
             it('should access instance.showSourceControls property in PT callback', async () => {
                 ptPicklist.showSourceControls = true;
                 ptFixture.componentRef.setInput('pt', {
-                    host: ({ instance }) => {
-                        return {
-                            class: {
-                                SOURCE_CONTROLS_VISIBLE: instance?.showSourceControls
-                            }
-                        };
-                    }
+                    host: ({ instance }) => ({
+                        class: {
+                            SOURCE_CONTROLS_VISIBLE: instance?.showSourceControls
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1799,13 +1795,11 @@ describe('PickList', () => {
             it('should access instance.showTargetControls property in PT callback', async () => {
                 ptPicklist.showTargetControls = true;
                 ptFixture.componentRef.setInput('pt', {
-                    host: ({ instance }) => {
-                        return {
-                            class: {
-                                TARGET_CONTROLS_VISIBLE: instance?.showTargetControls
-                            }
-                        };
-                    }
+                    host: ({ instance }) => ({
+                        class: {
+                            TARGET_CONTROLS_VISIBLE: instance?.showTargetControls
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1858,13 +1852,11 @@ describe('PickList', () => {
             it('should apply conditional styling based on instance.disabled in transferControls', async () => {
                 ptPicklist.disabled = false;
                 ptFixture.componentRef.setInput('pt', {
-                    transferControls: ({ instance }) => {
-                        return {
-                            style: {
-                                'background-color': instance?.disabled ? 'gray' : 'blue'
-                            }
-                        };
-                    }
+                    transferControls: ({ instance }) => ({
+                        style: {
+                            'background-color': instance?.disabled ? 'gray' : 'blue'
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1879,13 +1871,11 @@ describe('PickList', () => {
             it('should access instance.viewChanged property in PT callback', async () => {
                 ptPicklist.viewChanged = false;
                 ptFixture.componentRef.setInput('pt', {
-                    transferControls: ({ instance }) => {
-                        return {
-                            class: {
-                                VIEW_CHANGED: instance?.viewChanged
-                            }
-                        };
-                    }
+                    transferControls: ({ instance }) => ({
+                        class: {
+                            VIEW_CHANGED: instance?.viewChanged
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1899,12 +1889,10 @@ describe('PickList', () => {
 
             it('should access instance.$pcPickList in nested picklist PT callback', async () => {
                 ptFixture.componentRef.setInput('pt', {
-                    host: ({ instance }) => {
-                        return {
-                            class: 'NESTED_TEST',
-                            'data-has-parent': instance?.$pcPickList ? 'true' : 'false'
-                        };
-                    }
+                    host: ({ instance }) => ({
+                        class: 'NESTED_TEST',
+                        'data-has-parent': instance?.$pcPickList ? 'true' : 'false'
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1921,14 +1909,12 @@ describe('PickList', () => {
                 ptPicklist.disabled = false;
                 ptPicklist.showSourceControls = true;
                 ptFixture.componentRef.setInput('pt', {
-                    sourceControls: ({ instance }) => {
-                        return {
-                            class: {
-                                ENABLED_AND_VISIBLE: !instance?.disabled && instance?.showSourceControls
-                            },
-                            'data-test-state': 'active'
-                        };
-                    }
+                    sourceControls: ({ instance }) => ({
+                        class: {
+                            ENABLED_AND_VISIBLE: !instance?.disabled && instance?.showSourceControls
+                        },
+                        'data-test-state': 'active'
+                    })
                 });
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -2021,15 +2007,13 @@ describe('PickList', () => {
 
             it('should pass PT with instance callback to listbox', async () => {
                 ptFixture.componentRef.setInput('pt', {
-                    pcListbox: ({ instance }) => {
-                        return {
-                            root: {
-                                class: {
-                                    LISTBOX_DISABLED: instance?.disabled
-                                }
+                    pcListbox: ({ instance }) => ({
+                        root: {
+                            class: {
+                                LISTBOX_DISABLED: instance?.disabled
                             }
-                        };
-                    }
+                        }
+                    })
                 });
                 ptPicklist.disabled = true;
                 ptFixture.detectChanges();

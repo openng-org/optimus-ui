@@ -662,6 +662,16 @@ describe('AutoComplete', () => {
             expect(labelResult).toBe('Custom Afghanistan');
         });
 
+        it.each([null, undefined])('should render an empty input when optionLabel resolves to %s', async (name) => {
+            fixture.componentRef.setInput('optionLabel', 'name');
+            component.writeValue({ name, code: null });
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const inputElement = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+            expect(inputElement.value).toBe('');
+        });
+
         it('should work with optionValue as string', async () => {
             testComponent.optionValue = 'code';
             testComponent.suggestions = testComponent.objectOptions;
@@ -1623,6 +1633,15 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             expect(inputElement.nativeElement.value).toBe('' as any);
+        });
+
+        it('should not change focusedOptionIndex when onOptionMouseEnter fires while dropdown is closed', () => {
+            component.focusedOptionIndex.set(0);
+            component.overlayVisible = false;
+
+            component.onOptionMouseEnter({}, 1);
+
+            expect(component.focusedOptionIndex()).toBe(0);
         });
 
         it('should handle autoHighlight feature', async () => {

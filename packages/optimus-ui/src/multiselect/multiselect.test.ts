@@ -5,10 +5,10 @@ import { FormControl, FormGroup, FormsModule, NgForm, NgModel, ReactiveFormsModu
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import type { MultiSelectBlurEvent, MultiSelectChangeEvent, MultiSelectFilterEvent, MultiSelectFocusEvent } from '@openng/optimus-ui/types/multiselect';
 import { BehaviorSubject, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { MultiSelect, MultiSelectModule } from './multiselect';
-import type { MultiSelectBlurEvent, MultiSelectChangeEvent, MultiSelectFilterEvent, MultiSelectFocusEvent } from '@openng/optimus-ui/types/multiselect';
 interface City {
     name: string;
     code: string;
@@ -1831,11 +1831,108 @@ describe('MultiSelect Virtual Scrolling', () => {
         fixture.detectChanges();
     });
 
+    describe('overlay realignment when the panel resizes', () => {
+        // The virtual scroller sizes the panel after the overlay was aligned; options or scrollHeight changing
+        // while it is open resize it again. See issue #1841.
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        const open = async () => {
+            // ResizeObserver only reports elements that are attached and laid out
+            document.body.appendChild(fixture.nativeElement);
+            multiSelect.show();
+            multiSelect.cd.markForCheck();
+            await wait(100);
+            await fixture.whenStable();
+            fixture.detectChanges();
+            await wait(100);
+            await fixture.whenStable();
+        };
+
+        afterEach(() => {
+            fixture.nativeElement.remove();
+        });
+
+        it('should realign the overlay when the panel height changes while it is open', async () => {
+            await open();
+            const panel: HTMLElement = multiSelect.overlayViewChild!.overlayViewChild!.nativeElement;
+            expect(multiSelect.virtualScrollResizeObserver).toBeTruthy();
+
+            const alignSpy = vi.spyOn(multiSelect.overlayViewChild!, 'alignOverlay');
+            panel.style.height = `${panel.offsetHeight + 120}px`;
+            await wait(100);
+
+            expect(alignSpy).toHaveBeenCalled();
+        });
+
+        it('should realign the overlay when the options are replaced while it is open', async () => {
+            await open();
+            const panel: HTMLElement = multiSelect.overlayViewChild!.overlayViewChild!.nativeElement;
+            const heightBefore = panel.offsetHeight;
+            const alignSpy = vi.spyOn(multiSelect.overlayViewChild!, 'alignOverlay');
+
+            // 2 options are shorter than scrollHeight, so the auto-sized scroller shrinks the panel
+            component.options = component.options.slice(0, 2);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await wait(200);
+
+            expect(panel.offsetHeight).toBeLessThan(heightBefore);
+            expect(alignSpy).toHaveBeenCalled();
+        });
+
+        it('should not realign the overlay when the panel height stays the same', async () => {
+            await open();
+            const panel: HTMLElement = multiSelect.overlayViewChild!.overlayViewChild!.nativeElement;
+            await wait(100);
+
+            const alignSpy = vi.spyOn(multiSelect.overlayViewChild!, 'alignOverlay');
+            panel.style.width = `${panel.offsetWidth + 50}px`;
+            await wait(100);
+
+            expect(alignSpy).not.toHaveBeenCalled();
+        });
+
+        it('should stop observing the panel once the overlay has left', async () => {
+            await open();
+            const observer = multiSelect.virtualScrollResizeObserver!;
+            const disconnectSpy = vi.spyOn(observer, 'disconnect');
+
+            multiSelect.onOverlayAfterLeave({});
+
+            expect(disconnectSpy).toHaveBeenCalled();
+            expect(multiSelect.virtualScrollResizeObserver).toBeNull();
+        });
+
+        it('should stop observing the panel when the component is destroyed', async () => {
+            await open();
+            const disconnectSpy = vi.spyOn(multiSelect.virtualScrollResizeObserver!, 'disconnect');
+
+            fixture.destroy();
+
+            expect(disconnectSpy).toHaveBeenCalled();
+        });
+    });
+
     it('should initialize virtual scrolling', () => {
         expect(multiSelect.virtualScroll).toBe(true);
         expect(multiSelect.virtualScrollItemSize).toBe(40);
         expect(multiSelect.scrollHeight).toBe('200px');
         expect(multiSelect.virtualScrollerDisabled).toBe(false);
+    });
+
+    it('should initialize the scroller on overlay enter with no value selected', async () => {
+        multiSelect.show();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(multiSelect.scroller).toBeTruthy();
+        expect(multiSelect.modelValue()?.length).toBeFalsy();
+
+        multiSelect.scroller!.initialized = false;
+        multiSelect.onOverlayBeforeEnter({});
+
+        expect(multiSelect.scroller!.initialized).toBe(true);
     });
 
     it('should handle large datasets', async () => {
@@ -1991,21 +2088,19 @@ class TestDynamicDataSourcesMultiSelectComponent {
     filterSignal = signal(true);
 
     // Computed signals
-    computedOptions = computed(() => {
-        return this.citySignal().map((city) => ({
+    computedOptions = computed(() =>
+        this.citySignal().map((city) => ({
             ...city,
             displayName: `${city.name} (${city.code})`
-        }));
-    });
+        }))
+    );
 
     computedPlaceholder = computed(() => {
         const count = this.citySignal().length;
         return `Select from ${count} computed options`;
     });
 
-    computedMaxLabels = computed(() => {
-        return Math.min(3, this.citySignal().length);
-    });
+    computedMaxLabels = computed(() => Math.min(3, this.citySignal().length));
 
     // Observables
     private citiesSubject = new BehaviorSubject<City[]>([
@@ -3352,7 +3447,7 @@ describe('MultiSelect Complex Edge Cases', () => {
 
         it('should handle malicious javascript URLs', () => {
             const javascriptOption = component.xssTestOptions.find((opt) => opt.code === 'XSS2');
-            expect(javascriptOption?.name).toBe('javascript:alert(\"xss\")');
+            expect(javascriptOption?.name).toBe('javascript:alert("xss")');
         });
 
         it('should handle malicious HTML attributes', () => {
@@ -3942,3 +4037,98 @@ class TestFormIsolationMultiSelectComponent {
         { name: 'Rotterdam', code: 'RTM' }
     ];
 }
+
+@Component({
+    standalone: false,
+    template: `
+        <p-multiselect [options]="options" optionLabel="name" [filter]="true" [disabled]="disabled" [placeholder]="placeholder" [(ngModel)]="selected">
+            <ng-template pTemplate="empty">
+                <div class="only-empty-template">Nothing here</div>
+            </ng-template>
+        </p-multiselect>
+    `
+})
+class TestEmptyTemplateOnlyMultiSelectComponent {
+    options: City[] = [
+        { name: 'New York', code: 'NY' },
+        { name: 'Rome', code: 'RM' }
+    ];
+
+    selected: City[] = [];
+
+    disabled = false;
+
+    placeholder: string | undefined;
+}
+
+describe('MultiSelect empty template fallback and label data-p', () => {
+    let component: TestEmptyTemplateOnlyMultiSelectComponent;
+    let fixture: ComponentFixture<TestEmptyTemplateOnlyMultiSelectComponent>;
+    let multiSelect: MultiSelect;
+
+    const settle = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+
+    const labelDataP = (): string => fixture.debugElement.query(By.css('[data-pc-section="label"]')).nativeElement.getAttribute('data-p') ?? '';
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            declarations: [TestEmptyTemplateOnlyMultiSelectComponent],
+            imports: [CommonModule, FormsModule, MultiSelectModule],
+            providers: [provideNoopAnimations(), provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestEmptyTemplateOnlyMultiSelectComponent);
+        component = fixture.componentInstance;
+        multiSelect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should render the empty template when a filter has no matches and there is no emptyfilter template', async () => {
+        multiSelect.show();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const filterInput = fixture.debugElement.query(By.css('input[role="searchbox"]'));
+        expect(filterInput).toBeTruthy();
+        filterInput.nativeElement.value = 'xyz';
+        filterInput.nativeElement.dispatchEvent(new Event('input'));
+        await settle();
+
+        const emptyMessage = fixture.debugElement.query(By.css('[data-pc-section="emptymessage"]'));
+        expect(emptyMessage).toBeTruthy();
+        expect(emptyMessage.nativeElement.textContent.trim()).toBe('Nothing here');
+    });
+
+    it('should mark the label as empty only while nothing is selected', async () => {
+        expect(labelDataP().split(' ')).toContain('empty');
+
+        component.selected = [component.options[0]];
+        await settle();
+
+        expect(labelDataP().split(' ')).not.toContain('empty');
+    });
+
+    it('should mark the label as disabled only while the component is disabled', async () => {
+        expect(labelDataP().split(' ')).not.toContain('disabled');
+
+        component.disabled = true;
+        await settle();
+
+        expect(labelDataP().split(' ')).toContain('disabled');
+    });
+
+    it('should mark the label as placeholder, and not as empty, while the placeholder is shown', async () => {
+        component.placeholder = 'Select cities';
+        await settle();
+
+        expect(labelDataP().split(' ')).toContain('placeholder');
+        expect(labelDataP().split(' ')).not.toContain('empty');
+    });
+});

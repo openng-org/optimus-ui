@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { FormControl, FormGroup, FormsModule, NgModel, ReactiveFormsModule } from '@angular/forms';
 import { TreeDragDropService, TreeNode } from '@openng/optimus-ui/api';
+import { ContextMenu } from '@openng/optimus-ui/contextmenu';
 import { Tree, UITreeNode } from './tree';
 
 // Test component for basic use cases
@@ -1391,6 +1392,62 @@ describe('Tree', () => {
         it('should handle propagation settings', () => {
             expect(tree.propagateSelectionUp).toBe(true);
             expect(tree.propagateSelectionDown).toBe(true);
+        });
+    });
+
+    describe('Checkbox Selection with Filter', () => {
+        beforeEach(async () => {
+            component.selectionMode = 'checkbox';
+            component.filter = true;
+            component.nodes = [
+                {
+                    key: '0',
+                    label: 'Documents',
+                    children: [
+                        { key: '0-0', label: 'Work' },
+                        { key: '0-1', label: 'Home' },
+                        { key: '0-2', label: 'Workshop' }
+                    ]
+                }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        });
+
+        const selectedKeys = () => ((tree.selection() as TreeNode[]) || []).map((node) => node.key).sort();
+
+        it('should not select the parent when only its visible children are selected', async () => {
+            tree._filter('home');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0-1', tree.filteredNodes as TreeNode[]) as TreeNode);
+
+            expect(selectedKeys()).toEqual(['0-1']);
+            expect(tree.getNodeWithKey('0', tree.value as TreeNode[])?.partialSelected).toBe(true);
+            expect(tree.getNodeWithKey('0', tree.filteredNodes as TreeNode[])?.partialSelected).toBe(true);
+        });
+
+        it('should select hidden children when the parent is selected', async () => {
+            tree._filter('work');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.filteredNodes as TreeNode[]) as TreeNode);
+
+            expect(selectedKeys()).toEqual(['0', '0-0', '0-1', '0-2']);
+        });
+
+        it('should unselect hidden children when the parent is unselected', async () => {
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.value as TreeNode[]) as TreeNode);
+            tree._filter('work');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.filteredNodes as TreeNode[]) as TreeNode);
+
+            expect(selectedKeys()).toEqual([]);
         });
     });
 
@@ -2814,6 +2871,32 @@ describe('Tree', () => {
 
             // contextMenuSelection should remain null when contextMenu is removed
             expect(tree.contextMenuSelection()).toBeNull();
+        });
+
+        it('ignores tree keyboard navigation while the attached context menu is open', async () => {
+            const contextMenu = TestBed.createComponent(ContextMenu).componentInstance;
+            component.contextMenu = contextMenu;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            document.body.appendChild(fixture.nativeElement);
+            try {
+                const [first, second] = fixture.debugElement.queryAll(By.css('[role="treeitem"]')).map((node) => node.nativeElement as HTMLElement);
+                first.focus();
+
+                contextMenu.visible.set(true);
+                first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(document.activeElement).toBe(first);
+
+                contextMenu.visible.set(false);
+                first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(document.activeElement).toBe(second);
+            } finally {
+                fixture.nativeElement.remove();
+            }
         });
     });
 });
