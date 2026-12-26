@@ -1251,6 +1251,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 this.createWeekDays();
                 if (this.initialized()) {
                     this.createMonths(this.currentMonth(), this.currentYear());
+                    this.initFocusableCellAfterRender();
                 }
             });
         });

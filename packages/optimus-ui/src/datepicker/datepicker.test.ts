@@ -3825,6 +3825,27 @@ describe('DatePicker focus after the grid is re-created', () => {
 
         fixture.destroy();
     });
+
+    it('should leave one tab stop after firstDayOfWeek re-creates the grid of an open popup', async () => {
+        const fixture = TestBed.createComponent(DatePicker);
+        fixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+        await fixture.whenStable();
+        fixture.debugElement.query(By.css('input')).nativeElement.click();
+        await settle(fixture);
+        const picker = fixture.componentInstance;
+        const tabStops = () => picker.contentViewChild()!.nativeElement.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length;
+
+        expect(tabStops()).toBe(1);
+
+        fixture.componentRef.setInput('firstDayOfWeek', 1);
+        await settle(fixture);
+
+        expect(picker.overlayVisible()).toBe(true);
+        expect(picker.weekDays()?.[0]).toBe('Mo');
+        expect(tabStops()).toBe(1);
+
+        fixture.destroy();
+    });
 });
 
 describe('DatePicker server-side rendering', () => {
