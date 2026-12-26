@@ -1085,6 +1085,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     documentResizeListener = signal<VoidListener>(undefined);
 
+    overlayResizeObserver: ResizeObserver | null = null;
+
     navigationState = signal<Nullable<NavigationState>>(null);
 
     isMonthNavigate = signal<Nullable<boolean>>(undefined);
@@ -3232,9 +3234,42 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
+    /**
+     * Keeps the overlay aligned with the input when its size changes while it is open, e.g. when navigating to a
+     * month that takes a different number of weeks. Otherwise an overlay opened upward overlaps the input or drifts
+     * away from it.
+     */
+    bindOverlayResizeObserver() {
+        const overlay = this.overlay();
+
+        if (!overlay || this.touchUI() || this.overlayResizeObserver || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        let lastHeight = overlay.offsetHeight;
+        let lastWidth = overlay.offsetWidth;
+
+        this.overlayResizeObserver = new ResizeObserver(() => {
+            const { offsetHeight, offsetWidth } = overlay;
+
+            if (offsetHeight !== lastHeight || offsetWidth !== lastWidth) {
+                lastHeight = offsetHeight;
+                lastWidth = offsetWidth;
+                this.alignOverlay();
+            }
+        });
+        this.overlayResizeObserver.observe(overlay);
+    }
+
+    unbindOverlayResizeObserver() {
+        this.overlayResizeObserver?.disconnect();
+        this.overlayResizeObserver = null;
+    }
+
     bindListeners() {
         this.bindDocumentClickListener();
         this.bindDocumentResizeListener();
+        this.bindOverlayResizeObserver();
         this.bindScrollListener();
     }
 
@@ -3807,6 +3842,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         this.unbindDocumentClickListener();
         this.unbindDocumentResizeListener();
         this.unbindScrollListener();
+        this.unbindOverlayResizeObserver();
         this.overlay.set(null);
     }
 
@@ -3834,6 +3870,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onDestroy() {
+        this.unbindOverlayResizeObserver();
+
         if (this.scrollHandler()) {
             this.scrollHandler()!.destroy();
             this.scrollHandler.set(null);
