@@ -366,6 +366,16 @@ class TestTemplatesDatePickerComponent {
     touchUI: boolean = false;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [DatePicker, ReactiveFormsModule],
+    template: `<p-datepicker [showTime]="true" [inline]="true" [hourFormat]="hourFormat" [formControl]="control" />`
+})
+class TestHourFormatControlDatePickerComponent {
+    hourFormat = '12';
+    control = new FormControl<Date | null>(new Date(2026, 1, 7, 14, 30));
+}
+
 describe('DatePicker', () => {
     let component: DatePicker;
     let fixture: ComponentFixture<DatePicker>;
@@ -747,6 +757,28 @@ describe('DatePicker', () => {
 
             expect(component.currentHour).toBe(0);
             expect(component.currentMinute).toBe(30);
+        });
+
+        it('should not convert the hour of a value written together with the new hourFormat', async () => {
+            const hostFixture = TestBed.createComponent(TestHourFormatControlDatePickerComponent);
+            const host = hostFixture.componentInstance;
+            await hostFixture.whenStable();
+            const picker: DatePicker = hostFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+
+            host.hourFormat = '24';
+            host.control = new FormControl<Date | null>(new Date(2026, 1, 7, 15, 30));
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            expect(picker.currentHour).toBe(15);
+
+            host.hourFormat = '12';
+            host.control = new FormControl<Date | null>(new Date(2026, 1, 7, 15, 30));
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            expect(picker.currentHour).toBe(3);
+            expect(picker.pm).toBe(true);
         });
 
         it('should handle time steps', async () => {
