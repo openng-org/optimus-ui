@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Optimus } from '@openng/optimus-ui/config';
-import { FileUploadModule } from '@openng/optimus-ui/fileupload';
+import { FileSelectEvent, FileUploadModule } from '@openng/optimus-ui/fileupload';
 import { ToastModule } from '@openng/optimus-ui/toast';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { BadgeModule } from '@openng/optimus-ui/badge';
@@ -49,7 +49,7 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
                                     <span class="font-semibold text-ellipsis max-w-60 whitespace-nowrap overflow-hidden">{{ file.name }}</span>
                                     <div>{{ formatSize(file.size) }}</div>
                                     <p-badge value="Pending" severity="warn" />
-                                    <p-button icon="pi pi-times" (click)="onRemoveTemplatingFile($event, file, removeFileCallback, index)" [outlined]="true" [rounded]="true" severity="danger" />
+                                    <p-button icon="pi pi-times" (click)="onRemoveTemplatingFile($event, file, removeFileCallback, i)" [outlined]="true" [rounded]="true" severity="danger" />
                                 </div>
                             </div>
                         </div>
@@ -63,7 +63,7 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
                                     <span class="font-semibold text-ellipsis max-w-60 whitespace-nowrap overflow-hidden">{{ file.name }}</span>
                                     <div>{{ formatSize(file.size) }}</div>
                                     <p-badge value="Completed" class="mt-4" severity="success" />
-                                    <p-button icon="pi pi-times" (onClick)="removeUploadedFileCallback(index)" [outlined]="true" [rounded]="true" severity="danger" />
+                                    <p-button icon="pi pi-times" (onClick)="removeUploadedFileCallback(i)" [outlined]="true" [rounded]="true" severity="danger" />
                                 </div>
                             </div>
                         </div>
@@ -83,7 +83,7 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
     providers: [MessageService]
 })
 export class TemplateDoc {
-    files = [];
+    files: File[] = [];
 
     totalSize: number = 0;
 
@@ -94,17 +94,17 @@ export class TemplateDoc {
         private messageService: MessageService
     ) {}
 
-    choose(event, callback) {
+    choose(event: Event, callback: () => void) {
         callback();
     }
 
-    onRemoveTemplatingFile(event, file, removeFileCallback, index) {
+    onRemoveTemplatingFile(event: Event, file: File, removeFileCallback: (event: Event, index: number) => void, index: number) {
         removeFileCallback(event, index);
         this.totalSize -= parseInt(this.formatSize(file.size));
         this.totalSizePercent = this.totalSize / 10;
     }
 
-    onClearTemplatingUpload(clear) {
+    onClearTemplatingUpload(clear: () => void) {
         clear();
         this.totalSize = 0;
         this.totalSizePercent = 0;
@@ -114,7 +114,7 @@ export class TemplateDoc {
         this.messageService.add({ severity: 'info', summary: 'Success', detail: 'File Uploaded', life: 3000 });
     }
 
-    onSelectedFiles(event) {
+    onSelectedFiles(event: FileSelectEvent) {
         this.files = event.currentFiles;
         this.files.forEach((file) => {
             this.totalSize += parseInt(this.formatSize(file.size));
@@ -122,14 +122,14 @@ export class TemplateDoc {
         this.totalSizePercent = this.totalSize / 10;
     }
 
-    uploadEvent(callback) {
+    uploadEvent(callback: () => void) {
         callback();
     }
 
-    formatSize(bytes) {
+    formatSize(bytes: number) {
         const k = 1024;
         const dm = 3;
-        const sizes = this.config.translation.fileSizeTypes;
+        const sizes = this.config.translation.fileSizeTypes ?? ['B', 'KB', 'MB', 'GB'];
         if (bytes === 0) {
             return `0 ${sizes[0]}`;
         }
