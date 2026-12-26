@@ -57,9 +57,34 @@ describe('ToggleSwitch', () => {
             expect(component.tabindex).toBe(5);
         });
 
-        it('should handle size input', () => {
-            expect(component.size).toBeDefined();
-            expect(typeof component.size).toBe('function');
+        it('should apply only the classes for the current size', async () => {
+            const host = fixture.nativeElement as HTMLElement;
+
+            const expectSizeClasses = (small: boolean, large: boolean) => {
+                expect(host.classList.contains('p-toggleswitch-sm')).toBe(small);
+                expect(host.classList.contains('p-inputfield-sm')).toBe(small);
+                expect(host.classList.contains('p-toggleswitch-lg')).toBe(large);
+                expect(host.classList.contains('p-inputfield-lg')).toBe(large);
+            };
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(false, false);
+
+            fixture.componentRef.setInput('size', 'small');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(true, false);
+
+            fixture.componentRef.setInput('size', 'large');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(false, true);
+
+            fixture.componentRef.setInput('size', undefined);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(false, false);
         });
     });
 
