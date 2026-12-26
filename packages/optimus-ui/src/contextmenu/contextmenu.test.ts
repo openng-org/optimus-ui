@@ -538,14 +538,12 @@ describe('ContextMenu', () => {
             expect(globalContextMenu.global()).toBe(true);
         });
 
-        it('should bind trigger event listener on init', () => {
+        it('should bind trigger event listener when the target is set', async () => {
             vi.spyOn(contextMenuInstance, 'bindTriggerEventListener').mockImplementation(() => {});
 
-            // Set up a proper target before calling ngOnInit
-            const mockTarget = document.createElement('div');
-            contextMenuInstance._target.set(mockTarget);
-
-            contextMenuInstance.ngOnInit();
+            component.target = document.createElement('div');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
             expect(contextMenuInstance.bindTriggerEventListener).toHaveBeenCalled();
         });
@@ -656,6 +654,35 @@ describe('ContextMenu', () => {
             await fixture.whenStable();
 
             expect(contextMenuInstance.model()).toBeUndefined();
+        });
+
+        it('should return the same processed items on every read with an empty model', async () => {
+            component.model = [];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(contextMenuInstance.processedItems).toBe(contextMenuInstance.processedItems);
+        });
+
+        it('should return the same processed items on every read with an undefined model', async () => {
+            component.model = undefined;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(contextMenuInstance.processedItems).toBe(contextMenuInstance.processedItems);
+        });
+
+        it('should pick up items pushed into an empty bound model', async () => {
+            const model: MenuItem[] = [];
+            component.model = model;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(contextMenuInstance.processedItems.length).toBe(0);
+
+            model.push({ label: 'Pushed' });
+
+            expect(contextMenuInstance.processedItems.length).toBe(1);
+            expect(contextMenuInstance.processedItems[0].item.label).toBe('Pushed');
         });
 
         it('should handle items with separators', async () => {
@@ -1890,5 +1917,174 @@ describe('ContextMenuSub', () => {
         listEl.dispatchEvent(blurEvent);
 
         expect(instance.menuBlur.emit).toHaveBeenCalledWith(blurEvent);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ContextMenu],
+    template: `
+        <div #a class="target-a">A</div>
+        <div #b class="target-b">B</div>
+        <p-contextmenu [target]="useB ? b : a" [global]="global" [triggerEvent]="triggerEvent" [model]="model" />
+    `
+})
+class TestTriggerChangeContextMenuComponent {
+    useB = false;
+    global = false;
+    triggerEvent = 'contextmenu';
+    model: MenuItem[] = [{ label: 'One' }];
+}
+
+describe('ContextMenu runtime trigger changes', () => {
+    let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
+    let contextMenu: ContextMenu;
+    let show: ReturnType<typeof vi.spyOn>;
+    let targetA: HTMLElement;
+    let targetB: HTMLElement;
+
+    const fire = (element: HTMLElement | Document, type: string) => element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTriggerChangeContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTriggerChangeContextMenuComponent);
+        await fixture.whenStable();
+
+        contextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+        show = vi.spyOn(contextMenu, 'show').mockImplementation(() => {});
+        targetA = fixture.nativeElement.querySelector('.target-a');
+        targetB = fixture.nativeElement.querySelector('.target-b');
+    });
+
+    async function update(changes: Partial<TestTriggerChangeContextMenuComponent>) {
+        Object.assign(fixture.componentInstance, changes);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    }
+
+    it('should open on the new target after target changes', async () => {
+        await update({ useB: true });
+
+        fire(targetA, 'contextmenu');
+        expect(show).not.toHaveBeenCalled();
+
+        fire(targetB, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should listen for the new trigger event after triggerEvent changes', async () => {
+        await update({ triggerEvent: 'click' });
+
+        fire(targetA, 'contextmenu');
+        expect(show).not.toHaveBeenCalled();
+
+        fire(targetA, 'click');
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should listen on the document after global turns on and stop when it turns off', async () => {
+        await update({ global: true });
+
+        fire(document, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(1);
+
+        await update({ global: false });
+
+        fire(document, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(1);
+
+        fire(targetA, 'contextmenu');
+        expect(show).toHaveBeenCalledTimes(2);
+    });
+
+    it('should keep the target after the menu was hidden', async () => {
+        show.mockRestore();
+        fire(targetA, 'contextmenu');
+        contextMenu.hide();
+        contextMenu.onOverlayHide();
+
+        await update({ triggerEvent: 'click' });
+        fire(targetA, 'click');
+
+        expect(contextMenu.visible()).toBe(true);
+        contextMenu.hide();
+    });
+});
+
+describe('ContextMenu timers on destroy', () => {
+    let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
+    let contextMenu: ContextMenu;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTriggerChangeContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTriggerChangeContextMenuComponent);
+        await fixture.whenStable();
+        contextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should not show the menu when destroyed during the long-press delay', () => {
+        const show = vi.spyOn(contextMenu, 'show');
+
+        contextMenu.onTouchStart(new MouseEvent('touchstart'));
+        fixture.destroy();
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it('should clear the typeahead timeout on destroy', () => {
+        contextMenu.searchItems(new KeyboardEvent('keydown', { key: 'O' }), 'O');
+        const pending = vi.getTimerCount();
+        expect(pending).toBeGreaterThan(0);
+
+        fixture.destroy();
+
+        expect(vi.getTimerCount()).toBe(pending - 1);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ContextMenu],
+    template: `<p-contextmenu [model]="model" />`
+})
+class TestNestedContextMenuComponent {
+    model: MenuItem[] = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Document' }] }] }, { label: 'Edit' }];
+}
+
+describe('ContextMenu submenu after-leave handler', () => {
+    it('should keep the root submenu as the after-leave handler when nested submenus are created', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestNestedContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestNestedContextMenuComponent);
+        await fixture.whenStable();
+        const contextMenu: ContextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+
+        contextMenu.show(new MouseEvent('contextmenu', { clientX: 10, clientY: 10 }));
+        await fixture.whenStable();
+
+        const rootSub = contextMenu.rootmenu()!;
+        const onAfterLeave = vi.spyOn(rootSub, 'onAfterLeave');
+
+        contextMenu.handleSubmenuAfterLeave()?.();
+
+        expect(onAfterLeave).toHaveBeenCalledTimes(1);
+        fixture.destroy();
     });
 });

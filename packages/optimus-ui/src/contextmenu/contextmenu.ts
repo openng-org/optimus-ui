@@ -18,7 +18,6 @@ import {
     untracked,
     TemplateRef,
     ViewEncapsulation,
-    ViewRef,
     viewChild,
     contentChild,
     contentChildren,
@@ -314,12 +313,12 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
 
     constructor() {
         super();
+    }
 
-        this.contextMenu.handleSubmenuAfterLeave.set(() => {
-            if (this.root()) {
-                this.onAfterLeave();
-            }
-        });
+    onInit() {
+        if (this.root()) {
+            this.contextMenu.handleSubmenuAfterLeave.set(() => this.onAfterLeave());
+        }
     }
 
     getItemProp(processedItem: any, name: string, params: any | null = null): any {
@@ -500,8 +499,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
      * @group Props
      */
     readonly target = input<HTMLElement | string | null | undefined>(undefined);
-
-    _target = linkedSignal<HTMLElement | string | null | undefined>(() => this.target());
     /**
      * Attaches the menu to document instead of a particular item.
      * @group Props
@@ -649,9 +646,9 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     get processedItems() {
         const model = this.model();
 
-        // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
-        // array are picked up. A populated result is kept: the list tracks its items by identity.
-        if (this.processedModel !== model || !this._processedItems?.length) {
+        // Built again when the model is replaced, and while the result is empty but the model is not, so items pushed
+        // into the bound array are picked up. Otherwise the result is kept: the list tracks its items by identity.
+        if (this.processedModel !== model || (!this._processedItems?.length && model?.length)) {
             this.processedModel = model;
             this._processedItems = this.createProcessedItems(model || []);
         }
@@ -680,11 +677,21 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
                 }
             });
         });
+
+        effect(() => {
+            this.target();
+            this.global();
+            this.triggerEvent();
+
+            untracked(() => {
+                this.unbindTriggerEventListener();
+                this.bindTriggerEventListener();
+            });
+        });
     }
 
     onInit() {
         this.bindMatchMediaListener();
-        this.bindTriggerEventListener();
     }
 
     isMobile() {
@@ -701,9 +708,9 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
                                 this.show(event);
                             })
                         );
-                    } else if (this._target()) {
+                    } else if (this.target()) {
                         this.triggerEventListener.set(
-                            this.renderer.listen(this._target(), this.triggerEvent(), (event) => {
+                            this.renderer.listen(this.target(), this.triggerEvent(), (event) => {
                                 this.show(event);
                             })
                         );
@@ -712,9 +719,9 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
                     if (this.global()) {
                         this.triggerEventListener.set(this.renderer.listen(this.document, 'touchstart', this.onTouchStart.bind(this)));
                         this.touchEndListener.set(this.renderer.listen(this.document, 'touchend', this.onTouchEnd.bind(this)));
-                    } else if (this._target()) {
-                        this.triggerEventListener.set(this.renderer.listen(this._target(), 'touchstart', this.onTouchStart.bind(this)));
-                        this.touchEndListener.set(this.renderer.listen(this._target(), 'touchend', this.onTouchEnd.bind(this)));
+                    } else if (this.target()) {
+                        this.triggerEventListener.set(this.renderer.listen(this.target(), 'touchstart', this.onTouchStart.bind(this)));
+                        this.touchEndListener.set(this.renderer.listen(this.target(), 'touchend', this.onTouchEnd.bind(this)));
                     }
                 }
             }
@@ -1157,10 +1164,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     onOverlayHide() {
         this.unbindGlobalListeners();
 
-        if (!(this.cd as ViewRef).destroyed) {
-            this._target.set(null);
-        }
-
         if (this.container() && this.autoZIndex()) {
             ZIndexUtils.clear(this.container());
         }
@@ -1390,9 +1393,16 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
             this.triggerEventListener()?.();
             this.triggerEventListener.set(null);
         }
+
+        if (this.touchEndListener()) {
+            this.touchEndListener()?.();
+            this.touchEndListener.set(null);
+        }
     }
 
     onDestroy() {
+        clearTimeout(this.pressTimer());
+        clearTimeout(this.searchTimeout());
         this.unbindGlobalListeners();
         this.unbindTriggerEventListener();
         this.unbindMatchMediaListener();
