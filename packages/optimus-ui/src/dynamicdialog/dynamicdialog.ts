@@ -311,7 +311,6 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
 
     close() {
         this.visible.set(false);
-        this.cd.markForCheck();
     }
 
     hide() {

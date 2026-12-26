@@ -1872,7 +1872,6 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
         if (this.partialSelected()) {
             this.selectedOptions.set([]);
-            this.cd.markForCheck();
         }
 
         this.onChange.emit({ originalEvent: event, value: this.value() });

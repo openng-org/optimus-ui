@@ -1013,7 +1013,6 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
         this.onClear.emit(undefined);
         this.clearInputElement();
         this.msgs.set([]);
-        this.cd.markForCheck();
     }
     /**
      * Removes a single file.
