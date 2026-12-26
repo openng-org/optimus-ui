@@ -59,6 +59,11 @@ import { AutoCompleteStyle } from './style/autocompletestyle';
 
 const AUTOCOMPLETE_INSTANCE = new InjectionToken<AutoComplete>('AUTOCOMPLETE_INSTANCE');
 
+function optionalNumberAttribute(value: unknown): number | undefined {
+    const result = numberAttribute(value);
+    return isNaN(result) ? undefined : result;
+}
+
 export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
     useExisting: forwardRef(() => AutoComplete),
@@ -354,7 +359,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
      * Minimum number of characters to initiate a search.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) minQueryLength: number | undefined;
+    @Input({ transform: optionalNumberAttribute }) minQueryLength: number | undefined;
     /**
      * Delay between keystrokes to wait before sending a query.
      * @group Props
@@ -858,6 +863,8 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     searchTimeout: any;
 
+    private hideTimeouts = new Set<ReturnType<typeof setTimeout>>();
+
     dirty: boolean = false;
 
     _itemTemplate: TemplateRef<AutoCompleteItemTemplateContext> | undefined;
@@ -1221,9 +1228,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
             if (query.length === 0 && !this.multiple) {
                 this.onClear.emit();
 
-                setTimeout(() => {
-                    this.hide();
-                }, this.delay / 2);
+                this.setHideTimeout(() => this.hide(), this.delay / 2);
             } else {
                 if (query.length >= _minLength) {
                     this.focusedOptionIndex.set(-1);
@@ -1788,9 +1793,15 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
             this.cd.markForCheck();
         };
 
-        setTimeout(() => {
-            _hide();
-        }, 0); // For ScreenReaders
+        this.setHideTimeout(_hide, 0); // For ScreenReaders
+    }
+
+    private setHideTimeout(callback: () => void, delay: number) {
+        const timeout = setTimeout(() => {
+            this.hideTimeouts.delete(timeout);
+            callback();
+        }, delay);
+        this.hideTimeouts.add(timeout);
     }
 
     clear() {
@@ -1954,6 +1965,10 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
     }
 
     onDestroy() {
+        clearTimeout(this.searchTimeout);
+        this.hideTimeouts.forEach((timeout) => clearTimeout(timeout));
+        this.hideTimeouts.clear();
+
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
             this.scrollHandler = null;
