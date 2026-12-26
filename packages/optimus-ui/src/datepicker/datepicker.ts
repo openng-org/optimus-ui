@@ -923,6 +923,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         this._firstDayOfWeek = firstDayOfWeek;
 
         this.createWeekDays();
+        if (this.initialized) {
+            this.createMonths(this.currentMonth, this.currentYear);
+        }
     }
     /**
      * Type of view to display, valid values are "date" for datepicker and "month" for month picker.
