@@ -2249,12 +2249,13 @@ describe('CascadeSelect options, selection and show events', () => {
                 optionLabel="name"
                 optionValue="code"
                 optionGroupLabel="name"
+                optionDisabled="disabled"
                 [optionGroupChildren]="ogc"
                 [loading]="loading"
                 [loadingIcon]="loadingIcon"
                 (onChange)="changes.push($event.value)"
                 (onBeforeShow)="beforeShows = beforeShows + 1"
-                (onShow)="shows = shows + 1"
+                (onShow)="shows = shows + 1; showEvent = $event"
             />
         `
     })
@@ -2270,6 +2271,7 @@ describe('CascadeSelect options, selection and show events', () => {
         changes: any[] = [];
         beforeShows = 0;
         shows = 0;
+        showEvent: any;
     }
 
     let fixture: ComponentFixture<OptionsHost>;
@@ -2374,22 +2376,260 @@ describe('CascadeSelect options, selection and show events', () => {
         expect(label()).toBe('A2');
     });
 
-    it('should emit onShow once per open', async () => {
+    it('should reset the value when only a group in the new options matches it', async () => {
         await create();
 
-        fixture.nativeElement.querySelector('p-cascadeselect').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        fixture.changeDetectorRef.markForCheck();
-        await fixture.whenStable();
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        await fixture.whenStable();
+        await update(() => (host.opts = [{ name: 'Group', code: 'a', items: [{ name: 'B', code: 'b' }] }]));
 
-        expect(cascadeSelect.overlayVisible).toBe(true);
-        expect(host.beforeShows).toBe(1);
-        expect(host.shows).toBe(1);
+        expect(host.ctrl.value).toBeNull();
+        expect(cascadeSelect.modelValue()).toBeNull();
+    });
 
-        cascadeSelect.hide();
-        await new Promise((resolve) => setTimeout(resolve));
-        await fixture.whenStable();
+    it('should keep the value when an option inside a group with the same value matches it', async () => {
+        await create();
+
+        await update(() => (host.opts = [{ name: 'Group', code: 'a', items: [{ name: 'New A', code: 'a' }] }]));
+
+        expect(host.ctrl.value).toBe('a');
+        expect(host.changes).toEqual([]);
+        expect(label()).toBe('New A');
+
+        cascadeSelect.show();
+        expect(cascadeSelect.focusedOptionInfo()).toEqual({ index: 0, level: 1, parentKey: '0' });
+    });
+
+    describe('new options while the panel is open', () => {
+        const press = async (code: string) => {
+            fixture.nativeElement.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        };
+
+        const open = async (configure?: (host: OptionsHost) => void) => {
+            await create((h) => {
+                h.ctrl.setValue(null);
+                configure?.(h);
+            });
+            cascadeSelect.show();
+            await update(() => {});
+        };
+
+        it('should select the new option with the keyboard', async () => {
+            await open((h) => (h.opts = [{ name: 'A', code: 'a' }]));
+            await press('ArrowDown');
+
+            await update(() => (host.opts = [{ name: 'B', code: 'b' }]));
+            await press('Enter');
+            expect(host.ctrl.value).toBeNull();
+
+            await press('ArrowDown');
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('b');
+        });
+
+        it('should keep the focus on the option with the same value when the labels change', async () => {
+            await open(
+                (h) =>
+                    (h.opts = [
+                        { name: 'A', code: 'a' },
+                        { name: 'B', code: 'b' }
+                    ])
+            );
+            await press('ArrowDown');
+
+            await update(
+                () =>
+                    (host.opts = [
+                        { name: 'B', code: 'a' },
+                        { name: 'A', code: 'b' }
+                    ])
+            );
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('a');
+        });
+
+        it('should select the new option of an expanded group with the keyboard', async () => {
+            await open((h) => {
+                h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'B', code: 'b' }] }];
+                h.ogc = ['items'];
+            });
+            await press('ArrowDown');
+            await press('ArrowRight');
+            await press('ArrowRight');
+            expect(cascadeSelect.focusedOptionInfo().parentKey).toBe('0');
+
+            await update(() => (host.ogc = ['others']));
+            expect(cascadeSelect.activeOptionPath().map((p) => p.key)).toEqual(['0']);
+            await press('Enter');
+            expect(host.ctrl.value).toBeNull();
+
+            await press('ArrowDown');
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('b');
+        });
+
+        it('should not keep the focus on a disabled option', async () => {
+            await open((h) => {
+                h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }], others: [{ name: 'A', code: 'a', disabled: true }] }];
+                h.ogc = ['items'];
+            });
+            await press('ArrowDown');
+            await press('ArrowRight');
+            await press('ArrowRight');
+
+            await update(() => (host.ogc = ['others']));
+            await press('Enter');
+
+            expect(host.ctrl.value).toBeNull();
+        });
+
+        const groups = () => [
+            { name: 'G1', items: [{ name: 'A', code: 'a' }] },
+            { name: 'G2', items: [{ name: 'B', code: 'b' }] }
+        ];
+
+        const expandFirstGroup = async () => {
+            await press('ArrowDown');
+            await press('ArrowRight');
+            await press('ArrowRight');
+            expect(cascadeSelect.activeOptionPath().map((p) => p.option.name)).toEqual(['G1']);
+        };
+
+        it('should keep the same group expanded when the options are reordered', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [...host.opts].reverse()));
+            expect(cascadeSelect.activeOptionPath().map((p) => p.key)).toEqual(['1']);
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('a');
+        });
+
+        it('should keep the same group expanded when the option objects are replaced', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = groups().reverse()));
+
+            expect(cascadeSelect.activeOptionPath().map((p) => p.option.name)).toEqual(['G1']);
+            expect(cascadeSelect.focusedOptionInfo().parentKey).toBe('1');
+        });
+
+        it('should keep the focus on the same option when the options of a group are reordered', async () => {
+            const items = [
+                { name: 'A', code: 'a' },
+                { name: 'B', code: 'b' }
+            ];
+            await open((h) => (h.opts = [{ name: 'G1', items }]));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [{ name: 'G1', items: [...items].reverse() }]));
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('a');
+        });
+
+        it('should not focus an option of another group that reuses the label', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [{ name: 'G1', items: [{ name: 'X', code: 'x' }] }]));
+            await press('Enter');
+
+            expect(host.ctrl.value).toBeNull();
+        });
+
+        it('should not expand another group at the position of a removed one', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [host.opts[1]]));
+
+            expect(cascadeSelect.activeOptionPath()).toEqual([]);
+            expect(cascadeSelect.focusedOptionInfo()).toEqual({ index: -1, level: 0, parentKey: '' });
+        });
+
+        it('should not expand the remaining one of two groups with the same label', async () => {
+            const twins = () => groups().map((group) => ({ ...group, name: 'G1' }));
+            await open((h) => (h.opts = twins()));
+            await expandFirstGroup();
+
+            await update(() => (host.opts = [twins()[1]]));
+            await press('Enter');
+
+            expect(cascadeSelect.activeOptionPath()).toEqual([]);
+            expect(host.ctrl.value).toBeNull();
+        });
+
+        it('should not move the focus from a removed group to an option with its label', async () => {
+            await open((h) => (h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }]));
+            await press('ArrowDown');
+
+            await update(
+                () =>
+                    (host.opts = [
+                        { name: 'H', items: [{ name: 'X', code: 'x' }] },
+                        { name: 'G', code: 'b' }
+                    ])
+            );
+            await press('Enter');
+
+            expect(host.ctrl.value).toBeNull();
+        });
+
+        it('should ignore ArrowLeft when the focused group is gone', async () => {
+            await open((h) => (h.opts = groups()));
+            await expandFirstGroup();
+            await update(() => (host.opts = [host.opts[1]]));
+
+            expect(() => cascadeSelect.onArrowLeftKey(new KeyboardEvent('keydown'))).not.toThrow();
+            expect(cascadeSelect.focusedOptionInfo().index).toBe(-1);
+        });
+
+        it('should move the focus back to the root when the expanded group is gone', async () => {
+            await open((h) => (h.opts = [{ name: 'G', items: [{ name: 'A', code: 'a' }] }]));
+            await press('ArrowDown');
+            await press('ArrowRight');
+            await press('ArrowRight');
+
+            await update(() => (host.opts = [{ name: 'C', code: 'c' }]));
+
+            expect(cascadeSelect.activeOptionPath()).toEqual([]);
+            expect(cascadeSelect.focusedOptionInfo()).toEqual({ index: -1, level: 0, parentKey: '' });
+
+            await press('ArrowDown');
+            await press('Enter');
+
+            expect(host.ctrl.value).toBe('c');
+        });
+    });
+
+    it('should emit onShow once per open', async () => {
+        await create();
+        const element: HTMLElement = fixture.nativeElement.querySelector('p-cascadeselect');
+
+        for (const opening of [1, 2]) {
+            element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            await fixture.whenStable();
+
+            expect(cascadeSelect.overlayVisible).toBe(true);
+            expect(host.beforeShows).toBe(opening);
+            expect(host.shows).toBe(opening);
+            expect((host.showEvent.overlay as HTMLElement).contains(document.querySelector('.p-cascadeselect-overlay'))).toBe(true);
+            expect(host.showEvent.target).toBe(element);
+
+            cascadeSelect.hide();
+            fixture.changeDetectorRef.markForCheck();
+            await new Promise((resolve) => setTimeout(resolve));
+            await fixture.whenStable();
+        }
     });
 
     it('should not render an undefined class on the default loading icon', async () => {

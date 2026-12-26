@@ -899,13 +899,15 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.processedOptions = this.createProcessedOptions(this.options || []);
             this.selectedPathRevision.update((revision) => revision + 1);
 
-            const valueInOptions = isNotEmpty(this.findOptionPathByValue(this.modelValue()));
+            const valueInOptions = this.isLeafValue(this.modelValue());
             // On the first options value, the form hasn't written its value yet, so the reset is a no-op that keeps the old init behaviour.
             const shouldReset = !valueInOptions && (changes.options?.firstChange || this.hasSelectedOption());
 
             if (shouldReset) {
                 this.updateModel(null);
             }
+
+            this.syncNavigationState();
         }
 
         if (changes.optionValue || changes.dataKey) {
@@ -1067,6 +1069,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     onArrowLeftKey(event) {
         if (this.overlayVisible) {
             const processedOption = this.visibleOptions()[this.focusedOptionInfo().index];
+
+            if (!processedOption) {
+                event.preventDefault();
+
+                return;
+            }
+
             const parentOption = this.activeOptionPath().find((p) => p.key === processedOption.parentKey);
             const matched = this.focusedOptionInfo().parentKey === '' || (parentOption && parentOption.key === this.focusedOptionInfo().parentKey);
             const root = isEmpty(processedOption.parent);
@@ -1294,21 +1303,74 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         if (!processedOptions) return null;
         if (isEmpty(value)) return [];
 
-        for (let i = 0; i < processedOptions.length; i++) {
-            const processedOption = processedOptions[i];
+        const matches = (processedOption) => equals(value, this.getOptionValue(processedOption.option), this.equalityKey());
 
-            if (equals(value, this.getOptionValue(processedOption.option), this.equalityKey())) {
-                return [processedOption];
-            }
+        return (
+            this.findProcessedOptionPath(processedOptions, (processedOption) => !this.isProccessedOptionGroup(processedOption) && matches(processedOption)) ??
+            this.findProcessedOptionPath(processedOptions, (processedOption) => this.isProccessedOptionGroup(processedOption) && matches(processedOption))
+        );
+    }
 
-            const matchedOptions = this.findOptionPathByValue(value, processedOption.children, level + 1);
+    private findProcessedOptionPath(processedOptions: any, matches: (processedOption: any) => boolean): any {
+        for (const processedOption of processedOptions) {
+            if (matches(processedOption)) return [processedOption];
 
-            if (matchedOptions) {
-                matchedOptions.unshift(processedOption);
+            const path = this.findProcessedOptionPath(processedOption.children, matches);
 
-                return matchedOptions;
-            }
+            if (path) return [processedOption, ...path];
         }
+
+        return undefined;
+    }
+
+    private isLeafValue(value): boolean {
+        const processedOption = this.findOptionPathByValue(value)?.at(-1);
+
+        return !!processedOption && !this.isProccessedOptionGroup(processedOption);
+    }
+
+    private previousProcessedOptions: any = [];
+
+    private findRebuiltOption(processedOption) {
+        const root = processedOption.parentKey === '';
+        const previousSiblings: any[] = root ? this.previousProcessedOptions : processedOption.parent.children;
+        const siblings: any[] = (root ? this.processedOptions : this.findRebuiltOption(processedOption.parent)?.children) ?? [];
+        const sameOption = siblings.find((sibling) => sibling.option === processedOption.option);
+
+        if (sameOption) return sameOption;
+
+        if (!this.isProccessedOptionGroup(processedOption)) {
+            const value = this.getOptionValue(processedOption.option);
+
+            return siblings.find((sibling) => !this.isProccessedOptionGroup(sibling) && equals(value, this.getOptionValue(sibling.option), this.equalityKey()));
+        }
+
+        const label = this.getProccessedOptionLabel(processedOption);
+        const withSameLabel = (options: any[]) => options.filter((option) => this.isProccessedOptionGroup(option) && this.getProccessedOptionLabel(option) === label);
+        const matches = withSameLabel(siblings);
+
+        return isNotEmpty(label) && matches.length === 1 && withSameLabel(previousSiblings).length === 1 ? matches[0] : undefined;
+    }
+
+    private syncNavigationState() {
+        const selectedOptionPath = this.findOptionPathByValue(this.modelValue());
+        const { index, level, parentKey } = this.focusedOptionInfo();
+        const focusedParent = this.activeOptionPath().find((p) => p.key === parentKey);
+        const rebuiltFocusedParent = focusedParent && this.findRebuiltOption(focusedParent);
+        const focusedOption = (focusedParent?.children ?? this.previousProcessedOptions)[index];
+        const rebuiltFocusedOption = focusedOption && this.findRebuiltOption(focusedOption);
+        const activeOptionPath = this.activeOptionPath()
+            .map((processedOption) => this.findRebuiltOption(processedOption))
+            .filter((processedOption) => this.isProccessedOptionGroup(processedOption) || selectedOptionPath?.includes(processedOption));
+
+        this.activeOptionPath.set(activeOptionPath);
+        this.previousProcessedOptions = this.processedOptions;
+
+        const parentActive = isEmpty(parentKey) || activeOptionPath.includes(rebuiltFocusedParent);
+
+        const focusedIndex = this.isValidOption(rebuiltFocusedOption) ? rebuiltFocusedOption.index : -1;
+
+        this.focusedOptionInfo.set(parentActive ? { index: focusedIndex, level, parentKey: rebuiltFocusedParent?.key ?? '' } : { index: -1, level: 0, parentKey: '' });
     }
 
     findFirstOptionIndex() {
