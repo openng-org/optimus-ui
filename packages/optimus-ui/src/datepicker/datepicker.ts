@@ -1323,6 +1323,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             this.ticksTo1970 = ((1970 - 1) * 365 + Math.floor(1970 / 4) - Math.floor(1970 / 100) + Math.floor(1970 / 400)) * 24 * 60 * 60 * 10000000;
         }
 
+        // Signal Forms writes the value before onInit() runs, so show its date instead of defaultDate or today
+        const valueDate = this.getDisplayedValue();
+        if (this.isValidDate(valueDate) && !isNaN(valueDate.getTime())) {
+            this.updateUI();
+        }
+
         this.translationSubscription = this.config.translationObserver.subscribe(() => {
             this.createWeekDays();
             this.cd.markForCheck();
@@ -3138,11 +3144,17 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return isDate(date) && isNotEmpty(date);
     }
 
-    updateUI() {
-        let propValue = this.value;
-        if (Array.isArray(propValue)) {
-            propValue = propValue.length === 2 ? propValue[1] : propValue[0];
+    /** The part of the value the calendar shows: the second of two dates (the end of a range), otherwise the first. */
+    private getDisplayedValue(): any {
+        if (Array.isArray(this.value)) {
+            return this.value.length === 2 ? this.value[1] : this.value[0];
         }
+
+        return this.value;
+    }
+
+    updateUI() {
+        const propValue = this.getDisplayedValue();
 
         let val = this.defaultDate && this.isValidDate(this.defaultDate) && !this.value ? this.defaultDate : propValue && this.isValidDate(propValue) ? propValue : new Date();
 
