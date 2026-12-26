@@ -399,6 +399,29 @@ describe('Menubar state after init', () => {
         expect(host.querySelector('p-menubar')!.classList).not.toContain('p-menubar-mobile-active');
     });
 
+    it('should drop the open submenu when an outside click closes the mobile menu', async () => {
+        const button = host.querySelector('.p-menubar-button') as HTMLElement;
+        button.click();
+        await fixture.whenStable();
+
+        (host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(host.querySelectorAll('li[aria-expanded="true"]').length).toBe(1);
+
+        (host.querySelector('.outside') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(menubar.activeItemPath().length).toBe(0);
+        expect(menubar.outsideClickListener).toBeFalsy();
+        expect(menubar.resizeListener).toBeFalsy();
+
+        button.click();
+        await fixture.whenStable();
+
+        expect(menubar.mobileActive).toBe(true);
+        expect(host.querySelectorAll('li[aria-expanded="true"]').length).toBe(0);
+    });
+
     it('should keep the mobile menu open on a resize after a submenu was opened and closed', async () => {
         (host.querySelector('.p-menubar-button') as HTMLElement).click();
         await fixture.whenStable();
