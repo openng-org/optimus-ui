@@ -242,6 +242,9 @@ importers:
       typedoc:
         specifier: 0.28.20
         version: 0.28.20(typescript@6.0.3)
+      typescript:
+        specifier: catalog:angular22
+        version: 6.0.3
 
   apps/tailwind-playgrounds/tailwindcss-v3:
     devDependencies:
