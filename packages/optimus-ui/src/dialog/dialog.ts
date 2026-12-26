@@ -27,7 +27,7 @@ import {
     ViewRef
 } from '@angular/core';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
-import { addStyle, appendChild, getOuterHeight, getOuterWidth, getViewport, hasClass, removeClass, setAttribute, uuid } from '@openng/optimus-ui-utils';
+import { addStyle, appendChild, getOuterHeight, getOuterWidth, getViewport, setAttribute, uuid } from '@openng/optimus-ui-utils';
 import { OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
@@ -42,12 +42,6 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { DialogStyle } from './style/dialogstyle';
 
 const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
-
-/**
- * Dialogs that currently block the scroll of the page. The scroll is released when the last one stops blocking it,
- * which does not depend on when the masks of the other dialogs are removed from the DOM.
- */
-const scrollBlockers = new Set<Dialog>();
 
 /**
  * Dialog is a container to display content in an overlay window.
@@ -779,8 +773,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
 
         if (this.modal) {
-            scrollBlockers.add(this);
-            blockBodyScroll();
+            blockBodyScroll(this);
         }
     }
 
@@ -790,9 +783,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
                 this.unbindMaskClickListener();
             }
 
-            if (this.modal && this.releaseScrollBlock()) {
-                unblockBodyScroll();
-            }
+            unblockBodyScroll(this);
 
             if (!(this.cd as ViewRef).destroyed) {
                 this.cd.detectChanges();
@@ -800,25 +791,14 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
     }
 
-    /**
-     * Stops this dialog from blocking the scroll of the page.
-     * @returns Whether the scroll can be released, i.e. no other dialog blocks it, as with nested dialogs.
-     */
-    private releaseScrollBlock(): boolean {
-        scrollBlockers.delete(this);
-
-        return scrollBlockers.size === 0;
-    }
-
     maximize() {
         this.maximized = !this.maximized;
 
         if (!this.modal && !this.blockScroll) {
             if (this.maximized) {
-                scrollBlockers.add(this);
-                blockBodyScroll();
-            } else if (this.releaseScrollBlock()) {
-                unblockBodyScroll();
+                blockBodyScroll(this);
+            } else {
+                unblockBodyScroll(this);
             }
         }
 
@@ -1170,23 +1150,12 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         this.unbindGlobalListeners();
         this.dragging = false;
 
-        const scrollBlocked = !this.releaseScrollBlock();
+        this.maximized = false;
 
-        if (this.maximized) {
-            if (!scrollBlocked) {
-                removeClass(this.document.body, 'p-overflow-hidden');
-                this.document.body.style.removeProperty('--scrollbar-width');
-            }
-
-            this.maximized = false;
-        }
-
-        if (this.modal) {
+        if (this.modal && this.wrapper) {
             this.disableModality();
-        }
-
-        if (!scrollBlocked && hasClass(this.document.body, 'p-overflow-hidden')) {
-            removeClass(this.document.body, 'p-overflow-hidden');
+        } else {
+            unblockBodyScroll(this);
         }
 
         if (this.container() && this.autoZIndex) {
@@ -1213,9 +1182,9 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         if (this.container()) {
             this.restoreAppend();
             this.onContainerDestroy();
+        } else {
+            unblockBodyScroll(this);
         }
-
-        scrollBlockers.delete(this);
 
         this.destroyStyle();
     }
