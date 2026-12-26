@@ -35,7 +35,7 @@ import { Ripple } from '@openng/optimus-ui/ripple';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { MenuItemTemplateContext, MenuPassThrough, MenuSubmenuHeaderTemplateContext } from '@openng/optimus-ui/types/menu';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
+import { optionalNumberAttribute, ZIndexUtils } from '@openng/optimus-ui/utils';
 import { MenuStyle } from './style/menustyle';
 
 @Pipe({
@@ -163,7 +163,7 @@ export class MenuItemContent extends BaseComponent {
                 [style]="sx('root')"
                 [ngStyle]="style()"
                 (click)="onOverlayClick($event)"
-                [attr.id]="id()"
+                [attr.id]="$id()"
                 [pBind]="ptm('root')"
                 [attr.data-p]="dataP()"
                 [pMotion]="visible() || !popup()"
@@ -184,7 +184,7 @@ export class MenuItemContent extends BaseComponent {
                     [class]="cx('list')"
                     [pBind]="ptm('list')"
                     role="menu"
-                    [attr.id]="id() + '_list'"
+                    [attr.id]="$id() + '_list'"
                     [attr.tabindex]="getTabIndexValue()"
                     [attr.data-pc-section]="'menu'"
                     [attr.aria-activedescendant]="activedescendant()"
@@ -208,7 +208,7 @@ export class MenuItemContent extends BaseComponent {
                                         [tooltipOptions]="submenu.tooltipOptions"
                                         [pTooltipUnstyled]="unstyled()"
                                         role="none"
-                                        [attr.id]="menuitemId(submenu, id(), i)"
+                                        [attr.id]="menuitemId(submenu, $id(), i)"
                                         [attr.data-pc-section]="'submenulabel'"
                                     >
                                         @let submenuHeader = submenuHeaderTemplate() ?? _submenuHeaderTemplate();
@@ -229,24 +229,24 @@ export class MenuItemContent extends BaseComponent {
                                     }
                                     @if (!item.separator && item.visible !== false) {
                                         <li
-                                            [class]="cn(cx('item', { item, id: menuitemId(item, id(), i, j) }), item?.styleClass)"
+                                            [class]="cn(cx('item', { item, id: menuitemId(item, $id(), i, j) }), item?.styleClass)"
                                             [pBind]="ptm('item')"
                                             [pMenuItemContent]="item"
                                             [itemTemplate]="itemTemplate() ?? _itemTemplate()"
                                             [idx]="j"
-                                            [menuitemId]="menuitemId(item, id(), i, j)"
+                                            [menuitemId]="menuitemId(item, $id(), i, j)"
                                             [style]="item.style"
-                                            (onMenuItemClick)="itemClick($event, menuitemId(item, id(), i, j))"
+                                            (onMenuItemClick)="itemClick($event, menuitemId(item, $id(), i, j))"
                                             pTooltip
                                             [tooltipOptions]="item.tooltipOptions"
                                             [pTooltipUnstyled]="unstyled()"
                                             [unstyled]="unstyled()"
                                             role="menuitem"
                                             [attr.aria-label]="label(item.label)"
-                                            [attr.data-p-focused]="isItemFocused(menuitemId(item, id(), i, j))"
+                                            [attr.data-p-focused]="isItemFocused(menuitemId(item, $id(), i, j))"
                                             [attr.data-p-disabled]="disabled(item.disabled)"
                                             [attr.aria-disabled]="disabled(item.disabled)"
-                                            [attr.id]="menuitemId(item, id(), i, j)"
+                                            [attr.id]="menuitemId(item, $id(), i, j)"
                                         ></li>
                                     }
                                 }
@@ -260,24 +260,24 @@ export class MenuItemContent extends BaseComponent {
                             }
                             @if (!item.separator && item.visible !== false) {
                                 <li
-                                    [class]="cn(cx('item', { item, id: menuitemId(item, id(), i) }), item?.styleClass)"
+                                    [class]="cn(cx('item', { item, id: menuitemId(item, $id(), i) }), item?.styleClass)"
                                     [pBind]="ptm('item')"
                                     [pMenuItemContent]="item"
                                     [itemTemplate]="itemTemplate() ?? _itemTemplate()"
                                     [idx]="i"
-                                    [menuitemId]="menuitemId(item, id(), i)"
+                                    [menuitemId]="menuitemId(item, $id(), i)"
                                     [ngStyle]="item.style"
-                                    (onMenuItemClick)="itemClick($event, menuitemId(item, id(), i))"
+                                    (onMenuItemClick)="itemClick($event, menuitemId(item, $id(), i))"
                                     pTooltip
                                     [tooltipOptions]="item.tooltipOptions"
                                     [unstyled]="unstyled()"
                                     [pTooltipUnstyled]="unstyled()"
                                     role="menuitem"
                                     [attr.aria-label]="label(item.label)"
-                                    [attr.data-p-focused]="isItemFocused(menuitemId(item, id(), i))"
+                                    [attr.data-p-focused]="isItemFocused(menuitemId(item, $id(), i))"
                                     [attr.data-p-disabled]="disabled(item.disabled)"
                                     [attr.aria-disabled]="disabled(item.disabled)"
-                                    [attr.id]="menuitemId(item, id(), i)"
+                                    [attr.id]="menuitemId(item, $id(), i)"
                                 ></li>
                             }
                         }
@@ -298,6 +298,8 @@ export class MenuItemContent extends BaseComponent {
     hostDirectives: [Bind]
 })
 export class Menu extends BaseComponent<MenuPassThrough> {
+    private readonly generatedId = uuid('pn_id_');
+
     overlayService = inject(OverlayService);
 
     componentName = 'Menu';
@@ -346,12 +348,14 @@ export class Menu extends BaseComponent<MenuPassThrough> {
      * Current id state as a string.
      * @group Props
      */
-    readonly id = input<string | undefined>(uuid('pn_id_'));
+    readonly id = input<string | undefined>(this.generatedId);
+
+    readonly $id = computed(() => this.id() || this.generatedId);
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
+    readonly tabindex = input<number | undefined, unknown>(0, { transform: optionalNumberAttribute });
     /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @defaultValue 'self'

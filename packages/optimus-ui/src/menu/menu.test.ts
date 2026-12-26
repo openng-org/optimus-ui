@@ -2413,3 +2413,110 @@ describe('Menu server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menu],
+    template: `
+        <p-menu class="bound" [model]="items" [tabindex]="tabindex" />
+        <p-menu class="static" [model]="items" tabindex="5" />
+        <p-menu class="unbound" [model]="items" />
+    `
+})
+class TestMenuOptionalTabindexComponent {
+    items: MenuItem[] = [{ label: 'New' }, { label: 'Open' }];
+
+    tabindex: number | null | undefined = undefined;
+}
+
+describe('Menu optional tabindex', () => {
+    let fixture: ComponentFixture<TestMenuOptionalTabindexComponent>;
+
+    const list = (selector: string): HTMLElement => fixture.nativeElement.querySelector(`p-menu.${selector} ul[role="menu"]`);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMenuOptionalTabindexComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMenuOptionalTabindexComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should not render a tabindex for a bound undefined or null', async () => {
+        expect(list('bound').hasAttribute('tabindex')).toBe(false);
+
+        fixture.componentInstance.tabindex = null;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('bound').hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('should coerce a numeric string tabindex', () => {
+        expect(list('static').getAttribute('tabindex')).toBe('5');
+    });
+
+    it('should render tabindex 0 when tabindex is not bound', () => {
+        expect(list('unbound').getAttribute('tabindex')).toBe('0');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menu],
+    template: `
+        <p-menu class="first" [model]="items" [id]="id" />
+        <p-menu class="second" [model]="items" [id]="undefined" />
+    `
+})
+class TestMenuOptionalIdComponent {
+    items: MenuItem[] = [{ label: 'New' }, { label: 'Open' }];
+
+    id: string | undefined = undefined;
+}
+
+describe('Menu optional id', () => {
+    let fixture: ComponentFixture<TestMenuOptionalIdComponent>;
+
+    const list = (selector: string): HTMLElement => fixture.nativeElement.querySelector(`p-menu.${selector} ul[role="menu"]`);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMenuOptionalIdComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMenuOptionalIdComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should keep a generated id for a bound undefined id', () => {
+        const firstId = list('first').id;
+        const secondId = list('second').id;
+
+        expect(firstId).toMatch(/^pn_id_\w+_list$/);
+        expect(secondId).toMatch(/^pn_id_\w+_list$/);
+        expect(firstId).not.toBe(secondId);
+        expect(list('first').querySelector('li[role="menuitem"]')!.id).toBe(firstId.replace(/_list$/, '_0'));
+    });
+
+    it('should use a bound id and fall back to the generated id when it is cleared', async () => {
+        const generatedId = list('first').id;
+
+        fixture.componentInstance.id = 'custom';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('first').id).toBe('custom_list');
+
+        fixture.componentInstance.id = undefined;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('first').id).toBe(generatedId);
+    });
+});
