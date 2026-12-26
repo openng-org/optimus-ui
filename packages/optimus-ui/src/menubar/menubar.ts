@@ -610,10 +610,13 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
             if (isNotEmpty(path)) {
                 this.bindOutsideClickListener();
                 this.bindResizeListener();
-            } else if (!this.mobileActive) {
-                // an open mobile menu keeps its listeners until it is closed, even with no active item
-                this.unbindOutsideClickListener();
+            } else {
                 this.unbindResizeListener();
+
+                if (!this.mobileActive) {
+                    // an open mobile menu keeps its outside-click listener until it is closed, even with no active item
+                    this.unbindOutsideClickListener();
+                }
             }
         });
     }

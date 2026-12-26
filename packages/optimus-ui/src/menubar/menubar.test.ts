@@ -370,7 +370,7 @@ describe('Menubar state after init', () => {
         await fixture.whenStable();
         fileItem.click();
         await fixture.whenStable();
-        expect(menubar.resizeListener).toBeTruthy();
+        expect(menubar.outsideClickListener).toBeTruthy();
 
         (host.querySelector('.outside') as HTMLElement).click();
         await fixture.whenStable();
@@ -378,6 +378,25 @@ describe('Menubar state after init', () => {
         expect(menubar.mobileActive).toBe(false);
         expect(menubar.outsideClickListener).toBeFalsy();
         expect(menubar.resizeListener).toBeFalsy();
+    });
+
+    it('should keep the mobile menu open on a resize after a submenu was opened and closed', async () => {
+        (host.querySelector('.p-menubar-button') as HTMLElement).click();
+        await fixture.whenStable();
+
+        const fileItem = host.querySelector('li[data-pc-section="item"] .p-menubar-item-content') as HTMLElement;
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.resizeListener).toBeTruthy();
+
+        fileItem.click();
+        await fixture.whenStable();
+        expect(menubar.resizeListener).toBeFalsy();
+
+        window.dispatchEvent(new Event('resize'));
+        await fixture.whenStable();
+
+        expect(menubar.mobileActive).toBe(true);
     });
 
     it('should leave mobile mode when a breakpoint change switches to the desktop layout', async () => {
