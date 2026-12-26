@@ -282,7 +282,7 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
 
     activeItemPath = input<any[]>([]);
 
-    readonly motionOptions = input<MotionOptions[] | undefined>(undefined);
+    readonly motionOptions = input<MotionOptions | undefined>(undefined);
 
     readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
 
@@ -1097,16 +1097,14 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             this.bindScrollListener();
 
             this.scrollInView();
+            focus(this.rootmenu()?.sublistViewChild()?.nativeElement);
         }
-
-        focus(this.rootmenu()?.sublistViewChild()?.nativeElement);
     }
 
     onOverlayAfterLeave() {
         this.restoreOverlayAppend();
         this.onOverlayHide();
         this.render.set(false);
-        this.onHide.emit({});
     }
 
     relativeAlign = signal<boolean>(false);
@@ -1384,7 +1382,18 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
             this.restoreOverlayAppend();
             this.onOverlayHide();
+        } else {
+            this.unbindOutsideClickListener();
+            this.unbindResizeListener();
         }
+
+        const searchTimeout = this.searchTimeout();
+
+        if (searchTimeout) {
+            clearTimeout(searchTimeout);
+            this.searchTimeout.set(null);
+        }
+
         this.unbindMatchMediaListener();
     }
 }
