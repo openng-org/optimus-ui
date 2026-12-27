@@ -55,7 +55,10 @@ import { CarouselStyle } from './style/carouselstyle';
                     [unstyled]="unstyled()"
                     attr.data-pc-group-section="navigator"
                 >
-                    <ng-template #icon>
+                    <ng-template #icon let-iconClass="class" let-iconPt="pt">
+                        @if (prevButtonProps()?.icon) {
+                            <span [class]="cn(iconClass, prevButtonProps()?.icon)" [pBind]="iconPt"></span>
+                        }
                         <ng-container *ngIf="!previousIconTemplate() && !_previousIconTemplate() && !prevButtonProps()?.icon">
                             <svg data-p-icon="chevron-left" *ngIf="!isVertical()" />
                             <svg data-p-icon="chevron-up" *ngIf="isVertical()" />
@@ -118,14 +121,17 @@ import { CarouselStyle } from './style/carouselstyle';
                     [unstyled]="unstyled()"
                     attr.data-pc-group-section="navigator"
                 >
-                    <ng-template #icon>
+                    <ng-template #icon let-iconClass="class" let-iconPt="pt">
+                        @if (nextButtonProps()?.icon) {
+                            <span [class]="cn(iconClass, nextButtonProps()?.icon)" [pBind]="iconPt"></span>
+                        }
                         <ng-container *ngIf="!nextIconTemplate() && !_nextIconTemplate() && !nextButtonProps()?.icon">
                             <svg data-p-icon="chevron-right" *ngIf="!isVertical()" />
                             <svg data-p-icon="chevron-down" *ngIf="isVertical()" />
                         </ng-container>
-                        <span *ngIf="nextIconTemplate() || (_nextIconTemplate() && !nextButtonProps()?.icon)">
+                        <ng-container *ngIf="(nextIconTemplate() || _nextIconTemplate()) && !nextButtonProps()?.icon">
                             <ng-template *ngTemplateOutlet="nextIconTemplate() || _nextIconTemplate()"></ng-template>
-                        </span>
+                        </ng-container>
                     </ng-template>
                 </p-button>
             </div>
