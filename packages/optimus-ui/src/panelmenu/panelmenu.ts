@@ -823,7 +823,7 @@ export class PanelMenuList extends BaseComponent {
     selector: 'p-panelMenu, p-panelmenu, p-panel-menu',
     imports: [CommonModule, PanelMenuList, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     template: `
-        @for (item of model(); track item; let f = $first; let l = $last; let i = $index) {
+        @for (item of model(); track item.id ?? item; let f = $first; let l = $last; let i = $index) {
             @if (isItemVisible(item)) {
                 @let itemGroup = isItemGroup(item);
                 <div [class]="cn(cx('panel'), getItemProp(item, 'headerClass'))" [ngStyle]="getItemProp(item, 'style')" [pBind]="ptm('panel')">
