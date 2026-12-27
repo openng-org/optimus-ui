@@ -310,7 +310,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Zero-relative number of the first row to be displayed.
      * @group Props
      */
-    readonly first = input<number>(0);
+    readonly first = input<number, unknown>(0, { transform: (value: unknown) => numberAttribute(value, 0) });
 
     _first = linkedSignal<number>(() => this.first());
     /**
