@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, forwardRef, HostListener, inject, input, InputSignalWithTransform, model, NgModule, signal, TemplateRef, ViewEncapsulation, contentChild, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, forwardRef, HostListener, inject, input, InputSignalWithTransform, model, NgModule, signal, TemplateRef, ViewEncapsulation, contentChild, output } from '@angular/core';
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { findSingle, focus, getAttribute, uuid } from '@openng/optimus-ui-utils';
 import { BlockableUI, SharedModule } from '@openng/optimus-ui/api';
@@ -9,7 +9,6 @@ import { ChevronDownIcon, ChevronUpIcon } from '@openng/optimus-ui/icons';
 import { MotionModule } from '@openng/optimus-ui/motion';
 import { Ripple } from '@openng/optimus-ui/ripple';
 import { AccordionContentPassThrough, AccordionHeaderPassThrough, AccordionPanelPassThrough, AccordionPassThrough } from '@openng/optimus-ui/types/accordion';
-import { transformToBoolean } from '@openng/optimus-ui/utils';
 import { AccordionStyle } from './style/accordionstyle';
 
 /**
@@ -88,7 +87,7 @@ export class AccordionPanel extends BaseComponent<AccordionPanelPassThrough> {
      * @defaultValue false
      * @group Props
      */
-    disabled: InputSignalWithTransform<any, boolean> = input(false, { transform: (v: any) => transformToBoolean(v) });
+    disabled: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     active = computed(() => (this.pcAccordion.multiple() ? this.valueEquals(this.pcAccordion.value(), this.value()) : this.pcAccordion.value() === this.value()));
 
@@ -405,7 +404,7 @@ export class Accordion extends BaseComponent<AccordionPassThrough> implements Bl
      * @defaultValue false
      * @group Props
      */
-    multiple = input(false, { transform: (v: any) => transformToBoolean(v) });
+    multiple = input(false, { transform: booleanAttribute });
     /**
      * Icon of a collapsed tab.
      * @group Props
@@ -421,7 +420,7 @@ export class Accordion extends BaseComponent<AccordionPassThrough> implements Bl
      * @defaultValue false
      * @group Props
      */
-    selectOnFocus = input(false, { transform: (v: any) => transformToBoolean(v) });
+    selectOnFocus = input(false, { transform: booleanAttribute });
     /**
      * The motion options.
      * @group Props
