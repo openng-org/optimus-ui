@@ -2305,6 +2305,47 @@ describe('Table keyboard range selection with a paginator', () => {
         expect(selectedIds()).toEqual([1, 3]);
     });
 
+    it('should pass the index of each row to rowSelectable', async () => {
+        await render((host) => host.rowSelectable.set(({ index }) => index !== 1));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 3]);
+    });
+
+    it('should pass the index of each row to rowSelectable on the second page', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowSelectable.set(({ index }) => index !== 4);
+        });
+
+        pressKey(row(6), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([6]);
+    });
+
+    it('should pass the index of each row to rowSelectable in a lazy table', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.first.set(4);
+            host.products.set([{ id: 5 }, { id: 6 }]);
+            host.rowSelectable.set(({ index }) => index !== 5);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([5]);
+    });
+
+    it('should pass the index of each row to rowSelectable on Shift+click', async () => {
+        await render((host) => host.rowSelectable.set(({ index }) => index !== 1));
+
+        row(1).click();
+        row(3).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 3]);
+    });
+
     it('should not add duplicates when the table has a dataKey', async () => {
         await render((host) => host.dataKey.set('id'));
 
