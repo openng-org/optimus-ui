@@ -2132,9 +2132,7 @@ describe('PickList filter reset', () => {
             [stripedRows]="stripedRows()"
         >
             @if (withTemplate()) {
-                <ng-template pTemplate="item" let-item
-                    ><span data-testid="signal-item">{{ item.name }}!</span></ng-template
-                >
+                <ng-template pTemplate="item" let-item><span data-testid="signal-item">{{ item.name }}!</span></ng-template>
             }
         </p-picklist>
     `

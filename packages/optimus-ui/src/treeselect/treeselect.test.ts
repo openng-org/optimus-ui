@@ -1717,12 +1717,8 @@ const signalInputNodes = (): TreeNode[] => [
     template: `
         <p-treeselect [formControl]="control" [options]="options()" [filter]="filter()" [resetFilterOnHide]="resetFilterOnHide()" [containerStyleClass]="containerStyleClass()" [containerStyle]="containerStyle()">
             @if (withTemplates()) {
-                <ng-template pTemplate="value" let-value
-                    ><span data-testid="signal-value">{{ value?.label }}</span></ng-template
-                >
-                <ng-template pTemplate="leaf" let-node
-                    ><b data-testid="signal-leaf">{{ node.label }}</b></ng-template
-                >
+                <ng-template pTemplate="value" let-value><span data-testid="signal-value">{{ value?.label }}</span></ng-template>
+                <ng-template pTemplate="leaf" let-node><b data-testid="signal-leaf">{{ node.label }}</b></ng-template>
             }
         </p-treeselect>
     `
@@ -1992,9 +1988,7 @@ describe('TreeSelect server-side rendering', () => {
     imports: [TreeSelectModule, SharedModule, ReactiveFormsModule],
     template: `
         <p-treeselect [formControl]="control" [options]="options">
-            <ng-template pTemplate let-value
-                ><span data-testid="bare-value">{{ value?.label }}</span></ng-template
-            >
+            <ng-template pTemplate let-value><span data-testid="bare-value">{{ value?.label }}</span></ng-template>
         </p-treeselect>
     `
 })
