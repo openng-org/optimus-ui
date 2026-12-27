@@ -1070,6 +1070,47 @@ describe('DatePicker', () => {
 
             expect(inputElement).toBeTruthy();
         });
+
+        describe('Home and End in the date grid', () => {
+            const press = async (which: number, limits: { minDate?: Date; maxDate?: Date } = {}) => {
+                testComponent.inline = true;
+                testComponent.minDate = limits.minDate ?? null;
+                testComponent.maxDate = limits.maxDate ?? null;
+                testComponent.selectedDate = new Date(2023, 0, 10);
+                testFixture.changeDetectorRef.markForCheck();
+                await testFixture.whenStable();
+
+                const datePicker: DatePicker = testFixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+                const getCell = (day: number): HTMLElement => testFixture.nativeElement.querySelector(`span[data-date='${datePicker.formatDateKey(new Date(2023, 0, day))}']`);
+                const cell = getCell(10);
+                // The theme positions the day cells, which makes the panel their offsetParent. Without it, the lookup only searches the td.
+                cell.style.position = 'relative';
+                cell.tabIndex = 0;
+
+                datePicker.onDateCellKeydown({ which, currentTarget: cell, preventDefault: vi.fn() }, { day: 10, month: 0, year: 2023, selectable: true } as any, 0);
+
+                return { cell, getCell };
+            };
+
+            it.each([
+                { key: 'Home', which: 36, day: 1 },
+                { key: 'End', which: 35, day: 31 }
+            ])('should move the tab stop to day $day on $key', async ({ which, day }) => {
+                const { cell, getCell } = await press(which);
+
+                expect(cell.tabIndex).toBe(-1);
+                expect(getCell(day).tabIndex).toBe(0);
+            });
+
+            it.each([
+                { key: 'Home', which: 36, limits: { minDate: new Date(2023, 0, 5) } },
+                { key: 'End', which: 35, limits: { maxDate: new Date(2023, 0, 20) } }
+            ])('should keep the tab stop on $key when the target day is disabled', async ({ which, limits }) => {
+                const { cell } = await press(which, limits);
+
+                expect(cell.tabIndex).toBe(0);
+            });
+        });
     });
 
     describe('Locale and Internationalization', () => {
