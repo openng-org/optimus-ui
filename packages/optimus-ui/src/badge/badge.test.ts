@@ -179,6 +179,15 @@ class TestEmptyAvatarDirectiveBadgeComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true,
+    imports: [BadgeModule, Avatar],
+    selector: 'test-nested-avatar-directive-badge',
+    template: `<p-avatar class="outer" pBadge value="4"><p-avatar label="B" /></p-avatar>`
+})
+class TestNestedAvatarDirectiveBadgeComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
     imports: [BadgeModule, Button],
     selector: 'test-button-component-directive-badge',
     template: `<p-button label="Inbox" pBadge value="2" />`
@@ -609,6 +618,16 @@ describe('Badge', () => {
                 await fixture.whenStable();
                 expect(host.querySelectorAll(':scope > .p-badge').length).toBe(1);
                 expect(host.querySelectorAll('.p-badge').length).toBe(1);
+            });
+
+            it('should attach the badge to the host when a projected component comes first', async () => {
+                const fixture = TestBed.createComponent(TestNestedAvatarDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const outer: HTMLElement = fixture.nativeElement.querySelector('p-avatar.outer');
+
+                expect(outer.querySelector(':scope > .p-badge')?.textContent?.trim()).toBe('4');
+                expect(outer.querySelectorAll('.p-badge').length).toBe(1);
             });
 
             it('should attach the badge to the root element of a component whose host wraps it', async () => {

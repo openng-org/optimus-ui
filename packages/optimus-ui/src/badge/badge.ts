@@ -93,7 +93,8 @@ export class BadgeDirective extends BaseComponent {
     private resolveBadgeHost(): HTMLElement {
         const host: HTMLElement = this.el.nativeElement;
 
-        if (host.nodeName.indexOf('-') === -1) {
+        // The host's own marker comes first: a projected component, such as an avatar inside an avatar, is marked as root too.
+        if (host.nodeName.indexOf('-') === -1 || host.getAttribute('data-pc-section') === 'root') {
             return host;
         }
 
