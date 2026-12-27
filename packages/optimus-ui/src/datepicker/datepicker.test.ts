@@ -1119,6 +1119,8 @@ describe('DatePicker', () => {
         });
 
         it('should build the full month grid when the local Date methods are shifted to another time zone', () => {
+            // The first weekday was only wrong in the hours before the shift
+            vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 2) });
             const shift = 5 * 60 * 60 * 1000;
             const { getDate, getDay, getHours, getMonth, getFullYear, setHours } = Date.prototype;
 
@@ -1148,6 +1150,7 @@ describe('DatePicker', () => {
                 ]);
             } finally {
                 spies.forEach((spy) => spy.mockRestore());
+                vi.useRealTimers();
             }
         });
     });
