@@ -3618,7 +3618,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             month = 1;
             day = doy;
             while (true) {
-                dim = this.getDaysCountInMonth(year, month - 1);
+                dim = this.getDaysCountInMonth(month - 1, year);
                 if (day <= dim) {
                     break;
                 }
