@@ -207,7 +207,10 @@ export class ScrollPanel extends BaseComponent<ScrollPanelPassThrough> {
                 !this.$unstyled() && removeClass(xBar, 'p-scrollpanel-hidden');
                 const xBarWidth = Math.max((this.scrollXRatio() as number) * 100, 10);
                 const xBarLeft = Math.abs((content.scrollLeft * (100 - xBarWidth)) / (totalWidth - ownWidth));
-                xBar.style.cssText = 'width:' + xBarWidth + '%; inset-inline-start:' + xBarLeft + '%;bottom:' + bottom + 'px;';
+                // set individually: assigning cssText would drop styles applied through pt
+                xBar.style.width = xBarWidth + '%';
+                xBar.style.insetInlineStart = xBarLeft + '%';
+                xBar.style.bottom = bottom + 'px';
             }
 
             if ((this.scrollYRatio() as number) >= 1) {
@@ -218,7 +221,9 @@ export class ScrollPanel extends BaseComponent<ScrollPanelPassThrough> {
                 !this.$unstyled() && removeClass(yBar, 'p-scrollpanel-hidden');
                 const yBarHeight = Math.max((this.scrollYRatio() as number) * 100, 10);
                 const yBarTop = (content.scrollTop * (100 - yBarHeight)) / (totalHeight - ownHeight);
-                yBar.style.cssText = 'height:' + yBarHeight + '%; top: calc(' + yBarTop + '% - ' + xBar.clientHeight + 'px); inset-inline-end:' + right + 'px;';
+                yBar.style.height = yBarHeight + '%';
+                yBar.style.top = 'calc(' + yBarTop + '% - ' + xBar.clientHeight + 'px)';
+                yBar.style.insetInlineEnd = right + 'px';
             }
         });
     }
