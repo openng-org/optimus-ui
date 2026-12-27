@@ -948,6 +948,33 @@ describe('ScrollPanel', () => {
             expect(barY.nativeElement.style.opacity).toBe('0.5');
         });
 
+        it('should keep PT styles on the bars when the content overflows', async () => {
+            ptComponent.pt = {
+                barX: { style: 'opacity: 0.5' },
+                barY: { style: 'opacity: 0.5' }
+            };
+            ptFixture.changeDetectorRef.markForCheck();
+            await ptFixture.whenStable();
+            ptScrollPanel = ptFixture.debugElement.query(By.directive(ScrollPanel)).componentInstance;
+
+            const contentEl = ptScrollPanel.contentViewChild!.nativeElement;
+            Object.defineProperty(contentEl, 'scrollWidth', { value: 400 });
+            Object.defineProperty(contentEl, 'clientWidth', { value: 200 });
+            Object.defineProperty(contentEl, 'scrollHeight', { value: 400 });
+            Object.defineProperty(contentEl, 'clientHeight', { value: 200 });
+
+            ptScrollPanel.moveBar();
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+
+            const barX = ptScrollPanel.xBarViewChild!.nativeElement;
+            const barY = ptScrollPanel.yBarViewChild!.nativeElement;
+
+            expect(barX.style.width).toBe('50%');
+            expect(barY.style.height).toBe('50%');
+            expect(barX.style.opacity).toBe('0.5');
+            expect(barY.style.opacity).toBe('0.5');
+        });
+
         it('should use instance variables in PT functions', async () => {
             ptScrollPanel = ptFixture.debugElement.query(By.directive(ScrollPanel)).componentInstance;
             ptScrollPanel.initialized = true;
