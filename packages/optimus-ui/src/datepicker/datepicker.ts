@@ -2329,11 +2329,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //home
             case 36:
-                cellContent.tabIndex = '-1';
                 const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
                 const firstDayDateKey = this.formatDateKey(firstDayDate);
                 const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}']:not(.p-disabled):not(.p-ink)`);
                 if (firstDayCell) {
+                    cellContent.tabIndex = '-1';
                     firstDayCell.tabIndex = '0';
                     firstDayCell.focus();
                 }
@@ -2342,11 +2342,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //end
             case 35:
-                cellContent.tabIndex = '-1';
                 const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
                 const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
                 if (lastDayCell) {
+                    cellContent.tabIndex = '-1';
                     lastDayCell.tabIndex = '0';
                     lastDayCell.focus();
                 }
