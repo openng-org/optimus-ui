@@ -6132,3 +6132,224 @@ describe('TreeTable server-side rendering', () => {
         expect(fixture.nativeElement.querySelector('p-treetabletoggler')?.getAttribute('data-ssr')).toBe('toggler');
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [value]="nodes" [dataKey]="dataKey()" [selectionMode]="selectionMode()" [selection]="selection()" (selectionChange)="onSelectionChange($event)" [scrollable]="scrollable()">
+            <ng-template #body let-rowNode let-rowData="rowData">
+                <tr [ttRow]="rowNode" [ttSelectableRow]="rowNode">
+                    <td><p-treetable-toggler [rowNode]="rowNode" /><p-treetable-checkbox [value]="rowNode" />{{ rowData.name }}</td>
+                </tr>
+            </ng-template>
+        </p-treetable>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestRowPTSourceComponent {
+    nodes: TreeNode[] = [{ data: { name: 'a' }, children: [{ data: { name: 'a1' } }, { data: { name: 'a2' } }] }, { data: { name: 'b' } }];
+    dataKey = signal<string | undefined>(undefined);
+    selectionMode = signal<string | undefined>('multiple');
+    selection = signal<any>(undefined);
+    scrollable = signal(false);
+    unrelated = signal(0);
+    treeTable = viewChild.required(TreeTable);
+    onSelectionChange: (selection: any) => void = (selection) => this.selection.set(selection);
+}
+
+describe('TTRow PassThrough source', () => {
+    const label = signal<string | undefined>('one');
+    let calls = 0;
+
+    beforeEach(() => {
+        label.set('one');
+        calls = 0;
+    });
+
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    function create(configure?: (host: TestRowPTSourceComponent) => void) {
+        TestBed.configureTestingModule({
+            imports: [TestRowPTSourceComponent],
+            providers: [
+                provideZonelessChangeDetection(),
+                provideOptimus({
+                    pt: {
+                        treeTable: {
+                            row: ({ context }: any) => {
+                                calls++;
+
+                                return {
+                                    'data-selected': String(!!context.selected),
+                                    'data-scrollable': String(!!context.scrollable),
+                                    'data-selectable': String(!!context.selectable),
+                                    'data-expanded': String(!!context.rowNode?.node.expanded),
+                                    ...(label() ? { 'data-label': label() } : {})
+                                };
+                            }
+                        }
+                    }
+                })
+            ]
+        });
+
+        const fixture = TestBed.createComponent(TestRowPTSourceComponent);
+        configure?.(fixture.componentInstance);
+        fixture.detectChanges();
+
+        return fixture;
+    }
+
+    const rowsOf = (fixture: ComponentFixture<unknown>) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody tr'));
+    const selectedOf = (fixture: ComponentFixture<unknown>) => rowsOf(fixture).map((row) => row.getAttribute('data-selected'));
+
+    it('should render the attributes on the server', () => {
+        (globalThis as any).ngServerMode = true;
+        const row = rowsOf(create())[0];
+
+        expect(row.getAttribute('data-pc-section')).toBe('row');
+        expect(row.getAttribute('data-selected')).toBe('false');
+        expect(row.getAttribute('data-label')).toBe('one');
+    });
+
+    for (const dataKey of [undefined, 'name']) {
+        for (const selectionMode of ['single', 'multiple']) {
+            it(`should follow selecting and deselecting a node without replacing the row (${selectionMode}, ${dataKey ? 'with' : 'without'} dataKey)`, async () => {
+                const fixture = create((host) => {
+                    host.dataKey.set(dataKey);
+                    host.selectionMode.set(selectionMode);
+                });
+                await fixture.whenStable();
+                const row = rowsOf(fixture)[1];
+                expect(selectedOf(fixture)).toEqual(['false', 'false']);
+
+                row.querySelector('td')!.click();
+                await fixture.whenStable();
+                expect(selectedOf(fixture)).toEqual(['false', 'true']);
+
+                row.querySelector('td')!.click();
+                await fixture.whenStable();
+                expect(selectedOf(fixture)).toEqual(['false', 'false']);
+                expect(rowsOf(fixture)[1]).toBe(row);
+            });
+        }
+    }
+
+    it('should follow a selection written by the host', async () => {
+        const fixture = create((host) => host.dataKey.set('name'));
+        await fixture.whenStable();
+
+        fixture.componentInstance.selection.set([fixture.componentInstance.nodes[1]]);
+        await fixture.whenStable();
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+
+        fixture.componentInstance.selection.set([]);
+        await fixture.whenStable();
+        expect(selectedOf(fixture)).toEqual(['false', 'false']);
+    });
+
+    it('should follow the checked state of a node when the selection array stays the same', async () => {
+        const fixture = create((host) => {
+            host.dataKey.set('name');
+            host.selection.set([]);
+            host.nodes[1]['checked'] = true;
+        });
+        await fixture.whenStable();
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+
+        const treeTable = fixture.componentInstance.treeTable();
+        const selection = treeTable._selection();
+
+        treeTable.toggleNodeWithCheckbox({ originalEvent: new Event('click'), rowNode: treeTable.serializedValue()![1] });
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(treeTable._selection()).toBe(selection);
+        expect(selectedOf(fixture)).toEqual(['false', 'false']);
+    });
+
+    it('should follow a selection key written after a selectionChange handler ran change detection', async () => {
+        const fixture = create((host) => host.dataKey.set('name'));
+        fixture.componentInstance.onSelectionChange = (selection) => {
+            fixture.componentInstance.selection.set(selection);
+            fixture.detectChanges();
+        };
+        await fixture.whenStable();
+
+        rowsOf(fixture)[1].querySelector('td')!.click();
+        await fixture.whenStable();
+
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+    });
+
+    it('should follow a joint context menu selection after a selectionChange handler ran change detection', async () => {
+        const fixture = create((host) => host.dataKey.set('name'));
+        const host = fixture.componentInstance;
+        host.onSelectionChange = (selection) => {
+            host.selection.set(selection);
+            fixture.detectChanges();
+        };
+        await fixture.whenStable();
+
+        const treeTable = host.treeTable();
+        vi.spyOn(treeTable, 'contextMenu').mockReturnValue({ show: vi.fn() });
+        vi.spyOn(treeTable, 'contextMenuSelectionMode').mockReturnValue('joint');
+        treeTable.handleRowRightClick({ originalEvent: new Event('contextmenu'), rowNode: treeTable.serializedValue()![1] });
+        await fixture.whenStable();
+
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+    });
+
+    it('should follow the expanded node and the scrollable and selectable context', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const attribute = (name: string) => rowsOf(fixture)[0].getAttribute(name);
+
+        expect([attribute('data-expanded'), attribute('data-scrollable'), attribute('data-selectable')]).toEqual(['false', 'false', 'false']);
+
+        (rowsOf(fixture)[0].querySelector('button') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(rowsOf(fixture).length).toBe(4);
+        expect(attribute('data-expanded')).toBe('true');
+
+        (rowsOf(fixture)[0].querySelector('button') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(rowsOf(fixture).length).toBe(2);
+        expect(attribute('data-expanded')).toBe('false');
+
+        fixture.componentInstance.selectionMode.set('row');
+        fixture.componentInstance.scrollable.set(true);
+        await fixture.whenStable();
+        expect([attribute('data-scrollable'), attribute('data-selectable')]).toEqual(['true', 'true']);
+    });
+
+    it('should follow the signals the PassThrough function reads and remove a dropped attribute', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const row = rowsOf(fixture)[0];
+
+        for (const value of ['one', 'two', undefined]) {
+            label.set(value);
+            await fixture.whenStable();
+            expect(row.getAttribute('data-label')).toBe(value ?? null);
+        }
+    });
+
+    it('should not re-evaluate the PassThrough function on an unrelated view check', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
+    });
+});

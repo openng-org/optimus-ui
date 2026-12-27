@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { SharedModule, SortMeta } from '@openng/optimus-ui/api';
-import { Optimus } from '@openng/optimus-ui/config';
+import { Optimus, provideOptimus } from '@openng/optimus-ui/config';
 import { InputNumber } from '@openng/optimus-ui/inputnumber';
 import { Select } from '@openng/optimus-ui/select';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -3369,5 +3369,142 @@ describe('Table loading rows with row expansion', () => {
         const rows = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody > tr'));
 
         expect(rows.map((row) => row.className)).toEqual(['body-row', 'expanded-row', 'loading-row']);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="value">
+            <ng-template #body let-row let-rowIndex="rowIndex">
+                <tr [pReorderableRow]="rowIndex">
+                    <td><span pReorderableRowHandle></span>{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestReorderableRowPTSourceComponent {
+    value = [{ name: 'a' }, { name: 'b' }, { name: 'c' }];
+    unrelated = signal(0);
+    table = viewChild.required(Table);
+}
+
+describe('ReorderableRow and ReorderableRowHandle PassThrough source', () => {
+    const label = signal<string | undefined>('one');
+    let calls = 0;
+
+    beforeEach(() => {
+        label.set('one');
+        calls = 0;
+    });
+
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    function create() {
+        const attrs = (key: string) => (label() ? { [key]: label() } : {});
+
+        TestBed.configureTestingModule({
+            imports: [TestReorderableRowPTSourceComponent],
+            providers: [
+                provideZonelessChangeDetection(),
+                provideOptimus({
+                    pt: {
+                        table: {
+                            reorderableRow: ({ instance }: any) => {
+                                calls++;
+
+                                return { 'data-row': instance.index(), ...attrs('data-row-label') };
+                            },
+                            reorderableRowHandle: () => {
+                                calls++;
+
+                                return { 'data-handle': 'handle', ...attrs('data-handle-label') };
+                            }
+                        }
+                    }
+                })
+            ]
+        });
+
+        const fixture = TestBed.createComponent(TestReorderableRowPTSourceComponent);
+        fixture.detectChanges();
+
+        return fixture;
+    }
+
+    const rowsOf = (fixture: ComponentFixture<unknown>) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody tr'));
+    const handleOf = (row: HTMLElement) => row.querySelector('[pReorderableRowHandle]') as HTMLElement;
+
+    function expectOwnAttributes(rows: HTMLElement[]) {
+        expect(rows.map((row) => row.getAttribute('data-row'))).toEqual(['0', '1', '2']);
+
+        for (const row of rows) {
+            expect(row.getAttribute('data-pc-section')).toBe('reorderablerow');
+            expect(row.hasAttribute('data-handle')).toBe(false);
+            expect(handleOf(row).getAttribute('data-pc-section')).toBe('reorderablerowhandle');
+            expect(handleOf(row).getAttribute('data-handle')).toBe('handle');
+            expect(handleOf(row).hasAttribute('data-row')).toBe(false);
+        }
+    }
+
+    it('should render the attributes on the server', () => {
+        (globalThis as any).ngServerMode = true;
+
+        expectOwnAttributes(rowsOf(create()));
+    });
+
+    it('should keep each attribute on its element after the rows are reordered', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+
+        const before = rowsOf(fixture);
+        expectOwnAttributes(before);
+
+        const table = fixture.componentInstance.table();
+        table.draggedRowIndex.set(0);
+        table.droppedRowIndex.set(3);
+        table.onRowDrop(new Event('drop'), before[2]);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const after = rowsOf(fixture);
+        expect(after.map((row) => row.textContent?.trim())).toEqual(['b', 'c', 'a']);
+        expect(after[2]).toBe(before[0]);
+        expectOwnAttributes(after);
+    });
+
+    it('should follow the signals the PassThrough functions read and remove a dropped attribute', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const row = rowsOf(fixture)[0];
+
+        for (const value of ['one', 'two', undefined]) {
+            label.set(value);
+            await fixture.whenStable();
+            expect(row.getAttribute('data-row-label')).toBe(value ?? null);
+            expect(handleOf(row).getAttribute('data-handle-label')).toBe(value ?? null);
+        }
+
+        expectOwnAttributes(rowsOf(fixture));
+    });
+
+    it('should not re-evaluate the PassThrough functions on an unrelated view check', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
     });
 });

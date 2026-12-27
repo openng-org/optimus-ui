@@ -107,7 +107,15 @@ export class TreeTableService {
         this.sortSource.next(sortMeta);
     }
 
+    /**
+     * Changes with every `onSelectionChange()`. `TreeTable.isSelected()` also reads plain state (`node.checked` and the
+     * keys written into `selectedKeys()`), so a reactive reader has to read this as well to see every change.
+     * @internal
+     */
+    readonly selectionVersion = signal(0);
+
     onSelectionChange() {
+        this.selectionVersion.update((version) => version + 1);
         this.selectionSource.next(null);
     }
 
@@ -1807,7 +1815,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
 
                     if (dataKeyValue) {
-                        this.selectedKeys()[dataKeyValue] = 1;
+                        this.selectedKeys.set({ ...this.selectedKeys(), [dataKeyValue]: 1 });
                     }
                 }
 
@@ -3769,8 +3777,14 @@ export class TTRow extends BaseComponent {
 
     treeTable = inject(TreeTable);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => {
+            this.tt.tableService.selectionVersion();
+
+            return this.ptm('row', this.ptmOptions());
+        });
     }
 
     get level() {

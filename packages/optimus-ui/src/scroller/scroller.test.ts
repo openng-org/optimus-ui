@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, provideZonelessChangeDetection, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, provideZonelessChangeDetection, signal, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -4888,5 +4888,81 @@ describe('Scroller loader mask and loader track key', () => {
 
         expect(loader.querySelectorAll('.ref-loader').length).toBeGreaterThan(1);
         expect(warn.mock.calls.some((args) => String(args[0]).includes('NG0955'))).toBe(false);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Scroller],
+    template: `
+        <p-scroller [items]="items" [itemSize]="50" scrollHeight="200px" [pt]="pt" />
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestPTSourceScrollerComponent {
+    items = ['a', 'b', 'c'];
+    label = signal<string | undefined>('one');
+    unrelated = signal(0);
+    calls = 0;
+    pt: any = {
+        host: () => {
+            this.calls++;
+
+            return { class: 'PT_HOST', ...(this.label() ? { 'data-label': this.label() } : {}) };
+        }
+    };
+}
+
+describe('Scroller host PassThrough source', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    function create() {
+        TestBed.configureTestingModule({ imports: [TestPTSourceScrollerComponent], providers: [provideZonelessChangeDetection()] });
+
+        const fixture = TestBed.createComponent(TestPTSourceScrollerComponent);
+        fixture.detectChanges();
+
+        return { fixture, host: fixture.componentInstance, element: fixture.nativeElement.querySelector('p-scroller') as HTMLElement };
+    }
+
+    it('should render the host PassThrough attributes on the server', () => {
+        (globalThis as any).ngServerMode = true;
+        const { element } = create();
+
+        expect(element.getAttribute('data-pc-section')).toBe('host');
+        expect(element.getAttribute('data-label')).toBe('one');
+        expect(element.classList.contains('PT_HOST')).toBe(true);
+    });
+
+    it('should follow the signals the PassThrough function reads and remove a dropped attribute', async () => {
+        const { fixture, host, element } = create();
+        await fixture.whenStable();
+        expect(element.getAttribute('data-label')).toBe('one');
+
+        host.label.set('two');
+        await fixture.whenStable();
+        expect(element.getAttribute('data-label')).toBe('two');
+
+        host.label.set(undefined);
+        await fixture.whenStable();
+        expect(element.hasAttribute('data-label')).toBe(false);
+        expect(element.classList.contains('PT_HOST')).toBe(true);
+    });
+
+    it('should not re-evaluate the PassThrough function on an unrelated view check', async () => {
+        const { fixture, host } = create();
+        await fixture.whenStable();
+        const callsAfterInit = host.calls;
+
+        for (let i = 1; i <= 3; i++) {
+            host.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(host.calls).toBe(callsAfterInit);
     });
 });
