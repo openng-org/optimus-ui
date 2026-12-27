@@ -1525,6 +1525,12 @@ describe('TreeSelect', () => {
             await hideAndReopen(treeSelectInstance);
 
             expect(treeSelectInstance.filteredNodes()?.map((node) => node.label)).toEqual(['Events']);
+            expect(
+                treeSelectInstance
+                    .treeViewChild()
+                    ?._filteredNodes()
+                    ?.map((node) => node.label)
+            ).toEqual(['Events']);
         });
     });
 
