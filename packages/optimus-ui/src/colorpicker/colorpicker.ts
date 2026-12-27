@@ -20,6 +20,8 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
     multi: true
 };
 
+const clampChannel = (channel: unknown, max: number, fallback: number) => (typeof channel === 'number' && !Number.isNaN(channel) ? Math.min(max, Math.max(0, channel)) : fallback);
+
 /**
  * ColorPicker groups a collection of contents in tabs.
  * @group Components
@@ -449,9 +451,17 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
     validateHSB(hsb: { h: number; s: number; b: number }) {
         return {
-            h: Math.min(360, Math.max(0, hsb.h)),
-            s: Math.min(100, Math.max(0, hsb.s)),
-            b: Math.min(100, Math.max(0, hsb.b))
+            h: clampChannel(hsb.h, 360, 0),
+            s: clampChannel(hsb.s, 100, 100),
+            b: clampChannel(hsb.b, 100, 100)
+        };
+    }
+
+    validateRGB(rgb: { r: number; g: number; b: number }) {
+        return {
+            r: clampChannel(rgb.r, 255, 0),
+            g: clampChannel(rgb.g, 255, 0),
+            b: clampChannel(rgb.b, 255, 0)
         };
     }
 
@@ -588,11 +598,11 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
                     break;
 
                 case 'rgb':
-                    this.value.set(this.RGBtoHSB(value));
+                    this.value.set(this.RGBtoHSB(this.validateRGB(value)));
                     break;
 
                 case 'hsb':
-                    this.value.set({ ...value });
+                    this.value.set(this.validateHSB(value));
                     break;
             }
         } else {
