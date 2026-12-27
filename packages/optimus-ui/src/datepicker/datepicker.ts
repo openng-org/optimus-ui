@@ -2793,7 +2793,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMinDate && minDate!.getHours() > convertedHour:
-                returnTimeTriple[0] = minDate!.getHours();
+                this.setCurrentHourPM(minDate!.getHours());
+                returnTimeTriple[0] = this.currentHour() || 0;
             // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
@@ -2802,7 +2803,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMaxDate && maxDate!.getHours() < convertedHour:
-                returnTimeTriple[0] = maxDate!.getHours();
+                this.setCurrentHourPM(maxDate!.getHours());
+                returnTimeTriple[0] = this.currentHour() || 0;
             // falls through
             case isMaxDate && maxDate!.getHours() === convertedHour && maxDate!.getMinutes() < minute:
                 returnTimeTriple[1] = maxDate!.getMinutes();
