@@ -67,6 +67,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                 [id]="getOptionId(processedOption)"
                 [attr.aria-label]="getOptionLabelToRender(processedOption)"
                 [attr.aria-selected]="isOptionGroup(processedOption) ? undefined : isOptionSelected(processedOption)"
+                [attr.data-p-selected-path]="isOnSelectedPath(processedOption)"
                 [attr.aria-posinset]="i + 1"
             >
                 <div
@@ -232,7 +233,11 @@ export class CascadeSelectSub extends BaseComponent {
     }
 
     isOptionSelected(processedOption) {
-        return equals(this.cascadeselect?.modelValue(), this.getOptionValue(processedOption), this.cascadeselect?.equalityKey());
+        return !this.isOptionGroup(processedOption) && this.isOnSelectedPath(processedOption);
+    }
+
+    isOnSelectedPath(processedOption) {
+        return this.cascadeselect.isOptionOnSelectedPath(processedOption.key);
     }
 
     isOptionActive(processedOption) {
@@ -746,6 +751,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     activeOptionPath = signal<any>([]);
 
+    private readonly selectedPathRevision = signal(0);
+
+    private readonly selectedOptionKeys = computed(() => {
+        this.selectedPathRevision();
+        return new Set<string>(this.findOptionPathByValue(this.modelValue())?.map((option) => option.key));
+    });
+
     // built from `options` and `optionGroupChildren` when either is replaced, as `ngOnChanges` did
     processedOptions = linkedSignal<any>(() => {
         const options = this.options();
@@ -1227,6 +1239,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
     }
 
+    /** @internal */
+    isOptionOnSelectedPath(key: string): boolean {
+        return this.selectedOptionKeys().has(key);
+    }
+
     findOptionPathByValue(value, processedOptions?, level = 0) {
         processedOptions = processedOptions || (level === 0 && this.processedOptions());
 
@@ -1672,6 +1689,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onOverlayAfterLeave() {
         this.dirty.set(false);
+    }
+
+    override writeModelValue(value: unknown): void {
+        super.writeModelValue(value);
+        // A form can write the same option object again after mutating it.
+        this.selectedPathRevision.update((revision) => revision + 1);
     }
 
     /**
