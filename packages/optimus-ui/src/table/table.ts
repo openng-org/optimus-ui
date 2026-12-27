@@ -4069,13 +4069,10 @@ export class SelectableRow extends BaseComponent {
         const lastRow = this.findLastSelectableRow();
         lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
 
-        if (event.ctrlKey && event.shiftKey) {
+        if (event.ctrlKey && event.shiftKey && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
             const data = this.dataTable.dataToRender(this.dataTable.processedData);
-            const lastSelectableRowIndex = DomHandler.getAttribute(lastRow, 'index');
 
-            this.dataTable.anchorRowIndex = lastSelectableRowIndex;
-            this.dataTable.selection = data.slice(this.index || 0, data.length);
-            this.dataTable.selectRange(event, this.index || 0);
+            this.selectRowRange(event, this.getPageRowIndex(), data.length - 1);
         }
         event.preventDefault();
     }
@@ -4085,13 +4082,8 @@ export class SelectableRow extends BaseComponent {
 
         firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
 
-        if (event.ctrlKey && event.shiftKey) {
-            const data = this.dataTable.dataToRender(this.dataTable.processedData);
-            const firstSelectableRowIndex = DomHandler.getAttribute(firstRow, 'index');
-
-            this.dataTable.anchorRowIndex = this.dataTable.anchorRowIndex || firstSelectableRowIndex || 0;
-            this.dataTable.selection = data.slice(0, (this.index || 0) + 1);
-            this.dataTable.selectRange(event, this.index || 0);
+        if (event.ctrlKey && event.shiftKey && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
+            this.selectRowRange(event, this.getPageRowIndex(), 0);
         }
         event.preventDefault();
     }
@@ -4103,8 +4095,9 @@ export class SelectableRow extends BaseComponent {
         } else {
             this.onEnterKey(event);
 
-            if (event.shiftKey && this.dataTable.selection !== null) {
+            if (event.shiftKey && this.dataTable.selection !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
                 const data = this.dataTable.dataToRender(this.dataTable.processedData);
+                const rowIndex = this.getPageRowIndex();
                 let index;
 
                 if (ObjectUtils.isNotEmpty(this.dataTable.selection) && this.dataTable.selection.length > 0) {
@@ -4112,18 +4105,37 @@ export class SelectableRow extends BaseComponent {
                     firstSelectedRowIndex = ObjectUtils.findIndexInList(this.dataTable.selection[0], data);
                     lastSelectedRowIndex = ObjectUtils.findIndexInList(this.dataTable.selection[this.dataTable.selection.length - 1], data);
 
-                    index = (this.index || 0) <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
+                    index = rowIndex <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
                 } else {
                     index = ObjectUtils.findIndexInList(this.dataTable.selection, data);
                 }
 
-                this.dataTable.anchorRowIndex = index || 0;
-                this.dataTable.selection = index !== this.index ? data.slice(Math.min(index || 0, this.index || 0), Math.max(index || 0, this.index || 0) + 1) : [this.data];
-                this.dataTable.selectRange(event, this.index || 0);
+                if (index > -1) {
+                    this.selectRowRange(event, index, rowIndex);
+                }
             }
 
             event.preventDefault();
         }
+    }
+
+    getPageOffset() {
+        return this.dataTable.paginator ? <number>this.dataTable.first : 0;
+    }
+
+    getPageRowIndex() {
+        return (this.index || 0) - this.getPageOffset();
+    }
+
+    selectRowRange(event: KeyboardEvent, anchorIndex: number, rowIndex: number) {
+        const pageOffset = this.getPageOffset();
+
+        this.dataTable.selection = [];
+        this.dataTable.selectionKeys = {};
+        this.dataTable.anchorRowIndex = pageOffset + anchorIndex;
+        this.dataTable.rangeRowIndex = pageOffset + rowIndex;
+        this.dataTable.selectRange(event, pageOffset + rowIndex);
+        this.dataTable.tableService.onSelectionChange();
     }
 
     focusRowChange(firstFocusableRow, currentFocusedRow) {
