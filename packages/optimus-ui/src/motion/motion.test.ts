@@ -195,3 +195,157 @@ describe('Motion', () => {
         });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Motion],
+    template: `
+        <p-motion [visible]="visible()" [pt]="pt()" [options]="options()">
+            <div class="content">Content</div>
+        </p-motion>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestPTSourceMotionComponent {
+    visible = signal(true);
+    pt = signal<any>(undefined);
+    options = signal<any>({});
+    unrelated = signal(0);
+}
+
+describe('Motion root/host PassThrough source', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    function create(configure?: (host: TestPTSourceMotionComponent) => void) {
+        TestBed.configureTestingModule({
+            imports: [TestPTSourceMotionComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        const fixture = TestBed.createComponent(TestPTSourceMotionComponent);
+        const host = fixture.componentInstance;
+
+        configure?.(host);
+        fixture.detectChanges();
+
+        return { fixture, host, element: fixture.nativeElement.querySelector('p-motion') as HTMLElement };
+    }
+
+    it('should let options.root win over the PassThrough and fall back when the override is removed', async () => {
+        const { fixture, host, element } = create((h) => {
+            h.pt.set({ host: { 'data-test': 'host' }, root: { 'data-test': 'pt' } });
+            h.options.set({ root: { 'data-test': 'option' } });
+        });
+
+        await fixture.whenStable();
+        expect(element.getAttribute('data-test')).toBe('option');
+
+        host.options.set({});
+        await fixture.whenStable();
+        expect(element.getAttribute('data-test')).toBe('pt');
+
+        host.pt.set({ host: { 'data-test': 'host' } });
+        await fixture.whenStable();
+        expect(element.getAttribute('data-test')).toBe('host');
+
+        host.pt.set(undefined);
+        await fixture.whenStable();
+        expect(element.hasAttribute('data-test')).toBe(false);
+    });
+
+    it('should render the PassThrough and options.root attributes on the server', () => {
+        (globalThis as any).ngServerMode = true;
+        const { element } = create((h) => {
+            h.pt.set({ host: { 'data-host': 'host' }, root: { class: 'SSR_MOTION', 'data-test': 'pt' } });
+            h.options.set({ root: { 'data-test': 'option' } });
+        });
+
+        expect(element.getAttribute('data-pc-section')).toBe('root');
+        expect(element.getAttribute('data-host')).toBe('host');
+        expect(element.getAttribute('data-test')).toBe('option');
+        expect(element.classList.contains('SSR_MOTION')).toBe(true);
+    });
+
+    it('should re-evaluate a PassThrough function only when a signal it reads changes', async () => {
+        const label = signal('one');
+        let calls = 0;
+        const { fixture, host, element } = create((h) =>
+            h.pt.set({
+                root: () => {
+                    calls++;
+                    return { 'data-test': label() };
+                }
+            })
+        );
+
+        await fixture.whenStable();
+        expect(element.getAttribute('data-test')).toBe('one');
+
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            host.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(calls).toBe(callsAfterInit);
+
+        label.set('two');
+        await fixture.whenStable();
+        expect(element.getAttribute('data-test')).toBe('two');
+    });
+
+    it('should call only the current handler once after the handler is replaced', async () => {
+        const ptHandler = vi.fn();
+        const first = vi.fn();
+        const second = vi.fn();
+        const { fixture, host, element } = create((h) => {
+            h.pt.set({ root: { onclick: ptHandler } });
+            h.options.set({ root: { onclick: first } });
+        });
+
+        await fixture.whenStable();
+        host.options.set({ root: { onclick: second } });
+        await fixture.whenStable();
+
+        element.click();
+        expect(ptHandler).not.toHaveBeenCalled();
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledTimes(1);
+
+        host.options.set({});
+        await fixture.whenStable();
+
+        element.click();
+        expect(ptHandler).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep the attributes while the content is hidden and shown', async () => {
+        const { fixture, host, element } = create((h) => h.options.set({ disabled: true, root: { 'data-test': 'option', style: { color: 'red' } } }));
+
+        await vi.waitFor(() => expect(element.style.display).toBe(''));
+        await fixture.whenStable();
+        expect(element.querySelector('.content')).not.toBeNull();
+
+        host.visible.set(false);
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            expect(element.style.display).toBe('none');
+            expect(element.querySelector('.content')).toBeNull();
+        });
+        expect(element.getAttribute('data-test')).toBe('option');
+
+        host.visible.set(true);
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            expect(element.style.display).toBe('');
+            expect(element.querySelector('.content')).not.toBeNull();
+        });
+        expect(element.getAttribute('data-test')).toBe('option');
+        expect(element.style.color).toBe('red');
+    });
+});
