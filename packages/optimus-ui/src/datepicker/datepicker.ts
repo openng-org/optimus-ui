@@ -2757,22 +2757,27 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             minHoursExceeds12 = minDate!.getHours() >= 12;
         }
 
+        /* eslint-disable no-duplicate-case -- the repeated cases are reached only by falling through from the case above them */
         switch (
             true // intentional fall through
         ) {
             case isMinDate && minHoursExceeds12 && minDate!.getHours() === 12 && minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMinDate && !minHoursExceeds12 && minDate!.getHours() - 1 === convertedHour && minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
@@ -2780,26 +2785,33 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             case isMinDate && minHoursExceeds12 && minDate!.getHours() > convertedHour && convertedHour !== 12:
                 this.setCurrentHourPM(minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMinDate && minDate!.getHours() > convertedHour:
                 returnTimeTriple[0] = minDate!.getHours();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMaxDate && maxDate!.getHours() < convertedHour:
                 returnTimeTriple[0] = maxDate!.getHours();
+            // falls through
             case isMaxDate && maxDate!.getHours() === convertedHour && maxDate!.getMinutes() < minute:
                 returnTimeTriple[1] = maxDate!.getMinutes();
+            // falls through
             case isMaxDate && maxDate!.getHours() === convertedHour && maxDate!.getMinutes() === minute && maxDate!.getSeconds() < second:
                 returnTimeTriple[2] = maxDate!.getSeconds();
                 break;
         }
+        /* eslint-enable no-duplicate-case */
 
         return returnTimeTriple;
     }
@@ -3605,14 +3617,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (doy > -1) {
             month = 1;
             day = doy;
-            do {
+            while (true) {
                 dim = this.getDaysCountInMonth(year, month - 1);
                 if (day <= dim) {
                     break;
                 }
                 month++;
                 day -= dim;
-            } while (true);
+            }
         }
 
         if (this.view() === 'year') {
