@@ -191,6 +191,21 @@ class TestPTemplateCarouselComponent {
     products: any[] = mockProducts;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-carousel [value]="products">
+            <p-header>
+                <div class="facet-header">Facet Header</div>
+            </p-header>
+        </p-carousel>
+    `
+})
+class TestFacetCarouselComponent {
+    products: any[] = mockProducts;
+}
+
 describe('Carousel', () => {
     beforeEach(async () => {
         // Mock platform browser
@@ -202,7 +217,16 @@ describe('Carousel', () => {
 
         await TestBed.configureTestingModule({
             imports: [CommonModule, Carousel, SharedModule, PrimeTemplate, ButtonModule],
-            declarations: [TestBasicCarouselComponent, TestCircularCarouselComponent, TestVerticalCarouselComponent, TestResponsiveCarouselComponent, TestAutoplayCarouselComponent, TestTemplateCarouselComponent, TestPTemplateCarouselComponent],
+            declarations: [
+                TestBasicCarouselComponent,
+                TestCircularCarouselComponent,
+                TestVerticalCarouselComponent,
+                TestResponsiveCarouselComponent,
+                TestAutoplayCarouselComponent,
+                TestTemplateCarouselComponent,
+                TestPTemplateCarouselComponent,
+                TestFacetCarouselComponent
+            ],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -555,6 +579,12 @@ describe('Carousel', () => {
             }
         });
 
+        it('should render the #header template inside the header element', () => {
+            const headerContent = fixture.debugElement.query(By.css('.p-carousel-header .custom-header'));
+            expect(headerContent).toBeTruthy();
+            expect(headerContent.nativeElement.textContent).toContain('Header Content');
+        });
+
         it('should render custom footer template', () => {
             const footerContent = fixture.debugElement.query(By.css('.custom-footer'));
             if (footerContent) {
@@ -603,6 +633,27 @@ describe('Carousel', () => {
             if (ptemplateFooter) {
                 expect(ptemplateFooter.nativeElement.textContent).toContain('PTemplate Footer');
             }
+        });
+
+        it('should render the pTemplate header inside the header element', () => {
+            const headerContent = fixture.debugElement.query(By.css('.p-carousel-header .ptemplate-header'));
+            expect(headerContent).toBeTruthy();
+            expect(headerContent.nativeElement.textContent).toContain('PTemplate Header');
+        });
+    });
+
+    describe('Template Content Projection - p-header facet', () => {
+        let fixture: ComponentFixture<TestFacetCarouselComponent>;
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(TestFacetCarouselComponent);
+            await fixture.whenStable();
+        });
+
+        it('should project the p-header facet inside the header element', () => {
+            const headerContent = fixture.debugElement.query(By.css('.p-carousel-header .facet-header'));
+            expect(headerContent).toBeTruthy();
+            expect(headerContent.nativeElement.textContent).toContain('Facet Header');
         });
     });
 
