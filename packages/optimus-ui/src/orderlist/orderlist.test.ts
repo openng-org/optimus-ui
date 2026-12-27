@@ -1971,9 +1971,7 @@ describe('OrderList Signal Query API', () => {
     template: `
         <p-orderlist [class]="hostClass()" [value]="items()" [selection]="selection()" [dragdrop]="dragdrop()" [filterBy]="filterBy()" [controlsPosition]="controlsPosition()" [disabled]="disabled()" dataKey="name">
             @if (withTemplate()) {
-                <ng-template pTemplate="item" let-item
-                    ><span data-testid="signal-item">{{ item.name }}!</span></ng-template
-                >
+                <ng-template pTemplate="item" let-item><span data-testid="signal-item">{{ item.name }}!</span></ng-template>
             }
         </p-orderlist>
     `

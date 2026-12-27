@@ -3124,9 +3124,7 @@ describe('Listbox Signal Query API', () => {
             [highlightOnSelect]="highlightOnSelect()"
         >
             @if (withTemplate()) {
-                <ng-template pTemplate="item" let-option
-                    ><span data-testid="signal-item">{{ option.label }}!</span></ng-template
-                >
+                <ng-template pTemplate="item" let-option><span data-testid="signal-item">{{ option.label }}!</span></ng-template>
             }
         </p-listbox>
     `

@@ -3134,14 +3134,10 @@ describe('Tree Signal Query API', () => {
         >
             @if (withTemplates()) {
                 <ng-template pTemplate="header"><span data-testid="signal-header">Header</span></ng-template>
-                <ng-template pTemplate="folder" let-node
-                    ><b data-testid="signal-folder">{{ node.label }}</b></ng-template
-                >
+                <ng-template pTemplate="folder" let-node><b data-testid="signal-folder">{{ node.label }}</b></ng-template>
             }
         </p-tree>
-        <ng-template #external let-node
-            ><i data-testid="signal-external">{{ node.label }}</i></ng-template
-        >
+        <ng-template #external let-node><i data-testid="signal-external">{{ node.label }}</i></ng-template>
     `
 })
 class TreeSignalInputsHostComponent {
@@ -3435,9 +3431,7 @@ describe('Tree server-side rendering', () => {
     imports: [Tree, SharedModule],
     template: `
         <p-tree [value]="nodes">
-            <ng-template pTemplate="url" let-node
-                ><a data-testid="url-node" [href]="node.data">{{ node.label }}</a></ng-template
-            >
+            <ng-template pTemplate="url" let-node><a data-testid="url-node" [href]="node.data">{{ node.label }}</a></ng-template>
         </p-tree>
     `
 })
@@ -3464,9 +3458,7 @@ describe('Tree named pTemplate', () => {
     imports: [Tree, SharedModule],
     template: `
         <p-tree [value]="nodes">
-            <ng-template pTemplate let-node
-                ><span data-testid="bare-node">{{ node.label }}</span></ng-template
-            >
+            <ng-template pTemplate let-node><span data-testid="bare-node">{{ node.label }}</span></ng-template>
         </p-tree>
     `
 })
