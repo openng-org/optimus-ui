@@ -228,6 +228,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     pickHue(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.hueViewChild()) {
+            return;
+        }
+
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let top: number = this.hueViewChild()?.nativeElement.getBoundingClientRect().top + ((this.document as any).defaultView.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
         this.value.set(
@@ -277,6 +281,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     pickColor(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.colorSelectorViewChild()) {
+            return;
+        }
+
         let pageX = position ? position.pageX : (event as MouseEvent).pageX;
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let rect = this.colorSelectorViewChild()?.nativeElement.getBoundingClientRect();
@@ -368,6 +376,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     hide() {
+        this.onDragEnd();
         this.overlayVisible.set(false);
     }
 
@@ -572,6 +581,11 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
             this.updateColorSelector();
             this.updateUI();
         }
+    }
+
+    onDestroy() {
+        this.unbindDocumentMousemoveListener();
+        this.unbindDocumentMouseupListener();
     }
 
     /**
