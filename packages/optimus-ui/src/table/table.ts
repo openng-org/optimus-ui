@@ -3865,7 +3865,7 @@ export class SelectableRow extends BaseComponent {
         lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
 
         if (event.ctrlKey && event.shiftKey) {
-            const data = this.dataTable.dataToRender(this.dataTable._rows());
+            const data = this.dataTable.dataToRender(this.dataTable.processedData);
             const lastSelectableRowIndex = DomHandler.getAttribute(lastRow, 'index');
 
             this.dataTable.anchorRowIndex.set(lastSelectableRowIndex);
@@ -3881,7 +3881,7 @@ export class SelectableRow extends BaseComponent {
         firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
 
         if (event.ctrlKey && event.shiftKey) {
-            const data = this.dataTable.dataToRender(this.dataTable._rows());
+            const data = this.dataTable.dataToRender(this.dataTable.processedData);
             const firstSelectableRowIndex = DomHandler.getAttribute(firstRow, 'index');
 
             this.dataTable.anchorRowIndex.set(this.dataTable.anchorRowIndex() || firstSelectableRowIndex || 0);
@@ -3899,7 +3899,7 @@ export class SelectableRow extends BaseComponent {
             this.onEnterKey(event);
 
             if (event.shiftKey && this.dataTable._selection() !== null) {
-                const data = this.dataTable.dataToRender(this.dataTable._rows());
+                const data = this.dataTable.dataToRender(this.dataTable.processedData);
                 let index;
 
                 if (ObjectUtils.isNotEmpty(this.dataTable._selection()) && this.dataTable._selection().length > 0) {
