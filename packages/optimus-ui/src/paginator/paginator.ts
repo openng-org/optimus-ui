@@ -208,7 +208,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Number of page links to display.
      * @group Props
      */
-    readonly pageLinkSize = input<number, unknown>(5, { transform: numberAttribute });
+    readonly pageLinkSize = input<number, unknown>(5, { transform: (value: unknown) => numberAttribute(value, 5) });
     /**
      * Whether to show it even there is only one page.
      * @group Props
@@ -258,7 +258,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Number of total records.
      * @group Props
      */
-    readonly totalRecords = input<number, unknown>(0, { transform: numberAttribute });
+    readonly totalRecords = input<number, unknown>(0, { transform: (value: unknown) => numberAttribute(value, 0) });
     /**
      * Data count to display per page.
      * @group Props
