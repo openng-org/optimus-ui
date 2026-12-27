@@ -1056,8 +1056,10 @@ export class Dialog extends BaseComponent<DialogPassThrough> {
     }
 
     appendContainer() {
-        if (this.$appendTo() !== 'self') {
-            appendChild(this.document.body, this.wrapper() as HTMLElement);
+        const appendTo = this.$appendTo();
+
+        if (appendTo && appendTo !== 'self') {
+            appendChild(appendTo === 'body' ? this.document.body : appendTo, this.wrapper() as HTMLElement);
         }
     }
 
