@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Overlay } from './overlay';
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -188,6 +189,53 @@ describe('Overlay', () => {
             expect(fixture.componentInstance.visible()).toBe(true);
             expect(overlay.visible).toBe(true);
             expect(fixture.nativeElement.querySelector('.test-content')).toBeTruthy();
+        });
+    });
+
+    describe('Destroy while visible', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [Overlay],
+            template: `<p-overlay [(visible)]="visible" [motionOptions]="{ duration: 0 }">
+                <div class="test-content">Test Content</div>
+            </p-overlay>`
+        })
+        class TestDestroyOverlayComponent {
+            visible = signal(false);
+        }
+
+        let fixture: ComponentFixture<TestDestroyOverlayComponent>;
+
+        const settle = async () => {
+            for (let i = 0; i < 5; i++) {
+                fixture.detectChanges();
+                await fixture.whenStable();
+                await nextFrame();
+            }
+        };
+
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [TestDestroyOverlayComponent],
+                providers: [provideZonelessChangeDetection()]
+            }).compileComponents();
+
+            fixture = TestBed.createComponent(TestDestroyOverlayComponent);
+            await settle();
+        });
+
+        it('should clear the z-index when destroyed while visible with the default appendTo', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+
+            fixture.componentInstance.visible.set(true);
+            await settle();
+
+            expect(fixture.nativeElement.querySelector('.test-content')).toBeTruthy();
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            fixture.destroy();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
         });
     });
 

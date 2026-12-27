@@ -803,8 +803,9 @@ export class Overlay extends BaseComponent {
 
         if (this.overlayEl && this.$appendTo() !== 'self') {
             this.renderer.appendChild(this.el.nativeElement, this.overlayEl);
-            ZIndexUtils.clear(this.overlayEl);
         }
+
+        ZIndexUtils.clear(this.overlayEl);
 
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
