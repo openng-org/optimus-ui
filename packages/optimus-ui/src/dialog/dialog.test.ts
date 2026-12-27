@@ -370,6 +370,8 @@ describe('Dialog', () => {
             const mask = target.querySelector('.p-dialog-mask');
 
             expect(mask).toBeTruthy();
+            // the target also contains the dialog host, so check that the mask was moved out of it
+            expect(mask!.parentElement).toBe(target);
         });
     });
 
