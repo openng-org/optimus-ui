@@ -2147,3 +2147,81 @@ describe('Table loading rows with row expansion', () => {
         expect(rows.map((row) => row.className)).toEqual(['body-row', 'expanded-row', 'loading-row']);
     });
 });
+
+describe('Table keyboard range selection with a paginator', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="products" [paginator]="true" [rows]="4" selectionMode="multiple">
+                <ng-template #body let-product let-rowIndex="rowIndex">
+                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndex">
+                        <td>{{ product.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestPaginatedKeyboardSelectionComponent {
+        products = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }];
+    }
+
+    let fixture: ComponentFixture<TestPaginatedKeyboardSelectionComponent>;
+    let table: Table;
+    let errors: unknown[];
+
+    const onError = (event: ErrorEvent) => {
+        errors.push(event.error);
+        event.preventDefault();
+    };
+
+    const rows = (): HTMLTableRowElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+    const pressKey = (row: HTMLElement, init: KeyboardEventInit) => {
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+    };
+
+    const selectedIds = () => table.selection.map((product: { id: number }) => product.id);
+
+    beforeEach(async () => {
+        errors = [];
+        window.addEventListener('error', onError);
+
+        await TestBed.configureTestingModule({
+            imports: [TestPaginatedKeyboardSelectionComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestPaginatedKeyboardSelectionComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    });
+
+    afterEach(() => {
+        window.removeEventListener('error', onError);
+    });
+
+    it('should select from the focused row to the last row of the page on Ctrl+Shift+End', () => {
+        pressKey(rows()[0], { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('should select from the first row of the page to the focused row on Ctrl+Shift+Home', () => {
+        pressKey(rows()[2], { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 2, 3]);
+    });
+
+    it('should select from the selected row to the focused row on Shift+Space', () => {
+        rows()[1].click();
+        pressKey(rows()[3], { code: 'Space', shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([2, 3, 4]);
+    });
+});
