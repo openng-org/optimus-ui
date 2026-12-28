@@ -4626,7 +4626,7 @@ describe('Table expandable rows with both group header templates', () => {
         ];
     }
 
-    it('should render the body rows', async () => {
+    it('should render each body row under its group header', async () => {
         await TestBed.configureTestingModule({
             imports: [TestGroupHeaderTemplatesComponent],
             providers: [provideZonelessChangeDetection()]
@@ -4638,6 +4638,9 @@ describe('Table expandable rows with both group header templates', () => {
 
         expect(fixture.nativeElement.querySelectorAll('.body-row').length).toBe(3);
         expect(fixture.nativeElement.querySelectorAll('.group-header').length).toBe(2);
+
+        const rows = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.group-header, .body-row')).map((row) => row.textContent!.trim());
+        expect(rows).toEqual(['a', '1', '2', 'b', '3']);
     });
 });
 
