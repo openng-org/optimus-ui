@@ -2155,17 +2155,30 @@ describe('Table keyboard range selection with a paginator', () => {
         changeDetection: ChangeDetectionStrategy.Eager,
         imports: [TableModule],
         template: `
-            <p-table [value]="products()" [paginator]="true" [rows]="4" [first]="first()" [lazy]="lazy()" [totalRecords]="6" [selectionMode]="selectionMode()" [dataKey]="dataKey()" [rowSelectable]="rowSelectable()" [stateKey]="stateKey()">
+            <p-table
+                [value]="products()"
+                [paginator]="paginator()"
+                [rows]="4"
+                [first]="first()"
+                [lazy]="lazy()"
+                [totalRecords]="6"
+                [selectionMode]="selectionMode()"
+                [dataKey]="dataKey()"
+                [rowSelectable]="rowSelectable()"
+                [stateKey]="stateKey()"
+                [filterDelay]="0"
+            >
                 <ng-template #body let-product let-rowIndex="rowIndex">
-                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product.id === disabledId()">
-                        <td>{{ product.id }}</td>
+                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product?.id === disabledId()">
+                        <td>{{ product?.id }}</td>
                     </tr>
                 </ng-template>
             </p-table>
         `
     })
     class TestPaginatedKeyboardSelectionComponent {
-        products = signal<Product[]>([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }]);
+        products = signal<(Product | undefined)[]>([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }]);
+        paginator = signal(true);
         first = signal(0);
         lazy = signal(false);
         selectionMode = signal<'single' | 'multiple'>('multiple');
@@ -2457,5 +2470,42 @@ describe('Table keyboard range selection with a paginator', () => {
         pressKey(row(4), { code: 'Home' });
         expect(document.activeElement).toBe(row(1));
         expect(table.selection).toBeFalsy();
+    });
+
+    it('should clear the keyboard range of a filtered table on Shift+click', async () => {
+        await render();
+
+        table.filter([2, 4, 6], 'id', 'in');
+        await new Promise((resolve) => setTimeout(resolve));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        pressKey(row(2), { code: 'End', ctrlKey: true, shiftKey: true });
+        expect(selectedIds()).toEqual([2, 4, 6]);
+
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([2]);
+    });
+
+    it('should skip unloaded rows of a lazy table without a paginator on Ctrl+Shift+End', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.lazy.set(true);
+            host.products.set([{ id: 1 }, { id: 2 }, undefined, undefined, undefined, undefined]);
+        });
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2]);
+    });
+
+    it('should find a selected copy of a row on Shift+Space when the table has a dataKey', async () => {
+        await render((host) => host.dataKey.set('id'));
+
+        table.selection = [{ id: 2 }];
+        pressKey(row(4), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([2, 3, 4]);
     });
 });

@@ -2026,6 +2026,10 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         let rangeRowsData: RowData[] = [];
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
             let rangeRowData = this.filteredValue ? this.filteredValue[i] : this.value[i];
+            if (rangeRowData == null) {
+                continue;
+            }
+
             if (!this.isSelected(rangeRowData) && !isMetaKeySelection) {
                 if (!this.isRowSelectable(rangeRowData, this.lazy && this.paginator ? i + <number>this.first : i)) {
                     continue;
@@ -2069,7 +2073,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         }
 
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
-            let rangeRowData = this.value[i];
+            let rangeRowData = this.filteredValue ? this.filteredValue[i] : this.value[i];
             let selectionIndex = this.findIndexInSelection(rangeRowData);
             this._selection = this.selection.filter((val: any, i: number) => i != selectionIndex);
             let dataKeyValue = this.dataKey ? String(ObjectUtils.resolveFieldData(rangeRowData, this.dataKey)) : null;
@@ -4112,8 +4116,8 @@ export class SelectableRow extends BaseComponent {
 
                 if (ObjectUtils.isNotEmpty(this.dataTable.selection) && this.dataTable.selection.length > 0) {
                     let firstSelectedRowIndex, lastSelectedRowIndex;
-                    firstSelectedRowIndex = ObjectUtils.findIndexInList(this.dataTable.selection[0], data);
-                    lastSelectedRowIndex = ObjectUtils.findIndexInList(this.dataTable.selection[this.dataTable.selection.length - 1], data);
+                    firstSelectedRowIndex = data.findIndex((row: any) => this.dataTable.equals(row, this.dataTable.selection[0]));
+                    lastSelectedRowIndex = data.findIndex((row: any) => this.dataTable.equals(row, this.dataTable.selection[this.dataTable.selection.length - 1]));
 
                     index = rowIndex <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
                 } else {
