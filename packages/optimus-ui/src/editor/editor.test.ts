@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } fr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { userEvent } from 'vitest/browser';
 
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -389,6 +390,27 @@ describe('Editor', () => {
             editorInstance.onBlur.emit(testEvent);
 
             expect(component.onBlur).toHaveBeenCalledWith(testEvent);
+        });
+    });
+
+    describe('Color Picker', () => {
+        it.each([
+            ['color', 'rgb(0, 0, 0)'],
+            ['background', 'rgb(255, 255, 255)']
+        ])('should keep the default %s swatch unchanged on hover', async (picker, expected) => {
+            const fixture = TestBed.createComponent(TestBasicEditorComponent);
+            await fixture.whenStable();
+
+            const element: HTMLElement = fixture.nativeElement;
+            const label = await vi.waitFor(() => element.querySelector(`.ql-${picker} .ql-picker-label`) ?? Promise.reject(new Error('Quill is not ready')));
+            await userEvent.click(label);
+
+            // The default color is the only swatch without a value and an inline background.
+            const swatch = element.querySelector(`.ql-${picker} .ql-picker-item:not([data-value])`)!;
+            await userEvent.hover(swatch);
+
+            expect(swatch.matches(':hover')).toBe(true);
+            expect(getComputedStyle(swatch).backgroundColor).toBe(expected);
         });
     });
 
