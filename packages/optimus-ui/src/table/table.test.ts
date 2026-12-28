@@ -2238,6 +2238,7 @@ describe('Table keyboard range selection with a paginator', () => {
     afterEach(() => {
         window.removeEventListener('error', onError);
         sessionStorage.removeItem('table-keyboard-range-state');
+        expect(errors).toEqual([]);
     });
 
     it('should select from the focused row to the last row of the page on Ctrl+Shift+End', async () => {
@@ -2507,5 +2508,44 @@ describe('Table keyboard range selection with a paginator', () => {
         pressKey(row(4), { code: 'Space', shiftKey: true });
 
         expect(selectedIds()).toEqual([2, 3, 4]);
+    });
+
+    it('should only emit onRowUnselect for selected rows of the range on Shift+click', async () => {
+        await render((host) => host.rowSelectable.set(({ data }) => data.id !== 2));
+        const unselected: (Product | undefined)[] = [];
+        table.onRowUnselect.subscribe((event) => unselected.push(event.data));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+        row(3).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(unselected.map((product) => product?.id)).toEqual([1, 3]);
+        expect(selectedIds()).toEqual([3]);
+    });
+
+    it('should skip unloaded rows of a lazy table without a paginator when clearing the range on Shift+click', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.lazy.set(true);
+            host.products.set([{ id: 1 }, { id: 2 }, undefined, undefined, undefined, undefined]);
+        });
+        const unselected: (Product | undefined)[] = [];
+        table.onRowUnselect.subscribe((event) => unselected.push(event.data));
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(unselected.map((product) => product?.id)).toEqual([1, 2]);
+        expect(selectedIds()).toEqual([1, 2]);
+    });
+
+    it('should replace an existing selection on Ctrl+Shift+End when the table has a dataKey', async () => {
+        await render((host) => host.dataKey.set('id'));
+
+        row(1).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(highlightedIds()).toEqual([1]);
+
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(highlightedIds()).toEqual([3, 4]);
     });
 });

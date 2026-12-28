@@ -2074,7 +2074,15 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
 
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
             let rangeRowData = this.filteredValue ? this.filteredValue[i] : this.value[i];
+            if (rangeRowData == null) {
+                continue;
+            }
+
             let selectionIndex = this.findIndexInSelection(rangeRowData);
+            if (selectionIndex < 0) {
+                continue;
+            }
+
             this._selection = this.selection.filter((val: any, i: number) => i != selectionIndex);
             let dataKeyValue = this.dataKey ? String(ObjectUtils.resolveFieldData(rangeRowData, this.dataKey)) : null;
             if (dataKeyValue) {
