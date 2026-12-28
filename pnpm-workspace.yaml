@@ -21,7 +21,7 @@ catalogs:
     "@angular-devkit/build-angular": ^22.3.2
     "@angular/animations": ^22.3.4
     "@angular/build": ^22.3.2
-    "@angular/cdk": ^22.3.4
+    "@angular/cdk": ^22.3.5
     "@angular/cli": ^22.3.2
     "@angular/common": ^22.3.4
     "@angular/compiler": ^22.3.4
