@@ -4769,4 +4769,16 @@ describe('Scroller lazy loading on both axes', () => {
         expect(events.at(-1)).toEqual({ first: 20, last: 40, cols: { first: 9, last: 15 } });
         expect(events).toHaveLength(3);
     });
+
+    it('should request every visible row page for new columns', async () => {
+        const { events, scrollTo } = await render(20);
+
+        // Rows 16 to 19 are still visible here, although the current page starts at row 20.
+        await scrollTo({ top: 800 });
+        expect(events.at(-1)).toEqual({ first: 20, last: 40, cols: { first: 0, last: 4 } });
+
+        await scrollTo({ left: 1000 });
+        expect(events.at(-1)).toEqual({ first: 0, last: 40, cols: { first: 9, last: 15 } });
+        expect(events).toHaveLength(3);
+    });
 });

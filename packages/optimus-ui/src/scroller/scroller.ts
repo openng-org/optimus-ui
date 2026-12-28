@@ -1123,13 +1123,17 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             // Pages only count rows, so with both axes the columns can change while the page stays the same.
             if (this._lazy && (this.both || this.isPageChanged(first))) {
                 const range = this.getLazyLoadRange(first, last);
+                const isExtended = (range: any, loaded: any) => range?.first < loaded?.first || range?.last > loaded?.last;
+                const isColsExtended = isExtended(range.cols, this.lazyLoadState.cols);
+                // No rows are loaded yet for new columns, so request every page the rendered rows are on.
+                const firstPage = isColsExtended ? Math.floor(range.first / this._step) : currentPage - (loadPreviousPage ? 1 : 0);
+                const lastPage = isColsExtended ? Math.floor((range.last - 1) / this._step) : currentPage;
                 const lazyLoadState = {
                     ...range,
-                    first: this._step ? Math.max(0, Math.min((currentPage - (loadPreviousPage ? 1 : 0)) * this._step, (<any[]>this._items).length - this._step)) : range.first,
-                    last: Math.min(this._step ? (currentPage + 1) * this._step : range.last, (<any[]>this._items).length)
+                    first: this._step ? Math.max(0, Math.min(firstPage * this._step, (<any[]>this._items).length - this._step)) : range.first,
+                    last: Math.min(this._step ? (lastPage + 1) * this._step : range.last, (<any[]>this._items).length)
                 };
-                const isExtended = (range: any, loaded: any) => range?.first < loaded?.first || range?.last > loaded?.last;
-                const isLazyStateChanged = isExtended(lazyLoadState, this.lazyLoadState) || isExtended(lazyLoadState.cols, this.lazyLoadState.cols);
+                const isLazyStateChanged = isColsExtended || isExtended(lazyLoadState, this.lazyLoadState);
 
                 isLazyStateChanged && this.handleEvents('onLazyLoad', lazyLoadState);
                 this.lazyLoadState = lazyLoadState;
