@@ -2022,15 +2022,12 @@
   },
   "packages/optimus-ui/src/button/button.ts": {
     "arrow-body-style": {
-      "count": 6
+      "count": 5
     }
   },
   "packages/optimus-ui/src/button/style/buttonstyle.ts": {
     "@typescript-eslint/no-unsafe-declaration-merging": {
       "count": 2
-    },
-    "arrow-body-style": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/buttongroup/style/buttongroupstyle.ts": {
