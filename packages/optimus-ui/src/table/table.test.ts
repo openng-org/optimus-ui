@@ -2171,6 +2171,9 @@ describe('Table keyboard range selection with a paginator', () => {
                 <ng-template #body let-product let-rowIndex="rowIndex">
                     <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product?.id === disabledId()">
                         <td>{{ product?.id }}</td>
+                        @if (withInput()) {
+                            <td><input /></td>
+                        }
                     </tr>
                 </ng-template>
             </p-table>
@@ -2187,6 +2190,7 @@ describe('Table keyboard range selection with a paginator', () => {
         disabledId = signal<number | undefined>(undefined);
         rowIndexBound = signal(true);
         stateKey = signal<string | undefined>(undefined);
+        withInput = signal(false);
     }
 
     let fixture: ComponentFixture<TestPaginatedKeyboardSelectionComponent>;
@@ -2505,6 +2509,7 @@ describe('Table keyboard range selection with a paginator', () => {
         await render((host) => host.dataKey.set('id'));
 
         table.selection = [{ id: 2 }];
+        table.updateSelectionKeys();
         pressKey(row(4), { code: 'Space', shiftKey: true });
 
         expect(selectedIds()).toEqual([2, 3, 4]);
@@ -2547,5 +2552,85 @@ describe('Table keyboard range selection with a paginator', () => {
         pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
 
         expect(highlightedIds()).toEqual([3, 4]);
+    });
+
+    it('should keep the rows selected outside the range on Shift+Space', async () => {
+        await render((host) => host.paginator.set(false));
+
+        row(1).click();
+        row(5).click();
+        pressKey(row(3), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 3, 4, 5]);
+    });
+
+    it('should keep the rows selected on other pages on Shift+Space', async () => {
+        await render((host) => host.first.set(4));
+
+        row(5).click();
+        table.onPageChange({ first: 0, rows: 4 });
+        fixture.detectChanges();
+        row(1).click();
+        table.onPageChange({ first: 4, rows: 4 });
+        fixture.detectChanges();
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 1, 6]);
+    });
+
+    it('should emit selectionChange and onRowSelect once on Shift+Space', async () => {
+        await render();
+        row(2).click();
+        const selectionChanges: unknown[] = [];
+        const rowSelects: unknown[] = [];
+        table.selectionChange.subscribe((selection) => selectionChanges.push(selection));
+        table.onRowSelect.subscribe((event) => rowSelects.push(event.data));
+
+        pressKey(row(4), { code: 'Space', shiftKey: true });
+
+        expect(selectionChanges.length).toBe(1);
+        expect(rowSelects.length).toBe(1);
+        expect(selectedIds()).toEqual([2, 3, 4]);
+    });
+
+    it('should start the range at the selected row when rows look alike on Shift+Space', async () => {
+        const products = [{ id: 1 }, { id: 2 }, { id: 1 }, { id: 3 }];
+        await render((host) => host.products.set(products));
+
+        table.selection = [products[2]];
+        pressKey(rows()[3], { code: 'Space', shiftKey: true });
+
+        expect(table.selection.length).toBe(2);
+        expect(table.selection[0]).toBe(products[2]);
+        expect(table.selection[1]).toBe(products[3]);
+    });
+
+    it('should not change the selection on Ctrl+Shift+End or Ctrl+Shift+Home in a row input', async () => {
+        await render((host) => host.withInput.set(true));
+        row(2).click();
+        row(3).click();
+        const input = row(4).querySelector('input')!;
+
+        const endNotPrevented = input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'End', ctrlKey: true, shiftKey: true }));
+        const homeNotPrevented = input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'Home', ctrlKey: true, shiftKey: true }));
+
+        expect(endNotPrevented).toBe(true);
+        expect(homeNotPrevented).toBe(true);
+        expect(selectedIds()).toEqual([2, 3]);
+    });
+
+    it('should start a new range on Shift+click after the table is filtered directly', async () => {
+        await render();
+        row(1).click();
+        row(3).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        expect(selectedIds()).toEqual([1, 2, 3]);
+
+        table.filters['id'] = { value: [2, 4, 6], matchMode: 'in' };
+        table._filter();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(4).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
     });
 });

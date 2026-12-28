@@ -2278,6 +2278,9 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     }
 
     _filter() {
+        this.anchorRowIndex = null;
+        this.rangeRowIndex = undefined;
+
         if (!this.restoringFilter) {
             this.first = 0;
             this.firstChange.emit(this.first);
@@ -4083,6 +4086,10 @@ export class SelectableRow extends BaseComponent {
     }
 
     onEndKey(event: KeyboardEvent) {
+        if (this.isInputElement(event.target)) {
+            return;
+        }
+
         const lastRow = this.findLastSelectableRow();
         lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
 
@@ -4097,6 +4104,10 @@ export class SelectableRow extends BaseComponent {
     }
 
     onHomeKey(event: KeyboardEvent) {
+        if (this.isInputElement(event.target)) {
+            return;
+        }
+
         const firstRow = this.findFirstSelectableRow();
 
         firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
@@ -4110,35 +4121,38 @@ export class SelectableRow extends BaseComponent {
     }
 
     onSpaceKey(event) {
-        const isInput = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement;
-        if (isInput) {
+        if (this.isInputElement(event.target)) {
             return;
-        } else {
-            this.onEnterKey(event);
-
-            const rowIndex = this.getPageRowIndex();
-
-            if (event.shiftKey && this.dataTable.selection !== null && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
-                const data = this.dataTable.dataToRender(this.dataTable.processedData);
-                let index;
-
-                if (ObjectUtils.isNotEmpty(this.dataTable.selection) && this.dataTable.selection.length > 0) {
-                    let firstSelectedRowIndex, lastSelectedRowIndex;
-                    firstSelectedRowIndex = data.findIndex((row: any) => this.dataTable.equals(row, this.dataTable.selection[0]));
-                    lastSelectedRowIndex = data.findIndex((row: any) => this.dataTable.equals(row, this.dataTable.selection[this.dataTable.selection.length - 1]));
-
-                    index = rowIndex <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
-                } else {
-                    index = ObjectUtils.findIndexInList(this.dataTable.selection, data);
-                }
-
-                if (index > -1) {
-                    this.selectRowRange(event, index, rowIndex);
-                }
-            }
-
-            event.preventDefault();
         }
+
+        const rowIndex = this.getPageRowIndex();
+
+        if (event.shiftKey && this.dataTable.anchorRowIndex == null && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode() && ObjectUtils.isNotEmpty(this.dataTable.selection)) {
+            const data = this.dataTable.dataToRender(this.dataTable.processedData);
+            const selection = this.dataTable.selection;
+            const firstSelectedRowIndex = this.findRowIndex(data, selection[0]);
+            const lastSelectedRowIndex = this.findRowIndex(data, selection[selection.length - 1]);
+            const index = rowIndex <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
+
+            if (index > -1) {
+                this.dataTable.anchorRowIndex = this.getPageOffset() + index;
+                this.dataTable.rangeRowIndex = undefined;
+            }
+        }
+
+        this.onEnterKey(event);
+
+        event.preventDefault();
+    }
+
+    isInputElement(target: EventTarget | null) {
+        return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
+    }
+
+    findRowIndex(data: any[], rowData: any) {
+        const index = data.indexOf(rowData);
+
+        return index > -1 ? index : data.findIndex((row: any) => this.dataTable.equals(row, rowData));
     }
 
     getPageOffset() {
