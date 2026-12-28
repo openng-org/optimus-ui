@@ -2208,3 +2208,63 @@ describe('DatePicker overlay alignment when its size changes', () => {
         expect(parsedDate2.getDate()).toEqual(10);
     });
 });
+
+describe('DatePicker range in other-month days', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [DatePicker, FormsModule],
+        template: `<p-datepicker [(ngModel)]="value" [inline]="true" selectionMode="range" [selectOtherMonths]="selectOtherMonths" [maxDate]="maxDate" />`
+    })
+    class TestRangeOtherMonthComponent {
+        value: Date[] = [];
+        selectOtherMonths = false;
+        maxDate: Date | null = null;
+    }
+
+    let fixture: ComponentFixture<TestRangeOtherMonthComponent>;
+
+    const setup = async (options: Partial<TestRangeOtherMonthComponent>) => {
+        fixture = TestBed.createComponent(TestRangeOtherMonthComponent);
+        Object.assign(fixture.componentInstance, options);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const otherMonthDays = (selector: string) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll(`.p-datepicker-other-month > ${selector}`)).map((day) => day.getAttribute('data-date'));
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestRangeOtherMonthComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    // The grid for August 2025 starts on July 27 and ends on September 6. `data-date` months are zero-based.
+    it.each([false, true])('should highlight only the days inside the range with selectOtherMonths set to %s', async (selectOtherMonths) => {
+        await setup({ selectOtherMonths, value: [new Date(2025, 6, 10), new Date(2025, 7, 20)] });
+
+        expect(otherMonthDays('.p-datepicker-day-selected-range')).toEqual(['2025-6-27', '2025-6-28', '2025-6-29', '2025-6-30', '2025-6-31']);
+        expect(otherMonthDays('.p-datepicker-day-selected')).toEqual([]);
+    });
+
+    it('should mark a range start that falls on an other-month day', async () => {
+        await setup({ value: [new Date(2025, 6, 30), new Date(2025, 7, 20)] });
+
+        expect(otherMonthDays('.p-datepicker-day-selected')).toEqual(['2025-6-30']);
+        expect(otherMonthDays('.p-datepicker-day-selected-range')).toEqual(['2025-6-31']);
+    });
+
+    it('should keep highlighted other-month days disabled', async () => {
+        await setup({ value: [new Date(2025, 6, 10), new Date(2025, 7, 20)] });
+
+        expect(otherMonthDays('.p-datepicker-day-selected-range.p-disabled')).toEqual(['2025-6-27', '2025-6-28', '2025-6-29', '2025-6-30', '2025-6-31']);
+    });
+
+    it('should not highlight other-month days that are outside the allowed dates', async () => {
+        await setup({ maxDate: new Date(2025, 6, 29), value: [new Date(2025, 6, 10), new Date(2025, 7, 20)] });
+
+        expect(otherMonthDays('.p-datepicker-day-selected-range')).toEqual(['2025-6-27', '2025-6-28', '2025-6-29']);
+    });
+});
