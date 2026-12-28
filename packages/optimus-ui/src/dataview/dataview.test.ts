@@ -1065,6 +1065,46 @@ describe('DataView', () => {
             expect(dataview._totalRecords()).toBe(5);
             expect(dataview._first()).toBe(0);
         });
+
+        it('should keep the sort order when a row is removed by replacing value', async () => {
+            component.products = [
+                { id: 3, name: 'Product 3', price: 300, category: 'Category A', inventoryStatus: 'OUTOFSTOCK' },
+                { id: 1, name: 'Product 1', price: 100, category: 'Category A', inventoryStatus: 'INSTOCK' },
+                { id: 2, name: 'Product 2', price: 200, category: 'Category A', inventoryStatus: 'LOWSTOCK' }
+            ];
+            component.sortField = 'price';
+            component.sortOrder = 1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            component.products = component.products.filter((p) => p.price !== 200);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const items = fixture.debugElement.queryAll(By.css('.list-item'));
+            expect(items.map((item) => item.nativeElement.textContent.trim())).toEqual(['Product 1 - 100', 'Product 3 - 300']);
+        });
+
+        it('should keep the sort order of the filter result when a row is appended by replacing value', async () => {
+            component.products = [
+                { id: 3, name: 'Product 3', price: 300, category: 'Category A', inventoryStatus: 'OUTOFSTOCK' },
+                { id: 1, name: 'Product 1', price: 100, category: 'Category A', inventoryStatus: 'INSTOCK' },
+                { id: 2, name: 'Product 2', price: 200, category: 'Category A', inventoryStatus: 'LOWSTOCK' }
+            ];
+            component.sortField = 'price';
+            component.sortOrder = 1;
+            component.filterBy = 'category';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            dataview.filter('Category A');
+            component.products = [...component.products, { id: 4, name: 'Product 4', price: 50, category: 'Category B', inventoryStatus: 'INSTOCK' }];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const items = fixture.debugElement.queryAll(By.css('.list-item'));
+            expect(items.map((item) => item.nativeElement.textContent.trim())).toEqual(['Product 1 - 100', 'Product 2 - 200', 'Product 3 - 300']);
+        });
     });
 
     describe('Loading State', () => {
