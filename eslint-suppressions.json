@@ -1855,9 +1855,6 @@
   "packages/optimus-ui-styled/src/utils/sharedUtils.ts": {
     "no-prototype-builtins": {
       "count": 2
-    },
-    "no-useless-escape": {
-      "count": 3
     }
   },
   "packages/optimus-ui-tailwindcss/src/v3/theme.ts": {
