@@ -346,6 +346,28 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-checkbox [binary]="true"></p-checkbox>\n`);
     });
 
+    it('removes trackBy from p-dataview and its aliases, but not from other selectors', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dataview [value]="products" [trackBy]="trackById"></p-dataview>\n<p-dataView trackBy="id" layout="grid"></p-dataView>\n<p-data-view bind-trackBy="trackById"></p-data-view>\n<p-tree [value]="nodes" [trackBy]="trackById"></p-tree>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dataview [value]="products"></p-dataview>\n<p-dataView layout="grid"></p-dataView>\n<p-data-view></p-data-view>\n<p-tree [value]="nodes" [trackBy]="trackById"></p-tree>\n`);
+    });
+
+    it('does not report trackBy as a leftover, since it is still live on other components', async () => {
+        const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const tree = createAppTree({ '/src/app/app.component.ts': `const trackBy = this.dataView.trackBy;\nthis.tree.trackBy = (index: number, node: any) => node.key;\n` });
+        await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(warnings).toEqual([]);
+    });
+
     it('does not report transitionOptions as a leftover, since it is still live on other components', async () => {
         const runner = createMigrationRunner();
         const warnings: string[] = [];
