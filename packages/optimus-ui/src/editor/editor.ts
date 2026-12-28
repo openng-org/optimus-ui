@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformServer } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, NgModule, signal, TemplateRef, untracked, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
+import { afterNextRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, NgModule, signal, TemplateRef, untracked, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { findSingle } from '@openng/optimus-ui-utils';
 import { Header, PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -126,7 +126,7 @@ export class Editor extends BaseEditableHolder<EditorPassThrough> {
      * Whether to instantiate the editor to read-only mode.
      * @group Props
      */
-    readonly readonly = input<boolean>(false);
+    readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Callback to invoke when the quill modules are loaded.
      * @param {EditorInitEvent} event - custom event.

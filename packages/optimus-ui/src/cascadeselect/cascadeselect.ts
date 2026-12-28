@@ -67,6 +67,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                 [id]="getOptionId(processedOption)"
                 [attr.aria-label]="getOptionLabelToRender(processedOption)"
                 [attr.aria-selected]="isOptionGroup(processedOption) ? undefined : isOptionSelected(processedOption)"
+                [attr.data-p-selected-path]="isOnSelectedPath(processedOption)"
                 [attr.aria-posinset]="i + 1"
             >
                 <div
@@ -232,7 +233,11 @@ export class CascadeSelectSub extends BaseComponent {
     }
 
     isOptionSelected(processedOption) {
-        return equals(this.cascadeselect?.modelValue(), this.getOptionValue(processedOption), this.cascadeselect?.equalityKey());
+        return !this.isOptionGroup(processedOption) && this.isOnSelectedPath(processedOption);
+    }
+
+    isOnSelectedPath(processedOption) {
+        return this.cascadeselect.isOptionOnSelectedPath(processedOption.key);
     }
 
     isOptionActive(processedOption) {
@@ -467,10 +472,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     readonly autoOptionFocus = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
-     * An array of selectitems to display as the available options.
+     * The available options, including primitive values and nested option objects.
      * @group Props
      */
-    readonly options = input<string[] | string | undefined>(undefined);
+    readonly options = input<readonly unknown[] | null | undefined>(undefined);
     /**
      * Property name or getter function to use as the label of an option.
      * @group Props
@@ -497,10 +502,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     readonly placeholder = input<string | undefined>(undefined);
     /**
-     * Selected value of the component.
+     * The selected option or its configured option value.
      * @group Props
      */
-    readonly value = input<string | undefined | null>(undefined);
+    readonly value = input<unknown>(undefined);
     /**
      * A property to uniquely identify an option.
      * @group Props
@@ -728,7 +733,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     private generatedId = uuid('pn_id_');
 
     // follows the `value` input and is overwritten by every model update
-    _value = linkedSignal<string | undefined | null>(() => this.value());
+    _value = linkedSignal<unknown>(() => this.value());
 
     focused = signal<boolean>(false);
 
@@ -745,6 +750,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     focusedOptionInfo = signal<any>({ index: -1, level: 0, parentKey: '' });
 
     activeOptionPath = signal<any>([]);
+
+    private readonly selectedPathRevision = signal(0);
+
+    private readonly selectedOptionKeys = computed(() => {
+        this.selectedPathRevision();
+        return new Set<string>(this.findOptionPathByValue(this.modelValue())?.map((option) => option.key));
+    });
 
     // built from `options` and `optionGroupChildren` when either is replaced, as `ngOnChanges` did
     processedOptions = linkedSignal<any>(() => {
@@ -1161,7 +1173,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.focusedOptionInfo.set({ ...focusedOptionInfo, index });
             this.scrollInView();
 
-            if (this.focusOnHover()) {
+            if (this.focusOnHover() || (this.selectOnFocus() && preventSelection === false)) {
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
@@ -1208,7 +1220,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     isOptionMatched(processedOption) {
-        return this.isValidOption(processedOption) && this.getProccessedOptionLabel(processedOption).toLocaleLowerCase(this.searchLocale()).startsWith(this.searchValue()?.toLocaleLowerCase(this.searchLocale()));
+        return (
+            this.isValidOption(processedOption) &&
+            String(this.getProccessedOptionLabel(processedOption) ?? '')
+                .toLocaleLowerCase(this.searchLocale())
+                .startsWith(this.searchValue()?.toLocaleLowerCase(this.searchLocale()) ?? '')
+        );
     }
 
     isOptionDisabled(option) {
@@ -1225,6 +1242,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     isSelected(processedOption) {
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
+    }
+
+    /** @internal */
+    isOptionOnSelectedPath(key: string): boolean {
+        return this.selectedOptionKeys().has(key);
     }
 
     findOptionPathByValue(value, processedOptions?, level = 0) {
@@ -1374,7 +1396,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex);
+            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus());
         }
 
         if (this.searchTimeout()) {
@@ -1672,6 +1694,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onOverlayAfterLeave() {
         this.dirty.set(false);
+    }
+
+    override writeModelValue(value: unknown): void {
+        super.writeModelValue(value);
+        // A form can write the same option object again after mutating it.
+        this.selectedPathRevision.update((revision) => revision + 1);
     }
 
     /**

@@ -1826,17 +1826,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDayOfMonthIndex(month: number, year: number) {
-        let day = new Date();
-        day.setDate(1);
-        day.setMonth(month);
-        day.setFullYear(year);
+        // The grid only depends on the calendar, so use UTC to stay independent of the local time zone
+        let day = new Date(0);
+        day.setUTCFullYear(year, month, 1);
 
-        let dayIndex = day.getDay() + this.getSundayIndex();
+        let dayIndex = day.getUTCDay() + this.getSundayIndex();
         return dayIndex >= 7 ? dayIndex - 7 : dayIndex;
     }
 
     getDaysCountInMonth(month: number, year: number) {
-        return 32 - this.daylightSavingAdjust(new Date(year, month, 32)).getDate();
+        return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     }
 
     getDaysCountInPrevMonth(month: number, year: number) {
@@ -2793,7 +2792,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMinDate && minDate!.getHours() > convertedHour:
-                returnTimeTriple[0] = minDate!.getHours();
+                this.setCurrentHourPM(minDate!.getHours());
+                returnTimeTriple[0] = this.currentHour() || 0;
             // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
@@ -2802,7 +2802,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMaxDate && maxDate!.getHours() < convertedHour:
-                returnTimeTriple[0] = maxDate!.getHours();
+                this.setCurrentHourPM(maxDate!.getHours());
+                returnTimeTriple[0] = this.currentHour() || 0;
             // falls through
             case isMaxDate && maxDate!.getHours() === convertedHour && maxDate!.getMinutes() < minute:
                 returnTimeTriple[1] = maxDate!.getMinutes();

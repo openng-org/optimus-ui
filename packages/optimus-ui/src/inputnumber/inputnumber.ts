@@ -354,6 +354,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     readonly minFractionDigits = input<number | undefined, unknown>(undefined, { transform: (value: unknown) => optionalNumberAttribute(value) });
     /**
      * The maximum number of fraction digits to use. Possible values are from 0 to 20; the default for plain number formatting is the larger of minimumFractionDigits and 3; the default for currency formatting is the larger of minimumFractionDigits and the number of minor unit digits provided by the ISO 4217 currency code list (2 if the list doesn't provide that information).
+     * The decimal separator key is only accepted when this is set to a value greater than 0; without it, typing is limited to integers.
      * @group Props
      */
     readonly maxFractionDigits = input<number | undefined, unknown>(undefined, { transform: (value: unknown) => optionalNumberAttribute(value) });
@@ -1089,7 +1090,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             } else if (decimalCharIndex > selectionStart && decimalCharIndex < selectionEnd) {
                 newValueStr = this.insertText(inputValue, text, selectionStart, selectionEnd);
                 this.updateValue(event, newValueStr, text, 'insert');
-            } else if (decimalCharIndex === -1 && this.numberFormat().resolvedOptions().maximumFractionDigits) {
+            } else if (decimalCharIndex === -1 && this.maxFractionDigits()) {
                 newValueStr = this.insertText(inputValue, text, selectionStart, selectionEnd);
                 this.updateValue(event, newValueStr, text, 'insert');
             }

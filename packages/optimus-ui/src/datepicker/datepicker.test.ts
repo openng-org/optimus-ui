@@ -921,6 +921,69 @@ describe('DatePicker', () => {
             expect(component.constrainTime(9, 0, 0, false)).toEqual([10, 0, 0]);
             expect(component.pm()).toBe(false);
         });
+
+        it('should constrain hour to minDate PM hour when the hour is 12 PM (12-hour format)', () => {
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('minDate', day(14, 30));
+            component.value.set(day(14, 30));
+
+            expect(component.constrainTime(12, 0, 0, true)).toEqual([2, 30, 0]);
+            expect(component.pm()).toBe(true);
+        });
+
+        it('should constrain hour to minDate AM hour when it is more than one hour before it (12-hour format)', () => {
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('minDate', day(10, 30));
+            component.value.set(day(10, 30));
+
+            expect(component.constrainTime(7, 0, 0, false)).toEqual([10, 30, 0]);
+            expect(component.pm()).toBe(false);
+        });
+    });
+
+    describe('Time Constraints at maxDate', () => {
+        const day = (hours: number, minutes = 0) => new Date(2030, 10, 1, hours, minutes, 0);
+
+        it('should constrain hour to maxDate hour (24-hour format)', () => {
+            fixture.componentRef.setInput('hourFormat', '24');
+            fixture.componentRef.setInput('maxDate', day(14, 30));
+            component.value.set(day(14, 15));
+
+            expect(component.constrainTime(15, 15, 0, false)).toEqual([14, 30, 0]);
+        });
+
+        it('should constrain hour to maxDate PM hour (12-hour format)', () => {
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('maxDate', day(14, 30));
+            component.value.set(day(14, 15));
+
+            expect(component.constrainTime(3, 15, 0, true)).toEqual([2, 30, 0]);
+            expect(component.pm()).toBe(true);
+        });
+
+        it('should constrain hour to maxDate AM hour when switching to PM (12-hour format)', () => {
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('maxDate', day(11, 30));
+            component.value.set(day(9, 15));
+
+            expect(component.constrainTime(9, 15, 0, true)).toEqual([11, 30, 0]);
+            expect(component.pm()).toBe(false);
+        });
+
+        it('should stay on the maxDate day when the hour increment is clamped (12-hour format)', () => {
+            fixture.componentRef.setInput('hourFormat', '12');
+            fixture.componentRef.setInput('showTime', true);
+            fixture.componentRef.setInput('maxDate', day(14, 30));
+            component.value.set(day(14, 15));
+            component.setCurrentHourPM(14);
+            component.currentMinute.set(15);
+            component.currentSecond.set(0);
+
+            component.incrementHour({ preventDefault: () => {} });
+            component.updateTime();
+
+            expect(component.value()).toEqual(day(14, 30));
+        });
     });
 
     describe('Navigation', () => {
@@ -1188,6 +1251,42 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
             expect(datePickerComponent.minDate()).toEqual(extremeMinDate);
             expect(datePickerComponent.maxDate()).toEqual(extremeMaxDate);
+        });
+
+        it('should build the full month grid when the local Date methods are shifted to another time zone', () => {
+            // The first weekday was only wrong in the hours before the shift
+            vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 2) });
+            const shift = 5 * 60 * 60 * 1000;
+            const { getDate, getDay, getHours, getMonth, getFullYear, setHours } = Date.prototype;
+
+            // Same as a browser extension that spoofs the time zone but leaves the Date constructor alone
+            const spies = [
+                ...Object.entries({ getDate, getDay, getHours, getMonth, getFullYear }).map(([name, original]) =>
+                    vi.spyOn(Date.prototype, name as 'getDate').mockImplementation(function (this: Date) {
+                        return original.call(new Date(this.getTime() - shift));
+                    })
+                ),
+                vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (this: Date, ...args: number[]) {
+                    const date = new Date(this.getTime() - shift);
+                    setHours.apply(date, args as [number]);
+                    return this.setTime(date.getTime() + shift);
+                })
+            ];
+
+            try {
+                const days = component.createMonth(11, 2026).dates!.map((week) => week.map((date) => date.day));
+
+                expect(days).toEqual([
+                    [29, 30, 1, 2, 3, 4, 5],
+                    [6, 7, 8, 9, 10, 11, 12],
+                    [13, 14, 15, 16, 17, 18, 19],
+                    [20, 21, 22, 23, 24, 25, 26],
+                    [27, 28, 29, 30, 31, 1, 2]
+                ]);
+            } finally {
+                spies.forEach((spy) => spy.mockRestore());
+                vi.useRealTimers();
+            }
         });
     });
 
