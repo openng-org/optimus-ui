@@ -44,6 +44,17 @@ describe('DomHandler scrollbar size', () => {
         expect(DomHandler.calculateScrollbarHeight()).toBe(SCROLLBAR_HEIGHT);
     });
 
+    it('should measure each size only once', () => {
+        const appendChild = vi.spyOn(document.body, 'appendChild');
+
+        DomHandler.calculateScrollbarWidth();
+        DomHandler.calculateScrollbarWidth();
+        DomHandler.calculateScrollbarHeight();
+        DomHandler.calculateScrollbarHeight();
+
+        expect(appendChild).toHaveBeenCalledTimes(2);
+    });
+
     it('should remove the measuring element from the page', () => {
         const count = document.body.childElementCount;
 
