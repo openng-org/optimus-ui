@@ -203,7 +203,7 @@ class TestDrawerModalComponent {
     standalone: false,
     imports: [Drawer],
     template: `
-        <p-drawer [(visible)]="visible" [closable]="closable" [closeOnEscape]="closeOnEscape" [autoZIndex]="autoZIndex" [ariaCloseLabel]="ariaCloseLabel">
+        <p-drawer [(visible)]="visible" [closable]="closable" [closeOnEscape]="closeOnEscape" [autoZIndex]="autoZIndex" [style]="style" [ariaCloseLabel]="ariaCloseLabel">
             <p>Accessibility test content</p>
         </p-drawer>
     `
@@ -213,6 +213,7 @@ class TestDrawerAccessibilityComponent {
     closable = true;
     closeOnEscape = true;
     autoZIndex = true;
+    style: { [klass: string]: any } | undefined;
     ariaCloseLabel = 'Close drawer';
 }
 
@@ -670,6 +671,37 @@ describe('Drawer', () => {
             testFixture.destroy();
 
             expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+        });
+
+        it('should release its previous layer when it reopens during leave with autoZIndex false', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            testComponent.autoZIndex = false;
+            await open(true);
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+
+            await open(true);
+            await pressEscape();
+
+            await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore), { timeout: 3000 });
+        });
+
+        it('should keep the layer of another overlay when a manually layered drawer is destroyed', async () => {
+            const other = document.createElement('div');
+            ZIndexUtils.set('modal', other, 1100);
+            const otherZIndex = ZIndexUtils.get(other);
+
+            try {
+                testComponent.autoZIndex = false;
+                testComponent.style = { zIndex: String(otherZIndex) };
+                await open(true);
+                testFixture.destroy();
+
+                expect(ZIndexUtils.getCurrent()).toBe(otherZIndex);
+            } finally {
+                ZIndexUtils.clear(other);
+            }
         });
 
         it('should handle close button Enter key press', async () => {

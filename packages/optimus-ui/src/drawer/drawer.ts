@@ -292,6 +292,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     private zIndexForLayering: Nullable<number>;
 
+    private zIndexRegistered = false;
+
     _componentStyle = inject(DrawerStyle);
 
     onAfterViewInit() {
@@ -368,7 +370,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         if (this.autoZIndex) {
             ZIndexUtils.set('modal', this.container, this.baseZIndex || this.config.zIndex.modal);
+            this.zIndexRegistered = true;
         } else {
+            this.releaseLayering();
             this.zIndexForLayering = ZIndexUtils.generateZIndex('modal', this.baseZIndex || this.config.zIndex.modal);
         }
 
@@ -471,6 +475,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     onAfterLeave() {
         this.hide(false);
         ZIndexUtils.clear(this.container);
+        this.zIndexRegistered = false;
         this.releaseLayering();
         this.unbindGlobalListeners();
         this.modalVisible = false;
@@ -545,8 +550,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.appendChild(this.el.nativeElement, this.container);
         }
 
-        if (this.container) {
+        if (this.container && this.zIndexRegistered) {
             ZIndexUtils.clear(this.container);
+            this.zIndexRegistered = false;
         }
 
         this.releaseLayering();
