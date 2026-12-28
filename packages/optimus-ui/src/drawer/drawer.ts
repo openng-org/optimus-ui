@@ -545,7 +545,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.appendChild(this.el.nativeElement, this.container);
         }
 
-        if (this.container && this.autoZIndex) {
+        if (this.container) {
             ZIndexUtils.clear(this.container);
         }
 

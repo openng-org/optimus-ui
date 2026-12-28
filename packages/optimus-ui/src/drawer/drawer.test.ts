@@ -658,6 +658,20 @@ describe('Drawer', () => {
             expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
         });
 
+        it('should release its z-index on destroy after autoZIndex is turned off while open', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            await open(true);
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            testComponent.autoZIndex = false;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.destroy();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+        });
+
         it('should handle close button Enter key press', async () => {
             testComponent.visible = true;
             testFixture.changeDetectorRef.markForCheck();
