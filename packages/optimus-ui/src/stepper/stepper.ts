@@ -26,7 +26,7 @@ import {
 
 import { MotionOptions } from '@openng/optimus-ui-motion';
 import { find, findIndexInList, uuid } from '@openng/optimus-ui-utils';
-import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
+import { BlockableUI, PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { MotionModule } from '@openng/optimus-ui/motion';
@@ -463,7 +463,7 @@ export class StepPanels extends BaseComponent<StepPanelsPassThrough> {
     },
     hostDirectives: [Bind]
 })
-export class Stepper extends BaseComponent<StepperPassThrough> {
+export class Stepper extends BaseComponent<StepperPassThrough> implements BlockableUI {
     componentName = 'Stepper';
 
     $pcStepper: Stepper | undefined = inject(STEPPER_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
@@ -522,6 +522,10 @@ export class Stepper extends BaseComponent<StepperPassThrough> {
 
     isStepActive(value: number) {
         return this.value() === value;
+    }
+
+    getBlockableElement(): HTMLElement {
+        return this.el.nativeElement;
     }
 }
 
