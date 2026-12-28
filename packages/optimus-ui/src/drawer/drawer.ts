@@ -486,7 +486,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
         this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (event.key === 'Escape' && this.container) {
+            if (event.key === 'Escape' && this.container && this.closeOnEscape) {
                 // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
                 if (!this.autoZIndex || ZIndexUtils.get(this.container) === ZIndexUtils.getCurrent()) {
                     this.close(event);

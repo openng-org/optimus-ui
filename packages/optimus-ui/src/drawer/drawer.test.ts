@@ -572,6 +572,17 @@ describe('Drawer', () => {
             expect(testComponent.visible).toBe(true);
         });
 
+        it('should not close drawer on Escape key when closeOnEscape is turned off while open', async () => {
+            await open(true);
+            testComponent.closeOnEscape = false;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(true);
+        });
+
         it('should keep the mask when Escape is pressed inside the panel and closeOnEscape is false', async () => {
             await open(false);
             const mask = drawerComponent.mask as HTMLElement;
