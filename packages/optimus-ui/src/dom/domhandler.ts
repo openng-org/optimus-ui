@@ -527,7 +527,7 @@ export class DomHandler {
             if (this.calculatedScrollbarWidth !== null) return this.calculatedScrollbarWidth;
 
             let scrollDiv = document.createElement('div');
-            scrollDiv.className = 'p-scrollbar-measure';
+            DomHandler.applyScrollbarMeasureStyle(scrollDiv);
             document.body.appendChild(scrollDiv);
 
             let scrollbarWidth = scrollDiv.offsetWidth - scrollDiv.clientWidth;
@@ -543,15 +543,23 @@ export class DomHandler {
         if (this.calculatedScrollbarHeight !== null) return this.calculatedScrollbarHeight;
 
         let scrollDiv = document.createElement('div');
-        scrollDiv.className = 'p-scrollbar-measure';
+        DomHandler.applyScrollbarMeasureStyle(scrollDiv);
         document.body.appendChild(scrollDiv);
 
         let scrollbarHeight = scrollDiv.offsetHeight - scrollDiv.clientHeight;
         document.body.removeChild(scrollDiv);
 
-        this.calculatedScrollbarWidth = scrollbarHeight;
+        this.calculatedScrollbarHeight = scrollbarHeight;
 
         return scrollbarHeight;
+    }
+
+    private static applyScrollbarMeasureStyle(element: HTMLElement): void {
+        element.style.width = '100px';
+        element.style.height = '100px';
+        element.style.overflow = 'scroll';
+        element.style.position = 'absolute';
+        element.style.top = '-9999px';
     }
 
     public static invokeElementMethod(element: any, methodName: string, args?: any[]): void {
