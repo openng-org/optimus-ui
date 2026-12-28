@@ -33,7 +33,7 @@ catalogs:
     "@angular/platform-server": ^22.3.4
     "@angular/router": ^22.3.4
     "@angular/ssr": ^22.3.2
-    "@angular-eslint/schematics": ^22.8.0
+    "@angular-eslint/schematics": ^22.9.0
     angular-eslint: ^22.9.0
     "ng-packagr": ^22.3.0
     "typescript": ^6.0.0
