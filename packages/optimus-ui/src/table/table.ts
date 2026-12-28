@@ -2063,6 +2063,11 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             rangeEnd = this.rangeRowIndex;
         }
 
+        if (this.lazy && this.paginator) {
+            (rangeStart as number) -= <number>this.first;
+            (rangeEnd as number) -= <number>this.first;
+        }
+
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
             let rangeRowData = this.value[i];
             let selectionIndex = this.findIndexInSelection(rangeRowData);
@@ -4069,10 +4074,12 @@ export class SelectableRow extends BaseComponent {
         const lastRow = this.findLastSelectableRow();
         lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
 
-        if (event.ctrlKey && event.shiftKey && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
+        const rowIndex = this.getPageRowIndex();
+
+        if (event.ctrlKey && event.shiftKey && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
             const data = this.dataTable.dataToRender(this.dataTable.processedData);
 
-            this.selectRowRange(event, this.getPageRowIndex(), data.length - 1);
+            this.selectRowRange(event, rowIndex, data.length - 1);
         }
         event.preventDefault();
     }
@@ -4082,8 +4089,10 @@ export class SelectableRow extends BaseComponent {
 
         firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
 
-        if (event.ctrlKey && event.shiftKey && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
-            this.selectRowRange(event, this.getPageRowIndex(), 0);
+        const rowIndex = this.getPageRowIndex();
+
+        if (event.ctrlKey && event.shiftKey && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
+            this.selectRowRange(event, rowIndex, 0);
         }
         event.preventDefault();
     }
@@ -4095,9 +4104,10 @@ export class SelectableRow extends BaseComponent {
         } else {
             this.onEnterKey(event);
 
-            if (event.shiftKey && this.dataTable.selection !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
+            const rowIndex = this.getPageRowIndex();
+
+            if (event.shiftKey && this.dataTable.selection !== null && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
                 const data = this.dataTable.dataToRender(this.dataTable.processedData);
-                const rowIndex = this.getPageRowIndex();
                 let index;
 
                 if (ObjectUtils.isNotEmpty(this.dataTable.selection) && this.dataTable.selection.length > 0) {
@@ -4124,7 +4134,7 @@ export class SelectableRow extends BaseComponent {
     }
 
     getPageRowIndex() {
-        return (this.index || 0) - this.getPageOffset();
+        return this.index == null ? null : this.index - this.getPageOffset();
     }
 
     selectRowRange(event: KeyboardEvent, anchorIndex: number, rowIndex: number) {
@@ -4136,6 +4146,10 @@ export class SelectableRow extends BaseComponent {
         this.dataTable.rangeRowIndex = pageOffset + rowIndex;
         this.dataTable.selectRange(event, pageOffset + rowIndex);
         this.dataTable.tableService.onSelectionChange();
+
+        if (this.dataTable.isStateful()) {
+            this.dataTable.saveState();
+        }
     }
 
     focusRowChange(firstFocusableRow, currentFocusedRow) {

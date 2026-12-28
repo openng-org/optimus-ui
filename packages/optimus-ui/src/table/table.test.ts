@@ -2155,9 +2155,9 @@ describe('Table keyboard range selection with a paginator', () => {
         changeDetection: ChangeDetectionStrategy.Eager,
         imports: [TableModule],
         template: `
-            <p-table [value]="products()" [paginator]="true" [rows]="4" [first]="first()" [lazy]="lazy()" [totalRecords]="6" [selectionMode]="selectionMode()" [dataKey]="dataKey()" [rowSelectable]="rowSelectable()">
+            <p-table [value]="products()" [paginator]="true" [rows]="4" [first]="first()" [lazy]="lazy()" [totalRecords]="6" [selectionMode]="selectionMode()" [dataKey]="dataKey()" [rowSelectable]="rowSelectable()" [stateKey]="stateKey()">
                 <ng-template #body let-product let-rowIndex="rowIndex">
-                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndex" [pSelectableRowDisabled]="product.id === disabledId()">
+                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product.id === disabledId()">
                         <td>{{ product.id }}</td>
                     </tr>
                 </ng-template>
@@ -2172,6 +2172,8 @@ describe('Table keyboard range selection with a paginator', () => {
         dataKey = signal<string | undefined>(undefined);
         rowSelectable = signal<((row: { data: Product; index: number }) => boolean) | undefined>(undefined);
         disabledId = signal<number | undefined>(undefined);
+        rowIndexBound = signal(true);
+        stateKey = signal<string | undefined>(undefined);
     }
 
     let fixture: ComponentFixture<TestPaginatedKeyboardSelectionComponent>;
@@ -2222,6 +2224,7 @@ describe('Table keyboard range selection with a paginator', () => {
 
     afterEach(() => {
         window.removeEventListener('error', onError);
+        sessionStorage.removeItem('table-keyboard-range-state');
     });
 
     it('should select from the focused row to the last row of the page on Ctrl+Shift+End', async () => {
@@ -2335,6 +2338,64 @@ describe('Table keyboard range selection with a paginator', () => {
         pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
 
         expect(selectedIds()).toEqual([5]);
+    });
+
+    it('should clear the keyboard range of a lazy table on Shift+click', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.first.set(4);
+            host.products.set([{ id: 5 }, { id: 6 }]);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+        row(5).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([5]);
+    });
+
+    it('should save the keyboard range to the table state', async () => {
+        await render((host) => host.stateKey.set('table-keyboard-range-state'));
+
+        pressKey(row(2), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        const state = JSON.parse(sessionStorage.getItem('table-keyboard-range-state') ?? '{}');
+        expect(state.selection?.map((product: Product) => product.id)).toEqual([2, 3, 4]);
+    });
+
+    it('should not select a range on Ctrl+Shift+End when the row index is not bound', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowIndexBound.set(false);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(document.activeElement).toBe(row(6));
+        expect(table.selection).toBeFalsy();
+    });
+
+    it('should not select a range on Ctrl+Shift+Home when the row index is not bound', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowIndexBound.set(false);
+        });
+
+        pressKey(row(6), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(document.activeElement).toBe(row(5));
+        expect(table.selection).toBeFalsy();
+    });
+
+    it('should only toggle the focused row on Shift+Space when the row index is not bound', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowIndexBound.set(false);
+        });
+
+        row(5).click();
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 6]);
     });
 
     it('should pass the index of each row to rowSelectable on Shift+click', async () => {
