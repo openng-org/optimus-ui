@@ -286,10 +286,12 @@ class TestTemplateMultiSelectComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: ` <p-multiselect [options]="groupedOptions" [(ngModel)]="selectedCities" [group]="true" optionLabel="name" optionGroupLabel="label" optionGroupChildren="items" placeholder="Select Cities"></p-multiselect> `
+    template: ` <p-multiselect [options]="groupedOptions" [(ngModel)]="selectedCities" [group]="true" [filter]="filter" optionLabel="name" optionGroupLabel="label" optionGroupChildren="items" placeholder="Select Cities"></p-multiselect> `
 })
 class TestGroupedMultiSelectComponent {
     selectedCities: City[] = [];
+
+    filter = true;
 
     groupedOptions: any[] = [
         {
@@ -1791,6 +1793,32 @@ describe('MultiSelect Grouped Options', () => {
         await fixture.whenStable();
 
         expect(multiSelect.modelValue()).toContain(firstOption);
+    });
+
+    it.each([false, true])('should not scroll when a group header is clicked (filter: %s)', async (filter) => {
+        component.filter = filter;
+        component.selectedCities = [component.groupedOptions[0].items[0]];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        multiSelect.show();
+        await fixture.whenStable();
+
+        const list = fixture.nativeElement.querySelector('.p-multiselect-list-container');
+        list.style.height = '60px';
+        list.style.overflow = 'auto';
+        await vi.waitFor(() => expect(list.clientHeight).toBeGreaterThan(0));
+        list.scrollTop = list.scrollHeight;
+        const scrollTop = list.scrollTop;
+        expect(scrollTop).toBeGreaterThan(0);
+
+        // A real click on the header takes the focus away from the input first
+        (document.activeElement as HTMLElement).blur();
+        fixture.nativeElement.querySelectorAll('.p-multiselect-option-group')[1].click();
+        await fixture.whenStable();
+
+        expect(list.scrollTop).toBe(scrollTop);
+        expect(document.activeElement).toBe(multiSelect.focusInputViewChild().nativeElement);
     });
 
     it('should filter grouped options correctly', async () => {
