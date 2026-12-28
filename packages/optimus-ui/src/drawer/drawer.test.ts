@@ -203,7 +203,7 @@ class TestDrawerModalComponent {
     standalone: false,
     imports: [Drawer],
     template: `
-        <p-drawer [(visible)]="visible" [closable]="closable" [closeOnEscape]="closeOnEscape" [ariaCloseLabel]="ariaCloseLabel">
+        <p-drawer [(visible)]="visible" [closable]="closable" [closeOnEscape]="closeOnEscape" [autoZIndex]="autoZIndex" [ariaCloseLabel]="ariaCloseLabel">
             <p>Accessibility test content</p>
         </p-drawer>
     `
@@ -212,6 +212,7 @@ class TestDrawerAccessibilityComponent {
     visible = false;
     closable = true;
     closeOnEscape = true;
+    autoZIndex = true;
     ariaCloseLabel = 'Close drawer';
 }
 
@@ -611,6 +612,50 @@ describe('Drawer', () => {
             await pressEscape();
 
             expect(testComponent.visible).toBe(false);
+        });
+
+        it('should leave Escape to an overlay opened on top of the drawer when autoZIndex is false', async () => {
+            testComponent.autoZIndex = false;
+            await open(true);
+            const overlay = document.createElement('div');
+            document.body.appendChild(overlay);
+            ZIndexUtils.set('menu', overlay, 1000);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(true);
+
+            ZIndexUtils.clear(overlay);
+            overlay.remove();
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+        });
+
+        it('should release its layer when it closes with autoZIndex false', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            testComponent.autoZIndex = false;
+            await open(true);
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+            await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore), { timeout: 3000 });
+        });
+
+        it('should release its layer on destroy when autoZIndex is false', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            testComponent.autoZIndex = false;
+            await open(true);
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            testFixture.destroy();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
         });
 
         it('should handle close button Enter key press', async () => {

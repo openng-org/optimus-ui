@@ -290,6 +290,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     animationEndListener: VoidListener;
 
+    private zIndexForLayering: Nullable<number>;
+
     _componentStyle = inject(DrawerStyle);
 
     onAfterViewInit() {
@@ -366,6 +368,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         if (this.autoZIndex) {
             ZIndexUtils.set('modal', this.container, this.baseZIndex || this.config.zIndex.modal);
+        } else {
+            this.zIndexForLayering = ZIndexUtils.generateZIndex('modal', this.baseZIndex || this.config.zIndex.modal);
         }
 
         if (this.modal) {
@@ -467,6 +471,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     onAfterLeave() {
         this.hide(false);
         ZIndexUtils.clear(this.container);
+        this.releaseLayering();
         this.unbindGlobalListeners();
         this.modalVisible = false;
         this.container = null;
@@ -488,11 +493,19 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
             if (event.key === 'Escape' && this.container && this.closeOnEscape) {
                 // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
-                if (!this.autoZIndex || ZIndexUtils.get(this.container) === ZIndexUtils.getCurrent()) {
+                const currentZIndex = ZIndexUtils.getCurrent();
+                if (ZIndexUtils.get(this.container) === currentZIndex || this.zIndexForLayering === currentZIndex) {
                     this.close(event);
                 }
             }
         });
+    }
+
+    private releaseLayering() {
+        if (this.zIndexForLayering) {
+            ZIndexUtils.revertZIndex(this.zIndexForLayering);
+            this.zIndexForLayering = null;
+        }
     }
 
     unbindDocumentEscapeListener() {
@@ -536,6 +549,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             ZIndexUtils.clear(this.container);
         }
 
+        this.releaseLayering();
         this.container = null;
         this.unbindGlobalListeners();
         this.unbindAnimationEndListener();
