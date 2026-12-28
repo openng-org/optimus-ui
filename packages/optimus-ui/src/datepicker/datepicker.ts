@@ -1277,6 +1277,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             this.createMonths(this.currentMonth(), this.currentYear());
         }
 
+        // Signal Forms writes the value before onInit() runs, so show its date instead of defaultDate or today
+        if (this.getValueDate()) {
+            this.updateUI();
+        }
+
         this.config.translationObserver.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.createWeekDays();
             this.cd.markForCheck();
