@@ -1427,7 +1427,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onLazyLoad.emit({
             ...this.createLazyLoadMetadata(),
             ...event,
-            rows: event.last - event.first
+            rows: <number>event.last - <number>event.first
         });
     }
     /**
