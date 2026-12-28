@@ -1501,3 +1501,50 @@ class TestStaticFirstPaginatorComponent {}
 class TestBoundFirstPaginatorComponent {
     first: number | null | undefined = 0;
 }
+
+describe('Paginator pageLinkSize and totalRecords inputs', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    function getPageLinks(fixture: ComponentFixture<unknown>): string[] {
+        return fixture.debugElement.queryAll(By.css('.p-paginator-page')).map((pageLink) => pageLink.nativeElement.textContent.trim());
+    }
+
+    it.each([null, undefined])('should fall back to 0 total records when totalRecords is bound to %s', async (totalRecords) => {
+        const boundFixture = TestBed.createComponent(TestBoundNumberInputsPaginatorComponent);
+        boundFixture.componentInstance.totalRecords = totalRecords;
+        boundFixture.detectChanges();
+        await boundFixture.whenStable();
+
+        const paginator = boundFixture.debugElement.query(By.directive(Paginator)).componentInstance as Paginator;
+        expect(paginator.totalRecords).toBe(0);
+        expect(boundFixture.debugElement.query(By.css('.p-paginator-current')).nativeElement.textContent).toBe('Page 0 of 0, 0-0 of 0');
+        expect(boundFixture.nativeElement.textContent).not.toContain('NaN');
+    });
+
+    it.each([null, undefined])('should fall back to 5 page links when pageLinkSize is bound to %s', async (pageLinkSize) => {
+        const boundFixture = TestBed.createComponent(TestBoundNumberInputsPaginatorComponent);
+        boundFixture.componentInstance.pageLinkSize = pageLinkSize;
+        boundFixture.detectChanges();
+        await boundFixture.whenStable();
+
+        const paginator = boundFixture.debugElement.query(By.directive(Paginator)).componentInstance as Paginator;
+        expect(paginator.pageLinkSize).toBe(5);
+        expect(getPageLinks(boundFixture)).toEqual(['1', '2', '3', '4', '5']);
+        expect(boundFixture.debugElement.query(By.css('.p-paginator-current')).nativeElement.textContent).toBe('Page 1 of 10, 1-10 of 100');
+        expect(boundFixture.nativeElement.textContent).not.toContain('NaN');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Paginator],
+    template: `<p-paginator [rows]="10" [totalRecords]="totalRecords" [pageLinkSize]="pageLinkSize" [showCurrentPageReport]="true" currentPageReportTemplate="Page {currentPage} of {totalPages}, {first}-{last} of {totalRecords}" />`
+})
+class TestBoundNumberInputsPaginatorComponent {
+    totalRecords: number | null | undefined = 100;
+    pageLinkSize: number | null | undefined = 5;
+}

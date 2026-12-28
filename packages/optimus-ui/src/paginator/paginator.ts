@@ -209,7 +209,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Number of page links to display.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) pageLinkSize: number = 5;
+    @Input({ transform: (value: unknown) => numberAttribute(value, 5) }) pageLinkSize: number = 5;
     /**
      * Style class of the component.
      * @deprecated since v20.0.0, use `class` instead.
@@ -265,7 +265,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Number of total records.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) totalRecords: number = 0;
+    @Input({ transform: (value: unknown) => numberAttribute(value, 0) }) totalRecords: number = 0;
     /**
      * Data count to display per page.
      * @group Props
