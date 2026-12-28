@@ -733,11 +733,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     }
 
     getPageByFirst(first?: any) {
-        return Math.floor(((first ?? this.first) + this.d_numToleratedItems * 4) / (this._step || 1));
+        const _first = first ?? this.first;
+        const [index, numToleratedItems] = this.both ? [_first.rows, this.d_numToleratedItems[0]] : [_first, this.d_numToleratedItems];
+
+        return Math.floor((index + numToleratedItems * 4) / (this._step || 1));
     }
 
     isPageChanged(first?: any) {
         return this._step ? this.page !== this.getPageByFirst(first ?? this.first) : true;
+    }
+
+    getLazyLoadRange(first: any, last: any): ScrollerLazyLoadEvent {
+        return this.both ? { first: first.rows, last: last.rows, cols: { first: first.cols, last: last.cols } } : { first, last };
     }
 
     scrollTo(options: ScrollToOptions) {
@@ -899,9 +906,12 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
         if (this._lazy) {
             Promise.resolve().then(() => {
+                const range = this.getLazyLoadRange(first, this.last);
+
                 this.lazyLoadState = {
-                    first: this._step ? (this.both ? { rows: 0, cols: first.cols } : 0) : first,
-                    last: Math.min(this._step ? this._step : this.last, (<any[]>this._items).length)
+                    ...range,
+                    first: this._step ? 0 : range.first,
+                    last: Math.min(this._step ? this._step : range.last, (<any[]>this._items).length)
                 };
 
                 this.handleEvents('onLazyLoad', this.lazyLoadState);
@@ -1110,12 +1120,16 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
             this.handleEvents('onScrollIndexChange', newState);
 
-            if (this._lazy && this.isPageChanged(first)) {
+            // Pages only count rows, so with both axes the columns can change while the page stays the same.
+            if (this._lazy && (this.both || this.isPageChanged(first))) {
+                const range = this.getLazyLoadRange(first, last);
                 const lazyLoadState = {
-                    first: this._step ? Math.max(0, Math.min((currentPage - (loadPreviousPage ? 1 : 0)) * this._step, (<any[]>this._items).length - this._step)) : first,
-                    last: Math.min(this._step ? (currentPage + 1) * this._step : last, (<any[]>this._items).length)
+                    ...range,
+                    first: this._step ? Math.max(0, Math.min((currentPage - (loadPreviousPage ? 1 : 0)) * this._step, (<any[]>this._items).length - this._step)) : range.first,
+                    last: Math.min(this._step ? (currentPage + 1) * this._step : range.last, (<any[]>this._items).length)
                 };
-                const isLazyStateChanged = lazyLoadState.first < this.lazyLoadState.first || lazyLoadState.last > this.lazyLoadState.last;
+                const isExtended = (range: any, loaded: any) => range?.first < loaded?.first || range?.last > loaded?.last;
+                const isLazyStateChanged = isExtended(lazyLoadState, this.lazyLoadState) || isExtended(lazyLoadState.cols, this.lazyLoadState.cols);
 
                 isLazyStateChanged && this.handleEvents('onLazyLoad', lazyLoadState);
                 this.lazyLoadState = lazyLoadState;

@@ -4711,3 +4711,62 @@ describe('Scroller loader mask and loader track key', () => {
         expect(warn.mock.calls.some((args) => String(args[0]).includes('NG0955'))).toBe(false);
     });
 });
+
+@Component({
+    standalone: false,
+    template: `<p-scroller [items]="items" [itemSize]="[50, 100]" orientation="both" [lazy]="true" [step]="step" scrollHeight="200px" scrollWidth="200px" (onLazyLoad)="events.push($event)"></p-scroller>`
+})
+class TestLazyBothComponent {
+    items = Array.from({ length: 100 }, (_, i) => Array.from({ length: 50 }, (_, j) => `${i}_${j}`));
+    step = 0;
+    events: ScrollerLazyLoadEvent[] = [];
+}
+
+describe('Scroller lazy loading on both axes', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Scroller],
+            providers: [provideZonelessChangeDetection()],
+            declarations: [TestLazyBothComponent]
+        }).compileComponents();
+    });
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+    const render = async (step: number) => {
+        const fixture = TestBed.createComponent(TestLazyBothComponent);
+        fixture.componentInstance.step = step;
+        fixture.detectChanges();
+        await settle();
+        const viewport = fixture.nativeElement.querySelector('.p-virtualscroller') as HTMLElement;
+        const scrollTo = async (position: ScrollToOptions) => {
+            viewport.scrollTo(position);
+            await settle();
+        };
+        return { events: fixture.componentInstance.events, scrollTo };
+    };
+
+    it('should emit the row range and the column range', async () => {
+        const { events, scrollTo } = await render(0);
+        expect(events).toEqual([{ first: 0, last: 8, cols: { first: 0, last: 4 } }]);
+
+        await scrollTo({ top: 1000 });
+        expect(events.at(-1)).toEqual({ first: 18, last: 29, cols: { first: 0, last: 4 } });
+
+        await scrollTo({ left: 1000 });
+        expect(events.at(-1)).toEqual({ first: 18, last: 29, cols: { first: 9, last: 15 } });
+        expect(events).toHaveLength(3);
+    });
+
+    it('should page the rows when step is set', async () => {
+        const { events, scrollTo } = await render(20);
+        expect(events).toEqual([{ first: 0, last: 20, cols: { first: 0, last: 4 } }]);
+
+        await scrollTo({ left: 1000 });
+        expect(events.at(-1)).toEqual({ first: 0, last: 20, cols: { first: 9, last: 15 } });
+
+        await scrollTo({ top: 1000 });
+        expect(events.at(-1)).toEqual({ first: 20, last: 40, cols: { first: 9, last: 15 } });
+        expect(events).toHaveLength(3);
+    });
+});
