@@ -477,7 +477,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     onDestroy() {
-        if (this.visible() && this.modal()) {
+        // A closed drawer keeps its mask until the leave animation ends
+        if (this.mask()) {
             this.destroyModal();
         }
 
