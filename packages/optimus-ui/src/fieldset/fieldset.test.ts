@@ -578,6 +578,26 @@ describe('Fieldset', () => {
             expect(ariaLabelledby).toBe(buttonId);
         });
 
+        it('should point aria-labelledby to the legend when the fieldset is not toggleable', async () => {
+            component.toggleable = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const legend: HTMLElement = fixture.debugElement.query(By.css('legend')).nativeElement;
+            const contentContainer: HTMLElement = fixture.debugElement.query(By.css('.p-fieldset-content-container')).nativeElement;
+            const labelledby = contentContainer.getAttribute('aria-labelledby')!;
+
+            expect(fixture.nativeElement.querySelector(`[id="${labelledby}"]`)).toBe(legend);
+        });
+
+        it('should give only the toggle button the header id when the fieldset is toggleable', () => {
+            const contentContainer: HTMLElement = fixture.debugElement.query(By.css('.p-fieldset-content-container')).nativeElement;
+            const labelled: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll(`[id="${contentContainer.getAttribute('aria-labelledby')}"]`);
+
+            expect(labelled.length).toBe(1);
+            expect(labelled[0].tagName).toBe('BUTTON');
+        });
+
         it('should update aria-label from legend', async () => {
             component.legend = 'Accessibility Test';
             fixture.changeDetectorRef.markForCheck();

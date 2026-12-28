@@ -26,7 +26,8 @@ import {
     SimpleChanges,
     TemplateRef,
     ViewChild,
-    ViewEncapsulation
+    ViewEncapsulation,
+    AfterViewChecked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
@@ -160,7 +161,7 @@ export class TableService {
                 <ng-container *ngTemplateOutlet="captionTemplate || _captionTemplate"></ng-container>
             </div>
         }
-        @if (paginator && (paginatorPosition === 'top' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'top' || paginatorPosition === 'both')) {
             <p-paginator
                 [rows]="rows"
                 [first]="first"
@@ -324,7 +325,7 @@ export class TableService {
             </ng-template>
         </div>
 
-        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition === 'both')) {
             <p-paginator
                 [rows]="rows"
                 [first]="first"
@@ -413,7 +414,7 @@ export class TableService {
     },
     hostDirectives: [Bind]
 })
-export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI {
+export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI, AfterViewChecked {
     componentName = 'DataTable';
     /**
      * An array of objects to represent dynamic columns that are frozen.
@@ -3338,7 +3339,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 @if (!(dataTable.groupHeaderTemplate && dataTable._groupHeaderTemplate)) {
                     <ng-container
                         *ngTemplateOutlet="
-                            template;
+                            rowData ? template : dataTable.loadingBodyTemplate || dataTable._loadingBodyTemplate;
                             context: {
                                 $implicit: rowData,
                                 rowIndex: getRowIndex(rowIndex),

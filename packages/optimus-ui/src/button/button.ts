@@ -376,7 +376,6 @@ export class ButtonDirective extends BaseComponent {
         this._buttonProps = val;
 
         if (val && typeof val === 'object') {
-            //@ts-ignore
             Object.entries(val).forEach(([k, v]) => this[`_${k}`] !== v && (this[`_${k}`] = v));
         }
     }

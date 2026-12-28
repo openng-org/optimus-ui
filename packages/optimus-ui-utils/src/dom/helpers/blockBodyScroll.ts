@@ -6,7 +6,7 @@ export interface BlockBodyScrollOptions {
     variableName?: string;
 }
 
-export default function blockBodyScroll(option: string | BlockBodyScrollOptions | undefined): void {
+export default function blockBodyScroll(option?: string | BlockBodyScrollOptions): void {
     if (typeof option === 'string') {
         addClass(document.body, option || 'p-overflow-hidden');
     } else {

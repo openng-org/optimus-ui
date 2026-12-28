@@ -16,6 +16,7 @@ import {
     numberAttribute,
     Output,
     QueryList,
+    signal,
     SimpleChanges,
     TemplateRef,
     ViewChild,
@@ -96,7 +97,7 @@ export const INPUTNUMBER_VALUE_ACCESSOR: any = {
             [fluid]="hasFluid"
             [attr.data-p]="dataP"
         />
-        @if (buttonLayout != 'vertical' && showClear && value) {
+        @if (buttonLayout !== 'vertical' && showClear && value) {
             @if (!clearIconTemplate && !_clearIconTemplate) {
                 <svg data-p-icon="times" [pBind]="ptm('clearIcon')" [class]="cx('clearIcon')" (click)="clear()" />
             }
@@ -459,7 +460,15 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     value: Nullable<number>;
 
-    focused: Nullable<boolean>;
+    private _focused = signal<Nullable<boolean>>(undefined);
+
+    get focused(): Nullable<boolean> {
+        return this._focused();
+    }
+
+    set focused(value: Nullable<boolean>) {
+        this._focused.set(value);
+    }
 
     initialized: Nullable<boolean>;
 

@@ -128,6 +128,15 @@ class TestReadonlyComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
+    template: ` <p-editor [(ngModel)]="text" readonly> </p-editor> `
+})
+class TestReadonlyAttributeComponent {
+    text: string = '<div>Readonly editor content</div>';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     template: ` <p-editor [(ngModel)]="text" [modules]="customModules" [formats]="customFormats"> </p-editor> `
 })
 class TestCustomConfigurationComponent {
@@ -188,7 +197,7 @@ describe('Editor', () => {
 
         await TestBed.configureTestingModule({
             imports: [CommonModule, Editor, SharedModule, PrimeTemplate, FormsModule],
-            declarations: [TestBasicEditorComponent, TestCustomToolbarComponent, TestPTemplateComponent, TestReadonlyComponent, TestCustomConfigurationComponent],
+            declarations: [TestBasicEditorComponent, TestCustomToolbarComponent, TestPTemplateComponent, TestReadonlyComponent, TestReadonlyAttributeComponent, TestCustomConfigurationComponent],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -523,6 +532,21 @@ describe('Editor', () => {
                 editorInstance.readonly = true;
                 expect(editorInstance.readonly).toBe(true);
             }
+        });
+    });
+
+    describe('Readonly Attribute', () => {
+        it('should create a read-only Quill editor when readonly is set as a bare attribute', async () => {
+            const fixture = TestBed.createComponent(TestReadonlyAttributeComponent);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const editorInstance = fixture.debugElement.query(By.css('p-editor')).componentInstance as Editor;
+            await vi.waitFor(() => expect(editorInstance.quill).toBeTruthy());
+
+            expect(editorInstance.quill.isEnabled()).toBe(false);
+            expect(fixture.nativeElement.querySelector('.ql-editor').getAttribute('contenteditable')).toBe('false');
+            expect(editorInstance.readonly).toBe(true);
         });
     });
 

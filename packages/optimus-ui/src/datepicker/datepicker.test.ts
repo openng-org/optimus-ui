@@ -96,7 +96,7 @@ class TestDatePickerComponent {
     showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
     hideTransitionOptions: string = '.1s linear';
     timeOnly: boolean = false;
-    hourFormat: string = '24';
+    hourFormat: string | number = '24';
     stepHour: number = 1;
     stepMinute: number = 1;
     stepSecond: number = 1;
@@ -710,8 +710,8 @@ describe('DatePicker', () => {
             expect(datePickerComponent.showSeconds).toBe(true);
         });
 
-        it('should handle 12-hour format', async () => {
-            testComponent.hourFormat = '12';
+        it.each(['12', 12])('should normalize the 12-hour format from %j', async (format) => {
+            testComponent.hourFormat = format;
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
 
@@ -1116,6 +1116,42 @@ describe('DatePicker', () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance;
             expect(datePickerComponent.minDate).toEqual(extremeMinDate);
             expect(datePickerComponent.maxDate).toEqual(extremeMaxDate);
+        });
+
+        it('should build the full month grid when the local Date methods are shifted to another time zone', () => {
+            // The first weekday was only wrong in the hours before the shift
+            vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 2) });
+            const shift = 5 * 60 * 60 * 1000;
+            const { getDate, getDay, getHours, getMonth, getFullYear, setHours } = Date.prototype;
+
+            // Same as a browser extension that spoofs the time zone but leaves the Date constructor alone
+            const spies = [
+                ...Object.entries({ getDate, getDay, getHours, getMonth, getFullYear }).map(([name, original]) =>
+                    vi.spyOn(Date.prototype, name as 'getDate').mockImplementation(function (this: Date) {
+                        return original.call(new Date(this.getTime() - shift));
+                    })
+                ),
+                vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (this: Date, ...args: number[]) {
+                    const date = new Date(this.getTime() - shift);
+                    setHours.apply(date, args as [number]);
+                    return this.setTime(date.getTime() + shift);
+                })
+            ];
+
+            try {
+                const days = component.createMonth(11, 2026).dates!.map((week) => week.map((date) => date.day));
+
+                expect(days).toEqual([
+                    [29, 30, 1, 2, 3, 4, 5],
+                    [6, 7, 8, 9, 10, 11, 12],
+                    [13, 14, 15, 16, 17, 18, 19],
+                    [20, 21, 22, 23, 24, 25, 26],
+                    [27, 28, 29, 30, 31, 1, 2]
+                ]);
+            } finally {
+                spies.forEach((spy) => spy.mockRestore());
+                vi.useRealTimers();
+            }
         });
     });
 

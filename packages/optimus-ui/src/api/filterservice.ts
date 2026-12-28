@@ -242,9 +242,12 @@ export class FilterService {
             if (value === undefined || value === null) {
                 return false;
             }
-            value.setHours(0, 0, 0, 0);
 
-            return value.getTime() > filter.getTime();
+            // Copy the date so the filtered row keeps its time.
+            const day = new Date(value.getTime());
+            day.setHours(0, 0, 0, 0);
+
+            return day.getTime() > filter.getTime();
         }
     };
 

@@ -1449,3 +1449,55 @@ describe('Paginator inside a parent form', () => {
 class TestFormIsolationPaginatorComponent {
     form = new FormGroup({ value: new FormControl(1) });
 }
+
+describe('Paginator first input', () => {
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    function getActivePage(fixture: ComponentFixture<unknown>): string {
+        const activePage = fixture.debugElement.queryAll(By.css('.p-paginator-page')).find((pageLink) => pageLink.nativeElement.getAttribute('aria-current') === 'page');
+        return activePage?.nativeElement.textContent.trim();
+    }
+
+    it('should convert a static first attribute to a number', async () => {
+        const staticFixture = TestBed.createComponent(TestStaticFirstPaginatorComponent);
+        staticFixture.detectChanges();
+        await staticFixture.whenStable();
+
+        const paginator = staticFixture.debugElement.query(By.directive(Paginator)).componentInstance as Paginator;
+        expect(staticFixture.debugElement.query(By.css('.p-paginator-current')).nativeElement.textContent).toBe('21-30 of 100');
+        expect(getActivePage(staticFixture)).toBe('3');
+        expect(paginator.first).toBe(20);
+    });
+
+    it.each([null, undefined])('should fall back to the first page when first is bound to %s', async (first) => {
+        const boundFixture = TestBed.createComponent(TestBoundFirstPaginatorComponent);
+        boundFixture.componentInstance.first = first;
+        boundFixture.detectChanges();
+        await boundFixture.whenStable();
+
+        const paginator = boundFixture.debugElement.query(By.directive(Paginator)).componentInstance as Paginator;
+        expect(boundFixture.debugElement.query(By.css('.p-paginator-current')).nativeElement.textContent).toBe('1-10 of 100');
+        expect(getActivePage(boundFixture)).toBe('1');
+        expect(paginator.first).toBe(0);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Paginator],
+    template: `<p-paginator first="20" rows="10" totalRecords="100" showCurrentPageReport currentPageReportTemplate="{first}-{last} of {totalRecords}" />`
+})
+class TestStaticFirstPaginatorComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Paginator],
+    template: `<p-paginator [first]="first" [rows]="10" [totalRecords]="100" [showCurrentPageReport]="true" currentPageReportTemplate="{first}-{last} of {totalRecords}" />`
+})
+class TestBoundFirstPaginatorComponent {
+    first: number | null | undefined = 0;
+}

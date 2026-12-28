@@ -1232,7 +1232,6 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     }
 
     handleEvents(name: string, params: any) {
-        //@ts-ignore
         return this.options && (<any>this.options)[name] ? (<any>this.options)[name](params) : this[name].emit(params);
     }
 

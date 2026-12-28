@@ -461,10 +461,10 @@ const DATEPICKER_INSTANCE = new InjectionToken<DatePicker>('DATEPICKER_INSTANCE'
                             </ng-template>
                         </p-button>
                     </div>
-                    <div [class]="cx('separator')" *ngIf="hourFormat == '12'" [pBind]="ptm('separatorContainer')">
+                    <div [class]="cx('separator')" *ngIf="hourFormat === '12'" [pBind]="ptm('separatorContainer')">
                         <span [pBind]="ptm('separator')">{{ timeSeparator }}</span>
                     </div>
-                    <div [class]="cx('ampmPicker')" *ngIf="hourFormat == '12'" [pBind]="ptm('ampmPicker')">
+                    <div [class]="cx('ampmPicker')" *ngIf="hourFormat === '12'" [pBind]="ptm('ampmPicker')">
                         <p-button
                             text
                             rounded
@@ -664,8 +664,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     get hourFormat(): string {
         return this._hourFormat;
     }
-    set hourFormat(value: string) {
-        this._hourFormat = value;
+    set hourFormat(value: string | number) {
+        this._hourFormat = String(value);
         if (this.initialized) {
             this.updateInputfield();
         }
@@ -1890,17 +1890,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDayOfMonthIndex(month: number, year: number) {
-        let day = new Date();
-        day.setDate(1);
-        day.setMonth(month);
-        day.setFullYear(year);
+        // The grid only depends on the calendar, so use UTC to stay independent of the local time zone
+        let day = new Date(0);
+        day.setUTCFullYear(year, month, 1);
 
-        let dayIndex = day.getDay() + this.getSundayIndex();
+        let dayIndex = day.getUTCDay() + this.getSundayIndex();
         return dayIndex >= 7 ? dayIndex - 7 : dayIndex;
     }
 
     getDaysCountInMonth(month: number, year: number) {
-        return 32 - this.daylightSavingAdjust(new Date(year, month, 32)).getDate();
+        return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     }
 
     getDaysCountInPrevMonth(month: number, year: number) {
@@ -2768,7 +2767,6 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     convertTo24Hour(hours: number, pm: boolean) {
-        //@ts-ignore
         if (this.hourFormat == '12') {
             if (hours === 12) {
                 return pm ? 12 : 0;
