@@ -11,7 +11,10 @@ import { PanelModule } from '@openng/optimus-ui/panel';
     imports: [BlockUIModule, ButtonModule, PanelModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>
-            <p>The element to block should be placed as a child of BlockUI and <i>blocked</i> property is required to control the state.</p>
+            <p>
+                The element to block should be placed as a child of BlockUI and <i>blocked</i> property is required to control the state. A custom component used as the <i>target</i> must implement the <i>BlockableUI</i> interface from
+                <i>&#64;openng/optimus-ui/api</i>, whose <i>getBlockableElement</i> method returns the element to block.
+            </p>
         </app-docsectiontext>
         <div class="card">
             <p-button label="Block" (click)="blockedPanel = true" class="me-2" severity="secondary" />
