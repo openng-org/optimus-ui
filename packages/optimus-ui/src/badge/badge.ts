@@ -77,8 +77,30 @@ export class BadgeDirective extends BaseComponent {
 
     _componentStyle = inject(BadgeStyle);
 
+    /**
+     * Element the badge is attached to. Most components (p-avatar, p-chip…) render their root on the host,
+     * so the badge goes on the host. Components whose host only wraps the root (p-button renders a
+     * <button data-pc-section="root"> inside) get it on that root element. The first child node cannot be used: it can be a
+     * comment or text node, which cannot hold children.
+     */
     private get activeElement(): HTMLElement {
-        return this.el.nativeElement.nodeName.indexOf('-') != -1 ? this.el.nativeElement.firstChild : this.el.nativeElement;
+        // Resolved once: after rendering, the badge itself can become the host's first element child.
+        return (this.badgeHost ??= this.resolveBadgeHost());
+    }
+
+    private badgeHost: HTMLElement | undefined;
+
+    private resolveBadgeHost(): HTMLElement {
+        const host: HTMLElement = this.el.nativeElement;
+
+        // The host's own marker comes first: a projected component, such as an avatar inside an avatar, is marked as root too.
+        if (host.nodeName.indexOf('-') === -1 || host.getAttribute('data-pc-section') === 'root') {
+            return host;
+        }
+
+        const root = host.firstElementChild as HTMLElement | null;
+
+        return root?.getAttribute('data-pc-section') === 'root' ? root : host;
     }
 
     private readonly canUpdateBadge = computed<boolean>(() => isNotEmpty(this.id()) && !this.disabled());
