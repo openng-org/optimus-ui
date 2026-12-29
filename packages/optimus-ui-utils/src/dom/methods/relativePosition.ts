@@ -2,7 +2,25 @@ import getCSSVariableByRegex from './getCSSVariableByRegex';
 import getViewport from './getViewport';
 import isRTL from './isRTL';
 
-function measureOverlay(element: HTMLElement) {
+function inlineScale(parent: Element | null): number {
+    if (!(parent instanceof HTMLElement) || !parent.offsetWidth) return 1;
+
+    const rendered = parent.getBoundingClientRect().width;
+
+    if (!rendered) return 1;
+
+    // offsetWidth is rounded. Recover the fractional border-box width before comparing it to the rendered box.
+    const style = getComputedStyle(parent);
+    let width = parseFloat(style.width);
+
+    if (style.boxSizing !== 'border-box') {
+        width += parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+    }
+
+    return rendered / (width || parent.offsetWidth);
+}
+
+function positionInline(element: HTMLElement, target: DOMRect, viewportWidth: number): number {
     const { display, visibility } = element.style;
     const style = getComputedStyle(element);
     const hidden = style.display === 'none';
@@ -13,12 +31,34 @@ function measureOverlay(element: HTMLElement) {
     }
 
     try {
-        const parent = element.offsetParent;
-        const parentWidth = parent instanceof HTMLElement ? parent.offsetWidth : 0;
-        const visualWidth = parent && parentWidth ? parent.getBoundingClientRect().width : 0;
-        const scale = visualWidth && Math.round(visualWidth) !== parentWidth ? visualWidth / parentWidth : 1;
+        const rtl = isRTL(element);
+        const scale = inlineScale(element.offsetParent);
+        const rect = element.getBoundingClientRect();
+        const inset = parseFloat(style.insetInlineStart) || 0;
+        const current = rtl ? viewportWidth - rect.right : rect.left;
+        const anchor = rtl ? viewportWidth - target.right : target.left;
+        const clamp = (width: number) => Math.max(0, Math.min(anchor, viewportWidth - width));
+        const place = (start: number) => {
+            // The rendered edge already accounts for the containing block's translation, borders and scroll.
+            element.style.insetInlineStart = inset + (start - current) / scale + 'px';
+        };
 
-        return { rect: element.getBoundingClientRect(), height: element.offsetHeight, inset: parseFloat(style.insetInlineStart) || 0, scale };
+        const start = clamp(rect.width);
+
+        place(start);
+
+        // An auto-width panel can grow or shrink when its inset changes. If the clamp moved,
+        // measure at the corresponding limit so a stale width can't cause another partial correction.
+        if (start !== current) {
+            const next = clamp(element.getBoundingClientRect().width);
+
+            if (next !== start) {
+                place(next < start ? 0 : Math.min(anchor, viewportWidth));
+                place(clamp(element.getBoundingClientRect().width));
+            }
+        }
+
+        return element.offsetHeight;
     } finally {
         if (hidden) {
             element.style.display = display;
@@ -29,10 +69,10 @@ function measureOverlay(element: HTMLElement) {
 
 export default function relativePosition(element: HTMLElement, target: HTMLElement, gutter: boolean = true, fixedOrigin: 'top' | 'bottom' | undefined = undefined): void {
     if (element) {
-        const { rect, height, inset, scale } = measureOverlay(element);
         const targetHeight = target.offsetHeight;
         const targetOffset = target.getBoundingClientRect();
         const viewport = getViewport();
+        const height = positionInline(element, targetOffset, viewport.width);
         let top,
             origin = fixedOrigin ?? 'top';
 
@@ -47,18 +87,7 @@ export default function relativePosition(element: HTMLElement, target: HTMLEleme
             top = targetHeight;
         }
 
-        // Measure from the same edge as inset-inline-start. Oversized overlays stay at the viewport's inline start.
-        const rtl = isRTL(element);
-        const targetStart = rtl ? viewport.width - targetOffset.right : targetOffset.left;
-        const maxStart = Math.max(0, viewport.width - rect.width);
-        const start = Math.min(Math.max(0, targetStart), maxStart);
-
-        // The measured edge includes the containing block's translation, borders and scroll.
-        // Convert only the remaining distance from viewport pixels to local CSS pixels.
-        const currentStart = rtl ? viewport.width - rect.right : rect.left;
-
         element.style.top = top + 'px';
-        element.style.insetInlineStart = inset + (start - currentStart) / scale + 'px';
         element.style.transformOrigin = origin;
 
         if (gutter) {

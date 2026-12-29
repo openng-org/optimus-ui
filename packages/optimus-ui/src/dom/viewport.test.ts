@@ -162,6 +162,50 @@ describe('Viewport and scrollbars', () => {
         expect(element.getBoundingClientRect().right).toBe(clientWidth);
     });
 
+    it.each(['content-box', 'border-box'])('relativePosition should retain subpixel precision with a scaled %s parent', (boxSizing) => {
+        createTarget(10, 120.4);
+        target.dir = 'rtl';
+        Object.assign(target.style, { boxSizing, padding: '3px', border: '2px solid transparent', transform: 'scale(2)', transformOrigin: 'left top' });
+        createElement(50, target);
+        element.style.insetInlineStart = '100px';
+
+        relativePosition(element, target, false);
+
+        expect(element.getBoundingClientRect().right).toBeCloseTo(target.getBoundingClientRect().right, 1);
+    });
+
+    it.each(['ltr', 'rtl'])('relativePosition should fit a previously positioned auto-width %s panel on the first call', (dir) => {
+        const container = createTarget(dir === 'rtl' ? -800 : 0, clientWidth + 800);
+        container.dir = dir;
+        const anchor = document.createElement('div');
+        Object.assign(anchor.style, { position: 'absolute', insetInlineStart: `${clientWidth - 64}px`, width: '40px' });
+        container.appendChild(anchor);
+        createElement(0, container);
+        Object.assign(element.style, { width: 'auto', maxWidth: '300px', overflowWrap: 'anywhere', insetInlineStart: `${clientWidth + 600}px` });
+        element.textContent = 'W'.repeat(100);
+        expect(element.offsetWidth).toBe(200);
+
+        relativePosition(element, anchor, false);
+
+        const rect = element.getBoundingClientRect();
+        expect(rect.width).toBe(300);
+        expect(dir === 'rtl' ? rect.left : clientWidth - rect.right).toBe(0);
+    });
+
+    it('relativePosition should align an auto-width panel that shrinks as it moves towards the edge', () => {
+        const container = createTarget(0, clientWidth - 40);
+        const anchor = document.createElement('div');
+        Object.assign(anchor.style, { position: 'absolute', left: `${clientWidth - 80}px`, width: '40px' });
+        container.appendChild(anchor);
+        createElement(0, container);
+        Object.assign(element.style, { width: 'auto', maxWidth: '200px', overflowWrap: 'anywhere', insetInlineStart: '0px' });
+        element.textContent = 'W'.repeat(100);
+
+        relativePosition(element, anchor, false);
+
+        expect(element.getBoundingClientRect().left).toBe(anchor.getBoundingClientRect().left);
+    });
+
     it('absolutePosition should flip an overlay whose right edge would fall under the vertical scrollbar', () => {
         // the overlay ends between clientWidth and innerWidth: visible area is exceeded, window is not
         createTarget(clientWidth - 190, 100);
