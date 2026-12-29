@@ -1435,7 +1435,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 else if (this.sortMode == 'multiple' && (this.multiSortMeta || this.groupRowsBy)) this.sortMultiple();
                 else if (this.hasFilter())
                     //sort already filters
-                    this._filter();
+                    this._filter(false);
             }
 
             this.tableService.onValueChange(simpleChange.value.currentValue);
@@ -1694,7 +1694,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 }
 
                 if (this.hasFilter()) {
-                    this._filter();
+                    this._filter(false);
                 }
             }
 
@@ -1730,7 +1730,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 }
 
                 if (this.hasFilter()) {
-                    this._filter();
+                    this._filter(false);
                 }
             }
 
@@ -2039,13 +2039,13 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 }
 
                 rangeRowsData.push(rangeRowData);
-                this._selection = [...this.selection, rangeRowData];
                 let dataKeyValue = this.dataKey ? String(ObjectUtils.resolveFieldData(rangeRowData, this.dataKey)) : null;
                 if (dataKeyValue) {
                     this.selectionKeys[dataKeyValue] = 1;
                 }
             }
         }
+        this._selection = [...this.selection, ...rangeRowsData];
         this.selectionChange.emit(this.selection);
         this.onRowSelect.emit({
             originalEvent: event,
@@ -2280,9 +2280,11 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         return true;
     }
 
-    _filter() {
-        this.anchorRowIndex = null;
-        this.rangeRowIndex = undefined;
+    _filter(resetSelectionRange: boolean = true) {
+        if (resetSelectionRange) {
+            this.anchorRowIndex = null;
+            this.rangeRowIndex = undefined;
+        }
 
         if (!this.restoringFilter) {
             this.first = 0;
@@ -3979,7 +3981,11 @@ export class SelectableRow extends BaseComponent {
 
     setRowTabIndex() {
         if (this.dataTable.selectionMode === 'single' || this.dataTable.selectionMode === 'multiple') {
-            return !this.dataTable.selection ? 0 : this.dataTable.anchorRowIndex === this.index ? 0 : -1;
+            if (!this.dataTable.selection) {
+                return 0;
+            }
+
+            return this.dataTable.anchorRowIndex == null ? (this.getPageRowIndex() === 0 ? 0 : -1) : this.dataTable.anchorRowIndex === this.index ? 0 : -1;
         }
     }
 
@@ -4094,14 +4100,15 @@ export class SelectableRow extends BaseComponent {
         }
 
         const lastRow = this.findLastSelectableRow();
-        lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
-
         const rowIndex = this.getPageRowIndex();
 
         if (event.ctrlKey && event.shiftKey && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
             const data = this.dataTable.dataToRender(this.dataTable.processedData);
 
             this.selectRowRange(event, rowIndex, data.length - 1);
+            lastRow && DomHandler.focus(lastRow);
+        } else {
+            lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
         }
         event.preventDefault();
     }
@@ -4112,13 +4119,13 @@ export class SelectableRow extends BaseComponent {
         }
 
         const firstRow = this.findFirstSelectableRow();
-
-        firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
-
         const rowIndex = this.getPageRowIndex();
 
         if (event.ctrlKey && event.shiftKey && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
             this.selectRowRange(event, rowIndex, 0);
+            firstRow && DomHandler.focus(firstRow);
+        } else {
+            firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
         }
         event.preventDefault();
     }
@@ -4132,15 +4139,16 @@ export class SelectableRow extends BaseComponent {
 
         if (event.shiftKey && this.dataTable.anchorRowIndex == null && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode() && ObjectUtils.isNotEmpty(this.dataTable.selection)) {
             const data = this.dataTable.dataToRender(this.dataTable.processedData);
-            const selection = this.dataTable.selection;
-            const firstSelectedRowIndex = this.findRowIndex(data, selection[0]);
-            const lastSelectedRowIndex = this.findRowIndex(data, selection[selection.length - 1]);
-            const index = rowIndex <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
+            const index = this.findNearestSelectedRowIndex(data, rowIndex);
 
             if (index > -1) {
                 this.dataTable.anchorRowIndex = this.getPageOffset() + index;
                 this.dataTable.rangeRowIndex = undefined;
             }
+        }
+
+        if (rowIndex === null) {
+            this.dataTable.anchorRowIndex = null;
         }
 
         this.onEnterKey(event);
@@ -4150,6 +4158,14 @@ export class SelectableRow extends BaseComponent {
 
     isInputElement(target: EventTarget | null) {
         return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
+    }
+
+    findNearestSelectedRowIndex(data: any[], rowIndex: number) {
+        const pageIndexes = new Map(data.map((rowData: any, index: number) => [rowData, index]));
+
+        return this.dataTable.selection
+            .map((rowData: any) => pageIndexes.get(rowData) ?? this.findRowIndex(data, rowData))
+            .reduce((nearest: number, index: number) => (index > -1 && (nearest < 0 || Math.abs(index - rowIndex) < Math.abs(nearest - rowIndex)) ? index : nearest), -1);
     }
 
     findRowIndex(data: any[], rowData: any) {
