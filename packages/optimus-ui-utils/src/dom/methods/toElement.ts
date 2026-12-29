@@ -17,8 +17,7 @@ export default function toElement(ref: unknown): HTMLElement | undefined {
         return undefined;
     }
 
-    let target: unknown = ref;
-    target = (ref as { nativeElement: unknown }).nativeElement;
+    let target: unknown = (ref as { nativeElement: unknown }).nativeElement;
 
     // function pattern: resolve the element if it's a function that returns an element
     target = resolve(target);

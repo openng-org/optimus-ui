@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, pr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SharedModule } from '@openng/optimus-ui/api';
+import { Avatar } from '@openng/optimus-ui/avatar';
+import { Button } from '@openng/optimus-ui/button';
 import { Badge, BadgeDirective, BadgeModule } from './badge';
 
 @Component({
@@ -142,6 +144,35 @@ class TestDynamicBadgeComponent {
     disabled = false;
     styleClass = '';
 }
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, Avatar],
+    selector: 'test-avatar-directive-badge',
+    template: `<p-avatar label="A" pBadge value="4" severity="danger" />`
+})
+class TestAvatarDirectiveBadgeComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, Avatar],
+    selector: 'test-empty-avatar-directive-badge',
+    template: `<p-avatar pBadge value="4" [badgeDisabled]="disabled" />`
+})
+class TestEmptyAvatarDirectiveBadgeComponent {
+    disabled = false;
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, Button],
+    selector: 'test-button-component-directive-badge',
+    template: `<p-button label="Inbox" pBadge value="2" />`
+})
+class TestButtonComponentDirectiveBadgeComponent {}
 
 describe('Badge', () => {
     beforeEach(() => {
@@ -534,6 +565,50 @@ describe('Badge', () => {
 
                 const badgeElement = buttonElement.querySelector('.p-badge');
                 expect(badgeElement?.classList.contains('p-badge-circle')).toBe(true);
+            });
+        });
+
+        describe('Directive On Component Hosts', () => {
+            it('should attach the badge to a component that renders its root on the host', async () => {
+                const fixture = TestBed.createComponent(TestAvatarDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const host: HTMLElement = fixture.nativeElement.querySelector('p-avatar');
+                const badge = host.querySelector(':scope > .p-badge');
+
+                expect(host.classList.contains('p-overlay-badge')).toBe(true);
+                expect(badge?.textContent?.trim()).toBe('4');
+                expect(badge?.classList.contains('p-badge-danger')).toBe(true);
+            });
+
+            it('should keep one badge on a host with no element children when toggling disabled', async () => {
+                const fixture = TestBed.createComponent(TestEmptyAvatarDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const host: HTMLElement = fixture.nativeElement.querySelector('p-avatar');
+                expect(host.querySelectorAll('.p-badge').length).toBe(1);
+
+                fixture.componentInstance.disabled = true;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                expect(host.querySelectorAll('.p-badge').length).toBe(0);
+
+                fixture.componentInstance.disabled = false;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                expect(host.querySelectorAll(':scope > .p-badge').length).toBe(1);
+                expect(host.querySelectorAll('.p-badge').length).toBe(1);
+            });
+
+            it('should attach the badge to the root element of a component whose host wraps it', async () => {
+                const fixture = TestBed.createComponent(TestButtonComponentDirectiveBadgeComponent);
+                await fixture.whenStable();
+
+                const button: HTMLElement = fixture.nativeElement.querySelector('p-button > button');
+                const badge = button.querySelector(':scope > .p-badge');
+
+                expect(button.classList.contains('p-overlay-badge')).toBe(true);
+                expect(badge?.textContent?.trim()).toBe('2');
             });
         });
 
@@ -1082,11 +1157,9 @@ describe('Badge', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.value() ? 'HAS_VALUE' : 'NO_VALUE'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.value() ? 'HAS_VALUE' : 'NO_VALUE'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1100,13 +1173,11 @@ describe('Badge', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'border-color': instance?.severity() === 'success' ? 'green' : 'red'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        style: {
+                            'border-color': instance?.severity() === 'success' ? 'green' : 'red'
+                        }
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -1120,11 +1191,9 @@ describe('Badge', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    host: ({ instance }: any) => {
-                        return {
-                            'data-size': instance?.badgeSize() || 'normal'
-                        };
-                    }
+                    host: ({ instance }: any) => ({
+                        'data-size': instance?.badgeSize() || 'normal'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();

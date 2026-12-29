@@ -37,9 +37,11 @@ import { CarouselStyle } from './style/carouselstyle';
     standalone: true,
     imports: [CommonModule, ChevronRightIcon, ButtonModule, ChevronLeftIcon, ChevronDownIcon, ChevronUpIcon, SharedModule, BindModule],
     template: `
-        <div [class]="cx('header')" *ngIf="headerFacet || headerTemplate" [pBind]="ptm('header')">
+        @let resolvedHeaderTemplate = headerTemplate || _headerTemplate;
+        @let resolvedFooterTemplate = footerTemplate || _footerTemplate;
+        <div [class]="cx('header')" *ngIf="headerFacet || resolvedHeaderTemplate" [pBind]="ptm('header')">
             <ng-content select="p-header"></ng-content>
-            <ng-container *ngTemplateOutlet="headerTemplate"></ng-container>
+            <ng-container *ngTemplateOutlet="resolvedHeaderTemplate"></ng-container>
         </div>
         <div [class]="contentClass" [ngClass]="cx('contentContainer')" [pBind]="ptm('contentContainer')">
             <div [class]="cx('content')" [attr.aria-live]="allowAutoplay ? 'polite' : 'off'" [pBind]="ptm('content')">
@@ -54,7 +56,10 @@ import { CarouselStyle } from './style/carouselstyle';
                     [unstyled]="unstyled()"
                     attr.data-pc-group-section="navigator"
                 >
-                    <ng-template #icon>
+                    <ng-template #icon let-iconClass="class" let-iconPt="pt">
+                        @if (prevButtonProps?.icon) {
+                            <span [class]="cn(iconClass, prevButtonProps.icon)" [pBind]="iconPt"></span>
+                        }
                         <ng-container *ngIf="!previousIconTemplate && !_previousIconTemplate && !prevButtonProps?.icon">
                             <svg data-p-icon="chevron-left" *ngIf="!isVertical()" />
                             <svg data-p-icon="chevron-up" *ngIf="isVertical()" />
@@ -117,14 +122,17 @@ import { CarouselStyle } from './style/carouselstyle';
                     [unstyled]="unstyled()"
                     attr.data-pc-group-section="navigator"
                 >
-                    <ng-template #icon>
+                    <ng-template #icon let-iconClass="class" let-iconPt="pt">
+                        @if (nextButtonProps?.icon) {
+                            <span [class]="cn(iconClass, nextButtonProps.icon)" [pBind]="iconPt"></span>
+                        }
                         <ng-container *ngIf="!nextIconTemplate && !_nextIconTemplate && !nextButtonProps?.icon">
                             <svg data-p-icon="chevron-right" *ngIf="!isVertical()" />
                             <svg data-p-icon="chevron-down" *ngIf="isVertical()" />
                         </ng-container>
-                        <span *ngIf="nextIconTemplate || (_nextIconTemplate && !nextButtonProps?.icon)">
+                        <ng-container *ngIf="(nextIconTemplate || _nextIconTemplate) && !nextButtonProps?.icon">
                             <ng-template *ngTemplateOutlet="nextIconTemplate || _nextIconTemplate"></ng-template>
-                        </span>
+                        </ng-container>
                     </ng-template>
                 </p-button>
             </div>
@@ -143,9 +151,9 @@ import { CarouselStyle } from './style/carouselstyle';
                 </li>
             </ul>
         </div>
-        <div [class]="cx('footer')" *ngIf="footerFacet || footerTemplate || _footerTemplate" [pBind]="ptm('footer')">
+        <div [class]="cx('footer')" *ngIf="footerFacet || resolvedFooterTemplate" [pBind]="ptm('footer')">
             <ng-content select="p-footer"></ng-content>
-            <ng-container *ngTemplateOutlet="footerTemplate || _footerTemplate"></ng-container>
+            <ng-container *ngTemplateOutlet="resolvedFooterTemplate"></ng-container>
         </div>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -613,7 +621,7 @@ export class Carousel extends BaseComponent {
             this.responsiveOptions.sort((data1, data2) => {
                 const value1 = data1.breakpoint;
                 const value2 = data2.breakpoint;
-                let result: number | null = null;
+                let result: number;
 
                 if (value1 == null && value2 != null) result = -1;
                 else if (value1 != null && value2 == null) result = 1;

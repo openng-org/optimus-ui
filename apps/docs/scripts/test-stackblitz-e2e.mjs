@@ -16,7 +16,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -105,7 +104,7 @@ function generateStackBlitzProject(demo, selector) {
             '@angular/platform-browser': '^21.0.0',
             '@angular/platform-browser-dynamic': '^21.0.0',
             '@angular/router': '^21.0.0',
-            '@openng/optimus-ui-themes': '^2.0.2',
+            '@openng/optimus-ui-themes': '^2.2.3',
             '@openng/icons': '^1.0.0',
             '@openng/optimus-ui': '21.0.0',
             rxjs: '~7.8.0',
@@ -284,7 +283,7 @@ async function runE2ETest() {
     // Load demos.json
     if (!fs.existsSync(DEMOS_JSON_PATH)) {
         log(`\nError: ${DEMOS_JSON_PATH} not found`, 'red');
-        log('Run "npm run build:democode" first', 'yellow');
+        log('Run "pnpm run build:democode" first', 'yellow');
         process.exit(1);
     }
 

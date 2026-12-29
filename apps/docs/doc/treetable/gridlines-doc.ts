@@ -15,7 +15,7 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
             <p>Enabling <i>showGridlines</i> displays grid lines.</p>
         </app-docsectiontext>
         <div class="card">
-            <p-deferred-demo (load)="loadDemoData()">
+            <p-deferred-demo (loaded)="loadDemoData()">
                 <p-treetable [value]="files" [scrollable]="true" showGridlines [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header>
                         <tr>

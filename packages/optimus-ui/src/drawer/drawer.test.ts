@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { PrimeTemplate } from '@openng/optimus-ui/api';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Drawer } from './drawer';
 
 @Component({
@@ -202,7 +203,7 @@ class TestDrawerModalComponent {
     standalone: false,
     imports: [Drawer],
     template: `
-        <p-drawer [(visible)]="visible" [closable]="closable" [closeOnEscape]="closeOnEscape" [ariaCloseLabel]="ariaCloseLabel">
+        <p-drawer [(visible)]="visible" [closable]="closable" [closeOnEscape]="closeOnEscape" [autoZIndex]="autoZIndex" [style]="style" [ariaCloseLabel]="ariaCloseLabel">
             <p>Accessibility test content</p>
         </p-drawer>
     `
@@ -211,6 +212,8 @@ class TestDrawerAccessibilityComponent {
     visible = false;
     closable = true;
     closeOnEscape = true;
+    autoZIndex = true;
+    style: { [klass: string]: any } | undefined;
     ariaCloseLabel = 'Close drawer';
 }
 
@@ -526,41 +529,249 @@ describe('Drawer', () => {
             await testFixture.whenStable();
         });
 
-        it('should close drawer on Escape key when closeOnEscape is true', async () => {
+        const open = async (closeOnEscape: boolean) => {
+            testComponent.closeOnEscape = closeOnEscape;
             testComponent.visible = true;
-            testComponent.closeOnEscape = true;
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 100));
+        };
 
-            // Call onKeyDown method directly
-            const escapeEvent = new KeyboardEvent('keydown', { code: 'Escape' });
-            drawerComponent.onKeyDown(escapeEvent);
+        const pressEscape = async (target: EventTarget = document) => {
+            target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 100));
+        };
 
-            // The onKeyDown method calls hide(false) which should emit visibleChange
-            // Check that the component's closeOnEscape property is working
-            expect(drawerComponent.closeOnEscape).toBe(true);
+        const panel = () => document.querySelector('[role="complementary"]') as HTMLElement;
+
+        it('should close drawer on Escape key when closeOnEscape is true', async () => {
+            await open(true);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+        });
+
+        it('should close drawer once when Escape is pressed inside the panel', async () => {
+            await open(true);
+            const onHide = vi.fn();
+            const subscription = drawerComponent.onHide.subscribe(onHide);
+
+            await pressEscape(panel());
+            subscription.unsubscribe();
+
+            expect(testComponent.visible).toBe(false);
+            expect(onHide).toHaveBeenCalledTimes(1);
         });
 
         it('should not close drawer on Escape key when closeOnEscape is false', async () => {
-            testComponent.visible = true;
+            await open(false);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(true);
+        });
+
+        it('should not close drawer on Escape key when closeOnEscape is turned off while open', async () => {
+            await open(true);
             testComponent.closeOnEscape = false;
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 100));
 
-            const drawerContainer = testFixture.debugElement.query(By.css('[role="complementary"]'));
-            // Call onKeyDown method directly
-            const escapeEvent = new KeyboardEvent('keydown', { code: 'Escape' });
-            drawerComponent.onKeyDown(escapeEvent);
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            await pressEscape();
 
             expect(testComponent.visible).toBe(true);
+        });
+
+        it('should keep the mask when Escape is pressed inside the panel and closeOnEscape is false', async () => {
+            await open(false);
+            const mask = drawerComponent.mask as HTMLElement;
+
+            await pressEscape(panel());
+
+            expect(testComponent.visible).toBe(true);
+            expect(panel()).toBeTruthy();
+            expect(mask.isConnected).toBe(true);
+            expect(mask.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+        });
+
+        it('should leave Escape to an overlay opened on top of the drawer', async () => {
+            await open(true);
+            const overlay = document.createElement('div');
+            document.body.appendChild(overlay);
+            ZIndexUtils.set('menu', overlay, 1000);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(true);
+
+            ZIndexUtils.clear(overlay);
+            overlay.remove();
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+        });
+
+        it('should leave Escape to an overlay opened on top of the drawer when autoZIndex is false', async () => {
+            testComponent.autoZIndex = false;
+            await open(true);
+            const overlay = document.createElement('div');
+            document.body.appendChild(overlay);
+            ZIndexUtils.set('menu', overlay, 1000);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(true);
+
+            ZIndexUtils.clear(overlay);
+            overlay.remove();
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+        });
+
+        it('should release its layer when it closes with autoZIndex false', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            testComponent.autoZIndex = false;
+            await open(true);
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+            await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore), { timeout: 3000 });
+        });
+
+        it('should release its layer on destroy when autoZIndex is false', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            testComponent.autoZIndex = false;
+            await open(true);
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            testFixture.destroy();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+        });
+
+        it('should release its z-index on destroy after autoZIndex is turned off while open', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            await open(true);
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            testComponent.autoZIndex = false;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.destroy();
+
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+        });
+
+        it('should release its previous layer when it reopens during leave with autoZIndex false', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            testComponent.autoZIndex = false;
+            await open(true);
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+
+            await open(true);
+            await pressEscape();
+
+            await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore), { timeout: 3000 });
+        });
+
+        it('should keep the layer of another overlay when a manually layered drawer is destroyed', async () => {
+            const other = document.createElement('div');
+            ZIndexUtils.set('modal', other, 1100);
+            const otherZIndex = ZIndexUtils.get(other);
+
+            try {
+                testComponent.autoZIndex = false;
+                testComponent.style = { zIndex: String(otherZIndex) };
+                await open(true);
+                testFixture.destroy();
+
+                expect(ZIndexUtils.getCurrent()).toBe(otherZIndex);
+            } finally {
+                ZIndexUtils.clear(other);
+            }
+        });
+
+        it('should release its previous z-index when it reopens during leave', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            await open(true);
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+
+            await open(true);
+            await pressEscape();
+
+            await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore), { timeout: 3000 });
+        });
+
+        it('should keep the layer of another overlay when a manually layered drawer closes', async () => {
+            const other = document.createElement('div');
+            ZIndexUtils.set('modal', other, 1100);
+            const otherZIndex = ZIndexUtils.get(other);
+
+            try {
+                testComponent.autoZIndex = false;
+                testComponent.style = { zIndex: String(otherZIndex) };
+                await open(true);
+                await pressEscape();
+
+                expect(testComponent.visible).toBe(false);
+                await vi.waitFor(() => expect(drawerComponent.container).toBeNull(), { timeout: 3000 });
+                expect(ZIndexUtils.getCurrent()).toBe(otherZIndex);
+            } finally {
+                ZIndexUtils.clear(other);
+            }
+        });
+
+        it('should emit onHide once when Escape is pressed again during the leave animation', async () => {
+            await open(true);
+            const onHide = vi.fn();
+            const subscription = drawerComponent.onHide.subscribe(onHide);
+
+            await pressEscape();
+            await pressEscape();
+            subscription.unsubscribe();
+
+            expect(testComponent.visible).toBe(false);
+            expect(onHide).toHaveBeenCalledTimes(1);
+        });
+
+        it('should emit onHide once on Escape after it reopens during leave', async () => {
+            await open(true);
+            await pressEscape();
+            await open(true);
+            const onHide = vi.fn();
+            const subscription = drawerComponent.onHide.subscribe(onHide);
+
+            await pressEscape();
+            subscription.unsubscribe();
+
+            expect(testComponent.visible).toBe(false);
+            expect(onHide).toHaveBeenCalledTimes(1);
+        });
+
+        it('should close drawer on Escape key when closeOnEscape is turned on while open', async () => {
+            await open(false);
+            testComponent.closeOnEscape = true;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
         });
 
         it('should handle close button Enter key press', async () => {
@@ -1234,18 +1445,14 @@ describe('Drawer', () => {
                 visible = true;
                 position = 'right';
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    header: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.position() === 'right' ? 'lightblue' : 'white'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    header: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.position() === 'right' ? 'lightblue' : 'white'
+                        }
+                    })
                 };
             }
 

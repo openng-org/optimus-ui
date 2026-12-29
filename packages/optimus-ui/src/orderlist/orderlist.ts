@@ -799,7 +799,7 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
 
         if (previousIndex !== currentIndex) {
             // Determine items to move
-            let itemsToMove: any[] = [];
+            let itemsToMove: any[];
 
             // Check if dragged item is in selected items AND we have multiple selections
             if (this.selection && this.selection.length > 1 && findIndexInList(event.item.data, this.selection) !== -1) {
@@ -873,7 +873,7 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
                     this.visibleOptions = [...(this.value || [])];
                 }
 
-                this.onReorder.emit([event.item.data]);
+                this.onReorder.emit(itemsToMove);
             }
         }
     }
@@ -946,7 +946,6 @@ export class OrderList extends BaseComponent<OrderListPassThrough> {
             if (this.styleElement) {
                 this.renderer.removeChild(this.document, this.styleElement);
                 this.styleElement = null;
-                ``;
             }
         }
     }

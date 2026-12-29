@@ -47,6 +47,10 @@ jobs:
               run: |
                   pnpm run format:check
 
+            - name: Lint
+              run: |
+                  pnpm run lint
+
             - name: Security Audit
               run: |
                   pnpm run security:check
@@ -122,7 +126,23 @@ jobs:
               run: |
                   pnpm run build:packages
 
+            # publint packs each package the way it is published and checks its package.json
+            # (exports, types, main) against the packed files. Warnings fail the step too,
+            # except for optimus-ui-locale and optimus-ui-tailwindcss, which have known warnings.
+            - name: Check packages
+              run: |
+                  pnpm run check:packages
+
+            - name: Test consumer template types
+              run: |
+                  pnpm exec ngc -p packages/optimus-ui/tsconfig.type-tests.json
+
             # The manifest tests read the library typings and API docs the build just generated
             - name: Test manifest
               run: |
                   pnpm --filter docs test:manifest
+
+            # The MCP server tests read the manifest the build just generated
+            - name: Test MCP server
+              run: |
+                  pnpm run test:mcp

@@ -1,4 +1,4 @@
-import sdk from '@stackblitz/sdk';
+import sdk, { Project } from '@stackblitz/sdk';
 import { Props, getAngularApp } from './templates';
 
 const useCodeSandbox = (props: Props) => {
@@ -23,7 +23,7 @@ const useCodeSandbox = (props: Props) => {
         body: JSON.stringify({ files: files, sourceFileName: 'components/layout/app.component.ts' })
     })
         .then((response) => response.json())
-        .then((data) => typeof window !== undefined && window.open(`https://codesandbox.io/s/${data.sandbox_id}`, '_blank'));
+        .then((data) => typeof window !== 'undefined' && window.open(`https://codesandbox.io/s/${data.sandbox_id}`, '_blank'));
 };
 
 const useStackBlitz = (props: Props) => {
@@ -33,7 +33,7 @@ const useStackBlitz = (props: Props) => {
 
     Object.entries(files).forEach(([k, v]) => (_files[`${k}`] = typeof v.content === 'object' ? JSON.stringify(v.content, null, 2) : v.content));
 
-    const project = {
+    const project: Project = {
         title: title,
         template: 'node',
         description: 'Optimus UI is an open source UI library for Angular featuring a rich set of 80+ components, various theme alternatives such as Material, Bootstrap, Tailwind.',
@@ -44,7 +44,6 @@ const useStackBlitz = (props: Props) => {
         newWindow: true,
         openFile: `src/app/${props.selector}.ts`
     };
-    // @ts-ignore
     sdk.openProject(project, options);
 };
 

@@ -133,7 +133,6 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
                 this.target.getBlockableElement().style.position = 'relative';
             } else {
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
-                //@ts-ignore
                 blockBodyScroll();
             }
 
@@ -167,7 +166,6 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
             if (!this.target) {
                 this.document.body.removeChild(this.el.nativeElement);
-                //@ts-ignore
                 unblockBodyScroll();
             }
         }
@@ -189,7 +187,6 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             if (this.el && isPlatformBrowser(this.platformId)) {
                 ZIndexUtils.clear(this.el.nativeElement);
                 if (!this.target) {
-                    //@ts-ignore
                     unblockBodyScroll();
                 }
             }

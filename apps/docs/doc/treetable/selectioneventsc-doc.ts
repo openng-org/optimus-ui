@@ -28,7 +28,7 @@ interface NodeEvent {
         </app-docsectiontext>
         <div class="card">
             <p-toast />
-            <p-deferred-demo (load)="loadDemoData()">
+            <p-deferred-demo (loaded)="loadDemoData()">
                 <p-treetable
                     [value]="files"
                     [columns]="cols"

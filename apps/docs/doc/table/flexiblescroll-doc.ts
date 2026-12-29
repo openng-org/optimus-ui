@@ -18,7 +18,7 @@ import { TableModule } from '@openng/optimus-ui/table';
                 viewport adjusts itself according to the size changes.
             </p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <div class="flex justify-center">
                     <button type="button" (click)="showDialog()" pButton icon="pi pi-external-link" label="Show"></button>

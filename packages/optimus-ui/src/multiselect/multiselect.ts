@@ -450,7 +450,7 @@ export class MultiSelectItem extends BaseComponent {
                                     @if (!emptyFilterTemplate && !_emptyFilterTemplate && !emptyTemplate && !_emptyTemplate) {
                                         {{ emptyFilterMessageLabel }}
                                     } @else {
-                                        <ng-container *ngTemplateOutlet="emptyFilterTemplate || _emptyFilterTemplate || emptyTemplate || _emptyFilterTemplate"></ng-container>
+                                        <ng-container *ngTemplateOutlet="emptyFilterTemplate || _emptyFilterTemplate || emptyTemplate || _emptyTemplate"></ng-container>
                                     }
                                 </li>
                                 <li *ngIf="!hasFilter() && isEmpty()" [pBind]="ptm('emptyMessage')" [class]="cx('emptyMessage')" [ngStyle]="{ height: scrollerOptions.itemSize + 'px' }" role="option">
@@ -1203,9 +1203,13 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     preventModelTouched: boolean | undefined;
 
+    private preventScrollOnFocus: boolean = false;
+
     focused: boolean = false;
 
     itemsWrapper: any;
+
+    virtualScrollResizeObserver: ResizeObserver | null = null;
 
     _displaySelectedLabel: boolean = true;
 
@@ -1309,9 +1313,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         return label;
     });
 
-    chipSelectedItems = computed(() => {
-        return isNotEmpty(this.maxSelectedLabels) && this.modelValue() && this.modelValue()?.length > (this.maxSelectedLabels || 0) ? this.modelValue()?.slice(0, this.maxSelectedLabels) : this.modelValue();
-    });
+    chipSelectedItems = computed(() => (isNotEmpty(this.maxSelectedLabels) && this.modelValue() && this.modelValue()?.length > (this.maxSelectedLabels || 0) ? this.modelValue()?.slice(0, this.maxSelectedLabels) : this.modelValue()));
 
     constructor(
         private zone: NgZone,
@@ -1411,7 +1413,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         }
 
         let selected = this.isSelected(option);
-        let value: any[] = [];
+        let value: any[];
 
         if (selected) {
             value = this.modelValue().filter((val) => !equals(val, this.getOptionValue(option), this.equalityKey() || ''));
@@ -1850,7 +1852,9 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             return;
         }
 
-        if (!this.overlayViewChild || !this.overlayViewChild.el.nativeElement.contains(event.target)) {
+        const clickedInOverlay = !!this.overlayViewChild?.el.nativeElement.contains(event.target);
+
+        if (!clickedInOverlay) {
             if (this.clickInProgress) {
                 return;
             }
@@ -1863,7 +1867,11 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
             this.overlayVisible ? this.hide(true) : this.show(true);
         }
+
+        // Focusing the input scrolls to the focused option, which would move the list under the pointer
+        this.preventScrollOnFocus = clickedInOverlay;
         this.focusInputViewChild?.nativeElement.focus({ preventScroll: true });
+        this.preventScrollOnFocus = false;
         this.onClick.emit(event);
         this.cd.detectChanges();
     }
@@ -1879,7 +1887,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         this.focused = true;
         const focusedOptionIndex = this.focusedOptionIndex() !== -1 ? this.focusedOptionIndex() : this.overlayVisible && this.autoOptionFocus ? this.findFirstFocusedOptionIndex() : -1;
         this.focusedOptionIndex.set(focusedOptionIndex);
-        this.overlayVisible && this.scrollInView(this.focusedOptionIndex());
+        this.overlayVisible && !this.preventScrollOnFocus && this.scrollInView(this.focusedOptionIndex());
         this.onFocus.emit({ originalEvent: event });
     }
 
@@ -2046,7 +2054,11 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     onOverlayBeforeEnter(event: any) {
         this.itemsWrapper = <any>findSingle(this.overlayViewChild?.overlayViewChild?.nativeElement, this.virtualScroll ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="listcontainer"]');
-        this.virtualScroll && this.scroller?.setContentEl(this.itemsViewChild?.nativeElement);
+
+        if (this.virtualScroll) {
+            this.scroller?.setContentEl(this.itemsViewChild?.nativeElement);
+            this.scroller?.viewInit();
+        }
 
         if (this.options && this.options.length) {
             if (this.virtualScroll) {
@@ -2071,10 +2083,43 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             }
         }
 
+        this.bindVirtualScrollResizeObserver();
+
         this.onPanelShow.emit(event);
     }
 
+    /**
+     * The virtual scroller sizes itself after the overlay is aligned, and again when options or scrollHeight
+     * change while it is open. Realign the overlay whenever the panel height changes, so a panel opened above
+     * the trigger keeps its bottom edge on the trigger instead of growing over it.
+     */
+    bindVirtualScrollResizeObserver() {
+        this.unbindVirtualScrollResizeObserver();
+
+        const panelElement = this.overlayViewChild?.overlayViewChild?.nativeElement;
+
+        if (this.virtualScroll && panelElement && typeof ResizeObserver !== 'undefined') {
+            let lastHeight = panelElement.offsetHeight;
+
+            this.virtualScrollResizeObserver = new ResizeObserver(() => {
+                const newHeight = panelElement.offsetHeight;
+
+                if (newHeight !== lastHeight) {
+                    lastHeight = newHeight;
+                    this.overlayViewChild?.alignOverlay();
+                }
+            });
+            this.virtualScrollResizeObserver.observe(panelElement);
+        }
+    }
+
+    unbindVirtualScrollResizeObserver() {
+        this.virtualScrollResizeObserver?.disconnect();
+        this.virtualScrollResizeObserver = null;
+    }
+
     onOverlayAfterLeave(event: any) {
+        this.unbindVirtualScrollResizeObserver();
         this.itemsWrapper = null;
         this.onModelTouched();
         this.onPanelHide.emit(event);
@@ -2087,6 +2132,10 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
         this._filterValue.set(null);
         this._filteredOptions = null;
+    }
+
+    onDestroy() {
+        this.unbindVirtualScrollResizeObserver();
     }
 
     onOverlayHide(event: any) {
@@ -2168,7 +2217,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
     searchOptions(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let optionIndex = -1;
+        let optionIndex: number;
         let matched = false;
 
         if (this.focusedOptionIndex() !== -1) {
@@ -2230,12 +2279,12 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     get labelDataP() {
         return this.cn({
-            placeholder: this.label === this.placeholder,
+            placeholder: this.label() === this.placeholder(),
             clearable: this.showClear,
-            disabled: this.disabled,
+            disabled: this.$disabled(),
             [this.size() as string]: this.size(),
             'has-chip': this.display === 'chip' && this.value && this.value.length && (this.maxSelectedLabels ? this.value.length <= this.maxSelectedLabels : true),
-            empty: !this.placeholder && !this.$filled
+            empty: !this.placeholder() && !this.$filled()
         });
     }
 

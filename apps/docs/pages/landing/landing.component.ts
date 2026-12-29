@@ -1,15 +1,17 @@
 import { AppMenuComponent } from '@/components/layout/menu/app.menu.component';
 import { AppTopBarComponent } from '@/components/layout/topbar/app.topbar.component';
 import { AppConfigService } from '@/service/appconfigservice';
+import { GITHUB_REPO_URL } from '@/utils/constants';
 import { CommonModule } from '@angular/common';
 import { Component, computed, OnInit } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { RouterModule } from '@angular/router';
 import { DomHandler } from '@openng/optimus-ui/dom';
-import { ButtonModule } from '@openng/optimus-ui/button';
-import { Subscription } from 'rxjs';
-import { FeaturesSectionComponent } from './featuressection.component';
+import { AiSectionComponent } from './aisection.component';
+import { CommunitySectionComponent } from './communitysection.component';
 import { FooterSectionComponent } from './footersection.component';
 import { HeroSectionComponent } from './herosection.component';
+import { MigrationSectionComponent } from './migrationsection.component';
 import { TemplateSectionComponent } from './templatesection.component';
 import { ThemeSectionComponent } from './themesection.component';
 
@@ -17,10 +19,10 @@ import { ThemeSectionComponent } from './themesection.component';
     selector: 'landing',
     standalone: true,
     templateUrl: './landing.component.html',
-    imports: [CommonModule, AppTopBarComponent, AppMenuComponent, ButtonModule, HeroSectionComponent, FeaturesSectionComponent, ThemeSectionComponent, TemplateSectionComponent, FooterSectionComponent]
+    imports: [CommonModule, RouterModule, AppTopBarComponent, AppMenuComponent, HeroSectionComponent, ThemeSectionComponent, AiSectionComponent, MigrationSectionComponent, TemplateSectionComponent, CommunitySectionComponent, FooterSectionComponent]
 })
 export class LandingComponent implements OnInit {
-    subscription!: Subscription;
+    readonly githubRepoUrl = GITHUB_REPO_URL;
 
     isNewsActive = computed(() => this.configService.newsActive());
 
@@ -28,13 +30,11 @@ export class LandingComponent implements OnInit {
 
     isMenuActive = computed(() => this.configService.appState().menuActive);
 
-    landingClass = computed(() => {
-        return {
-            'layout-dark': this.isDarkMode(),
-            'layout-light': !this.isDarkMode(),
-            'layout-news-active': this.isNewsActive()
-        };
-    });
+    landingClass = computed(() => ({
+        'layout-dark': this.isDarkMode(),
+        'layout-light': !this.isDarkMode(),
+        'layout-news-active': this.isNewsActive()
+    }));
 
     constructor(
         private configService: AppConfigService,
@@ -51,7 +51,7 @@ export class LandingComponent implements OnInit {
         this.titleService.setTitle('Optimus UI - Angular UI Component Library');
         this.metaService.updateTag({
             name: 'description',
-            content: 'The ultimate collection of design-agnostic, flexible and accessible Angular UI Components.'
+            content: 'Optimus UI is the open source UI library for Angular: 80+ accessible components, free under the MIT license, up to date with Angular 22, with AI tooling built in.'
         });
     }
 }

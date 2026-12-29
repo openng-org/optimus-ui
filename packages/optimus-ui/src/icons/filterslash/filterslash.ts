@@ -1,13 +1,12 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { uuid } from '@openng/optimus-ui-utils';
 import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
     selector: '[data-p-icon="filter-slash"]',
     standalone: true,
     template: `
-        <svg:g [attr.clip-path]="pathId">
+        <svg:g [attr.clip-path]="'url(#' + clipId + ')'">
             <svg:path
                 fill-rule="evenodd"
                 clip-rule="evenodd"
@@ -16,16 +15,12 @@ import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
             />
         </svg:g>
         <svg:defs>
-            <svg:clipPath [id]="pathId">
+            <svg:clipPath [id]="clipId">
                 <svg:rect width="14" height="14" fill="white" />
             </svg:clipPath>
         </svg:defs>
     `
 })
 export class FilterSlashIcon extends BaseIcon {
-    pathId: string;
-
-    onInit() {
-        this.pathId = 'url(#' + uuid() + ')';
-    }
+    protected readonly clipId = uuid();
 }

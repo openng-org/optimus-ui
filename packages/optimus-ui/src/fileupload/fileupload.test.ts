@@ -2888,18 +2888,14 @@ describe('FileUpload Input Properties - Observable/Async Values', () => {
                 fileName = 'test-upload';
                 isDisabled = false;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.disabled ? 'DISABLED_CLASS' : 'ENABLED_CLASS'
-                        };
-                    },
-                    header: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.disabled ? 'gray' : 'white'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.disabled ? 'DISABLED_CLASS' : 'ENABLED_CLASS'
+                    }),
+                    header: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.disabled ? 'gray' : 'white'
+                        }
+                    })
                 };
             }
 
