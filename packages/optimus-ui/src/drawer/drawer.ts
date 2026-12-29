@@ -288,7 +288,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     documentEscapeListener: VoidListener;
 
-    animationEndListener: VoidListener;
+    private maskLeave?: Promise<unknown>;
 
     private zIndexForLayering: Nullable<number>;
 
@@ -406,8 +406,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         const style = `${zIndex === undefined ? '' : `z-index: ${zIndex - 1};`}${this.getMaskStyle()}`;
 
         if (this.mask) {
-            if (this.animationEndListener) {
-                this.unbindAnimationEndListener();
+            if (this.maskLeave) {
+                this.maskLeave = undefined;
                 removeClass(this.mask, 'p-overlay-mask-leave-active');
                 addClass(this.mask, 'p-overlay-mask-enter-active');
             }
@@ -445,19 +445,35 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     disableModality() {
-        if (this.mask && !this.animationEndListener) {
-            if (this.$unstyled()) {
-                this.destroyModal();
-                return;
-            }
-
-            removeClass(this.mask, 'p-overlay-mask-enter-active');
-            addClass(this.mask, 'p-overlay-mask-leave-active');
-            this.animationEndListener = this.renderer.listen(this.mask, 'animationend', this.destroyModal.bind(this));
+        const mask = this.mask;
+        if (!mask || this.maskLeave) {
+            return;
         }
+
+        if (this.$unstyled()) {
+            this.destroyModal();
+            return;
+        }
+
+        removeClass(mask, 'p-overlay-mask-enter-active');
+        addClass(mask, 'p-overlay-mask-leave-active');
+        const animations = mask.getAnimations().filter((animation) => animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+        if (animations.length === 0) {
+            this.destroyModal();
+            return;
+        }
+
+        const leave = Promise.allSettled(animations.map((animation) => animation.finished));
+        this.maskLeave = leave;
+        void leave.then(() => {
+            if (this.maskLeave === leave) {
+                this.destroyModal();
+            }
+        });
     }
 
     destroyModal() {
+        this.maskLeave = undefined;
         this.unbindMaskClickListener();
 
         if (this.mask) {
@@ -466,7 +482,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         unblockBodyScroll(this);
 
-        this.unbindAnimationEndListener();
         this.mask = null;
     }
 
@@ -550,13 +565,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.unbindDocumentEscapeListener();
     }
 
-    unbindAnimationEndListener() {
-        if (this.animationEndListener && this.mask) {
-            this.animationEndListener();
-            this.animationEndListener = null;
-        }
-    }
-
     onDestroy() {
         this.initialized = false;
 
@@ -571,7 +579,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.releaseZIndex();
         this.container = null;
         this.unbindGlobalListeners();
-        this.unbindAnimationEndListener();
     }
 
     get dataP() {

@@ -6,6 +6,7 @@ import { PrimeTemplate } from '@openng/optimus-ui/api';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
+import { onTestFinished } from 'vitest';
 import { Drawer } from './drawer';
 
 @Component({
@@ -333,7 +334,7 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
-    it('keeps the styled mask and scroll lock when reopening before its leave animation ends', async () => {
+    it('removes the styled mask and scroll lock when CSS disables its leave animation', async () => {
         fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('maskStyle', { animation: 'none' });
         fixture.componentRef.setInput('motionOptions', { duration: 0 });
@@ -342,14 +343,45 @@ describe('Drawer', () => {
         const mask = component.mask!;
 
         fixture.componentRef.setInput('visible', false);
-        await expect.poll(() => mask.classList.contains('p-overlay-mask-leave-active')).toBe(true);
         await expect.poll(() => component.modalVisible).toBe(false);
+        expect(mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
 
+    it.each(['finish', 'cancel', 'reopen'] as const)('handles the styled mask when the leave animation outcome is %s', async (outcome) => {
+        const style = document.createElement('style');
+        style.textContent = '@keyframes drawer-test-mask-leave { from { opacity: 1; } to { opacity: 0; } } .drawer-test-mask.p-overlay-mask-leave-active { animation: drawer-test-mask-leave 30s linear; }';
+        document.head.append(style);
+        onTestFinished(() => style.remove());
+
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
+        const mask = component.mask!;
+        mask.classList.add('drawer-test-mask');
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        const [animation] = mask.getAnimations();
+        expect(animation?.playState).toBe('running');
+        expect(mask.isConnected).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        if (outcome !== 'reopen') {
+            animation[outcome]();
+            await expect.poll(() => mask.isConnected).toBe(false);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            return;
+        }
+
+        const leaveFinished = animation.finished.catch(() => undefined);
         const show = vi.fn();
         component.onShow.subscribe(show);
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => show).toHaveBeenCalledOnce();
-        mask.dispatchEvent(new Event('animationend'));
+        expect(mask.getAnimations()).not.toContain(animation);
+        await leaveFinished;
 
         expect(document.body.contains(mask)).toBe(true);
         expect(mask.classList.contains('p-overlay-mask-enter-active')).toBe(true);
