@@ -198,6 +198,29 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { decimalKey: '.', code: 'Period' },
+            { decimalKey: ',', code: 'Comma' },
+            { decimalKey: '.', code: 'NumpadDecimal' }
+        ])('keeps the plain decimal point after $code in unformatted input', ({ decimalKey, code }) => {
+            fixture.componentRef.setInput('locale', 'de-DE');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = '12';
+            input.setSelectionRange(2, 2);
+
+            component.onInputKeyPress({ which: decimalKey.charCodeAt(0), code, preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('12.');
+            expect(input.selectionStart).toBe(3);
+
+            component.onInputKeyPress({ which: '3'.charCodeAt(0), code: 'Digit3', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('12.3');
+            expect(input.selectionStart).toBe(4);
+        });
+
+        it.each([
             { locale: 'da-DK', currency: 'DKK', value: 12.31, start: 0, end: undefined, text: '12,31', cursor: 5 },
             { locale: 'tr-TR', currency: 'TRY', value: -1111.5, start: 4, end: 5, text: '1', cursor: 5 }
         ])('keeps the cursor after editing $locale currency', ({ locale, currency, value, start, end, text, cursor }) => {
@@ -253,7 +276,7 @@ describe('InputNumber', () => {
         });
 
         it.each([
-            { locale: 'de-DE', format: false, useGrouping: false, minFractionDigits: 0, previous: '12.311', start: 5, inserted: '1', paste: true, expected: '12311', cursor: 5 },
+            { locale: 'de-DE', format: false, useGrouping: false, minFractionDigits: 0, previous: '12.311', start: 5, inserted: '1', paste: true, expected: '12.311', cursor: 6 },
             { locale: 'en-US', format: true, useGrouping: false, minFractionDigits: 2, previous: '1.05', start: 3, inserted: '0', paste: false, expected: '1.00', cursor: 4 },
             { locale: 'ar-EG', format: true, useGrouping: false, minFractionDigits: 0, previous: '١٢', start: 1, inserted: '5', paste: false, expected: '١٥', cursor: 2 },
             { locale: 'ar-EG', format: true, useGrouping: true, minFractionDigits: 0, previous: '١٢٣', start: 2, inserted: '٣٤', paste: true, expected: '١٬٢٣٤', cursor: 5 }
@@ -286,7 +309,8 @@ describe('InputNumber', () => {
             { locale: 'de-DE', format: true, previous: '12,34', pasted: '56,78', expected: '56,78' },
             { locale: 'fr-FR', format: true, previous: '12,34', pasted: '12,34', expected: '12,34' },
             { locale: 'en-US', format: true, previous: '12.34', pasted: '56.78', expected: '56.78' },
-            { locale: 'en-US', format: false, previous: '12.34', pasted: '56.78', expected: '56.78' }
+            { locale: 'en-US', format: false, previous: '12.34', pasted: '56.78', expected: '56.78' },
+            { locale: 'de-DE', format: false, previous: '12.34', pasted: '1.234,56', expected: '1234.56' }
         ])('keeps the cursor after pasting a decimal: $locale / format=$format', ({ locale, format, previous, pasted, expected }) => {
             fixture.componentRef.setInput('locale', locale);
             fixture.componentRef.setInput('format', format);
