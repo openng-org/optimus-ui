@@ -652,6 +652,43 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
+    it('sets up modal state and Escape when enter motion is disabled', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, enter: false });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        expect(ZIndexUtils.get(component.container)).toBe(ZIndexUtils.getCurrent());
+
+        const visibilityChange = vi.fn();
+        component.visibleChange.subscribe(visibilityChange);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it('does not set up modality if a render callback closes the drawer before enter starts', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        const show = vi.fn();
+        component.onShow.subscribe(show);
+
+        afterNextRender({ write: () => fixture.componentRef.setInput('visible', false) }, { injector: fixture.componentRef.injector });
+        fixture.componentRef.setInput('visible', true);
+        await fixture.whenStable();
+
+        expect(component.visible).toBe(false);
+        expect.soft(component.mask).toBeFalsy();
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        expect(show).not.toHaveBeenCalled();
+    });
+
     it('keeps modality until the host applies the requested visibility change', async () => {
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);

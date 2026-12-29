@@ -230,6 +230,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         if (this._visible && !this.modalVisible) {
             this.modalVisible = true;
+            afterNextRender(() => this.showWithoutEnterMotion(), { injector: this.injector });
         } else if (!this._visible && this.modalVisible) {
             const container = this.container;
             if (!container) {
@@ -518,10 +519,23 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     onBeforeEnter(event: MotionEvent) {
+        if (!this.visible) {
+            return;
+        }
+
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
         this.show();
         this.bindDocumentEscapeListener();
+    }
+
+    private showWithoutEnterMotion() {
+        const element = this.containerViewChild?.nativeElement;
+        const options = this.computedMotionOptions();
+        if (this.visible && element && !this.container && options.enter === false) {
+            this.leaveMotionEnabled = options.leave !== false;
+            this.onBeforeEnter({ element });
+        }
     }
 
     onAfterLeave() {
