@@ -197,6 +197,38 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it('keeps negative Arabic-Indic values when a digit is replaced', () => {
+            fixture.componentRef.setInput('locale', 'ar-EG');
+            fixture.componentRef.setInput('useGrouping', false);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = component.formatValue(-12);
+            input.setSelectionRange(input.value.length - 1, input.value.length);
+            component.onInputKeyPress({ which: '5'.charCodeAt(0), code: 'Digit5', preventDefault: () => {} } as unknown as KeyboardEvent);
+
+            const expected = component.formatValue(-15);
+            expect(input.value).toBe(expected);
+            expect(input.selectionStart).toBe(expected.length);
+        });
+
+        it('preserves the unformatted value when a decimal is pasted inside the fraction', () => {
+            fixture.componentRef.setInput('locale', 'fr-FR');
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = '12.34';
+            input.setSelectionRange(3, 5);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '1,2');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+
+            expect(input.value).toBe('12.34');
+            expect(input.selectionStart).toBe(3);
+            expect(input.selectionEnd).toBe(5);
+        });
+
         it.each([
             { decimalKey: '.', code: 'Period' },
             { decimalKey: ',', code: 'Comma' },
