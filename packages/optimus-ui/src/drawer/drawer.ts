@@ -229,8 +229,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this._visible = value;
 
         if (this._visible && !wasVisible) {
+            const container = this.container;
             this.modalVisible = true;
-            afterNextRender(() => this.restoreModalityOnOpen(), { injector: this.injector });
+            afterNextRender(() => this.restoreModalityOnOpen(container), { injector: this.injector });
         } else if (!this._visible && this.modalVisible) {
             const container = this.container;
             if (!container) {
@@ -529,7 +530,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.bindDocumentEscapeListener();
     }
 
-    private restoreModalityOnOpen() {
+    private restoreModalityOnOpen(previousContainer: Nullable<HTMLDivElement>) {
         if (!this.visible) {
             return;
         }
@@ -537,8 +538,12 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         const element = this.containerViewChild?.nativeElement;
         if (element && !this.container && this.panelMotion?.isPhaseEnabled('enter') === false) {
             this.onBeforeEnter({ element });
-        } else if (this.container && this.modal && (!this.mask || this.maskLeave)) {
-            this.enableModality();
+        } else if (this.container && this.container === previousContainer) {
+            if (this.modal) {
+                this.enableModality();
+            } else if (this.mask) {
+                this.destroyModal();
+            }
         }
     }
 

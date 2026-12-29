@@ -686,6 +686,40 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
     });
 
+    it.each([false, true])('uses the current blockScroll when reopening without enter motion (initial value: %s)', async (initialBlockScroll) => {
+        fixture.componentRef.setInput('blockScroll', initialBlockScroll);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, enter: false });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(initialBlockScroll);
+
+        fixture.componentRef.setInput('visible', false);
+        fixture.componentRef.setInput('blockScroll', !initialBlockScroll);
+        fixture.componentRef.setInput('visible', true);
+        await fixture.whenStable();
+
+        expect(component.mask).toBe(mask);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(!initialBlockScroll);
+    });
+
+    it('releases the mask and lock when reopening as a non-modal drawer without enter motion', async () => {
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, enter: false });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+
+        fixture.componentRef.setInput('visible', false);
+        fixture.componentRef.setInput('modal', false);
+        fixture.componentRef.setInput('visible', true);
+        await fixture.whenStable();
+
+        expect(component.container?.isConnected).toBe(true);
+        expect(mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
     it.each([false, true])('sets up modal state when enter motion is disabled (options updated: %s)', async (updateOptions) => {
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);
