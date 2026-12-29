@@ -197,6 +197,44 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each([
+            { locale: 'ar-EG', format: false, value: 12, start: 0, end: 1, typed: '٥', result: 52, cursor: 1 },
+            { locale: 'sv-SE', format: true, value: -12345, start: 4, end: 7, typed: '2', result: -122, cursor: 4 },
+            { locale: 'ar-EG', format: true, value: 2.34, start: 2, end: 3, typed: '5', result: 2.54, cursor: 3 }
+        ])('keeps the cursor after changing a digit in $locale with format=$format', ({ locale, format, value, start, end, typed, result, cursor }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', format);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = component.formatValue(value);
+            input.setSelectionRange(start, end);
+            component.onInputKeyPress({ which: typed.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+
+            expect(input.value).toBe(component.formatValue(result));
+            expect(input.selectionStart).toBe(cursor);
+            expect(input.selectionEnd).toBe(cursor);
+        });
+
+        it.each([
+            { key: 'Backspace', start: 3, cursor: 2 },
+            { key: 'Delete', start: 2, cursor: 3 }
+        ])('keeps the unformatted decimal point and both adjacent digits on $key', ({ key, start, cursor }) => {
+            fixture.componentRef.setInput('locale', 'de-DE');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = '12.5';
+            input.setSelectionRange(start, start);
+            input.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+
+            expect(input.value).toBe('12.5');
+            expect(input.selectionStart).toBe(cursor);
+            expect(input.selectionEnd).toBe(cursor);
+        });
+
         it.each(['−', '-'])('accepts minus sign %s in unformatted Swedish input', (minus) => {
             fixture.componentRef.setInput('locale', 'sv-SE');
             fixture.componentRef.setInput('format', false);
