@@ -4013,4 +4013,98 @@ describe('Table keyboard range selection with a paginator', () => {
 
         expect(selectedIds()).toEqual([1, 2, 3, 4]);
     });
+
+    const tabIndexes = () => {
+        fixture.detectChanges();
+
+        return rows().map((tr) => tr.getAttribute('tabindex'));
+    };
+
+    it('should keep the start row reachable with Tab after Ctrl+Shift+End', async () => {
+        await render();
+
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([3, 4]);
+        expect(document.activeElement).toBe(row(4));
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1']);
+    });
+
+    it('should keep the start row reachable with Tab after Ctrl+Shift+Home', async () => {
+        await render();
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2, 3]);
+        expect(document.activeElement).toBe(row(1));
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1']);
+    });
+
+    it('should keep the first row reachable with Tab after a filter clears the anchor', async () => {
+        await render();
+
+        row(2).click();
+        table._filters()['id'] = { value: [2, 4, 6], matchMode: 'in' };
+        table._filter();
+
+        expect(tabIndexes()).toEqual(['0', '-1', '-1']);
+    });
+
+    it('should keep the Shift+click anchor when the value of a filtered table is refreshed', async () => {
+        await render();
+        table._filters()['id'] = { value: [1, 2, 3, 4], matchMode: 'in' };
+        table._filter();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(1).click();
+        fixture.componentInstance.products.set([...fixture.componentInstance.products()]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(4).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('should start the range at the nearest selected row on the page on Shift+Space whatever the selection order', async () => {
+        for (const order of [
+            [0, 4],
+            [4, 0]
+        ]) {
+            await render((host) => {
+                host.products.set([1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id })));
+                host.first.set(4);
+            });
+            const products = fixture.componentInstance.products();
+            table._selection.set(order.map((index) => products[index]));
+
+            pressKey(row(8), { code: 'Space', shiftKey: true });
+
+            expect([...selectedIds()].sort((a, b) => <number>a - <number>b)).toEqual([1, 5, 6, 7, 8]);
+            fixture.destroy();
+        }
+    });
+
+    it('should start the range at the nearer end of the selection on Shift+Space', async () => {
+        await render((host) => host.paginator.set(false));
+        const products = fixture.componentInstance.products();
+        table._selection.set([products[0], products[3]]);
+
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 4, 5, 6]);
+    });
+
+    it('should toggle the focused row on Shift+Space when its row index is not bound after an indexed click', async () => {
+        await render();
+
+        row(1).click();
+        fixture.componentInstance.rowIndexBound.set(false);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        pressKey(row(3), { code: 'Space', shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 3]);
+    });
 });
