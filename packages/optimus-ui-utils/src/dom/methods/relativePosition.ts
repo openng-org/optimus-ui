@@ -17,7 +17,10 @@ function inlineScale(parent: Element | null): number {
         width += parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
     }
 
-    return rendered / (width || parent.offsetWidth);
+    // For axis-aligned transforms, the rendered width loses the direction of the parent's local x axis.
+    const reversed = style.transform !== 'none' && new DOMMatrixReadOnly(style.transform).a < 0;
+
+    return (reversed ? -rendered : rendered) / (width || parent.offsetWidth);
 }
 
 function positionInline(element: HTMLElement, target: DOMRect, viewportWidth: number): number {
@@ -47,12 +50,25 @@ function positionInline(element: HTMLElement, target: DOMRect, viewportWidth: nu
 
         place(start);
 
-        // An auto-width panel can grow or shrink when its inset changes. If the clamp moved,
-        // measure at the corresponding limit so a stale width can't cause another partial correction.
+        // An auto-width panel can grow or shrink when its inset changes.
         if (start !== current) {
-            const next = clamp(element.getBoundingClientRect().width);
+            const width = element.getBoundingClientRect().width;
+            const next = clamp(width);
 
-            if (next !== start) {
+            if (scale < 0 && width !== rect.width) {
+                // A mirrored inset controls the visible end. Measure with that end at the viewport edge.
+                place(viewportWidth - rect.width);
+                let measured = element.getBoundingClientRect().width;
+
+                if (measured > viewportWidth) {
+                    // An oversized panel needs room beyond the viewport to align its start.
+                    place(viewportWidth);
+                    measured = element.getBoundingClientRect().width;
+                }
+
+                place(clamp(measured) + measured - rect.width);
+            } else if (next !== start) {
+                // Measure at the corresponding limit so a stale width can't cause another partial correction.
                 place(next < start ? 0 : Math.min(anchor, viewportWidth));
                 place(clamp(element.getBoundingClientRect().width));
             }

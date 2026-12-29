@@ -147,6 +147,27 @@ describe('Viewport and scrollbars', () => {
         expect(element.getBoundingClientRect().right).toBe(target.getBoundingClientRect().right);
     });
 
+    it.each([
+        ['ltr', 'scaleX(-1)'],
+        ['rtl', 'rotate(180deg)']
+    ])('relativePosition should align the %s overlay inside a parent with %s', (dir, transform) => {
+        const container = createTarget(0, clientWidth);
+        container.dir = dir;
+        container.style.transform = transform;
+        const anchor = document.createElement('div');
+        Object.assign(anchor.style, { position: 'absolute', insetInlineEnd: '14px', width: '100px' });
+        container.appendChild(anchor);
+        createElement(200, container);
+        element.style.insetInlineStart = '0px';
+
+        relativePosition(element, anchor, false);
+
+        const rect = element.getBoundingClientRect();
+        expect(dir === 'rtl' ? clientWidth - rect.right : rect.left).toBe(14);
+        expect(rect.left).toBeGreaterThanOrEqual(0);
+        expect(rect.right).toBeLessThanOrEqual(clientWidth);
+    });
+
     it('relativePosition should account for scale when a hidden RTL overlay exceeds the viewport', () => {
         createTarget(10, 120);
         target.dir = 'rtl';
@@ -204,6 +225,24 @@ describe('Viewport and scrollbars', () => {
         relativePosition(element, anchor, false);
 
         expect(element.getBoundingClientRect().left).toBe(anchor.getBoundingClientRect().left);
+    });
+
+    it.each([-1, -1.25])('relativePosition should keep a growing auto-width panel aligned under scaleX(%s)', (scale) => {
+        const container = createTarget(0, clientWidth);
+        container.style.transform = `scaleX(${scale})`;
+        const anchor = document.createElement('div');
+        Object.assign(anchor.style, { position: 'absolute', right: '14px', width: '100px' });
+        container.appendChild(anchor);
+        createElement(0, container);
+        const maxWidth = scale === -1 ? 200 : clientWidth + 30;
+        Object.assign(element.style, { width: 'auto', maxWidth: `${maxWidth}px`, overflowWrap: 'anywhere', insetInlineStart: `${clientWidth - 164}px` });
+        element.textContent = 'W'.repeat(100);
+        expect(element.offsetWidth).toBe(164);
+
+        relativePosition(element, anchor, false);
+
+        expect(element.offsetWidth).toBe(maxWidth);
+        expect(element.getBoundingClientRect().left).toBeCloseTo(Math.max(0, anchor.getBoundingClientRect().left), 1);
     });
 
     it('absolutePosition should flip an overlay whose right edge would fall under the vertical scrollbar', () => {
