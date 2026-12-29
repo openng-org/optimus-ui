@@ -99,8 +99,13 @@ export class BadgeDirective extends BaseComponent {
      * comment or text node, which cannot hold children.
      */
     private get activeElement(): HTMLElement {
-        // Resolved once: after rendering, the badge itself can become the host's first element child.
-        return (this.badgeHost ??= this.resolveBadgeHost());
+        // Keep the resolved element: after rendering, the badge itself can become the host's first element child.
+        // Components such as p-fileupload replace their root element, so resolve it again when the old one is removed.
+        const host: HTMLElement = this.el.nativeElement;
+        if (!this.badgeHost || !host.contains(this.badgeHost)) {
+            this.badgeHost = this.resolveBadgeHost();
+        }
+        return this.badgeHost;
     }
 
     private badgeHost: HTMLElement | undefined;
@@ -164,6 +169,17 @@ export class BadgeDirective extends BaseComponent {
     onAfterViewInit(): void {
         this.id = uuid('pn_id_') + '_badge';
         this.renderBadgeContent();
+    }
+
+    onAfterViewChecked(): void {
+        if (!this.id || this.disabled || !this.badgeHost || isPlatformServer(this.platformId)) {
+            return;
+        }
+
+        const host: HTMLElement = this.el.nativeElement;
+        if (!host.contains(this.badgeHost)) {
+            this.renderBadgeContent();
+        }
     }
 
     private setValue(element?: HTMLElement): void {
