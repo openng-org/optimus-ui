@@ -425,6 +425,84 @@ describe('DatePicker', () => {
             expect(host.querySelectorAll(`${selector}.p-disabled`)).toHaveLength(0);
         });
 
+        it.each([
+            { selectionMode: 'multiple', value: [new Date(2024, 0, 1), new Date(2027, 0, 1)], selected: ['2024', '2027'] },
+            { selectionMode: 'range', value: [new Date(2024, 0, 1), new Date(2027, 0, 1)], selected: ['2024', '2025', '2026', '2027'] },
+            { selectionMode: 'range', value: [new Date(2024, 0, 1), null], selected: ['2024'] }
+        ])('exposes selected years in $selectionMode mode ($selected)', async ({ selectionMode, value, selected }) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', 'year');
+            fixture.componentRef.setInput('selectionMode', selectionMode);
+            component.writeValue(value);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const selectedYears = (selector: string) => Array.from(host.querySelectorAll(selector), (option) => option.textContent?.trim().slice(0, 4));
+            expect(selectedYears('[data-pc-section="year"][data-p-selected="true"]')).toEqual(selected);
+            if (!unstyled) {
+                expect(selectedYears('[data-pc-section="year"].p-datepicker-year-selected')).toEqual(selected);
+            }
+        });
+
+        const activateWithKey = (option: HTMLElement, key: 'Enter' | ' ') => {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'which', { value: key === 'Enter' ? 13 : 32 });
+            option.dispatchEvent(event);
+        };
+
+        it.each(['month', 'year'] as const)('rejects activation of out-of-range %s options', async (view) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('minDate', new Date(2026, 5, 1));
+            const initial = new Date(2026, 7, 1);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const disabled = host.querySelector<HTMLElement>(`[data-pc-section="${view}"][data-p-disabled="true"]`)!;
+            const enabled = host.querySelector<HTMLElement>(`[data-pc-section="${view}"][data-p-disabled="false"][data-p-selected="false"]`)!;
+            activateWithKey(disabled, 'Enter');
+            expect(component.value()).toEqual(initial);
+            activateWithKey(disabled, ' ');
+            expect(component.value()).toEqual(initial);
+            disabled.click();
+            expect(component.value()).toEqual(initial);
+            activateWithKey(enabled, 'Enter');
+            expect(component.value()).not.toEqual(initial);
+        });
+
+        it.each(['month', 'year'] as const)('keeps the %s view when the picker is disabled', async (view) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            const initial = new Date(2027, 7, 1);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const header = view === 'month' ? 'selectMonth' : 'selectYear';
+            host.querySelector<HTMLButtonElement>(`[data-pc-section="${header.toLowerCase()}"]`)!.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const selector = `[data-pc-section="${view}"]`;
+            expect(host.querySelector(selector)).not.toBeNull();
+
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const option = host.querySelector<HTMLElement>(selector)!;
+            option.click();
+            activateWithKey(option, 'Enter');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(host.querySelector(selector)).not.toBeNull();
+            expect(component.value()).toEqual(initial);
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);

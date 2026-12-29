@@ -1658,6 +1658,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onMonthSelect(event: Event, index: number) {
+        if (this.$disabled() || this.isMonthDisabled(index)) {
+            event.preventDefault();
+            return;
+        }
+
         if (this.view() === 'month') {
             this.onDateSelect(event, { year: this.currentYear(), month: index, day: 1, selectable: true });
         } else {
@@ -1669,6 +1674,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onYearSelect(event: Event, year: number) {
+        if (this.$disabled() || this.isYearDisabled(year)) {
+            event.preventDefault();
+            return;
+        }
+
         if (this.view() === 'year') {
             this.onDateSelect(event, { year: year, month: 0, day: 1, selectable: true });
         } else {
@@ -1962,13 +1972,23 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     isYearSelected(year: number): boolean {
-        if (!this.isComparable() || this.isMultipleSelection()) {
+        const value = this.value();
+        const matchesYear = (date: unknown) => isDate(date) && date.getFullYear() === year;
+
+        if (this.isSingleSelection()) {
+            return matchesYear(value);
+        }
+
+        if (!Array.isArray(value)) {
             return false;
         }
 
-        const value = this.isRangeSelection() ? this.value()?.[0] : this.value();
+        if (this.isMultipleSelection()) {
+            return value.some(matchesYear);
+        }
 
-        return value instanceof Date && !Number.isNaN(value.getTime()) && value.getFullYear() === year;
+        const [start, end] = value;
+        return matchesYear(start) || (isDate(start) && isDate(end) && start.getFullYear() <= year && year <= end.getFullYear());
     }
 
     isDateEquals(value: any, dateMeta: DatePickerDay) {
