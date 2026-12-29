@@ -486,6 +486,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     _numeral: any;
 
+    private numerals: string[] = [];
+
     numberFormat: any;
 
     _decimal: any;
@@ -576,6 +578,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         const cleanOptions = Object.fromEntries(Object.entries(options).filter(([_key, value]) => value !== undefined));
         this.numberFormat = new Intl.NumberFormat(this.locale, cleanOptions);
         const numerals = [...new Intl.NumberFormat(this.locale, { useGrouping: false }).format(9876543210)].reverse();
+        this.numerals = numerals;
         const index = new Map(numerals.map((d, i) => [d, i]));
         this._numeral = new RegExp(`[${numerals.join('')}]`, 'g');
         this._group = this.getGroupingExpression();
@@ -646,7 +649,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 currency: this.currency,
                 currencyDisplay: this.currencyDisplay
             });
-            this.prefixChar = formatter.format(1).split('1')[0];
+            this.prefixChar = formatter.format(1).split(this.numerals[1])[0];
         }
 
         return new RegExp(`${this.escapeRegExp(this.prefixChar || '')}`, 'g');
@@ -663,7 +666,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 0
             });
-            this.suffixChar = formatter.format(1).split('1')[1];
+            this.suffixChar = formatter.format(1).split(this.numerals[1])[1];
         }
 
         return new RegExp(`${this.escapeRegExp(this.suffixChar || '')}`, 'g');
@@ -1379,26 +1382,18 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             let newLength = newValue.length;
 
             if (operation === 'range-insert') {
-                const inputPrefix = (inputValue || '').slice(0, selectionStart);
-                const startValue = this.format ? this.parseValue(inputPrefix) : inputPrefix;
-                const startValueStr = startValue !== null ? startValue.toString().replace('.', this.format ? this._decimalChar : '.') : '';
-                const groupExpr = `(${this.escapeRegExp(this.groupChar)})?`;
-                const startExpr = startValueStr
-                    .split('')
-                    .map((char) => this.escapeRegExp(char))
-                    .join(groupExpr);
-                const sRegex = new RegExp(startExpr, 'g');
-                sRegex.test(newValue);
+                const inputPrefix = inputValue.slice(0, selectionStart);
+                const formatted = this.format;
+                const groupExpr = formatted ? `(?:${this.escapeRegExp(this.groupChar)})?` : '';
+                const findEnd = (text: string, value: string) => {
+                    const displayed = formatted ? text.replace('.', this._decimalChar).replace(/[0-9]/g, (digit) => this.numerals[Number(digit)]) : text;
+                    const pattern = Array.from(displayed, (char) => this.escapeRegExp(char)).join(groupExpr);
+                    const match = new RegExp(pattern).exec(value);
+                    return match ? match.index + match[0].length : 0;
+                };
 
-                const insertedText = this.format ? insertedValueStr.replace('.', this._decimalChar) : insertedValueStr;
-                const tExpr = insertedText
-                    .split('')
-                    .map((char) => this.escapeRegExp(char))
-                    .join(groupExpr);
-                const tRegex = new RegExp(tExpr, 'g');
-                tRegex.test(newValue.slice(sRegex.lastIndex));
-
-                selectionEnd = sRegex.lastIndex + tRegex.lastIndex;
+                const prefixEnd = newValue.startsWith(inputPrefix) ? inputPrefix.length : findEnd(this.parseValue(inputPrefix)?.toString() ?? '', newValue);
+                selectionEnd = prefixEnd + findEnd(insertedValueStr, newValue.slice(prefixEnd));
                 this.input.nativeElement.setSelectionRange(selectionEnd, selectionEnd);
             } else if (newLength === currentLength) {
                 if (operation === 'insert' || operation === 'delete-back-single') this.input.nativeElement.setSelectionRange(selectionEnd + 1, selectionEnd + 1);
