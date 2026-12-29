@@ -822,6 +822,9 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         return this._first;
     }
     set first(val: number | null | undefined) {
+        if (val !== this._first) {
+            this.anchorRowIndex = null;
+        }
         this._first = val;
     }
     /**
