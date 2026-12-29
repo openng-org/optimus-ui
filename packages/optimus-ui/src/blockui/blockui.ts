@@ -143,7 +143,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
                 throw new Error('Target of BlockUI has no blockable element yet');
             }
 
-            if (this.animationEndListener) {
+            if (this.maskContainer) {
                 this.destroyModal();
             }
 
@@ -192,13 +192,13 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
             if (this.maskContainer === this.document.body) {
                 this.document.body.removeChild(this.el.nativeElement);
+                this.maskContainer = null;
             }
             if (this.bodyScrollBlocked) {
                 //@ts-ignore
                 unblockBodyScroll();
                 this.bodyScrollBlocked = false;
             }
-            this.maskContainer = null;
         }
         this.unbindAnimationEndListener();
     }
