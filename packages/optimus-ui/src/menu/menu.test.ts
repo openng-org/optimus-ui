@@ -1737,11 +1737,9 @@ describe('Menu', () => {
                 const ptFixture = TestBed.createComponent(Menu);
                 ptFixture.componentRef.setInput('popup', false);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.popup ? 'POPUP_MENU' : 'STATIC_MENU'
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.popup ? 'POPUP_MENU' : 'STATIC_MENU'
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1753,13 +1751,11 @@ describe('Menu', () => {
                 const ptFixture = TestBed.createComponent(Menu);
                 ptFixture.componentRef.setInput('model', [{ label: 'Item 1' }, { label: 'Item 2' }]);
                 ptFixture.componentRef.setInput('pt', {
-                    list: ({ instance }) => {
-                        return {
-                            style: {
-                                'border-color': instance.model?.length > 1 ? 'green' : 'red'
-                            }
-                        };
-                    }
+                    list: ({ instance }) => ({
+                        style: {
+                            'border-color': instance.model?.length > 1 ? 'green' : 'red'
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1772,11 +1768,9 @@ describe('Menu', () => {
                 ptFixture.componentRef.setInput('model', [{ label: 'Item 1' }]);
                 ptFixture.componentRef.setInput('tabindex', 5);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.tabindex === 5 ? 'CUSTOM_TABINDEX' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.tabindex === 5 ? 'CUSTOM_TABINDEX' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1790,11 +1784,9 @@ describe('Menu', () => {
                 ptFixture.componentRef.setInput('popup', false);
                 ptFixture.componentRef.setInput('tabindex', 0);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: !instance.popup && instance.tabindex === 0 ? 'STATIC_WITH_TABINDEX' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: !instance.popup && instance.tabindex === 0 ? 'STATIC_WITH_TABINDEX' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1844,13 +1836,11 @@ describe('Menu', () => {
                 ptFixture.componentRef.setInput('model', [{ label: 'Test Item' }]);
                 let instanceModelLength = 0;
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceModelLength = instance.model?.length || 0;
-                            }
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        onclick: () => {
+                            instanceModelLength = instance.model?.length || 0;
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 

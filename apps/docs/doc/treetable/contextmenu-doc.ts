@@ -28,7 +28,7 @@ interface Column {
         </app-docsectiontext>
         <div class="card">
             <p-toast [style]="{ marginTop: '80px' }" />
-            <p-deferred-demo (load)="loadDemoData()">
+            <p-deferred-demo (loaded)="loadDemoData()">
                 <p-treetable [value]="files" [columns]="cols" dataKey="name" [(contextMenuSelection)]="selectedNode" [contextMenu]="cm" [scrollable]="true" [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header let-columns>
                         <tr>

@@ -956,18 +956,14 @@ describe('Knob', () => {
             class TestPTCase4Component {
                 value: number = 75;
                 pt = {
-                    host: ({ instance }: any) => {
-                        return {
-                            class: instance?.value > 50 ? 'HIGH_VALUE_CLASS' : 'LOW_VALUE_CLASS'
-                        };
-                    },
-                    text: ({ instance }: any) => {
-                        return {
-                            style: {
-                                fill: instance?.value > 50 ? 'green' : 'red'
-                            }
-                        };
-                    }
+                    host: ({ instance }: any) => ({
+                        class: instance?.value > 50 ? 'HIGH_VALUE_CLASS' : 'LOW_VALUE_CLASS'
+                    }),
+                    text: ({ instance }: any) => ({
+                        style: {
+                            fill: instance?.value > 50 ? 'green' : 'red'
+                        }
+                    })
                 };
             }
 

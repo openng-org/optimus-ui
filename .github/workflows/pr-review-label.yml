@@ -1,0 +1,43 @@
+name: PR Review Label
+
+# Adds the `needs-review` label to every new pull request (except Dependabot's),
+# so the review task can pick it up. Run it manually to label the open pull
+# requests that have no review label yet. The labels themselves are managed by
+# hand in the repository settings.
+#
+# pull_request_target runs with the base repository's token, so it can label
+# pull requests from forks. It never checks out or runs the pull request's code.
+
+on:
+    pull_request_target:
+        types: [opened, reopened]
+    workflow_dispatch:
+
+permissions:
+    issues: write
+    pull-requests: write
+
+jobs:
+    label:
+        runs-on: ubuntu-latest
+        env:
+            GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            GH_REPO: ${{ github.repository }}
+        steps:
+            - name: Label the new pull request
+              if: github.event_name == 'pull_request_target' && !contains(github.event.pull_request.user.login, 'dependabot')
+              env:
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+              run: gh api "repos/$GH_REPO/issues/$PR_NUMBER/labels" -f "labels[]=needs-review" > /dev/null
+
+            - name: Label open pull requests that have no review label
+              if: github.event_name == 'workflow_dispatch'
+              run: |
+                  gh api "repos/$GH_REPO/pulls?state=open&per_page=100" --paginate \
+                      --jq '.[] | select(.user.login | test("dependabot") | not)
+                                | select([.labels[].name] | any(. == "needs-review" or . == "in-review" or . == "changes-requested") | not)
+                                | .number' |
+                  while read -r number; do
+                      echo "Labelling #$number"
+                      gh api "repos/$GH_REPO/issues/$number/labels" -f "labels[]=needs-review" > /dev/null
+                  done

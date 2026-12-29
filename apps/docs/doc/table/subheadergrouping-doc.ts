@@ -16,7 +16,7 @@ import { TableModule } from '@openng/optimus-ui/table';
                 footer with <i>groupfooter</i> templates.
             </p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table [value]="customers" sortField="representative.name" sortMode="single" [scrollable]="true" scrollHeight="400px" rowGroupMode="subheader" groupRowsBy="representative.name" [tableStyle]="{ 'min-width': '60rem' }">
                     <ng-template #header>

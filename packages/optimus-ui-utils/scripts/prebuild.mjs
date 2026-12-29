@@ -1,4 +1,4 @@
-import fs from 'fs-extra';
+import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'path';
 import { resolvePath } from '../../../scripts/build-helper.mjs';
 
@@ -8,7 +8,7 @@ const __root = path.resolve(__dirname, '../');
 const folderExports = [];
 
 // Fill * > index.ts in subfolders
-fs.readdirSync(path.resolve(__root, INPUT_DIR), { withFileTypes: true })
+readdirSync(path.resolve(__root, INPUT_DIR), { withFileTypes: true })
     .filter((dir) => dir.isDirectory())
     .forEach(({ name: folderName }) => {
         const folderPath = path.resolve(__root, INPUT_DIR + folderName);
@@ -16,20 +16,20 @@ fs.readdirSync(path.resolve(__root, INPUT_DIR), { withFileTypes: true })
 
         folderExports.push(`export * from '@openng/optimus-ui-utils/${folderName}';\n`);
 
-        fs.readdirSync(folderPath, { withFileTypes: true })
+        readdirSync(folderPath, { withFileTypes: true })
             .filter((dir) => dir.isDirectory())
             .forEach(({ name: subFolderName }) => {
                 const subFolderPath = path.resolve(folderPath, `./${subFolderName}`);
 
-                fs.readdirSync(subFolderPath).forEach((file) => {
+                readdirSync(subFolderPath).forEach((file) => {
                     const fileName = file.split(/(.ts)$/)[0];
 
                     exports.push(`export { default as ${fileName} } from './${subFolderName}/${fileName}';\n`);
                 });
             });
 
-        if (exports.length) fs.writeFileSync(path.resolve(folderPath, 'index.ts'), exports.join(''));
+        if (exports.length) writeFileSync(path.resolve(folderPath, 'index.ts'), exports.join(''));
     });
 
 // src > index.ts
-if (folderExports.length) fs.writeFileSync(path.resolve(__root, INPUT_DIR + 'index.ts'), folderExports.join(''));
+if (folderExports.length) writeFileSync(path.resolve(__root, INPUT_DIR + 'index.ts'), folderExports.join(''));

@@ -12,6 +12,10 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
     template: `
         <app-docsectiontext>
             <p>InputNumber is used as a controlled input with <i>ngModel</i> property.</p>
+            <p>
+                The decimal separator can only be typed when <i>maxFractionDigits</i> is greater than 0. Without it, InputNumber accepts integers only, even with <i>mode="decimal"</i>. Use <i>minFractionDigits</i> to pad the displayed value with
+                trailing zeros.
+            </p>
         </app-docsectiontext>
         <p-fluid class="card flex flex-wrap gap-4">
             <div class="flex-auto">
@@ -28,7 +32,7 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
             </div>
             <div class="flex-auto">
                 <label class="mb-2 font-bold block" for="minmax">Min-Max Boundaries</label>
-                <p-inputnumber [(ngModel)]="value4" inputId="minmax" mode="decimal" [min]="0" [max]="100" />
+                <p-inputnumber [(ngModel)]="value4" inputId="minmax" mode="decimal" [min]="0" [max]="100" [maxFractionDigits]="2" />
             </div>
         </p-fluid>
         <app-code></app-code>

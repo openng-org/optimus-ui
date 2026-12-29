@@ -12773,6 +12773,30 @@ export default {
                 description: 'Checked hover background of root'
             },
             {
+                name: 'toggleswitch.root.sm.width',
+                token: 'toggleswitch.sm.width',
+                variable: '--p-toggleswitch-sm-width',
+                description: 'Sm width of root'
+            },
+            {
+                name: 'toggleswitch.root.sm.height',
+                token: 'toggleswitch.sm.height',
+                variable: '--p-toggleswitch-sm-height',
+                description: 'Sm height of root'
+            },
+            {
+                name: 'toggleswitch.root.lg.width',
+                token: 'toggleswitch.lg.width',
+                variable: '--p-toggleswitch-lg-width',
+                description: 'Lg width of root'
+            },
+            {
+                name: 'toggleswitch.root.lg.height',
+                token: 'toggleswitch.lg.height',
+                variable: '--p-toggleswitch-lg-height',
+                description: 'Lg height of root'
+            },
+            {
                 name: 'toggleswitch.handle.borderRadius',
                 token: 'toggleswitch.handle.border.radius',
                 variable: '--p-toggleswitch-handle-border-radius',
@@ -12837,6 +12861,18 @@ export default {
                 token: 'toggleswitch.handle.checked.hover.color',
                 variable: '--p-toggleswitch-handle-checked-hover-color',
                 description: 'Checked hover color of handle'
+            },
+            {
+                name: 'toggleswitch.handle.sm.size',
+                token: 'toggleswitch.handle.sm.size',
+                variable: '--p-toggleswitch-handle-sm-size',
+                description: 'Sm size of handle'
+            },
+            {
+                name: 'toggleswitch.handle.lg.size',
+                token: 'toggleswitch.handle.lg.size',
+                variable: '--p-toggleswitch-handle-lg-size',
+                description: 'Lg size of handle'
             }
         ]
     },

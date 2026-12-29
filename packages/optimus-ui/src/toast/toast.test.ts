@@ -1038,14 +1038,12 @@ describe('Toast', () => {
         it('should apply pt based on instance position', async () => {
             component.position = 'bottom-left';
             component.pt = {
-                host: ({ instance }: any) => {
-                    return {
-                        class: {
-                            POSITION_BOTTOM_LEFT: instance?.position === 'bottom-left',
-                            POSITION_TOP_RIGHT: instance?.position === 'top-right'
-                        }
-                    };
-                }
+                host: ({ instance }: any) => ({
+                    class: {
+                        POSITION_BOTTOM_LEFT: instance?.position === 'bottom-left',
+                        POSITION_TOP_RIGHT: instance?.position === 'top-right'
+                    }
+                })
             };
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -1065,13 +1063,11 @@ describe('Toast', () => {
 
         it('should apply pt style based on instance life', async () => {
             component.pt = {
-                root: ({ instance }: any) => {
-                    return {
-                        style: {
-                            opacity: instance?.life > 2000 ? '1' : '0.5'
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    style: {
+                        opacity: instance?.life > 2000 ? '1' : '0.5'
+                    }
+                })
             };
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -1995,14 +1991,12 @@ describe('ToastItem', () => {
                 detail: 'Error message'
             };
             fixture.componentRef.setInput('pt', {
-                message: ({ instance }: any) => {
-                    return {
-                        class: {
-                            SEVERITY_ERROR: instance?.message?.severity === 'error',
-                            SEVERITY_SUCCESS: instance?.message?.severity === 'success'
-                        }
-                    };
-                }
+                message: ({ instance }: any) => ({
+                    class: {
+                        SEVERITY_ERROR: instance?.message?.severity === 'error',
+                        SEVERITY_SUCCESS: instance?.message?.severity === 'success'
+                    }
+                })
             } as any);
             fixture.detectChanges();
 
@@ -2018,13 +2012,11 @@ describe('ToastItem', () => {
                 detail: 'Test'
             };
             fixture.componentRef.setInput('pt', {
-                summary: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'font-weight': instance?.message?.summary?.includes('Important') ? 'bold' : 'normal'
-                        }
-                    };
-                }
+                summary: ({ instance }: any) => ({
+                    style: {
+                        'font-weight': instance?.message?.summary?.includes('Important') ? 'bold' : 'normal'
+                    }
+                })
             } as any);
             fixture.detectChanges();
 
@@ -2053,13 +2045,11 @@ describe('ToastItem', () => {
             let clicked = false;
 
             fixture.componentRef.setInput('pt', {
-                message: () => {
-                    return {
-                        onclick: () => {
-                            clicked = true;
-                        }
-                    };
-                }
+                message: () => ({
+                    onclick: () => {
+                        clicked = true;
+                    }
+                })
             } as any);
             fixture.detectChanges();
 
@@ -2075,13 +2065,11 @@ describe('ToastItem', () => {
             let mouseEntered = false;
 
             fixture.componentRef.setInput('pt', {
-                message: () => {
-                    return {
-                        onmouseenter: () => {
-                            mouseEntered = true;
-                        }
-                    };
-                }
+                message: () => ({
+                    onmouseenter: () => {
+                        mouseEntered = true;
+                    }
+                })
             } as any);
             fixture.detectChanges();
 

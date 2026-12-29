@@ -574,12 +574,10 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke when overlay menu is shown.
      * @group Emits
@@ -1237,7 +1235,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     searchItems(event: any, char: string) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let itemIndex = -1;
+        let itemIndex: number;
         let matched = false;
 
         if (this.focusedItemInfo().index !== -1) {

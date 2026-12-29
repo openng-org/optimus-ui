@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -408,8 +408,29 @@ describe('InputNumber', () => {
             }
         };
 
-        it('should accept the decimal key when no fraction digits are configured (#492)', async () => {
+        it('should ignore the decimal key when no fraction digits are configured', async () => {
             await setup();
+
+            type('45.2');
+
+            expect(inputElement.value).toBe('452');
+            expect(testComponent.value).toBe(452);
+        });
+
+        it('should ignore the decimal key with mode="decimal" and no maxFractionDigits', async () => {
+            await setup();
+            testComponent.mode = 'decimal';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            type('45.2');
+
+            expect(inputElement.value).toBe('452');
+            expect(testComponent.value).toBe(452);
+        });
+
+        it('should accept the decimal key when maxFractionDigits is set (#492)', async () => {
+            await setup(undefined, 2);
 
             type('45.2');
 
@@ -417,13 +438,13 @@ describe('InputNumber', () => {
             expect(testComponent.value).toBe(45.2);
         });
 
-        it('should cap typed fraction digits at the Intl default maximum when none is configured', async () => {
-            await setup();
+        it('should cap typed fraction digits at maxFractionDigits', async () => {
+            await setup(undefined, 2);
 
-            type('1.23456');
+            type('1.2345');
 
-            expect(inputElement.value).toBe('1.234');
-            expect(testComponent.value).toBe(1.234);
+            expect(inputElement.value).toBe('1.23');
+            expect(testComponent.value).toBe(1.23);
         });
 
         it('should only display fraction digits that were typed with minFractionDigits=0 (#891)', async () => {
@@ -1170,6 +1191,86 @@ describe('InputNumber', () => {
         });
     });
 
+    describe('Focus State', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.OnPush,
+            selector: 'test-projecting-panel',
+            standalone: false,
+            template: `
+                @if (visible) {
+                    <div><ng-content /></div>
+                }
+            `
+        })
+        class TestProjectingPanelComponent {
+            @Input() visible: boolean = true;
+        }
+
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            standalone: false,
+            template: `
+                <test-projecting-panel [visible]="visible">
+                    <p-inputNumber></p-inputNumber>
+                </test-projecting-panel>
+            `
+        })
+        class TestInputNumberInPanelComponent {
+            visible: boolean = true;
+        }
+
+        let testFixture: ComponentFixture<TestInputNumberInPanelComponent>;
+        let hostElement: HTMLElement;
+        let inputElement: HTMLInputElement;
+
+        beforeEach(async () => {
+            await TestBed.resetTestingModule();
+            await TestBed.configureTestingModule({
+                imports: [InputNumberModule],
+                declarations: [TestProjectingPanelComponent, TestInputNumberInPanelComponent],
+                providers: [provideZonelessChangeDetection()]
+            }).compileComponents();
+
+            testFixture = TestBed.createComponent(TestInputNumberInPanelComponent);
+            document.body.appendChild(testFixture.nativeElement);
+            await testFixture.whenStable();
+
+            hostElement = testFixture.debugElement.query(By.directive(InputNumber)).nativeElement;
+            inputElement = testFixture.debugElement.query(By.css('input')).nativeElement;
+        });
+
+        afterEach(() => {
+            testFixture.nativeElement.remove();
+        });
+
+        it('should reflect the focus state in data-p', async () => {
+            inputElement.focus();
+            await testFixture.whenStable();
+
+            expect(hostElement.getAttribute('data-p')).toContain('focus');
+
+            inputElement.blur();
+            await testFixture.whenStable();
+
+            expect(hostElement.getAttribute('data-p')).not.toContain('focus');
+        });
+
+        it('should not throw NG0100 when the focused input is removed during change detection', async () => {
+            inputElement.focus();
+            await testFixture.whenStable();
+
+            expect(document.activeElement).toBe(inputElement);
+            expect(hostElement.getAttribute('data-p')).toContain('focus');
+
+            testFixture.componentInstance.visible = false;
+            testFixture.changeDetectorRef.markForCheck();
+
+            expect(() => testFixture.detectChanges()).not.toThrow();
+            expect(document.activeElement).not.toBe(inputElement);
+            expect(hostElement.getAttribute('data-p')).not.toContain('focus');
+        });
+    });
+
     describe('PassThrough (PT) Tests', () => {
         describe('Case 1: Simple string classes', () => {
             @Component({
@@ -1321,11 +1422,9 @@ describe('InputNumber', () => {
             class TestPTCase4Component {
                 value: number = 20;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
-                        };
-                    },
+                    root: ({ instance }: any) => ({
+                        class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
+                    }),
                     pcInputText: ({ instance }) => ({
                         root: {
                             style: {

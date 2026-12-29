@@ -1294,18 +1294,14 @@ describe('Slider', () => {
                 max: number = 100;
                 orientation: 'horizontal' | 'vertical' = 'horizontal';
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.orientation === 'vertical' ? 'VERTICAL_CLASS' : 'HORIZONTAL_CLASS'
-                        };
-                    },
-                    range: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.value > 50 ? 'blue' : 'red'
-                            } as any
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.orientation === 'vertical' ? 'VERTICAL_CLASS' : 'HORIZONTAL_CLASS'
+                    }),
+                    range: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.value > 50 ? 'blue' : 'red'
+                        } as any
+                    })
                 };
             }
 
@@ -1353,13 +1349,11 @@ describe('Slider', () => {
                 value: number = 50;
                 clickCount: number = 0;
                 pt = {
-                    handle: ({ instance }: any) => {
-                        return {
-                            onclick: (event: Event) => {
-                                this.clickCount++;
-                            }
-                        };
-                    }
+                    handle: ({ instance }: any) => ({
+                        onclick: (event: Event) => {
+                            this.clickCount++;
+                        }
+                    })
                 };
             }
 

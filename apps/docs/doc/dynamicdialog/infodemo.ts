@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogService, DynamicDialog, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 
@@ -7,16 +7,14 @@ import { DialogService, DynamicDialog, DynamicDialogRef } from '@openng/optimus-
     imports: [ButtonModule],
     template: `
         <div>
-            <p>
-                There are <strong>{{ totalProducts }}</strong> products in total in this list.
-            </p>
+            <p>There are <strong>{{ totalProducts }}</strong> products in total in this list.</p>
             <div class="flex justify-end">
                 <p-button type="button" label="Close" (click)="close()"></p-button>
             </div>
         </div>
     `
 })
-export class InfoDemo implements OnInit {
+export class InfoDemo implements OnInit, OnDestroy {
     totalProducts: number = 0;
 
     instance: DynamicDialog | undefined;

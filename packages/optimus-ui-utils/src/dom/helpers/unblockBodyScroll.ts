@@ -5,7 +5,7 @@ export interface UnblockBodyScrollOptions {
     variableName?: string;
 }
 
-export default function unblockBodyScroll(option: string | UnblockBodyScrollOptions | undefined): void {
+export default function unblockBodyScroll(option?: string | UnblockBodyScrollOptions): void {
     if (typeof option === 'string') {
         removeClass(document.body, option || 'p-overflow-hidden');
     } else {

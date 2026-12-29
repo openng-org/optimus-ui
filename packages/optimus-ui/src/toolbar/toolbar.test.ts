@@ -786,12 +786,10 @@ describe('Toolbar', () => {
 
         it('should use instance variables in PT functions', async () => {
             ptComponent.pt = {
-                root: ({ instance }) => {
-                    return {
-                        class: instance?.ariaLabelledBy ? 'HAS_ARIA' : 'NO_ARIA',
-                        'data-styleclass': instance?.styleClass
-                    };
-                }
+                root: ({ instance }) => ({
+                    class: instance?.ariaLabelledBy ? 'HAS_ARIA' : 'NO_ARIA',
+                    'data-styleclass': instance?.styleClass
+                })
             };
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();

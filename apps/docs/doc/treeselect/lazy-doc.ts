@@ -1,6 +1,6 @@
 import { AppCode } from '@/components/doc/app.code';
 import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
-import { ChangeDetectorRef, Component, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TreeNode } from '@openng/optimus-ui/api';
 import { TreeSelectModule } from '@openng/optimus-ui/treeselect';
@@ -33,7 +33,7 @@ import { TreeSelectModule } from '@openng/optimus-ui/treeselect';
         <app-code></app-code>
     `
 })
-export class LazyDoc {
+export class LazyDoc implements OnInit {
     selectedNodes: TreeNode[] = [];
 
     nodes = signal<TreeNode[]>(undefined);

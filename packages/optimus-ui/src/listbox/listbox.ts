@@ -635,9 +635,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     /**
      * Computed property for stable CDK drop list data reference
      */
-    cdkDropData = computed(() => {
-        return this.dropListData || this._options();
-    });
+    cdkDropData = computed(() => this.dropListData || this._options());
     /**
      * Spans 100% width of the container when enabled.
      * @defaultValue undefined
@@ -1041,7 +1039,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
 
     onOptionSelectMultiple(event, option) {
         let selected = this.isSelected(option);
-        let value: any[] = [];
+        let value: any[];
         let metaSelection = this.optionTouched ? false : this.metaKeySelection;
 
         if (metaSelection) {
@@ -1515,7 +1513,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
     searchOptions(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let optionIndex = -1;
+        let optionIndex: number;
         let matched = false;
 
         if (this.focusedOptionIndex() !== -1) {

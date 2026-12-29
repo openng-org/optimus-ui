@@ -882,11 +882,9 @@ describe('BlockUI', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.blocked ? 'BLOCKED_STATE' : 'UNBLOCKED_STATE'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.blocked ? 'BLOCKED_STATE' : 'UNBLOCKED_STATE'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -900,11 +898,9 @@ describe('BlockUI', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    host: ({ instance }: any) => {
-                        return {
-                            'data-auto-zindex': instance?.autoZIndex ? 'true' : 'false'
-                        };
-                    }
+                    host: ({ instance }: any) => ({
+                        'data-auto-zindex': instance?.autoZIndex ? 'true' : 'false'
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
@@ -918,11 +914,9 @@ describe('BlockUI', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            'data-base-zindex': String(instance?.baseZIndex)
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        'data-base-zindex': String(instance?.baseZIndex)
+                    })
                 });
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();

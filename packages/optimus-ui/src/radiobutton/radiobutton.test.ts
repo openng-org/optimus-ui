@@ -870,18 +870,14 @@ describe('RadioButton', () => {
             class TestPTCase4Component {
                 selectedValue: any = 'option1';
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.checked ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
-                        };
-                    },
-                    box: ({ instance }: any) => {
-                        return {
-                            style: {
-                                opacity: instance?.checked ? '1' : '0.5'
-                            }
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.checked ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
+                    }),
+                    box: ({ instance }: any) => ({
+                        style: {
+                            opacity: instance?.checked ? '1' : '0.5'
+                        }
+                    })
                 };
             }
 

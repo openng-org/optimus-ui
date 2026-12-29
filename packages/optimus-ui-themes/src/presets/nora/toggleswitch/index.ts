@@ -25,7 +25,15 @@ export const root: ToggleSwitchTokenSections.Root = {
     checkedHoverBackground: '{primary.color}',
     transitionDuration: '{form.field.transition.duration}',
     slideDuration: '0.1s',
-    disabledBackground: '{form.field.disabled.background}'
+    disabledBackground: '{form.field.disabled.background}',
+    sm: {
+        width: '2rem',
+        height: '1.25rem'
+    },
+    lg: {
+        width: '3rem',
+        height: '1.75rem'
+    }
 };
 
 export const handle: ToggleSwitchTokenSections.Handle = {
@@ -39,7 +47,13 @@ export const handle: ToggleSwitchTokenSections.Handle = {
     color: '{surface.0}',
     hoverColor: '{surface.0}',
     checkedColor: '{primary.color}',
-    checkedHoverColor: '{primary.color}'
+    checkedHoverColor: '{primary.color}',
+    sm: {
+        size: '0.75rem'
+    },
+    lg: {
+        size: '1.25rem'
+    }
 };
 
 export default {

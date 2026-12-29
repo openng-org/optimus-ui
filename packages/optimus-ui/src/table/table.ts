@@ -26,7 +26,8 @@ import {
     SimpleChanges,
     TemplateRef,
     ViewChild,
-    ViewEncapsulation
+    ViewEncapsulation,
+    AfterViewChecked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
@@ -160,7 +161,7 @@ export class TableService {
                 <ng-container *ngTemplateOutlet="captionTemplate || _captionTemplate"></ng-container>
             </div>
         }
-        @if (paginator && (paginatorPosition === 'top' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'top' || paginatorPosition === 'both')) {
             <p-paginator
                 [rows]="rows"
                 [first]="first"
@@ -324,7 +325,7 @@ export class TableService {
             </ng-template>
         </div>
 
-        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition === 'both')) {
             <p-paginator
                 [rows]="rows"
                 [first]="first"
@@ -413,7 +414,7 @@ export class TableService {
     },
     hostDirectives: [Bind]
 })
-export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI {
+export class Table<RowData = any> extends BaseComponent<TablePassThrough> implements BlockableUI, AfterViewChecked {
     componentName = 'DataTable';
     /**
      * An array of objects to represent dynamic columns that are frozen.
@@ -1675,7 +1676,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                     this.value.sort((data1, data2) => {
                         let value1 = ObjectUtils.resolveFieldData(data1, field);
                         let value2 = ObjectUtils.resolveFieldData(data2, field);
-                        let result: any = null;
+                        let result: any;
 
                         if (value1 == null && value2 != null) result = -1;
                         else if (value1 != null && value2 == null) result = 1;
@@ -1720,9 +1721,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                         multiSortMeta: this.multiSortMeta
                     });
                 } else {
-                    this.value.sort((data1, data2) => {
-                        return this.multisortField(data1, data2, <SortMeta[]>this.multiSortMeta, 0);
-                    });
+                    this.value.sort((data1, data2) => this.multisortField(data1, data2, <SortMeta[]>this.multiSortMeta, 0));
 
                     this._value = [...this.value];
                 }
@@ -3340,7 +3339,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 @if (!(dataTable.groupHeaderTemplate && dataTable._groupHeaderTemplate)) {
                     <ng-container
                         *ngTemplateOutlet="
-                            template;
+                            rowData ? template : dataTable.loadingBodyTemplate || dataTable._loadingBodyTemplate;
                             context: {
                                 $implicit: rowData,
                                 rowIndex: getRowIndex(rowIndex),
@@ -3434,7 +3433,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         @if (dataTable.loading) {
             <ng-container *ngTemplateOutlet="dataTable.loadingBodyTemplate || dataTable._loadingBodyTemplate; context: { $implicit: columns, frozen: frozen }"></ng-container>
         }
-        @if (dataTable.isEmpty() && !dataTable.loading) {
+        @if (!frozen && dataTable.isEmpty() && !dataTable.loading) {
             <ng-container *ngTemplateOutlet="dataTable.emptyMessageTemplate || dataTable._emptyMessageTemplate; context: { $implicit: columns, frozen: frozen }"></ng-container>
         }
     `,
@@ -3520,7 +3519,7 @@ export class TableBody extends BaseComponent {
     }
 
     shouldRenderRowspan(value: any, rowData: any, i: number) {
-        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy!);
+        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy);
         let prevRowData = value[i - 1];
         if (prevRowData) {
             let previousRowFieldData = ObjectUtils.resolveFieldData(prevRowData, this.dataTable?.groupRowsBy || '');
@@ -3531,7 +3530,7 @@ export class TableBody extends BaseComponent {
     }
 
     calculateRowGroupSize(value: any, rowData: any, index: number) {
-        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy!);
+        let currentRowFieldData = ObjectUtils.resolveFieldData(rowData, this.dataTable?.groupRowsBy);
         let nextRowFieldData = currentRowFieldData;
         let groupRowSpan = 0;
 
@@ -3802,10 +3801,14 @@ export class SortableColumn extends BaseComponent {
     }
 
     isFilterElement(element: HTMLElement) {
-        return this.isFilterElementIconOrButton(element) || this.isFilterElementIconOrButton(element?.parentElement?.parentElement!);
+        return this.isFilterElementIconOrButton(element) || this.isFilterElementIconOrButton(element?.parentElement?.parentElement);
     }
 
-    private isFilterElementIconOrButton(element: HTMLElement) {
+    private isFilterElementIconOrButton(element: HTMLElement | null | undefined) {
+        if (!element) {
+            return false;
+        }
+
         return getAttribute(element, '[data-pc-name="pccolumnfilterbutton"]') || getAttribute(element, '[data-pc-section="columnfilterbuttonicon"]');
     }
 
@@ -5898,12 +5901,10 @@ export class ColumnFilter extends BaseComponent {
     };
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Callback to invoke on overlay is shown.
      * @param {AnimationEvent} originalEvent - animation event.
@@ -6081,12 +6082,10 @@ export class ColumnFilter extends BaseComponent {
     generateMatchModeOptions() {
         this.matchModes =
             this.matchModeOptions ||
-            (this.config as any).filterMatchModeOptions[this.type]?.map((key: any) => {
-                return {
-                    label: this.config.getTranslation(key),
-                    value: key
-                };
-            });
+            (this.config as any).filterMatchModeOptions[this.type]?.map((key: any) => ({
+                label: this.config.getTranslation(key),
+                value: key
+            }));
     }
 
     generateOperatorOptions() {
@@ -6177,8 +6176,8 @@ export class ColumnFilter extends BaseComponent {
         let item = <HTMLLIElement>event.target;
 
         switch (event.key) {
-            case 'ArrowDown':
-                var nextItem = this.findNextItem(item);
+            case 'ArrowDown': {
+                const nextItem = this.findNextItem(item);
                 if (nextItem) {
                     item.removeAttribute('tabindex');
                     nextItem.tabIndex = '0';
@@ -6187,9 +6186,10 @@ export class ColumnFilter extends BaseComponent {
 
                 event.preventDefault();
                 break;
+            }
 
-            case 'ArrowUp':
-                var prevItem = this.findPrevItem(item);
+            case 'ArrowUp': {
+                const prevItem = this.findPrevItem(item);
                 if (prevItem) {
                     item.removeAttribute('tabindex');
                     prevItem.tabIndex = '0';
@@ -6198,6 +6198,7 @@ export class ColumnFilter extends BaseComponent {
 
                 event.preventDefault();
                 break;
+            }
         }
     }
 

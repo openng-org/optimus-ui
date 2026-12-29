@@ -62,7 +62,6 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
-                (keydown)="onKeyDown($event)"
                 pFocusTrap
                 [attr.data-p]="dataP"
                 [attr.data-p-open]="visible"
@@ -135,12 +134,10 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Whether to block scrolling of the document when drawer is active.
      * @group Props
@@ -293,6 +290,10 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     animationEndListener: VoidListener;
 
+    private zIndexForLayering: Nullable<number>;
+
+    private zIndexRegistered = false;
+
     _componentStyle = inject(DrawerStyle);
 
     onAfterViewInit() {
@@ -364,17 +365,15 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         });
     }
 
-    onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape') {
-            this.hide(false);
-        }
-    }
-
     show() {
         this.container?.setAttribute(this.$attrSelector, '');
+        this.releaseZIndex();
 
         if (this.autoZIndex) {
             ZIndexUtils.set('modal', this.container, this.baseZIndex || this.config.zIndex.modal);
+            this.zIndexRegistered = true;
+        } else {
+            this.zIndexForLayering = ZIndexUtils.generateZIndex('modal', this.baseZIndex || this.config.zIndex.modal);
         }
 
         if (this.modal) {
@@ -467,15 +466,12 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
         this.show();
-
-        if (this.closeOnEscape) {
-            this.bindDocumentEscapeListener();
-        }
+        this.bindDocumentEscapeListener();
     }
 
     onAfterLeave() {
         this.hide(false);
-        ZIndexUtils.clear(this.container);
+        this.releaseZIndex();
         this.unbindGlobalListeners();
         this.modalVisible = false;
         this.container = null;
@@ -494,13 +490,32 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     bindDocumentEscapeListener() {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
+        this.unbindDocumentEscapeListener();
         this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (event.which == 27) {
-                if (parseInt((this.container as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container)) {
+            if (event.key === 'Escape' && this.container && this.closeOnEscape && this.visible) {
+                // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
+                const currentZIndex = ZIndexUtils.getCurrent();
+                if (ZIndexUtils.get(this.container) === currentZIndex || this.zIndexForLayering === currentZIndex) {
                     this.close(event);
                 }
             }
         });
+    }
+
+    private releaseZIndex() {
+        if (this.zIndexRegistered) {
+            ZIndexUtils.clear(this.container);
+            this.zIndexRegistered = false;
+        }
+
+        this.releaseLayering();
+    }
+
+    private releaseLayering() {
+        if (this.zIndexForLayering) {
+            ZIndexUtils.revertZIndex(this.zIndexForLayering);
+            this.zIndexForLayering = null;
+        }
     }
 
     unbindDocumentEscapeListener() {
@@ -540,10 +555,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.appendChild(this.el.nativeElement, this.container);
         }
 
-        if (this.container && this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
-        }
-
+        this.releaseZIndex();
         this.container = null;
         this.unbindGlobalListeners();
         this.unbindAnimationEndListener();

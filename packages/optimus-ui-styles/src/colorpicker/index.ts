@@ -69,7 +69,7 @@ export const style = /*css*/ `
     .p-colorpicker-color-handle {
         position: absolute;
         inset-block-start: 0px;
-        inset-inline-start: 150px;
+        left: 150px;
         border-radius: 100%;
         width: 10px;
         height: 10px;
