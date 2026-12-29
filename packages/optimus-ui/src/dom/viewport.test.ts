@@ -168,6 +168,31 @@ describe('Viewport and scrollbars', () => {
         expect(rect.right).toBeLessThanOrEqual(clientWidth);
     });
 
+    it.each(['nested reflections', 'individual scale'])('relativePosition should use the rendered direction with %s', (mode) => {
+        const outer = createTarget(0, clientWidth);
+        const parent = document.createElement('div');
+        const anchor = document.createElement('div');
+        const nested = mode === 'nested reflections';
+
+        parent.style.position = 'relative';
+        if (nested) {
+            outer.style.transform = 'scaleX(-1)';
+            parent.style.transform = 'scaleX(-1)';
+        } else {
+            parent.style.scale = '-1 1';
+        }
+
+        Object.assign(anchor.style, { position: 'absolute', [nested ? 'left' : 'right']: '14px', width: '100px' });
+        outer.appendChild(parent);
+        parent.appendChild(anchor);
+        createElement(200, parent);
+        element.style.insetInlineStart = nested ? '214px' : '0px';
+
+        relativePosition(element, anchor, false);
+
+        expect(element.getBoundingClientRect().left).toBe(14);
+    });
+
     it('relativePosition should account for scale when a hidden RTL overlay exceeds the viewport', () => {
         createTarget(10, 120);
         target.dir = 'rtl';

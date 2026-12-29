@@ -17,10 +17,7 @@ function inlineScale(parent: Element | null): number {
         width += parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
     }
 
-    // For axis-aligned transforms, the rendered width loses the direction of the parent's local x axis.
-    const reversed = style.transform !== 'none' && new DOMMatrixReadOnly(style.transform).a < 0;
-
-    return (reversed ? -rendered : rendered) / (width || parent.offsetWidth);
+    return rendered / (width || parent.offsetWidth);
 }
 
 function positionInline(element: HTMLElement, target: DOMRect, viewportWidth: number): number {
@@ -35,7 +32,7 @@ function positionInline(element: HTMLElement, target: DOMRect, viewportWidth: nu
 
     try {
         const rtl = isRTL(element);
-        const scale = inlineScale(element.offsetParent);
+        let scale = inlineScale(element.offsetParent);
         const rect = element.getBoundingClientRect();
         const inset = parseFloat(style.insetInlineStart) || 0;
         const current = rtl ? viewportWidth - rect.right : rect.left;
@@ -52,10 +49,15 @@ function positionInline(element: HTMLElement, target: DOMRect, viewportWidth: nu
 
         // An auto-width panel can grow or shrink when its inset changes.
         if (start !== current) {
-            const width = element.getBoundingClientRect().width;
-            const next = clamp(width);
+            const placed = element.getBoundingClientRect();
+            const next = clamp(placed.width);
 
-            if (scale < 0 && width !== rect.width) {
+            // Track the center because a resizing panel can leave one edge stationary.
+            const motion = placed.left - rect.left + (placed.width - rect.width) / 2;
+
+            if ((rtl ? -motion : motion) * (start - current) < 0) {
+                scale = -scale;
+
                 // A mirrored inset controls the visible end. Measure with that end at the viewport edge.
                 place(viewportWidth - rect.width);
                 let measured = element.getBoundingClientRect().width;
