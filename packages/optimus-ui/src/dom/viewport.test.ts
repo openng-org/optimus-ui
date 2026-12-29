@@ -117,6 +117,51 @@ describe('Viewport and scrollbars', () => {
         expect(element.getBoundingClientRect()[edge]).toBe(anchor.getBoundingClientRect()[edge]);
     });
 
+    it('relativePosition should not apply a translated body offset twice', () => {
+        const { transform, margin } = document.body.style;
+
+        try {
+            Object.assign(document.body.style, { margin: '0', transform: 'translateX(30px)' });
+            createTarget(0, 120);
+            target.style.position = 'absolute';
+            createElement(100, document.body);
+
+            relativePosition(element, target, false);
+
+            expect(element.getBoundingClientRect().left).toBe(target.getBoundingClientRect().left);
+        } finally {
+            Object.assign(document.body.style, { transform, margin });
+        }
+    });
+
+    it('relativePosition should align a scaled RTL overlay on repeated positioning', () => {
+        createTarget(10, 120);
+        target.dir = 'rtl';
+        Object.assign(target.style, { transform: 'scale(2)', transformOrigin: 'left top' });
+        createElement(100, target);
+        element.style.insetInlineStart = '17px';
+
+        relativePosition(element, target, false);
+        relativePosition(element, target, false);
+
+        expect(element.getBoundingClientRect().right).toBe(target.getBoundingClientRect().right);
+    });
+
+    it('relativePosition should account for scale when a hidden RTL overlay exceeds the viewport', () => {
+        createTarget(10, 120);
+        target.dir = 'rtl';
+        Object.assign(target.style, { transform: 'scale(2)', transformOrigin: 'left top' });
+        createElement(clientWidth / 2 + 20, target);
+        element.style.display = 'none';
+
+        relativePosition(element, target, false);
+
+        expect(element.style.display).toBe('none');
+        expect(element.style.visibility).toBe('');
+        element.style.display = 'block';
+        expect(element.getBoundingClientRect().right).toBe(clientWidth);
+    });
+
     it('absolutePosition should flip an overlay whose right edge would fall under the vertical scrollbar', () => {
         // the overlay ends between clientWidth and innerWidth: visible area is exceeded, window is not
         createTarget(clientWidth - 190, 100);
