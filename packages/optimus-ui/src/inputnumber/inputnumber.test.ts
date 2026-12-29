@@ -197,6 +197,34 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each(['typing', 'pasting'])('advances through a fraction with mixed numeral forms after %s', (method) => {
+            fixture.componentRef.setInput('locale', 'ar-EG');
+            fixture.componentRef.setInput('useGrouping', false);
+            fixture.componentRef.setInput('minFractionDigits', 2);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            const typeDigit = (digit: string) => {
+                component.onInputKeyPress({ which: digit.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            };
+
+            input.value = '٢٫٣٤';
+            input.setSelectionRange(2, 3);
+
+            if (method === 'pasting') {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', '٣');
+                input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            } else {
+                typeDigit('3');
+            }
+
+            expect(input.selectionStart).toBe(3);
+            expect(input.selectionEnd).toBe(3);
+            typeDigit('5');
+            expect(input.value).toBe('٢٫٣٥');
+        });
+
         it.each([
             { locale: 'de-DE', format: false, useGrouping: false, minFractionDigits: 0, previous: '12.311', start: 5, inserted: '1', paste: true, expected: '12311', cursor: 5 },
             { locale: 'en-US', format: true, useGrouping: false, minFractionDigits: 2, previous: '1.05', start: 3, inserted: '0', paste: false, expected: '1.00', cursor: 4 },
