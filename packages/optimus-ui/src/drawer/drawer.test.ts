@@ -704,6 +704,76 @@ describe('Drawer', () => {
             }
         });
 
+        it('should release its previous z-index when it reopens during leave', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+            await open(true);
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+
+            await open(true);
+            await pressEscape();
+
+            await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore), { timeout: 3000 });
+        });
+
+        it('should keep the layer of another overlay when a manually layered drawer closes', async () => {
+            const other = document.createElement('div');
+            ZIndexUtils.set('modal', other, 1100);
+            const otherZIndex = ZIndexUtils.get(other);
+
+            try {
+                testComponent.autoZIndex = false;
+                testComponent.style = { zIndex: String(otherZIndex) };
+                await open(true);
+                await pressEscape();
+
+                expect(testComponent.visible).toBe(false);
+                await vi.waitFor(() => expect(drawerComponent.container).toBeNull(), { timeout: 3000 });
+                expect(ZIndexUtils.getCurrent()).toBe(otherZIndex);
+            } finally {
+                ZIndexUtils.clear(other);
+            }
+        });
+
+        it('should emit onHide once when Escape is pressed again during the leave animation', async () => {
+            await open(true);
+            const onHide = vi.fn();
+            const subscription = drawerComponent.onHide.subscribe(onHide);
+
+            await pressEscape();
+            await pressEscape();
+            subscription.unsubscribe();
+
+            expect(testComponent.visible).toBe(false);
+            expect(onHide).toHaveBeenCalledTimes(1);
+        });
+
+        it('should emit onHide once on Escape after it reopens during leave', async () => {
+            await open(true);
+            await pressEscape();
+            await open(true);
+            const onHide = vi.fn();
+            const subscription = drawerComponent.onHide.subscribe(onHide);
+
+            await pressEscape();
+            subscription.unsubscribe();
+
+            expect(testComponent.visible).toBe(false);
+            expect(onHide).toHaveBeenCalledTimes(1);
+        });
+
+        it('should close drawer on Escape key when closeOnEscape is turned on while open', async () => {
+            await open(false);
+            testComponent.closeOnEscape = true;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            await pressEscape();
+
+            expect(testComponent.visible).toBe(false);
+        });
+
         it('should handle close button Enter key press', async () => {
             testComponent.visible = true;
             testFixture.changeDetectorRef.markForCheck();
