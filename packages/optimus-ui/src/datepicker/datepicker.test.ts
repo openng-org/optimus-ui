@@ -401,6 +401,30 @@ describe('DatePicker', () => {
             expect(host.querySelectorAll('td[data-p-today="false"]').length).toBeGreaterThan(0);
         });
 
+        it.each(['month', 'year'] as const)('reflects the disabled picker on %s options', async (view) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const selector = `[data-pc-section="${view}"]`;
+            const options = host.querySelectorAll(selector);
+            expect(options.length).toBeGreaterThan(0);
+            expect(host.querySelectorAll(`${selector}[data-p-disabled="true"]`)).toHaveLength(options.length);
+            if (!unstyled) {
+                expect(host.querySelectorAll(`${selector}.p-disabled`)).toHaveLength(options.length);
+            }
+
+            fixture.componentRef.setInput('disabled', false);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(host.querySelectorAll(`${selector}[data-p-disabled="false"]`)).toHaveLength(options.length);
+            expect(host.querySelectorAll(`${selector}.p-disabled`)).toHaveLength(0);
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);

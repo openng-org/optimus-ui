@@ -303,7 +303,7 @@ const DATEPICKER_INSTANCE = new InjectionToken<DatePicker>('DATEPICKER_INSTANCE'
                             (keydown)="onMonthCellKeydown($event, i)"
                             [class]="cx('month', { month: m, index: i })"
                             [attr.data-p-selected]="isMonthSelected(i)"
-                            [attr.data-p-disabled]="isMonthDisabled(i)"
+                            [attr.data-p-disabled]="$disabled() || isMonthDisabled(i)"
                             pRipple
                             [pBind]="ptm('month')"
                         >
@@ -320,7 +320,7 @@ const DATEPICKER_INSTANCE = new InjectionToken<DatePicker>('DATEPICKER_INSTANCE'
                             (keydown)="onYearCellKeydown($event, y)"
                             [class]="cx('year', { year: y })"
                             [attr.data-p-selected]="isYearSelected(y)"
-                            [attr.data-p-disabled]="isYearDisabled(y)"
+                            [attr.data-p-disabled]="$disabled() || isYearDisabled(y)"
                             pRipple
                             [pBind]="ptm('year')"
                         >
