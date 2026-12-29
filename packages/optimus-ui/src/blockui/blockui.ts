@@ -95,6 +95,8 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     private bodyScrollBlocked = false;
 
+    private zIndexSet = false;
+
     _componentStyle = inject(BlockUiStyle);
 
     constructor() {
@@ -149,6 +151,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
             if (this.autoZIndex) {
                 ZIndexUtils.set('modal', (this.el as ElementRef).nativeElement, this.baseZIndex + this.config.zIndex.modal);
+                this.zIndexSet = true;
             }
 
             this.renderer.addClass(this.el.nativeElement, 'p-overlay-mask');
@@ -173,7 +176,10 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             this.el.nativeElement.style.display = 'none';
             this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask');
             this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask-leave-active');
-            ZIndexUtils.clear(this.el.nativeElement);
+            if (this.zIndexSet) {
+                ZIndexUtils.clear(this.el.nativeElement);
+                this.zIndexSet = false;
+            }
 
             if (this.maskContainer === this.document.body) {
                 this.document.body.removeChild(this.el.nativeElement);
@@ -199,7 +205,10 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
         this._blocked = false;
         // Skip animation on destroy, just cleanup
         if (this.maskContainer && this.el && isPlatformBrowser(this.platformId)) {
-            ZIndexUtils.clear(this.el.nativeElement);
+            if (this.zIndexSet) {
+                ZIndexUtils.clear(this.el.nativeElement);
+                this.zIndexSet = false;
+            }
             if (this.bodyScrollBlocked) {
                 unblockBodyScroll();
                 this.bodyScrollBlocked = false;

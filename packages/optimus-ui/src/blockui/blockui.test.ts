@@ -1268,3 +1268,39 @@ describe('BlockUI teardown', () => {
         });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'test-blockui-manual-zindex',
+    imports: [BlockUI],
+    template: `<p-blockui [autoZIndex]="false" [blocked]="blocked" [style.z-index]="2000" />`
+})
+class TestBlockUIManualZIndexComponent {
+    blocked = true;
+}
+
+describe('BlockUI with autoZIndex off', () => {
+    it('should keep its own z-index when created blocked and after unblocking', async () => {
+        TestBed.configureTestingModule({
+            imports: [TestBlockUIManualZIndexComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        const fixture = TestBed.createComponent(TestBlockUIManualZIndexComponent);
+        await fixture.whenStable();
+        const mask: HTMLElement = fixture.debugElement.query(By.directive(BlockUI)).nativeElement;
+
+        expect(mask.style.zIndex).toBe('2000');
+
+        fixture.componentInstance.blocked = false;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        mask.dispatchEvent(new Event('animationend'));
+
+        expect(mask.style.zIndex).toBe('2000');
+
+        fixture.destroy();
+        mask.remove();
+        document.body.classList.remove('p-overflow-hidden');
+    });
+});
