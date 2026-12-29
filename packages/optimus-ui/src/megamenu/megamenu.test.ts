@@ -479,6 +479,17 @@ describe('MegaMenu', () => {
             expect(rootList.style.maxHeight).toBe(maxHeight);
         });
 
+        it('keeps styled submenu lists uncapped when scrollHeight is omitted', async () => {
+            const menuFixture = TestBed.createComponent(MegaMenu);
+            menuFixture.componentRef.setInput('model', [{ label: 'File', items: [[{ label: 'Actions', items: [{ label: 'Open' }] }]] }]);
+            await menuFixture.whenStable();
+
+            const host = menuFixture.nativeElement as HTMLElement;
+            const submenu = host.querySelector<HTMLElement>('ul[data-pc-section="submenu"]')!;
+            expect(submenu.style.maxHeight).toBe('');
+            expect(submenu.style.overflow).toBe('auto');
+        });
+
         it('should update disabled and tabindex inputs', async () => {
             component.disabled = true;
             component.tabindex = 2;
