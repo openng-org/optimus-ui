@@ -132,7 +132,8 @@ export class Tab extends BaseComponent<TabPassThrough> {
                 break;
 
             default:
-                break;
+                // Let keys the tab does not handle, such as Escape, reach parent elements.
+                return;
         }
 
         event.stopPropagation();
