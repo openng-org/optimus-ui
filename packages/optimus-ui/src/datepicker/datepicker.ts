@@ -2021,8 +2021,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     isMonthDisabled(month: number, year?: number) {
         const yearToCheck = year ?? this.currentYear;
 
-        for (let day = 1; day < this.getDaysCountInMonth(month, yearToCheck) + 1; day++) {
-            if (this.isSelectable(day, month, yearToCheck, false)) {
+        const daysInMonth = this.getDaysCountInMonth(month, yearToCheck);
+        for (let day = 1; day <= daysInMonth; day++) {
+            if (this.isSelectable(day, month, yearToCheck, false, true)) {
                 return false;
             }
         }
@@ -2086,7 +2087,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
     }
 
-    isSelectable(day: any, month: any, year: any, otherMonth: any): boolean {
+    isSelectable(day: any, month: any, year: any, otherMonth: any, checkDayBounds = false): boolean {
         let validMin = true;
         let validMax = true;
         let validDate = true;
@@ -2099,7 +2100,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (this.minDate) {
             if (this.minDate.getFullYear() > year) {
                 validMin = false;
-            } else if (this.minDate.getFullYear() === year && this.currentView != 'year') {
+            } else if (this.minDate.getFullYear() === year && (checkDayBounds || this.currentView != 'year')) {
                 if (this.minDate.getMonth() > month) {
                     validMin = false;
                 } else if (this.minDate.getMonth() === month) {
