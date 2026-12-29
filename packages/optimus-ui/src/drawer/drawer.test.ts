@@ -230,6 +230,14 @@ describe('Drawer', () => {
     let component: Drawer;
     let fixture: ComponentFixture<Drawer>;
 
+    const addTestMaskLeaveAnimation = (mask: HTMLElement) => {
+        const style = document.createElement('style');
+        style.textContent = '@keyframes drawer-test-mask-leave { from { opacity: 1; } to { opacity: 0; } } .drawer-test-mask.p-overlay-mask-leave-active { animation: drawer-test-mask-leave 30s linear; }';
+        document.head.append(style);
+        onTestFinished(() => style.remove());
+        mask.classList.add('drawer-test-mask');
+    };
+
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [Drawer, BlockUI, DatePicker, Dialog, GalleriaModule, Image, Overlay, PrimeTemplate],
@@ -396,18 +404,13 @@ describe('Drawer', () => {
         { outcome: 'reopen', initialBlockScroll: true },
         { outcome: 'reopen', initialBlockScroll: false }
     ] as const)('handles the styled mask on $outcome (initial blockScroll: $initialBlockScroll)', async ({ outcome, initialBlockScroll }) => {
-        const style = document.createElement('style');
-        style.textContent = '@keyframes drawer-test-mask-leave { from { opacity: 1; } to { opacity: 0; } } .drawer-test-mask.p-overlay-mask-leave-active { animation: drawer-test-mask-leave 30s linear; }';
-        document.head.append(style);
-        onTestFinished(() => style.remove());
-
         fixture.componentRef.setInput('blockScroll', initialBlockScroll);
         fixture.componentRef.setInput('dismissible', outcome !== 'reopen');
         fixture.componentRef.setInput('motionOptions', { duration: 0 });
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
         const mask = component.mask!;
-        mask.classList.add('drawer-test-mask');
+        addTestMaskLeaveAnimation(mask);
         if (outcome === 'finish') {
             mask.animate([{ opacity: 1 }, { opacity: 0.9 }], 30000);
         }
@@ -652,10 +655,44 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
-    it('sets up modal state and Escape when enter motion is disabled', async () => {
+    it.each([false, true])('restores a styled mask when a drawer reopens without enter motion (leave finishes first: %s)', async (finishBeforeRender) => {
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, enter: false });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        addTestMaskLeaveAnimation(mask);
+
+        component.hide(false);
+        const [leave] = mask.getAnimations();
+        const settled = leave.finished.catch(() => undefined);
+        fixture.componentRef.setInput('visible', false);
+        fixture.componentRef.setInput('visible', true);
+        if (finishBeforeRender) {
+            leave.finish();
+            await settled;
+        }
+        await fixture.whenStable();
+
+        expect.soft(mask.getAnimations()).not.toContain(leave);
+        if (leave.playState === 'running') {
+            leave.finish();
+        }
+        await settled;
+        expect(component.mask?.isConnected).toBe(true);
+        if (!finishBeforeRender) {
+            expect(component.mask).toBe(mask);
+        }
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+    });
+
+    it.each([false, true])('sets up modal state when enter motion is disabled (options updated: %s)', async (updateOptions) => {
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('motionOptions', { duration: 0, enter: false });
+        if (updateOptions) {
+            afterNextRender({ write: () => fixture.componentRef.setInput('motionOptions', { duration: 0, leave: false }) }, { injector: fixture.componentRef.injector });
+        }
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => component.mask?.isConnected).toBe(true);
         const mask = component.mask!;

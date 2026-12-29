@@ -30,7 +30,7 @@ import { Button, ButtonProps } from '@openng/optimus-ui/button';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrapModule } from '@openng/optimus-ui/focustrap';
 import { TimesIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { DrawerPassThrough } from '@openng/optimus-ui/types/drawer';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -140,7 +140,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             ...options,
             onBeforeEnter: (event) => {
                 if (event) {
-                    this.leaveMotionEnabled = options.leave !== false;
                     this.onBeforeEnter(event);
                 }
 
@@ -226,16 +225,17 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         return this._visible ?? false;
     }
     set visible(value: boolean) {
+        const wasVisible = this.visible;
         this._visible = value;
 
-        if (this._visible && !this.modalVisible) {
+        if (this._visible && !wasVisible) {
             this.modalVisible = true;
-            afterNextRender(() => this.showWithoutEnterMotion(), { injector: this.injector });
+            afterNextRender(() => this.restoreModalityOnOpen(), { injector: this.injector });
         } else if (!this._visible && this.modalVisible) {
             const container = this.container;
             if (!container) {
                 this.onAfterLeave();
-            } else if (!this.leaveMotionEnabled) {
+            } else if (this.panelMotion?.isPhaseEnabled('leave') === false) {
                 afterNextRender(
                     () => {
                         if (!this.visible && this.container === container) {
@@ -300,6 +300,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     @ViewChild('container') containerViewChild: ElementRef | undefined;
 
+    @ViewChild('container', { read: MotionDirective }) private panelMotion?: MotionDirective;
+
     @ViewChild('closeButton') closeButtonViewChild: ElementRef | undefined;
 
     initialized: boolean | undefined;
@@ -321,8 +323,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     documentEscapeListener: VoidListener;
 
     private maskLeave?: Promise<unknown>;
-
-    private leaveMotionEnabled = true;
 
     private zIndexForLayering: Nullable<number>;
 
@@ -529,12 +529,16 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.bindDocumentEscapeListener();
     }
 
-    private showWithoutEnterMotion() {
+    private restoreModalityOnOpen() {
+        if (!this.visible) {
+            return;
+        }
+
         const element = this.containerViewChild?.nativeElement;
-        const options = this.computedMotionOptions();
-        if (this.visible && element && !this.container && options.enter === false) {
-            this.leaveMotionEnabled = options.leave !== false;
+        if (element && !this.container && this.panelMotion?.isPhaseEnabled('enter') === false) {
             this.onBeforeEnter({ element });
+        } else if (this.container && this.modal && (!this.mask || this.maskLeave)) {
+            this.enableModality();
         }
     }
 

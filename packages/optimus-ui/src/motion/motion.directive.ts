@@ -211,6 +211,7 @@ export class MotionDirective extends BaseComponent {
     });
 
     private motion: MotionInstance | undefined;
+    private activeOptions?: MotionOptions;
     private isInitialMount = true;
     private cancelled = false;
     private destroyed = false;
@@ -224,12 +225,17 @@ export class MotionDirective extends BaseComponent {
     private readonly handleAfterLeave = (event?: MotionEvent) => !this.destroyed && this.onAfterLeave.emit(event);
     private readonly handleLeaveCancelled = (event?: MotionEvent) => !this.destroyed && this.onLeaveCancelled.emit(event);
 
+    isPhaseEnabled(phase: MotionPhase): boolean {
+        return this.activeOptions?.[phase] !== false;
+    }
+
     constructor() {
         super();
 
         effect(() => {
             if (!this.motion) {
-                this.motion = createMotion(this.$el, this.motionOptions());
+                this.activeOptions = this.motionOptions();
+                this.motion = createMotion(this.$el, this.activeOptions);
             } else {
                 // @todo: Update motion options method to update options dynamically
                 //this.motion.update(this.$el, this.motionOptions());
