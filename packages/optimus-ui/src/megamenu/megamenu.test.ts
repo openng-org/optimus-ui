@@ -380,7 +380,7 @@ describe('MegaMenu', () => {
             expect(freshMegaMenu.model).toBeUndefined();
             expect(freshMegaMenu.orientation).toBe('horizontal');
             expect(freshMegaMenu.breakpoint).toBe('960px');
-            expect(freshMegaMenu.scrollHeight).toBe('20rem');
+            expect(freshMegaMenu.scrollHeight).toBeUndefined();
             expect(freshMegaMenu.disabled).toBe(false);
             expect(freshMegaMenu.tabindex).toBe(0);
             expect(freshMegaMenu.focused).toBe(false);
@@ -459,14 +459,22 @@ describe('MegaMenu', () => {
         });
 
         it.each([
-            { unstyled: false, overflow: 'auto', maxHeight: '15rem' },
-            { unstyled: true, overflow: '', maxHeight: '' }
-        ])('should respect unstyled=$unstyled for root-list scrolling', async ({ unstyled, overflow, maxHeight }) => {
-            fixture.componentRef.setInput('unstyled', unstyled);
-            fixture.componentRef.setInput('scrollHeight', '15rem');
-            await fixture.whenStable();
+            { unstyled: false, scrollHeight: undefined, overflow: 'auto', maxHeight: '20rem' },
+            { unstyled: false, scrollHeight: '15rem', overflow: 'auto', maxHeight: '15rem' },
+            { unstyled: true, scrollHeight: undefined, overflow: '', maxHeight: '' },
+            { unstyled: true, scrollHeight: '15rem', overflow: '', maxHeight: '15rem' },
+            { unstyled: true, scrollHeight: '20rem', overflow: '', maxHeight: '20rem' }
+        ])('applies root-list styles with unstyled=$unstyled and scrollHeight=$scrollHeight', async ({ unstyled, scrollHeight, overflow, maxHeight }) => {
+            const menuFixture = TestBed.createComponent(MegaMenu);
+            menuFixture.componentRef.setInput('unstyled', unstyled);
+            menuFixture.componentRef.setInput('model', [{ label: 'File' }]);
+            if (scrollHeight !== undefined) {
+                menuFixture.componentRef.setInput('scrollHeight', scrollHeight);
+            }
+            await menuFixture.whenStable();
 
-            const rootList: HTMLElement = megaMenuElement.query(By.css('ul[data-pc-section="rootlist"]')).nativeElement;
+            const host = menuFixture.nativeElement as HTMLElement;
+            const rootList = host.querySelector<HTMLElement>('ul[data-pc-section="rootlist"]')!;
             expect(rootList.style.overflow).toBe(overflow);
             expect(rootList.style.maxHeight).toBe(maxHeight);
         });

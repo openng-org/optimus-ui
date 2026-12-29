@@ -3,7 +3,7 @@ import { style } from '@openng/optimus-ui-styles/megamenu';
 import { BaseStyle } from '@openng/optimus-ui/base';
 
 const inlineStyles = {
-    rootList: ({ instance }) => (instance.$unstyled() ? {} : { 'max-height': instance.scrollHeight, overflow: 'auto' })
+    rootList: ({ instance }) => (instance.$unstyled() ? { 'max-height': instance.scrollHeight } : { 'max-height': instance.scrollHeight ?? '20rem', overflow: 'auto' })
 };
 
 const classes = {
