@@ -1471,6 +1471,20 @@ describe('TreeSelect', () => {
 
             expect(treeSelectInstance.filteredNodes?.map((node) => node.label)).toEqual(['Events']);
         });
+
+        it('should show all rows again after a filtered virtual scroll overlay is hidden and reopened', async () => {
+            testComponent.virtualScroll = true;
+            testComponent.virtualScrollItemSize = 30;
+            const { treeSelectInstance } = await openAndFilter(true);
+            const tree = treeSelectInstance.treeViewChild!;
+            expect(tree.serializedValue?.map((row: any) => row.node.label)).toEqual(['Events']);
+
+            await hideAndReopen(treeSelectInstance);
+
+            const filterInput: HTMLInputElement = tree.filterViewChild?.nativeElement;
+            expect(filterInput.value).toBe('');
+            expect(tree.serializedValue?.map((row: any) => row.node.label)).toEqual(mockTreeNodes.map((node) => node.label));
+        });
     });
 
     describe('Performance and Optimization', () => {
