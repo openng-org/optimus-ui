@@ -454,8 +454,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         }
 
         removeClass(mask, 'p-overlay-mask-enter-active');
+        const previousAnimations = new Set(mask.getAnimations());
         addClass(mask, 'p-overlay-mask-leave-active');
-        const animations = mask.getAnimations().filter((animation) => animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+        const animations = mask.getAnimations().filter((animation) => !previousAnimations.has(animation) && animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
         if (animations.length === 0) {
             this.destroyModal();
             return;

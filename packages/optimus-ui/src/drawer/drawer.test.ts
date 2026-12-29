@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } fr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import { $dt } from '@openng/optimus-ui-styled';
 import { PrimeTemplate } from '@openng/optimus-ui/api';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
@@ -404,10 +405,13 @@ describe('Drawer', () => {
         await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
         const mask = component.mask!;
         mask.classList.add('drawer-test-mask');
+        if (outcome === 'finish') {
+            mask.animate([{ opacity: 1 }, { opacity: 0.9 }], 30000);
+        }
 
         fixture.componentRef.setInput('visible', false);
         await expect.poll(() => component.modalVisible).toBe(false);
-        const [animation] = mask.getAnimations();
+        const animation = mask.getAnimations().find((animation) => animation instanceof CSSAnimation && animation.animationName === 'drawer-test-mask-leave')!;
         expect(animation?.playState).toBe('running');
         expect(mask.isConnected).toBe(true);
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(initialBlockScroll);
@@ -441,11 +445,15 @@ describe('Drawer', () => {
     });
 
     it.each(['drawer', 'overlay'])('keeps the shared scroll lock when the %s closes before the remaining overlay', async (firstToClose) => {
+        const scrollbarWidthProperty = $dt('scrollbar.width').name;
+        vi.spyOn(document.documentElement, 'offsetWidth', 'get').mockImplementation(() => window.innerWidth - (document.body.classList.contains('p-overflow-hidden') ? 0 : 17));
+
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('motionOptions', { duration: 0 });
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => component.mask?.isConnected).toBe(true);
+        expect(document.body.style.getPropertyValue(scrollbarWidthProperty)).toBe('17px');
 
         const overlayFixture = TestBed.createComponent(Overlay);
         const overlay = overlayFixture.componentInstance;
@@ -454,6 +462,7 @@ describe('Drawer', () => {
         overlayFixture.componentRef.setInput('visible', true);
         await expect.poll(() => !!overlay.container()).toBe(true);
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        expect.soft(document.body.style.getPropertyValue(scrollbarWidthProperty)).toBe('17px');
 
         const closeDrawer = async () => {
             fixture.componentRef.setInput('visible', false);
@@ -466,8 +475,10 @@ describe('Drawer', () => {
         const closures = firstToClose === 'drawer' ? [closeDrawer, closeOverlay] : [closeOverlay, closeDrawer];
         await closures[0]();
         expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        expect.soft(document.body.style.getPropertyValue(scrollbarWidthProperty)).toBe('17px');
         await closures[1]();
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        expect(document.body.style.getPropertyValue(scrollbarWidthProperty)).toBe('');
     });
 
     it('keeps the Image preview scroll lock when the drawer closes', async () => {

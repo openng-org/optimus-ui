@@ -497,23 +497,24 @@ export class Overlay extends BaseComponent {
     }
 
     show(overlay?: HTMLElement, isFocus: boolean = false) {
+        if (this.modal) {
+            blockBodyScroll(this);
+        }
+
         this.onVisibleChange(true);
         this.handleEvents('onShow', { overlay: overlay || this.overlayEl, target: this.targetEl, mode: this.overlayMode });
 
         isFocus && focus(this.targetEl);
-        if (this.modal) {
-            blockBodyScroll(this);
-        }
     }
 
     hide(overlay?: HTMLElement, isFocus: boolean = false) {
+        unblockBodyScroll(this);
+
         if (this.visible) {
             this.onVisibleChange(false);
             this.handleEvents('onHide', { overlay: overlay || this.overlayEl, target: this.targetEl, mode: this.overlayMode });
             isFocus && focus(this.targetEl as any);
         }
-
-        unblockBodyScroll(this);
     }
 
     onVisibleChange(visible: boolean) {

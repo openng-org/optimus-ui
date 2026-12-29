@@ -863,7 +863,9 @@ export function blockBodyScroll(owner?: object) {
         bodyScrollOwners.add(owner);
     }
 
-    utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    if (!utils.hasClass(document.body, 'p-overflow-hidden')) {
+        utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    }
 }
 
 export function unblockBodyScroll(owner?: object) {
