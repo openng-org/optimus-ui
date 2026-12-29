@@ -88,4 +88,4 @@
 
 - **Changed**: `ariaId` is assigned when the component is created instead of in `onInit()`, the root/host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. The three hooks were removed from the class.
 
-- **Fixed**: with a `content` template, the main button now follows `buttonDisabled`, and `dir` is applied to the root element. Before, `buttonDisabled` was ignored there and `dir` had no effect.
+- **Fixed**: with a `content` template, the main button now follows `buttonDisabled`, and `dir` is applied to the root element once it is set. Before, `buttonDisabled` was ignored there and `dir` had no effect. While `dir` is unset, an `[attr.dir]` binding on `p-splitbutton` still sets the attribute.

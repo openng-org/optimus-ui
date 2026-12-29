@@ -143,8 +143,7 @@ type SplitButtonIconPosition = 'left' | 'right';
     encapsulation: ViewEncapsulation.None,
     host: {
         '[class]': "cx('root')",
-        '[attr.data-p-severity]': 'severity()',
-        '[attr.dir]': 'dir()'
+        '[attr.data-p-severity]': 'severity()'
     },
     hostDirectives: [Bind]
 })
@@ -161,6 +160,18 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
         effect(() => {
             this.$buttonDisabled();
             this.$menuButtonDisabled();
+        });
+
+        let dirApplied = false;
+        effect(() => {
+            const dir = this.dir();
+            if (dir != null) {
+                this.renderer.setAttribute(this.el.nativeElement, 'dir', dir);
+                dirApplied = true;
+            } else if (dirApplied) {
+                this.renderer.removeAttribute(this.el.nativeElement, 'dir');
+                dirApplied = false;
+            }
         });
     }
     /**
