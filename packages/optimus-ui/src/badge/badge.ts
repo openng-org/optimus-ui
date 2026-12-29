@@ -100,15 +100,19 @@ export class BadgeDirective extends BaseComponent {
      */
     private get activeElement(): HTMLElement {
         // Keep the resolved element: after rendering, the badge itself can become the host's first element child.
-        // Components such as p-fileupload replace their root element, so resolve it again when the old one is removed.
-        const host: HTMLElement = this.el.nativeElement;
-        if (!this.badgeHost || !host.contains(this.badgeHost)) {
+        // Components such as p-fileupload replace their root element; overlays may instead move it.
+        if (!this.badgeHost || !this.isBadgeHostAttached(this.badgeHost)) {
             this.badgeHost = this.resolveBadgeHost();
         }
         return this.badgeHost;
     }
 
     private badgeHost: HTMLElement | undefined;
+
+    private isBadgeHostAttached(target: HTMLElement): boolean {
+        // A root moved outside the host (e.g. appendTo="body") remains a valid target.
+        return this.el.nativeElement.contains(target) || target.isConnected;
+    }
 
     private resolveBadgeHost(): HTMLElement {
         const host: HTMLElement = this.el.nativeElement;
@@ -176,8 +180,7 @@ export class BadgeDirective extends BaseComponent {
             return;
         }
 
-        const host: HTMLElement = this.el.nativeElement;
-        if (!host.contains(this.badgeHost)) {
+        if (!this.isBadgeHostAttached(this.badgeHost)) {
             this.renderBadgeContent();
         }
     }
@@ -253,6 +256,7 @@ export class BadgeDirective extends BaseComponent {
         }
 
         const el = this.activeElement;
+        this.removeBadge();
         const badge = <HTMLElement>createElement('span', { class: this.cx('root'), id: this.id, 'p-bind': this.ptm('root') });
         this.setSeverity(null, badge);
         this.setSizeClasses(badge);
@@ -290,17 +294,20 @@ export class BadgeDirective extends BaseComponent {
         }
     }
 
+    private removeBadge(): void {
+        const parent = this.badgeEl?.parentNode;
+        if (parent) {
+            this.renderer.removeChild(parent, this.badgeEl);
+        }
+    }
+
     private toggleDisableState(): void {
         if (!this.id) {
             return;
         }
 
         if (this.disabled) {
-            const badge = this.activeElement?.querySelector(`#${this.id}`);
-
-            if (badge) {
-                this.renderer.removeChild(this.activeElement, badge);
-            }
+            this.removeBadge();
         } else {
             this.renderBadgeContent();
         }
