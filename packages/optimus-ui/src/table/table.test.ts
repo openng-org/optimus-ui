@@ -3732,6 +3732,25 @@ describe('Table keyboard range selection with a paginator', () => {
         expect(selectedIds()).toEqual([5]);
     });
 
+    it('should start a new range on Shift+click after first and the lazy page change from code', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.products.set([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]);
+        });
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+
+        fixture.componentInstance.first.set(4);
+        fixture.componentInstance.products.set([{ id: 5 }, { id: 6 }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(6).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4, 6]);
+    });
+
     it('should save the keyboard range to the table state', async () => {
         await render((host) => host.stateKey.set('table-keyboard-range-state'));
 
