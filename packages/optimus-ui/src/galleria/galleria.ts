@@ -499,7 +499,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     enableModality() {
-        blockBodyScroll();
+        blockBodyScroll(this);
         this.cd.markForCheck();
         if (this.mask) {
             ZIndexUtils.set('modal', this.mask, this.baseZIndex || this.config.zIndex.modal);
@@ -507,7 +507,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     disableModality() {
-        unblockBodyScroll();
+        unblockBodyScroll(this);
         this.cd.markForCheck();
         if (this.mask) {
             ZIndexUtils.clear(this.mask);
@@ -515,12 +515,10 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     onDestroy() {
-        if (this.fullScreen) {
-            removeClass(this.document.body, 'p-overflow-hidden');
-        }
-
         if (this.mask) {
             this.disableModality();
+        } else {
+            unblockBodyScroll(this);
         }
     }
 }

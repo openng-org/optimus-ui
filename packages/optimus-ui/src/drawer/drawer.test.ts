@@ -4,8 +4,11 @@ import { By } from '@angular/platform-browser';
 
 import { $dt } from '@openng/optimus-ui-styled';
 import { PrimeTemplate } from '@openng/optimus-ui/api';
+import { BlockUI } from '@openng/optimus-ui/blockui';
+import { DatePicker } from '@openng/optimus-ui/datepicker';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
+import { Galleria, GalleriaModule } from '@openng/optimus-ui/galleria';
 import { Image } from '@openng/optimus-ui/image';
 import { Overlay } from '@openng/optimus-ui/overlay';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -229,7 +232,7 @@ describe('Drawer', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [Drawer, Dialog, Image, Overlay, PrimeTemplate],
+            imports: [Drawer, BlockUI, DatePicker, Dialog, GalleriaModule, Image, Overlay, PrimeTemplate],
             declarations: [
                 TestDrawerBasicComponent,
                 TestDrawerTemplatesComponent,
@@ -508,6 +511,59 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
+    it.each([
+        {
+            name: 'fullscreen Galleria',
+            open: async () => {
+                const gallery = TestBed.createComponent(Galleria);
+                gallery.componentRef.setInput('fullScreen', true);
+                gallery.componentRef.setInput('motionOptions', { duration: 0 });
+                gallery.componentRef.setInput('visible', true);
+                await expect.poll(() => gallery.componentInstance.mask?.isConnected).toBe(true);
+                return () => gallery.destroy();
+            }
+        },
+        {
+            name: 'touch DatePicker',
+            open: async () => {
+                const calendar = TestBed.createComponent(DatePicker);
+                calendar.componentRef.setInput('touchUI', true);
+                await calendar.whenStable();
+                const panel = document.createElement('div');
+                panel.style.zIndex = '1100';
+                calendar.componentInstance.enableModality(panel);
+                return () => calendar.destroy();
+            }
+        },
+        {
+            name: 'page BlockUI',
+            open: async () => {
+                const blocker = TestBed.createComponent(BlockUI);
+                blocker.componentRef.setInput('blocked', true);
+                await blocker.whenStable();
+                return () => {
+                    blocker.componentRef.setInput('blocked', false);
+                    return blocker.whenStable().then(() => blocker.destroy());
+                };
+            }
+        }
+    ])('keeps the scroll lock for $name after a Drawer closes', async ({ open }) => {
+        const close = await open();
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        await close();
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
     it('keeps modality until the host applies the requested visibility change', async () => {
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);
@@ -528,6 +584,38 @@ describe('Drawer', () => {
         fixture.componentRef.setInput('visible', false);
         await expect.poll(() => document.body.contains(mask)).toBe(false);
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it.each([
+        { unstyled: false, leave: true },
+        { unstyled: false, leave: false },
+        { unstyled: true, leave: true },
+        { unstyled: true, leave: false }
+    ])('cleans up with a custom onAfterLeave (unstyled=$unstyled, leave=$leave)', async ({ unstyled, leave }) => {
+        const onAfterLeave = vi.fn();
+        fixture.componentRef.setInput('appendTo', 'body');
+        fixture.componentRef.setInput('unstyled', unstyled);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('maskStyle', { animation: 'none' });
+        fixture.componentRef.setInput('motionOptions', { duration: 0, leave, onAfterLeave });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        const panel = component.container!;
+        const onHide = vi.fn();
+        component.onHide.subscribe(onHide);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        await expect.poll(() => panel.isConnected).toBe(false);
+        expect(mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        expect(onHide).not.toHaveBeenCalled();
+        if (leave) {
+            expect(onAfterLeave).toHaveBeenCalledExactlyOnceWith({ element: panel });
+        } else {
+            expect(onAfterLeave).not.toHaveBeenCalled();
+        }
     });
 
     it.each(['drawer', 'dialog'])('keeps the shared scroll lock when the %s closes first', async (firstToClose) => {

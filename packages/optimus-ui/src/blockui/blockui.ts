@@ -1,9 +1,9 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, ContentChild, ContentChildren, ElementRef, inject, InjectionToken, Input, NgModule, numberAttribute, QueryList, TemplateRef, ViewEncapsulation } from '@angular/core';
-import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
+import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { BlockUIPassThrough } from '@openng/optimus-ui/types/blockui';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { BlockUiStyle } from './style/blockuistyle';
@@ -133,7 +133,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
                 this.target.getBlockableElement().style.position = 'relative';
             } else {
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
-                blockBodyScroll();
+                blockBodyScroll(this);
             }
 
             if (this.autoZIndex) {
@@ -166,8 +166,8 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
             if (!this.target) {
                 this.document.body.removeChild(this.el.nativeElement);
-                unblockBodyScroll();
             }
+            unblockBodyScroll(this);
         }
         this.unbindAnimationEndListener();
         this.cd.markForCheck();
@@ -181,17 +181,15 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     }
 
     onDestroy() {
-        if (this._blocked) {
-            // Skip animation on destroy, just cleanup
-            this._blocked = false;
-            if (this.el && isPlatformBrowser(this.platformId)) {
+        if (isPlatformBrowser(this.platformId)) {
+            if (this.el && (this._blocked || this.animationEndListener)) {
                 ZIndexUtils.clear(this.el.nativeElement);
-                if (!this.target) {
-                    unblockBodyScroll();
-                }
             }
-            this.unbindAnimationEndListener();
+            unblockBodyScroll(this);
         }
+
+        this._blocked = false;
+        this.unbindAnimationEndListener();
     }
 }
 

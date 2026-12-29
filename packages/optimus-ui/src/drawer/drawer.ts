@@ -58,7 +58,6 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
                 [pMotionLeaveActiveClass]="$leaveAnimation()"
                 [pMotionOptions]="computedMotionOptions()"
                 (pMotionOnBeforeEnter)="onBeforeEnter($event)"
-                (pMotionOnAfterLeave)="onAfterLeave($event)"
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
@@ -134,10 +133,20 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...this.motionOptions()
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                if (!this.visible && this.modalVisible) {
+                    this.onAfterLeave();
+                }
+
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * Whether to block scrolling of the document when drawer is active.
      * @group Props
@@ -213,6 +222,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         if (this._visible && !this.modalVisible) {
             this.modalVisible = true;
+        } else if (!this._visible && this.modalVisible && (!this.container || !this.leaveMotionEnabled)) {
+            this.onAfterLeave();
         }
     }
 
@@ -289,6 +300,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     documentEscapeListener: VoidListener;
 
     private maskLeave?: Promise<unknown>;
+
+    private leaveMotionEnabled = true;
 
     private zIndexForLayering: Nullable<number>;
 
@@ -485,6 +498,10 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     onBeforeEnter(event: MotionEvent) {
+        if (this.container !== event.element) {
+            this.leaveMotionEnabled = this.computedMotionOptions().leave !== false;
+        }
+
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
         this.show();
@@ -497,6 +514,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.unbindDocumentEscapeListener();
         this.modalVisible = false;
         this.container = null;
+        this.cd.markForCheck();
     }
 
     appendContainer() {
