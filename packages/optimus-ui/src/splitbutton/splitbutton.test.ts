@@ -1382,4 +1382,42 @@ describe('SplitButton content template and direction', () => {
     it('should not render a dir attribute when it is not set', async () => {
         expect((await create({})).host.hasAttribute('dir')).toBe(false);
     });
+
+    it('should remove the dir attribute when dir is unset again', async () => {
+        TestBed.configureTestingModule({ imports: [TestContentSplitButtonComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestContentSplitButtonComponent);
+        fixture.componentInstance.dir = 'rtl';
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-splitbutton');
+
+        fixture.componentInstance.dir = undefined;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(host.hasAttribute('dir')).toBe(false);
+    });
+
+    it('should keep a dir attribute bound with [attr.dir]', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [SplitButton],
+            template: `<p-splitbutton [model]="[]" label="Save" [attr.dir]="dir" />`
+        })
+        class TestAttrDirSplitButtonComponent {
+            dir = 'rtl';
+        }
+
+        TestBed.configureTestingModule({ imports: [TestAttrDirSplitButtonComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestAttrDirSplitButtonComponent);
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-splitbutton');
+
+        expect(host.getAttribute('dir')).toBe('rtl');
+
+        fixture.componentInstance.dir = 'ltr';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(host.getAttribute('dir')).toBe('ltr');
+    });
 });
