@@ -1386,8 +1386,12 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 const formatted = this.format;
                 const groupExpr = formatted ? `(?:${this.escapeRegExp(this.groupChar)})?` : '';
                 const findEnd = (text: string, value: string) => {
-                    const displayed = formatted ? text.replace('.', this._decimalChar).replace(/[0-9]/g, (digit) => this.numerals[Number(digit)]) : text;
-                    const pattern = Array.from(displayed, (char) => this.escapeRegExp(char)).join(groupExpr);
+                    const displayed = formatted ? text.replace('.', this._decimalChar) : text;
+                    const pattern = Array.from(displayed, (char) => {
+                        // The fractional part can retain ASCII digits after an edit.
+                        const localized = formatted && /^[0-9]$/.test(char) ? this.numerals[Number(char)] : char;
+                        return localized === char ? this.escapeRegExp(char) : `(?:${char}|${this.escapeRegExp(localized)})`;
+                    }).join(groupExpr);
                     const match = new RegExp(pattern).exec(value);
                     return match ? match.index + match[0].length : 0;
                 };
