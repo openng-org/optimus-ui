@@ -1959,8 +1959,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     isMonthDisabled(month: number, year?: number) {
         const yearToCheck = year ?? this.currentYear();
 
-        for (let day = 1; day < this.getDaysCountInMonth(month, yearToCheck) + 1; day++) {
-            if (this.isSelectable(day, month, yearToCheck, false)) {
+        const daysInMonth = this.getDaysCountInMonth(month, yearToCheck);
+        for (let day = 1; day <= daysInMonth; day++) {
+            if (this.isSelectable(day, month, yearToCheck, false, true)) {
                 return false;
             }
         }
@@ -2026,10 +2027,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     /**
      * Whether a day can be picked. In the year view a `minDate` in the same year only bounds the year, unless
-     * `dayCell` is set: the day grid can be rebuilt while the year view shows (a `minDate` and `view` change in
-     * the same pass) and is reused when the date view comes back, so its cells always use the day-level bounds.
+     * `checkDayBounds` is set. Both option availability and the day grid need to use the exact date bounds.
      */
-    isSelectable(day: any, month: any, year: any, otherMonth: any, dayCell = false): boolean {
+    isSelectable(day: any, month: any, year: any, otherMonth: any, checkDayBounds = false): boolean {
         const minDate = this.minDate();
         const maxDate = this.maxDate();
 
@@ -2045,7 +2045,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (minDate) {
             if (minDate.getFullYear() > year) {
                 validMin = false;
-            } else if (minDate.getFullYear() === year && (dayCell || this.currentView() != 'year')) {
+            } else if (minDate.getFullYear() === year && (checkDayBounds || this.currentView() != 'year')) {
                 if (minDate.getMonth() > month) {
                     validMin = false;
                 } else if (minDate.getMonth() === month) {

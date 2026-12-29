@@ -531,6 +531,35 @@ describe('DatePicker', () => {
             expect(host.querySelector('td[aria-label="29"] [data-pc-section="day"]')).not.toBeNull();
         });
 
+        it('disables a year when every day within its date bounds is disabled', async () => {
+            const minDate = new Date(2024, 11, 15);
+            const disabledDates = Array.from({ length: 17 }, (_, index) => new Date(2024, 11, 15 + index));
+            const initial = new Date(2025, 0, 1);
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', 'year');
+            fixture.componentRef.setInput('minDate', minDate);
+            fixture.componentRef.setInput('disabledDates', disabledDates);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const options = Array.from(host.querySelectorAll<HTMLElement>('[data-pc-section="year"]'));
+            const year = options.find((option) => option.textContent?.trim().startsWith('2024'))!;
+            expect(year.getAttribute('data-p-disabled')).toBe('true');
+            expect(year.classList.contains('p-disabled')).toBe(!unstyled);
+            activateWithKey(year, 'Enter');
+            year.click();
+            expect(component.value()).toEqual(initial);
+
+            fixture.componentRef.setInput('disabledDates', disabledDates.slice(0, -1));
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(year.getAttribute('data-p-disabled')).toBe('false');
+            expect(year.classList.contains('p-disabled')).toBe(false);
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);
