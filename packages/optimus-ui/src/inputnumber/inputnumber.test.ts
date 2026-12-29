@@ -198,6 +198,29 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { locale: 'de-DE', format: true, previous: '12,34', pasted: '56,78', expected: '56,78' },
+            { locale: 'fr-FR', format: true, previous: '12,34', pasted: '12,34', expected: '12,34' },
+            { locale: 'en-US', format: true, previous: '12.34', pasted: '56.78', expected: '56.78' },
+            { locale: 'en-US', format: false, previous: '12.34', pasted: '56.78', expected: '56.78' }
+        ])('keeps the cursor after pasting a decimal: $locale / format=$format', ({ locale, format, previous, pasted, expected }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', format);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = previous;
+            input.setSelectionRange(0, previous.length);
+
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', pasted);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+
+            expect(input.value).toBe(expected);
+            expect(input.selectionStart).toBe(expected.length);
+            expect(input.selectionEnd).toBe(expected.length);
+        });
+
+        it.each([
             { locale: 'de-DE', useGrouping: false, previous: '1111', next: 1111, inserted: '11', start: 0, end: 2, expected: '1111', cursor: 2 },
             { locale: 'de-DE', useGrouping: false, previous: '1111', next: 1111, inserted: '1', start: 2, end: 3, expected: '1111', cursor: 3 },
             { locale: 'de-DE', useGrouping: true, previous: '1.111', next: 1111, inserted: '11', start: 0, end: 3, expected: '1.111', cursor: 3 },
@@ -211,6 +234,7 @@ describe('InputNumber', () => {
             { locale: 'fr-FR', format: false, useGrouping: false, previous: '12.311', next: 12.311, inserted: '1', start: 5, end: 6, expected: '12.311', cursor: 6 },
             { locale: 'fr-FR', format: false, useGrouping: false, previous: '-12.311', next: -12.311, inserted: '1', start: 6, end: 7, expected: '-12.311', cursor: 7 },
             { locale: 'de-DE', format: false, useGrouping: false, previous: '12.311', next: 12.311, inserted: '1', start: 5, end: 6, expected: '12.311', cursor: 6 },
+            { locale: 'fr-FR', format: false, useGrouping: false, previous: '12.34', next: 56.78, inserted: '56.78', start: 0, end: 5, expected: '56.78', cursor: 5 },
             { locale: 'de-DE', format: false, useGrouping: true, previous: '1212.311', next: 1212.311, inserted: '1', start: 7, end: 8, expected: '1212.311', cursor: 8 },
             { locale: 'en-US', format: false, useGrouping: false, previous: '12.311', next: 12.311, inserted: '1', start: 5, end: 6, expected: '12.311', cursor: 6 }
         ])('keeps the cursor after the inserted text: $locale / $previous / $start / format=$format', ({ locale, format = true, useGrouping, previous, next, inserted, start, end, expected, cursor }) => {

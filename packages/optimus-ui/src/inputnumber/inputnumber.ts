@@ -1390,7 +1390,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 const sRegex = new RegExp(startExpr, 'g');
                 sRegex.test(newValue);
 
-                const tExpr = insertedValueStr
+                const insertedText = this.format ? insertedValueStr.replace('.', this._decimalChar) : insertedValueStr;
+                const tExpr = insertedText
                     .split('')
                     .map((char) => this.escapeRegExp(char))
                     .join(groupExpr);
