@@ -463,6 +463,36 @@ describe('DatePicker', () => {
             expect(datePickerComponent.overlayVisible).toBe(true);
         });
 
+        it.each(['left', 'right'])('should keep the RTL calendar inside the viewport near the %s edge', async (edge) => {
+            const host = testFixture.nativeElement as HTMLElement;
+            host.dir = 'rtl';
+            Object.assign(host.style, { position: 'fixed', top: '10px', [edge]: '10px' });
+            testComponent.appendTo = 'self';
+            testComponent.inputStyle = { width: '120px' };
+            testComponent.panelStyle = { width: '300px' };
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const input = testFixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+            const datePicker = testFixture.debugElement.query(By.directive(DatePicker)).componentInstance as DatePicker;
+            input.click();
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const field = input.getBoundingClientRect();
+            await vi.waitFor(() => {
+                const panel = datePicker.overlay!.getBoundingClientRect();
+                expect(panel.width).toBeGreaterThan(field.width);
+                expect(panel.left).toBeGreaterThanOrEqual(0);
+                expect(panel.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
+                if (edge === 'left') {
+                    expect(panel.left).toBeCloseTo(0, 0);
+                } else {
+                    expect(panel.right).toBeCloseTo(field.right, 0);
+                }
+            });
+        });
+
         it('should keep popup motion mounted until overlay cleanup finishes', async () => {
             const datePickerComponent = testFixture.debugElement.query(By.css('p-datepicker')).componentInstance as DatePicker;
             datePickerComponent.overlay = document.createElement('div');

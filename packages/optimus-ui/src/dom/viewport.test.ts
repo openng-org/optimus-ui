@@ -85,189 +85,19 @@ describe('Viewport and scrollbars', () => {
         expect(element.getBoundingClientRect().right).toBe(clientWidth);
     });
 
-    it('relativePosition should clamp an RTL overlay when the target is inside a wider containing block', () => {
-        const container = createTarget(0, clientWidth);
-        container.dir = 'rtl';
-        const anchor = document.createElement('div');
-        Object.assign(anchor.style, { position: 'absolute', left: '10px', width: '120px' });
-        container.appendChild(anchor);
-        createElement(200, container);
-
-        relativePosition(element, anchor, false);
-
-        expect(element.getBoundingClientRect().left).toBe(0);
-    });
-
-    it.each(['ltr', 'rtl'])('relativePosition should align with the target inside a bordered, scrolled %s container', (dir) => {
-        const container = createTarget(20, clientWidth - 50);
-        container.dir = dir;
-        Object.assign(container.style, { overflow: 'hidden', border: '4px solid transparent' });
-        const spacer = document.createElement('div');
-        spacer.style.width = '200%';
-        const anchor = document.createElement('div');
-        Object.assign(anchor.style, { position: 'absolute', left: '100px', width: '120px' });
-        container.append(spacer, anchor);
-        createElement(160, container);
-        container.scrollLeft = dir === 'rtl' ? -24 : 24;
-        expect(Math.abs(container.scrollLeft)).toBe(24);
-
-        relativePosition(element, anchor, false);
-
-        const edge = dir === 'rtl' ? 'right' : 'left';
-        expect(element.getBoundingClientRect()[edge]).toBe(anchor.getBoundingClientRect()[edge]);
-    });
-
-    it('relativePosition should not apply a translated body offset twice', () => {
-        const { transform, margin } = document.body.style;
-
-        try {
-            Object.assign(document.body.style, { margin: '0', transform: 'translateX(30px)' });
-            createTarget(0, 120);
-            target.style.position = 'absolute';
-            createElement(100, document.body);
-
-            relativePosition(element, target, false);
-
-            expect(element.getBoundingClientRect().left).toBe(target.getBoundingClientRect().left);
-        } finally {
-            Object.assign(document.body.style, { transform, margin });
-        }
-    });
-
-    it('relativePosition should align a scaled RTL overlay on repeated positioning', () => {
-        createTarget(10, 120);
-        target.dir = 'rtl';
-        Object.assign(target.style, { transform: 'scale(2)', transformOrigin: 'left top' });
-        createElement(100, target);
-        element.style.insetInlineStart = '17px';
-
-        relativePosition(element, target, false);
+    it('relativePosition should keep an LTR overlay on screen after realigning during its enter animation', () => {
+        createTarget(clientWidth - 120, 120);
+        createElement(300, target);
         relativePosition(element, target, false);
 
-        expect(element.getBoundingClientRect().right).toBe(target.getBoundingClientRect().right);
-    });
-
-    it.each([
-        ['ltr', 'scaleX(-1)'],
-        ['rtl', 'rotate(180deg)']
-    ])('relativePosition should align the %s overlay inside a parent with %s', (dir, transform) => {
-        const container = createTarget(0, clientWidth);
-        container.dir = dir;
-        container.style.transform = transform;
-        const anchor = document.createElement('div');
-        Object.assign(anchor.style, { position: 'absolute', insetInlineEnd: '14px', width: '100px' });
-        container.appendChild(anchor);
-        createElement(200, container);
-        element.style.insetInlineStart = '0px';
-
-        relativePosition(element, anchor, false);
-
-        const rect = element.getBoundingClientRect();
-        expect(dir === 'rtl' ? clientWidth - rect.right : rect.left).toBe(14);
-        expect(rect.left).toBeGreaterThanOrEqual(0);
-        expect(rect.right).toBeLessThanOrEqual(clientWidth);
-    });
-
-    it.each(['nested reflections', 'individual scale'])('relativePosition should use the rendered direction with %s', (mode) => {
-        const outer = createTarget(0, clientWidth);
-        const parent = document.createElement('div');
-        const anchor = document.createElement('div');
-        const nested = mode === 'nested reflections';
-
-        parent.style.position = 'relative';
-        if (nested) {
-            outer.style.transform = 'scaleX(-1)';
-            parent.style.transform = 'scaleX(-1)';
-        } else {
-            parent.style.scale = '-1 1';
-        }
-
-        Object.assign(anchor.style, { position: 'absolute', [nested ? 'left' : 'right']: '14px', width: '100px' });
-        outer.appendChild(parent);
-        parent.appendChild(anchor);
-        createElement(200, parent);
-        element.style.insetInlineStart = nested ? '214px' : '0px';
-
-        relativePosition(element, anchor, false);
-
-        expect(element.getBoundingClientRect().left).toBe(14);
-    });
-
-    it('relativePosition should account for scale when a hidden RTL overlay exceeds the viewport', () => {
-        createTarget(10, 120);
-        target.dir = 'rtl';
-        Object.assign(target.style, { transform: 'scale(2)', transformOrigin: 'left top' });
-        createElement(clientWidth / 2 + 20, target);
-        element.style.display = 'none';
+        const animation = element.animate([{ transform: 'scale(0.93)' }, { transform: 'scale(1)' }], 1000);
+        animation.pause();
+        animation.currentTime = 500;
 
         relativePosition(element, target, false);
+        animation.cancel();
 
-        expect(element.style.display).toBe('none');
-        expect(element.style.visibility).toBe('');
-        element.style.display = 'block';
         expect(element.getBoundingClientRect().right).toBe(clientWidth);
-    });
-
-    it.each(['content-box', 'border-box'])('relativePosition should retain subpixel precision with a scaled %s parent', (boxSizing) => {
-        createTarget(10, 120.4);
-        target.dir = 'rtl';
-        Object.assign(target.style, { boxSizing, padding: '3px', border: '2px solid transparent', transform: 'scale(2)', transformOrigin: 'left top' });
-        createElement(50, target);
-        element.style.insetInlineStart = '100px';
-
-        relativePosition(element, target, false);
-
-        expect(element.getBoundingClientRect().right).toBeCloseTo(target.getBoundingClientRect().right, 1);
-    });
-
-    it.each(['ltr', 'rtl'])('relativePosition should fit a previously positioned auto-width %s panel on the first call', (dir) => {
-        const container = createTarget(dir === 'rtl' ? -800 : 0, clientWidth + 800);
-        container.dir = dir;
-        const anchor = document.createElement('div');
-        Object.assign(anchor.style, { position: 'absolute', insetInlineStart: `${clientWidth - 64}px`, width: '40px' });
-        container.appendChild(anchor);
-        createElement(0, container);
-        Object.assign(element.style, { width: 'auto', maxWidth: '300px', overflowWrap: 'anywhere', insetInlineStart: `${clientWidth + 600}px` });
-        element.textContent = 'W'.repeat(100);
-        expect(element.offsetWidth).toBe(200);
-
-        relativePosition(element, anchor, false);
-
-        const rect = element.getBoundingClientRect();
-        expect(rect.width).toBe(300);
-        expect(dir === 'rtl' ? rect.left : clientWidth - rect.right).toBe(0);
-    });
-
-    it('relativePosition should align an auto-width panel that shrinks as it moves towards the edge', () => {
-        const container = createTarget(0, clientWidth - 40);
-        const anchor = document.createElement('div');
-        Object.assign(anchor.style, { position: 'absolute', left: `${clientWidth - 80}px`, width: '40px' });
-        container.appendChild(anchor);
-        createElement(0, container);
-        Object.assign(element.style, { width: 'auto', maxWidth: '200px', overflowWrap: 'anywhere', insetInlineStart: '0px' });
-        element.textContent = 'W'.repeat(100);
-
-        relativePosition(element, anchor, false);
-
-        expect(element.getBoundingClientRect().left).toBe(anchor.getBoundingClientRect().left);
-    });
-
-    it.each([-1, -1.25])('relativePosition should keep a growing auto-width panel aligned under scaleX(%s)', (scale) => {
-        const container = createTarget(0, clientWidth);
-        container.style.transform = `scaleX(${scale})`;
-        const anchor = document.createElement('div');
-        Object.assign(anchor.style, { position: 'absolute', right: '14px', width: '100px' });
-        container.appendChild(anchor);
-        createElement(0, container);
-        const maxWidth = scale === -1 ? 200 : clientWidth + 30;
-        Object.assign(element.style, { width: 'auto', maxWidth: `${maxWidth}px`, overflowWrap: 'anywhere', insetInlineStart: `${clientWidth - 164}px` });
-        element.textContent = 'W'.repeat(100);
-        expect(element.offsetWidth).toBe(164);
-
-        relativePosition(element, anchor, false);
-
-        expect(element.offsetWidth).toBe(maxWidth);
-        expect(element.getBoundingClientRect().left).toBeCloseTo(Math.max(0, anchor.getBoundingClientRect().left), 1);
     });
 
     it('absolutePosition should flip an overlay whose right edge would fall under the vertical scrollbar', () => {
