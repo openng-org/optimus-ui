@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -222,8 +223,20 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         if (this._visible && !this.modalVisible) {
             this.modalVisible = true;
-        } else if (!this._visible && this.modalVisible && (!this.container || !this.leaveMotionEnabled)) {
-            this.onAfterLeave();
+        } else if (!this._visible && this.modalVisible) {
+            const container = this.container;
+            if (!container) {
+                this.onAfterLeave();
+            } else if (!this.leaveMotionEnabled) {
+                afterNextRender(
+                    () => {
+                        if (!this.visible && this.container === container) {
+                            this.onAfterLeave();
+                        }
+                    },
+                    { injector: this.injector }
+                );
+            }
         }
     }
 

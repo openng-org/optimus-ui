@@ -125,7 +125,26 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
      * Whether to display the component on fullscreen.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) fullScreen: boolean = false;
+    @Input({ transform: booleanAttribute }) get fullScreen(): boolean {
+        return this._fullScreen;
+    }
+    set fullScreen(fullScreen: boolean) {
+        if (this._fullScreen === fullScreen) {
+            return;
+        }
+
+        this._fullScreen = fullScreen;
+        if (fullScreen) {
+            this.visible = this._visible;
+        } else {
+            this.disableModality();
+            this.mask = undefined;
+            this.maskVisible = false;
+            this.renderMask.set(false);
+            this.renderContent.set(false);
+        }
+    }
+    private _fullScreen = false;
     /**
      * Unique identifier of the element.
      * @group Props
@@ -392,7 +411,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
 
     _componentStyle = inject(GalleriaStyle);
 
-    mask: HTMLElement;
+    mask: HTMLElement | undefined;
 
     @ContentChildren(PrimeTemplate) templates: QueryList<PrimeTemplate> | undefined;
 

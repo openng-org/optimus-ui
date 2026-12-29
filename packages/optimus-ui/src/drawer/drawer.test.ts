@@ -564,6 +564,67 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
+    it('releases the Galleria scroll lock when fullscreen is turned off while visible', async () => {
+        const gallery = TestBed.createComponent(Galleria);
+        gallery.componentRef.setInput('fullScreen', true);
+        gallery.componentRef.setInput('motionOptions', { duration: 0 });
+        gallery.componentRef.setInput('visible', true);
+        await expect.poll(() => gallery.componentInstance.mask?.isConnected).toBe(true);
+        const mask = gallery.componentInstance.mask!;
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        gallery.componentRef.setInput('fullScreen', false);
+        await expect.poll(() => mask.isConnected).toBe(false);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+
+        gallery.componentRef.setInput('fullScreen', true);
+        await expect.poll(() => gallery.componentInstance.mask?.isConnected).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+    });
+
+    it('keeps a reopened touch DatePicker mask after a stale animationend', async () => {
+        const calendar = TestBed.createComponent(DatePicker);
+        calendar.componentRef.setInput('touchUI', true);
+        await calendar.whenStable();
+        const picker = calendar.componentInstance;
+        const panel = document.createElement('div');
+        panel.style.zIndex = '1100';
+        picker.enableModality(panel);
+        const mask = picker.mask!;
+
+        picker.disableModality();
+        picker.enableModality(panel);
+        mask.dispatchEvent(new Event('animationend'));
+        expect.soft(mask.isConnected).toBe(true);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        picker.disableModality();
+        mask.dispatchEvent(new Event('animationend'));
+        expect(mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it('preserves the mask and Escape listener when a drawer without leave motion reopens in the same render', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, leave: false });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        const visibilityChange = vi.fn();
+        component.visibleChange.subscribe(visibilityChange);
+
+        fixture.componentRef.setInput('visible', false);
+        fixture.componentRef.setInput('visible', true);
+        await fixture.whenStable();
+
+        expect.soft(component.mask).toBe(mask);
+        expect.soft(mask.isConnected).toBe(true);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
     it('keeps modality until the host applies the requested visibility change', async () => {
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);

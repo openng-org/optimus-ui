@@ -3293,6 +3293,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     enableModality(element: any) {
+        if (this.touchUI && this.mask && this.animationEndListener) {
+            this.unbindAnimationEndListener();
+            this.renderer.removeClass(this.mask, 'p-overlay-mask-leave');
+        }
+
         if (!this.mask && this.touchUI) {
             this.mask = this.renderer.createElement('div');
             this.renderer.setStyle(this.mask, 'zIndex', String(parseInt(element.style.zIndex) - 1));
