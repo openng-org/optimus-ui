@@ -3,8 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
-import { TreeNode } from '@openng/optimus-ui/api';
+import { ScrollerOptions, TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import type { TreeTableLazyLoadEvent } from '@openng/optimus-ui/types/treetable';
 import { calculateScrollbarWidth } from '@openng/optimus-ui-utils';
 import { of } from 'rxjs';
 import { TreeTable, TreeTableModule } from './treetable';
@@ -4159,5 +4160,69 @@ describe('TTRow keyboard navigation with frozen columns', () => {
         expect(component.nodes[1].expanded).toBeFalsy();
         expect(component.expanded).toEqual([]);
         expect(scrollableRows().length).toBe(2);
+    });
+});
+
+describe('TreeTable lazy loading on both axes', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: true,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [columns]="cols" [scrollable]="true" scrollHeight="200px" [virtualScroll]="true" [virtualScrollItemSize]="50" [virtualScrollOptions]="options" (onLazyLoad)="events.push($event)">
+                <ng-template #body let-rowNode let-rowData="rowData" let-columns="columns">
+                    <tr [ttRow]="rowNode" style="height: 50px">
+                        @for (col of columns; track col.field) {
+                            <td>{{ rowData[col.field] }}</td>
+                        }
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class LazyBothTreeTableComponent {
+        cols = Array.from({ length: 50 }, (_, i) => ({ field: `c${i}` }));
+        nodes: TreeNode[] = Array.from({ length: 100 }, (_, i) => ({ data: { c0: `Row ${i}` } }));
+        options: ScrollerOptions = { orientation: 'both', lazy: true, itemSize: [50, 100], scrollHeight: '200px', scrollWidth: '200px' };
+        events: TreeTableLazyLoadEvent[] = [];
+    }
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+    it.each([
+        {
+            step: 0,
+            expected: [
+                { first: 0, last: 8, rows: 8, cols: { first: 0, last: 4 } },
+                { first: 18, last: 29, rows: 11, cols: { first: 0, last: 4 } },
+                { first: 18, last: 29, rows: 11, cols: { first: 9, last: 15 } }
+            ]
+        },
+        {
+            step: 20,
+            expected: [
+                { first: 0, last: 20, rows: 20, cols: { first: 0, last: 4 } },
+                { first: 20, last: 40, rows: 20, cols: { first: 0, last: 4 } },
+                { first: 0, last: 40, rows: 40, cols: { first: 9, last: 15 } }
+            ]
+        }
+    ])('should forward the row range and the column range with step $step', async ({ step, expected }) => {
+        await TestBed.configureTestingModule({
+            imports: [LazyBothTreeTableComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+        const fixture = TestBed.createComponent(LazyBothTreeTableComponent);
+        const { events, options } = fixture.componentInstance;
+        options.step = step;
+        fixture.detectChanges();
+        await settle();
+
+        const viewport = fixture.nativeElement.querySelector('.p-virtualscroller') as HTMLElement;
+        viewport.scrollTo({ top: 1000 });
+        await settle();
+        viewport.scrollTo({ left: 1000 });
+        await settle();
+
+        expect(events).toEqual(expected.map((range) => expect.objectContaining(range)));
     });
 });

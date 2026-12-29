@@ -1125,14 +1125,17 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                 const range = this.getLazyLoadRange(first, last);
                 const isExtended = (range: any, loaded: any) => range?.first < loaded?.first || range?.last > loaded?.last;
                 const isColsExtended = isExtended(range.cols, this.lazyLoadState.cols);
-                // No rows are loaded yet for new columns, so request every page the rendered rows are on.
-                const firstPage = isColsExtended ? Math.floor(range.first / this._step) : currentPage - (loadPreviousPage ? 1 : 0);
-                const lastPage = isColsExtended ? Math.floor((range.last - 1) / this._step) : currentPage;
-                const lazyLoadState = {
-                    ...range,
-                    first: this._step ? Math.max(0, Math.min(firstPage * this._step, (<any[]>this._items).length - this._step)) : range.first,
-                    last: Math.min(this._step ? (lastPage + 1) * this._step : range.last, (<any[]>this._items).length)
-                };
+                const lazyLoadState = { ...range, last: Math.min(range.last, (<any[]>this._items).length) };
+
+                if (this._step) {
+                    // No rows are loaded yet for new columns, so request every page the rendered rows are on.
+                    const firstPage = isColsExtended ? Math.floor(range.first / this._step) : currentPage - (loadPreviousPage ? 1 : 0);
+                    const lastPage = isColsExtended ? Math.floor((range.last - 1) / this._step) : currentPage;
+
+                    lazyLoadState.first = Math.max(0, Math.min(firstPage * this._step, (<any[]>this._items).length - this._step));
+                    lazyLoadState.last = Math.min((lastPage + 1) * this._step, (<any[]>this._items).length);
+                }
+
                 const isLazyStateChanged = isColsExtended || isExtended(lazyLoadState, this.lazyLoadState);
 
                 isLazyStateChanged && this.handleEvents('onLazyLoad', lazyLoadState);
