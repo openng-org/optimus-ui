@@ -197,6 +197,33 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each([
+            { locale: 'da-DK', currency: 'DKK', value: 12.31, start: 0, end: undefined, text: '12,31', cursor: 5 },
+            { locale: 'tr-TR', currency: 'TRY', value: -1111.5, start: 4, end: 5, text: '1', cursor: 5 }
+        ])('keeps the cursor after editing $locale currency', ({ locale, currency, value, start, end, text, cursor }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('mode', 'currency');
+            fixture.componentRef.setInput('currency', currency);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const formatted = component.formatValue(value);
+            input.value = formatted;
+            input.setSelectionRange(start, end ?? formatted.length);
+
+            if (end === undefined) {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', text);
+                input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            } else {
+                component.onInputKeyPress({ which: text.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            }
+
+            expect(input.value).toBe(formatted);
+            expect(input.selectionStart).toBe(cursor);
+            expect(input.selectionEnd).toBe(cursor);
+        });
+
         it.each(['typing', 'pasting'])('advances through a fraction with mixed numeral forms after %s', (method) => {
             fixture.componentRef.setInput('locale', 'ar-EG');
             fixture.componentRef.setInput('useGrouping', false);

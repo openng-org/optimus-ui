@@ -607,11 +607,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
     getDecimalChar(): string {
         const formatter = new Intl.NumberFormat(this.locale, { ...this.getOptions(), useGrouping: false });
-        return formatter
-            .format(1.1)
-            .replace(this._currency as RegExp | string, '')
-            .trim()
-            .replace(this._numeral, '');
+        return formatter.formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '';
     }
 
     getGroupingExpression(): RegExp {
