@@ -36,7 +36,6 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { DrawerStyle } from './style/drawerstyle';
 
 const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
-const openDrawers = new WeakMap<Document, Set<Drawer>>();
 
 /**
  * Sidebar is a panel component displayed as an overlay at the edges of the screen.
@@ -291,6 +290,10 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     animationEndListener: VoidListener;
 
+    private zIndexForLayering: Nullable<number>;
+
+    private zIndexRegistered = false;
+
     _componentStyle = inject(DrawerStyle);
 
     onAfterViewInit() {
@@ -364,9 +367,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     show() {
         this.container?.setAttribute(this.$attrSelector, '');
+        this.releaseZIndex();
 
         if (this.autoZIndex) {
             ZIndexUtils.set('modal', this.container, this.baseZIndex || this.config.zIndex.modal);
+            this.zIndexRegistered = true;
+        } else {
+            this.zIndexForLayering = ZIndexUtils.generateZIndex('modal', this.baseZIndex || this.config.zIndex.modal);
         }
 
         if (this.modal) {
@@ -466,23 +473,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     onBeforeEnter(event: MotionEvent) {
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
-        let drawers = openDrawers.get(this.document);
-        if (!drawers) {
-            drawers = new Set<Drawer>();
-            openDrawers.set(this.document, drawers);
-        }
-        drawers.add(this);
-
-        this.bindDocumentEscapeListener();
         this.show();
+        this.bindDocumentEscapeListener();
     }
 
     onAfterLeave() {
         this.hide(false);
-        if (this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
-        }
-        openDrawers.get(this.document)?.delete(this);
+        this.releaseZIndex();
         this.unbindDocumentEscapeListener();
         this.modalVisible = false;
         this.container = null;
@@ -499,13 +496,16 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     bindDocumentEscapeListener() {
-        if (this.documentEscapeListener) {
-            return;
-        }
+        const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
-        this.documentEscapeListener = this.renderer.listen(this.document, 'keydown', (event: KeyboardEvent) => {
-            if (!event.defaultPrevented && this.closeOnEscape && (event.key === 'Escape' || event.which === 27) && this.isTopmostDrawer()) {
-                this.close(event);
+        this.unbindDocumentEscapeListener();
+        this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
+            if (event.key === 'Escape' && this.container && this.closeOnEscape && this.visible) {
+                // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
+                const currentZIndex = ZIndexUtils.getCurrent();
+                if (ZIndexUtils.get(this.container) === currentZIndex || this.zIndexForLayering === currentZIndex) {
+                    this.close(event);
+                }
             }
         });
     }
@@ -515,26 +515,20 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         return Number.isNaN(value) ? undefined : value;
     }
 
-    private isTopmostDrawer(): boolean {
-        const container = this.container;
-        if (!this.visible || !container) {
-            return false;
+    private releaseZIndex() {
+        if (this.zIndexRegistered) {
+            ZIndexUtils.clear(this.container);
+            this.zIndexRegistered = false;
         }
 
-        const zIndex = this.getContainerZIndex(container) ?? 0;
-        for (const drawer of openDrawers.get(this.document) ?? []) {
-            const otherContainer = drawer.container;
-            if (drawer === this || !drawer.visible || !otherContainer) {
-                continue;
-            }
+        this.releaseLayering();
+    }
 
-            const otherZIndex = this.getContainerZIndex(otherContainer) ?? 0;
-            if (otherZIndex > zIndex || (otherZIndex === zIndex && (container.compareDocumentPosition(otherContainer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)) {
-                return false;
-            }
+    private releaseLayering() {
+        if (this.zIndexForLayering) {
+            ZIndexUtils.revertZIndex(this.zIndexForLayering);
+            this.zIndexForLayering = null;
         }
-
-        return true;
     }
 
     unbindDocumentEscapeListener() {
@@ -565,7 +559,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     onDestroy() {
         this.initialized = false;
-        openDrawers.get(this.document)?.delete(this);
 
         if (this.mask) {
             this.destroyModal();
@@ -575,10 +568,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.appendChild(this.el.nativeElement, this.container);
         }
 
-        if (this.container && this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
-        }
-
+        this.releaseZIndex();
         this.container = null;
         this.unbindGlobalListeners();
         this.unbindAnimationEndListener();

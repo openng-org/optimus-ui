@@ -126,7 +126,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                         }
                     </button>
 
-                    @if (tree.selectionMode == 'checkbox') {
+                    @if (tree.selectionMode === 'checkbox') {
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"

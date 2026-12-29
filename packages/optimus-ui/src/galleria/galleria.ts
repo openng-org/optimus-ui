@@ -499,7 +499,6 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     enableModality() {
-        //@ts-ignore
         blockBodyScroll();
         this.cd.markForCheck();
         if (this.mask) {
@@ -508,7 +507,6 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     disableModality() {
-        //@ts-ignore
         unblockBodyScroll();
         this.cd.markForCheck();
         if (this.mask) {
