@@ -696,21 +696,25 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return '';
     }
 
-    parseValue(text: any) {
-        const suffixRegex = this._suffix ? new RegExp(this._suffix, '') : /(?:)/;
-        const prefixRegex = this._prefix ? new RegExp(this._prefix, '') : /(?:)/;
-        const currencyRegex = this._currency ? new RegExp(this._currency as RegExp | string, '') : /(?:)/;
+    parseValue(text: any, localized = this.format) {
+        let filteredText = text.trim();
 
-        let filteredText = text
-            .replace(suffixRegex, '')
-            .replace(prefixRegex, '')
-            .trim()
-            .replace(/\s/g, '')
-            .replace(currencyRegex, '')
-            .replace(this._group, '')
-            .replace(this._minusSign, '-')
-            .replace(this._decimal, '.')
-            .replace(this._numeral, this._index);
+        if (localized) {
+            const suffixRegex = this._suffix ? new RegExp(this._suffix, '') : /(?:)/;
+            const prefixRegex = this._prefix ? new RegExp(this._prefix, '') : /(?:)/;
+            const currencyRegex = this._currency ? new RegExp(this._currency as RegExp | string, '') : /(?:)/;
+
+            filteredText = text
+                .replace(suffixRegex, '')
+                .replace(prefixRegex, '')
+                .trim()
+                .replace(/\s/g, '')
+                .replace(currencyRegex, '')
+                .replace(this._group, '')
+                .replace(this._minusSign, '-')
+                .replace(this._decimal, '.')
+                .replace(this._numeral, this._index);
+        }
 
         if (filteredText) {
             if (filteredText === '-')
@@ -1029,8 +1033,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
         if (!isDecimalSign && event.code === 'NumpadDecimal') {
             isDecimalSign = true;
-            char = this._decimalChar;
+            char = this.format ? this._decimalChar : '.';
             code = char.charCodeAt(0);
+        } else if (!this.format && (isDecimalSign || char === '.')) {
+            char = '.';
+            isDecimalSign = true;
         }
         const { value, selectionStart, selectionEnd } = this.input.nativeElement;
         const newValue = this.parseValue(value + char);
@@ -1067,7 +1074,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                     data = data.toString().substring(0, this.maxlength());
                 }
 
-                let filteredData = this.parseValue(data);
+                let filteredData = this.parseValue(data, true);
                 if (filteredData != null) {
                     this.insert(event, filteredData.toString());
                 }
@@ -1119,7 +1126,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     getCharIndexes(val: string) {
-        const decimalCharIndex = val.search(this._decimal);
+        const decimalCharIndex = val.search(this.format ? this._decimal : /\./);
         this._decimal.lastIndex = 0;
         const minusCharIndex = val.search(this._minusSign);
         this._minusSign.lastIndex = 0;
@@ -1185,7 +1192,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         let textSplit = text === '.' ? text : text.split('.');
 
         if (textSplit.length === 2) {
-            const decimalCharIndex = value.slice(start, end).search(this._decimal);
+            const decimalCharIndex = value.slice(start, end).search(this.format ? this._decimal : /\./);
             this._decimal.lastIndex = 0;
             return decimalCharIndex > 0 ? value.slice(0, start) + this.formatValue(text) + value.slice(end) : value || this.formatValue(text);
         } else if (end - start === value.length) {
@@ -1429,13 +1436,15 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     concatValues(val1: string, val2: string) {
         if (val1 && val2) {
-            let decimalCharIndex = val2.search(this._decimal);
-            this._decimal.lastIndex = 0;
+            const decimal = this.format ? this._decimal : /\./;
+            const suffix = this.format ? this.suffixChar : '';
+            const decimalCharIndex = val2.search(decimal);
+            decimal.lastIndex = 0;
 
-            if (this.suffixChar) {
-                return decimalCharIndex !== -1 ? val1.replace(this.suffixChar, '').split(this._decimal)[0] + val2.replace(this.suffixChar, '').slice(decimalCharIndex) + this.suffixChar : val1;
+            if (suffix) {
+                return decimalCharIndex !== -1 ? val1.replace(suffix, '').split(decimal)[0] + val2.replace(suffix, '').slice(decimalCharIndex) + suffix : val1;
             } else {
-                return decimalCharIndex !== -1 ? val1.split(this._decimal)[0] + val2.slice(decimalCharIndex) : val1;
+                return decimalCharIndex !== -1 ? val1.split(decimal)[0] + val2.slice(decimalCharIndex) : val1;
             }
         }
         return val1;
