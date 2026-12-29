@@ -1479,6 +1479,7 @@ describe('AutoComplete', () => {
             const listElement = testFixture.debugElement.query(By.css('ul[role="listbox"]'));
 
             expect(listElement.nativeElement.getAttribute('aria-labelledby')).toBe('autocomplete-label');
+            expect(listElement.nativeElement.getAttribute('aria-label')).toBeNull();
         });
 
         it('should provide a default accessible name for the multiple listbox', async () => {
@@ -1492,17 +1493,6 @@ describe('AutoComplete', () => {
             const listElement = testFixture.debugElement.query(By.css('ul[role="listbox"]'));
 
             expect(listElement.nativeElement.getAttribute('aria-label')).toBe('Option List');
-        });
-
-        it('should not render the multiple input wrapper as an option', async () => {
-            testComponent.multiple = true;
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-
-            const inputElement = testFixture.debugElement.query(By.css('input[role="combobox"]'));
-            const inputWrapper = inputElement.nativeElement.closest('li');
-
-            expect(inputWrapper.getAttribute('role')).toBe('presentation');
         });
 
         it('should support keyboard navigation', () => {

@@ -174,7 +174,7 @@ export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
                     </ng-template>
                 </p-chip>
             </li>
-            <li [pBind]="ptm('inputChip')" [class]="cx('inputChip')" role="presentation">
+            <li [pBind]="ptm('inputChip')" [class]="cx('inputChip')" role="option">
                 <input
                     #focusInput
                     #multiIn
