@@ -198,6 +198,36 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { locale: 'de-DE', format: false, useGrouping: false, minFractionDigits: 0, previous: '12.311', start: 5, inserted: '1', paste: true, expected: '12311', cursor: 5 },
+            { locale: 'en-US', format: true, useGrouping: false, minFractionDigits: 2, previous: '1.05', start: 3, inserted: '0', paste: false, expected: '1.00', cursor: 4 },
+            { locale: 'ar-EG', format: true, useGrouping: false, minFractionDigits: 0, previous: '١٢', start: 1, inserted: '5', paste: false, expected: '١٥', cursor: 2 },
+            { locale: 'ar-EG', format: true, useGrouping: true, minFractionDigits: 0, previous: '١٢٣', start: 2, inserted: '٣٤', paste: true, expected: '١٬٢٣٤', cursor: 5 }
+        ])('keeps the cursor after replacing a selection: $locale / $previous', ({ locale, format, useGrouping, minFractionDigits, previous, start, inserted, paste, expected, cursor }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', format);
+            fixture.componentRef.setInput('useGrouping', useGrouping);
+            fixture.componentRef.setInput('minFractionDigits', minFractionDigits);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = previous;
+            input.setSelectionRange(start, previous.length);
+
+            if (paste) {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', inserted);
+                input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            } else {
+                const charCode = inserted.charCodeAt(0);
+                component.onInputKeyPress({ which: charCode, code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            }
+
+            expect(input.value).toBe(expected);
+            expect(input.selectionStart).toBe(cursor);
+            expect(input.selectionEnd).toBe(cursor);
+        });
+
+        it.each([
             { locale: 'de-DE', format: true, previous: '12,34', pasted: '56,78', expected: '56,78' },
             { locale: 'fr-FR', format: true, previous: '12,34', pasted: '12,34', expected: '12,34' },
             { locale: 'en-US', format: true, previous: '12.34', pasted: '56.78', expected: '56.78' },
