@@ -197,6 +197,22 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each(['−', '-'])('accepts minus sign %s in unformatted Swedish input', (minus) => {
+            fixture.componentRef.setInput('locale', 'sv-SE');
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            let modelValue: number | null = null;
+            component.registerOnChange((value: number | null) => (modelValue = value));
+            input.value = '12';
+            input.setSelectionRange(0, 0);
+            component.onInputKeyPress({ which: minus.charCodeAt(0), code: 'Minus', preventDefault: () => {} } as unknown as KeyboardEvent);
+
+            expect(input.value).toBe('-12');
+            expect(modelValue).toBe(-12);
+        });
+
         it('keeps negative Arabic-Indic values when a digit is replaced', () => {
             fixture.componentRef.setInput('locale', 'ar-EG');
             fixture.componentRef.setInput('useGrouping', false);
