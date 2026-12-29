@@ -512,6 +512,7 @@ describe('DatePicker', () => {
             fixture.componentRef.setInput('unstyled', unstyled);
             fixture.componentRef.setInput('minDate', leapDay);
             fixture.componentRef.setInput('maxDate', leapDay);
+            fixture.componentRef.setInput('disabledDays', [4]);
             component.writeValue(leapDay);
             fixture.detectChanges();
             await fixture.whenStable();
@@ -528,7 +529,7 @@ describe('DatePicker', () => {
             await fixture.whenStable();
 
             expect(host.querySelector('[data-pc-section="month"]')).toBeNull();
-            expect(host.querySelector('td[aria-label="29"] [data-pc-section="day"]')).not.toBeNull();
+            expect(host.querySelector('[data-date="0-1-29"][data-pc-section="day"]')).not.toBeNull();
         });
 
         it('disables a year when every day within its date bounds is disabled', async () => {
@@ -558,6 +559,27 @@ describe('DatePicker', () => {
             await fixture.whenStable();
             expect(year.getAttribute('data-p-disabled')).toBe('false');
             expect(year.classList.contains('p-disabled')).toBe(false);
+            year.click();
+            expect(component.value).toEqual(new Date(2024, 11, 31));
+        });
+
+        it.each(['month', 'year'] as const)('commits an available day when the first day of a %s is excluded', async (view) => {
+            const initial = new Date(2027, 7, 1);
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('disabledDates', view === 'month' ? [new Date(2027, 0, 1)] : []);
+            fixture.componentRef.setInput('disabledDays', view === 'year' ? [4] : []);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const options = Array.from(host.querySelectorAll<HTMLElement>(`[data-pc-section="${view}"]`));
+            const option = view === 'month' ? options[0] : options.find((item) => item.textContent?.trim().startsWith('2026'))!;
+            expect(option.getAttribute('data-p-disabled')).toBe('false');
+            activateWithKey(option, 'Enter');
+            expect(component.value).toEqual(new Date(view === 'month' ? 2027 : 2026, 0, 2));
         });
 
         it('updates selected and disabled month attributes', async () => {
