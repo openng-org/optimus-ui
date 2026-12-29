@@ -1380,7 +1380,6 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
             if (operation === 'range-insert') {
                 const inputPrefix = (inputValue || '').slice(0, selectionStart);
-                // Unformatted output is raw numeric text, not locale-formatted input.
                 const startValue = this.format ? this.parseValue(inputPrefix) : inputPrefix;
                 const startValueStr = startValue !== null ? startValue.toString().replace('.', this.format ? this._decimalChar : '.') : '';
                 const groupExpr = `(${this.escapeRegExp(this.groupChar)})?`;
