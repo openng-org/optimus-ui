@@ -867,9 +867,11 @@ export function blockBodyScroll(owner?: object) {
 }
 
 export function unblockBodyScroll(owner?: object) {
-    if (owner && (!bodyScrollOwners.delete(owner) || bodyScrollOwners.size > 0)) {
+    if (owner && !bodyScrollOwners.delete(owner)) {
         return;
     }
 
-    utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    if (bodyScrollOwners.size === 0) {
+        utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    }
 }

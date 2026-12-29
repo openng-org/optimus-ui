@@ -312,7 +312,7 @@ describe('Drawer', () => {
             await expect.poll(() => document.body.contains(drawerFixture.componentInstance.mask ?? null)).toBe(true);
 
             if (resetSharedLock && drawerFixture === fixture) {
-                unblockBodyScroll();
+                document.body.classList.remove('p-overflow-hidden');
             }
         }
 
@@ -336,6 +336,40 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
+    it('keeps the drawer scroll lock when another component releases a lock without an owner', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        unblockBodyScroll();
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it('honors dismissible changes while the drawer remains open', async () => {
+        fixture.componentRef.setInput('dismissible', false);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        const visibilityChange = vi.fn();
+        component.visibleChange.subscribe(visibilityChange);
+
+        mask.click();
+        expect(visibilityChange).not.toHaveBeenCalled();
+
+        fixture.componentRef.setInput('dismissible', true);
+        await fixture.whenStable();
+        mask.click();
+        expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
     it('removes the styled mask and scroll lock when CSS disables its leave animation', async () => {
         fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('maskStyle', { animation: 'none' });
@@ -357,6 +391,7 @@ describe('Drawer', () => {
         onTestFinished(() => style.remove());
 
         fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('dismissible', outcome !== 'reopen');
         fixture.componentRef.setInput('motionOptions', { duration: 0 });
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
@@ -380,6 +415,7 @@ describe('Drawer', () => {
         const leaveFinished = animation.finished.catch(() => undefined);
         const show = vi.fn();
         component.onShow.subscribe(show);
+        fixture.componentRef.setInput('dismissible', true);
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => show).toHaveBeenCalledOnce();
         expect(mask.getAnimations()).not.toContain(animation);
