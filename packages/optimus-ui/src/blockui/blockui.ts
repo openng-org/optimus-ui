@@ -129,7 +129,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     block() {
         if (isPlatformBrowser(this.platformId)) {
-            if (this.animationEndListener) {
+            if (this.maskContainer) {
                 this.destroyModal();
             }
 
@@ -177,12 +177,12 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
             if (this.maskContainer === this.document.body) {
                 this.document.body.removeChild(this.el.nativeElement);
+                this.maskContainer = null;
             }
             if (this.bodyScrollBlocked) {
                 unblockBodyScroll();
                 this.bodyScrollBlocked = false;
             }
-            this.maskContainer = null;
         }
         this.unbindAnimationEndListener();
         this.cd.markForCheck();

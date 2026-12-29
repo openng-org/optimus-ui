@@ -1230,5 +1230,41 @@ describe('BlockUI teardown', () => {
 
             expect(host.box.nativeElement.contains(mask)).toBe(false);
         });
+
+        it('should remove the hidden mask from the target when destroyed after an unblock', () => {
+            update({ useBox: true });
+            update({ blocked: true });
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(host.box.nativeElement.contains(mask)).toBe(true);
+
+            update({ show: false });
+
+            expect(host.box.nativeElement.contains(mask)).toBe(false);
+        });
+    });
+
+    describe('creating it blocked', () => {
+        it('should block only the target and leave no z-index entry when the target is bound after blocked', async () => {
+            fixture.destroy();
+            mask.remove();
+            const baseZIndex = ZIndexUtils.getCurrent();
+
+            fixture = TestBed.createComponent(TestBlockUITeardownComponent);
+            host = fixture.componentInstance;
+            host.blocked = true;
+            host.useBox = true;
+            await fixture.whenStable();
+            mask = fixture.debugElement.query(By.directive(BlockUI)).nativeElement;
+
+            expect(mask.parentElement).toBe(host.box.nativeElement);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+
+            update({ blocked: false });
+            mask.dispatchEvent(new Event('animationend'));
+
+            expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
+        });
     });
 });
