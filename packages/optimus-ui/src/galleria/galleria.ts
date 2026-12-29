@@ -1,5 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -137,11 +138,18 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
         if (fullScreen) {
             this.visible = this._visible;
         } else {
-            this.disableModality();
-            this.mask = undefined;
-            this.maskVisible = false;
-            this.renderMask.set(false);
-            this.renderContent.set(false);
+            afterNextRender(
+                () => {
+                    if (!this.fullScreen) {
+                        this.disableModality();
+                        this.mask = undefined;
+                        this.maskVisible = false;
+                        this.renderMask.set(false);
+                        this.renderContent.set(false);
+                    }
+                },
+                { injector: this.injector }
+            );
         }
     }
     private _fullScreen = false;

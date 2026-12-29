@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -574,6 +574,12 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
 
         gallery.componentRef.setInput('fullScreen', false);
+        gallery.componentRef.setInput('fullScreen', true);
+        await gallery.whenStable();
+        expect.soft(gallery.componentInstance.mask).toBe(mask);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        gallery.componentRef.setInput('fullScreen', false);
         await expect.poll(() => mask.isConnected).toBe(false);
         expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(false);
 
@@ -623,6 +629,27 @@ describe('Drawer', () => {
         expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it('uses the original leave option when a motion instance survives reopening', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, leave: false });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const panel = component.container!;
+        const show = vi.fn();
+        component.onShow.subscribe(show);
+
+        fixture.componentRef.setInput('motionOptions', { duration: 0, leave: true });
+        fixture.componentRef.setInput('visible', false);
+        afterNextRender(() => fixture.componentRef.setInput('visible', true), { injector: fixture.componentRef.injector });
+        await expect.poll(() => show).toHaveBeenCalledOnce();
+        expect(component.container).toBe(panel);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => panel.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
     it('keeps modality until the host applies the requested visibility change', async () => {

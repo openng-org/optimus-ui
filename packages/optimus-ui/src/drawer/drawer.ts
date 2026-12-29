@@ -58,7 +58,6 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
                 [pMotionEnterActiveClass]="$enterAnimation()"
                 [pMotionLeaveActiveClass]="$leaveAnimation()"
                 [pMotionOptions]="computedMotionOptions()"
-                (pMotionOnBeforeEnter)="onBeforeEnter($event)"
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
@@ -139,6 +138,14 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
         return {
             ...options,
+            onBeforeEnter: (event) => {
+                if (event) {
+                    this.leaveMotionEnabled = options.leave !== false;
+                    this.onBeforeEnter(event);
+                }
+
+                options.onBeforeEnter?.(event);
+            },
             onAfterLeave: (event) => {
                 if (!this.visible && this.modalVisible) {
                     this.onAfterLeave();
@@ -511,10 +518,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     onBeforeEnter(event: MotionEvent) {
-        if (this.container !== event.element) {
-            this.leaveMotionEnabled = this.computedMotionOptions().leave !== false;
-        }
-
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
         this.show();
