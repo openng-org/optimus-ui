@@ -5,6 +5,8 @@ import { By } from '@angular/platform-browser';
 import { PrimeTemplate } from '@openng/optimus-ui/api';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
+import { Image } from '@openng/optimus-ui/image';
+import { Overlay } from '@openng/optimus-ui/overlay';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { onTestFinished } from 'vitest';
 import { Drawer } from './drawer';
@@ -226,7 +228,7 @@ describe('Drawer', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [Drawer, Dialog, PrimeTemplate],
+            imports: [Drawer, Dialog, Image, Overlay, PrimeTemplate],
             declarations: [
                 TestDrawerBasicComponent,
                 TestDrawerTemplatesComponent,
@@ -384,13 +386,18 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
-    it.each(['finish', 'cancel', 'reopen'] as const)('handles the styled mask when the leave animation outcome is %s', async (outcome) => {
+    it.each([
+        { outcome: 'finish', initialBlockScroll: true },
+        { outcome: 'cancel', initialBlockScroll: true },
+        { outcome: 'reopen', initialBlockScroll: true },
+        { outcome: 'reopen', initialBlockScroll: false }
+    ] as const)('handles the styled mask on $outcome (initial blockScroll: $initialBlockScroll)', async ({ outcome, initialBlockScroll }) => {
         const style = document.createElement('style');
         style.textContent = '@keyframes drawer-test-mask-leave { from { opacity: 1; } to { opacity: 0; } } .drawer-test-mask.p-overlay-mask-leave-active { animation: drawer-test-mask-leave 30s linear; }';
         document.head.append(style);
         onTestFinished(() => style.remove());
 
-        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('blockScroll', initialBlockScroll);
         fixture.componentRef.setInput('dismissible', outcome !== 'reopen');
         fixture.componentRef.setInput('motionOptions', { duration: 0 });
         fixture.componentRef.setInput('visible', true);
@@ -403,7 +410,7 @@ describe('Drawer', () => {
         const [animation] = mask.getAnimations();
         expect(animation?.playState).toBe('running');
         expect(mask.isConnected).toBe(true);
-        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(initialBlockScroll);
 
         if (outcome !== 'reopen') {
             animation[outcome]();
@@ -416,6 +423,7 @@ describe('Drawer', () => {
         const show = vi.fn();
         component.onShow.subscribe(show);
         fixture.componentRef.setInput('dismissible', true);
+        fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('visible', true);
         await expect.poll(() => show).toHaveBeenCalledOnce();
         expect(mask.getAnimations()).not.toContain(animation);
@@ -430,6 +438,63 @@ describe('Drawer', () => {
         component.visibleChange.subscribe(visibilityChange);
         mask.click();
         expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it.each(['drawer', 'overlay'])('keeps the shared scroll lock when the %s closes before the remaining overlay', async (firstToClose) => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+
+        const overlayFixture = TestBed.createComponent(Overlay);
+        const overlay = overlayFixture.componentInstance;
+        overlayFixture.componentRef.setInput('mode', 'modal');
+        overlayFixture.componentRef.setInput('motionOptions', { duration: 0 });
+        overlayFixture.componentRef.setInput('visible', true);
+        await expect.poll(() => !!overlay.container()).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        const closeDrawer = async () => {
+            fixture.componentRef.setInput('visible', false);
+            await expect.poll(() => component.modalVisible).toBe(false);
+        };
+        const closeOverlay = async () => {
+            overlayFixture.componentRef.setInput('visible', false);
+            await expect.poll(() => overlay.container()).toBeNull();
+        };
+        const closures = firstToClose === 'drawer' ? [closeDrawer, closeOverlay] : [closeOverlay, closeDrawer];
+        await closures[0]();
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        await closures[1]();
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it('keeps the Image preview scroll lock when the drawer closes', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+
+        const imageFixture = TestBed.createComponent(Image);
+        const image = imageFixture.componentInstance;
+        imageFixture.componentRef.setInput('preview', true);
+        imageFixture.componentRef.setInput('motionOptions', { duration: 0 });
+        imageFixture.componentRef.setInput('maskMotionOptions', { duration: 0 });
+        await imageFixture.whenStable();
+        image.onImageClick();
+        await expect.poll(() => !!image.closeButton?.nativeElement).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        const hidden = vi.fn();
+        image.onHide.subscribe(hidden);
+        image.closeButton!.nativeElement.click();
+        await expect.poll(() => hidden).toHaveBeenCalledOnce();
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
     it('keeps modality until the host applies the requested visibility change', async () => {

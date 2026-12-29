@@ -411,24 +411,26 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             }
 
             setAttribute(this.mask, 'style', style);
-            return;
+        } else {
+            const mask: HTMLDivElement = this.renderer.createElement('div');
+            this.mask = mask;
+            setAttribute(mask, 'style', style);
+            setAttribute(mask, 'data-p', this.dataP);
+            addClass(mask, this.cx('mask'));
+
+            this.maskClickListener = this.renderer.listen(mask, 'click', (event: Event) => {
+                if (this.visible && this.dismissible) {
+                    this.close(event);
+                }
+            });
+
+            this.renderer.appendChild(this.document.body, mask);
         }
 
-        const mask: HTMLDivElement = this.renderer.createElement('div');
-        this.mask = mask;
-        setAttribute(mask, 'style', style);
-        setAttribute(mask, 'data-p', this.dataP);
-        addClass(mask, this.cx('mask'));
-
-        this.maskClickListener = this.renderer.listen(mask, 'click', (event: Event) => {
-            if (this.visible && this.dismissible) {
-                this.close(event);
-            }
-        });
-
-        this.renderer.appendChild(this.document.body, mask);
         if (this.blockScroll) {
             blockBodyScroll(this);
+        } else {
+            unblockBodyScroll(this);
         }
     }
 

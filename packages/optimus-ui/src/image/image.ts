@@ -481,7 +481,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
             this.previewVisible = true;
             this.renderMask.set(true);
             this.renderPreview.set(true);
-            blockBodyScroll();
+            blockBodyScroll(this);
             this.bodyScrollBlocked = true;
         }
     }
@@ -564,7 +564,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         this.wrapperContainer = null;
         this.rotate = 0;
         this.scale = this.zoomSettings.default;
-        unblockBodyScroll();
+        unblockBodyScroll(this);
         this.bodyScrollBlocked = false;
         this.onHide.emit({});
         this.cd.markForCheck();
@@ -641,7 +641,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         this.container = null;
 
         if (this.bodyScrollBlocked) {
-            unblockBodyScroll();
+            unblockBodyScroll(this);
             this.bodyScrollBlocked = false;
         }
     }

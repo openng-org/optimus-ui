@@ -21,11 +21,11 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
-import { absolutePosition, addClass, appendChild, focus, getOuterWidth, getTargetElement, isTouchDevice, relativePosition, removeClass } from '@openng/optimus-ui-utils';
+import { absolutePosition, appendChild, focus, getOuterWidth, getTargetElement, isTouchDevice, relativePosition } from '@openng/optimus-ui-utils';
 import { OverlayModeType, OverlayOnBeforeHideEvent, OverlayOnBeforeShowEvent, OverlayOnHideEvent, OverlayOnShowEvent, OverlayOptions, OverlayService, PrimeTemplate, ResponsiveOverlayOptions, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
-import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
+import { blockBodyScroll, ConnectedOverlayScrollHandler, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { MotionModule } from '@openng/optimus-ui/motion';
 import { Subscription } from 'rxjs';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
@@ -501,18 +501,19 @@ export class Overlay extends BaseComponent {
         this.handleEvents('onShow', { overlay: overlay || this.overlayEl, target: this.targetEl, mode: this.overlayMode });
 
         isFocus && focus(this.targetEl);
-        this.modal && addClass(this.document?.body, 'p-overflow-hidden');
+        if (this.modal) {
+            blockBodyScroll(this);
+        }
     }
 
     hide(overlay?: HTMLElement, isFocus: boolean = false) {
-        if (!this.visible) {
-            return;
-        } else {
+        if (this.visible) {
             this.onVisibleChange(false);
             this.handleEvents('onHide', { overlay: overlay || this.overlayEl, target: this.targetEl, mode: this.overlayMode });
             isFocus && focus(this.targetEl as any);
-            this.modal && removeClass(this.document?.body, 'p-overflow-hidden');
         }
+
+        unblockBodyScroll(this);
     }
 
     onVisibleChange(visible: boolean) {
