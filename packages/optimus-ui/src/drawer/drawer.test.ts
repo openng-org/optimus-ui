@@ -250,7 +250,7 @@ describe('Drawer', () => {
         expect(component).toBeTruthy();
     });
 
-    it('removes the modal mask and releases the body scroll lock when an unstyled drawer closes', async () => {
+    it.each([true, false])('removes the unstyled mask and scroll lock when closing with modal=%s', async (modal) => {
         fixture.componentRef.setInput('unstyled', true);
         fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('motionOptions', { duration: 0 });
@@ -263,6 +263,8 @@ describe('Drawer', () => {
 
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
 
+            fixture.componentRef.setInput('modal', modal);
+            await fixture.whenStable();
             fixture.componentRef.setInput('visible', false);
             await fixture.whenStable();
             await expect.poll(() => component.modalVisible).toBe(false);

@@ -389,9 +389,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.onHide.emit({});
         }
 
-        if (this.modal) {
-            this.disableModality();
-        }
+        this.disableModality();
     }
 
     close(event: Event) {
