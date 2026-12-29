@@ -1658,13 +1658,15 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onMonthSelect(event: Event, index: number) {
-        if (this.$disabled() || this.isMonthDisabled(index)) {
+        const year = this.currentYear();
+        const day = this.$disabled() ? undefined : this.findSelectableDay(index, year);
+        if (day === undefined) {
             event.preventDefault();
             return;
         }
 
         if (this.view() === 'month') {
-            this.onDateSelect(event, { year: this.currentYear(), month: index, day: 1, selectable: true });
+            this.onDateSelect(event, { year, month: index, day, selectable: true });
         } else {
             this.currentMonth.set(index);
             this.createMonths(this.currentMonth(), this.currentYear());
@@ -1674,13 +1676,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onYearSelect(event: Event, year: number) {
-        if (this.$disabled() || this.isYearDisabled(year)) {
+        const firstDate = this.$disabled() ? undefined : this.findSelectableDateInYear(year);
+        if (!firstDate) {
             event.preventDefault();
             return;
         }
 
         if (this.view() === 'year') {
-            this.onDateSelect(event, { year: year, month: 0, day: 1, selectable: true });
+            this.onDateSelect(event, firstDate);
         } else {
             this.currentYear.set(year);
             this.setCurrentView('month');
@@ -1748,7 +1751,10 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     formatDateMetaToDate(dateMeta: DatePickerDay): Date {
-        return new Date(dateMeta.year, dateMeta.month, dateMeta.day);
+        const date = new Date(0);
+        date.setHours(0, 0, 0, 0);
+        date.setFullYear(dateMeta.year, dateMeta.month, dateMeta.day);
+        return date;
     }
 
     formatDateKey(date: Date): string {
@@ -1957,21 +1963,31 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     isMonthDisabled(month: number, year?: number) {
-        const yearToCheck = year ?? this.currentYear();
-
-        const daysInMonth = this.getDaysCountInMonth(month, yearToCheck);
-        for (let day = 1; day <= daysInMonth; day++) {
-            if (this.isSelectable(day, month, yearToCheck, false, true)) {
-                return false;
-            }
-        }
-        return true;
+        return this.findSelectableDay(month, year ?? this.currentYear()) === undefined;
     }
 
     isYearDisabled(year: number) {
-        return Array(12)
-            .fill(0)
-            .every((v, month) => this.isMonthDisabled(month, year));
+        return this.findSelectableDateInYear(year) === undefined;
+    }
+
+    private findSelectableDay(month: number, year: number): number | undefined {
+        const daysInMonth = this.getDaysCountInMonth(month, year);
+        for (let day = 1; day <= daysInMonth; day++) {
+            if (this.isSelectable(day, month, year, false, true)) {
+                return day;
+            }
+        }
+        return undefined;
+    }
+
+    private findSelectableDateInYear(year: number): DatePickerDay | undefined {
+        for (let month = 0; month < 12; month++) {
+            const day = this.findSelectableDay(month, year);
+            if (day !== undefined) {
+                return { year, month, day, selectable: true };
+            }
+        }
+        return undefined;
     }
 
     isYearSelected(year: number): boolean {
@@ -2099,9 +2115,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const disabledDays = this.disabledDays();
 
         if (disabledDays) {
-            let weekday = new Date(year, month, day);
-            let weekdayNumber = weekday.getDay();
-            return disabledDays.indexOf(weekdayNumber) !== -1;
+            const date = new Date(0);
+            date.setUTCFullYear(year, month, day);
+            return disabledDays.includes(date.getUTCDay());
         }
         return false;
     }
