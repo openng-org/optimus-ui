@@ -4107,4 +4107,35 @@ describe('Table keyboard range selection with a paginator', () => {
         expect(errors).toEqual([]);
         expect(selectedIds()).toEqual([1, 3]);
     });
+
+    it('should keep every row reachable with Tab after a click when the row index is not bound', async () => {
+        for (const mode of ['single', 'multiple'] as const) {
+            await render((host) => {
+                host.selectionMode.set(mode);
+                host.rowIndexBound.set(false);
+            });
+
+            row(2).click();
+
+            expect(tabIndexes()).toEqual(['0', '0', '0', '0']);
+            fixture.destroy();
+        }
+    });
+
+    it('should start a range on Shift+Space in a lazy table whose data has unloaded slots', async () => {
+        const products: (Product | undefined)[] = new Array(6);
+        products[0] = { id: 1 };
+        products[1] = { id: 2 };
+        await render((host) => {
+            host.lazy.set(true);
+            host.paginator.set(false);
+            host.products.set(products);
+        });
+        table._selection.set([products[0]]);
+
+        pressKey(row(2), { code: 'Space', shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 2]);
+    });
 });

@@ -3785,7 +3785,13 @@ export class SelectableRow extends BaseComponent {
                 return 0;
             }
 
-            return this.dataTable.anchorRowIndex() == null ? (this.getPageRowIndex() === 0 ? 0 : -1) : this.dataTable.anchorRowIndex() === this.index() ? 0 : -1;
+            if (this.dataTable.anchorRowIndex() == null) {
+                const pageRowIndex = this.getPageRowIndex();
+
+                return pageRowIndex === null || pageRowIndex === 0 ? 0 : -1;
+            }
+
+            return this.dataTable.anchorRowIndex() === this.index() ? 0 : -1;
         }
     }
 
@@ -3958,7 +3964,9 @@ export class SelectableRow extends BaseComponent {
     }
 
     findNearestSelectedRowIndex(data: any[], rowIndex: number) {
-        const pageIndexes = new Map(data.map((rowData: any, index: number) => [rowData, index]));
+        const pageIndexes = new Map<any, number>();
+
+        data.forEach((rowData: any, index: number) => !pageIndexes.has(rowData) && pageIndexes.set(rowData, index));
 
         return this.dataTable
             ._selection()
