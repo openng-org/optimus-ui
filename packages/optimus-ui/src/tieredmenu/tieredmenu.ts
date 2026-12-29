@@ -436,7 +436,6 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
     }
 
     onItemMouseEnter(event: MouseEvent, processedItem: any, element: HTMLElement) {
-        // A compatibility mouse event can follow an already handled pointer entry.
         if (!this.itemsEnteredByPointer.delete(element)) {
             this.emitItemHover(event, processedItem);
         }
