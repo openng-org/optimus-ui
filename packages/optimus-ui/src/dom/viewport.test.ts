@@ -85,6 +85,38 @@ describe('Viewport and scrollbars', () => {
         expect(element.getBoundingClientRect().right).toBe(clientWidth);
     });
 
+    it('relativePosition should clamp an RTL overlay when the target is inside a wider containing block', () => {
+        const container = createTarget(0, clientWidth);
+        container.dir = 'rtl';
+        const anchor = document.createElement('div');
+        Object.assign(anchor.style, { position: 'absolute', left: '10px', width: '120px' });
+        container.appendChild(anchor);
+        createElement(200, container);
+
+        relativePosition(element, anchor, false);
+
+        expect(element.getBoundingClientRect().left).toBe(0);
+    });
+
+    it.each(['ltr', 'rtl'])('relativePosition should align with the target inside a bordered, scrolled %s container', (dir) => {
+        const container = createTarget(20, clientWidth - 50);
+        container.dir = dir;
+        Object.assign(container.style, { overflow: 'hidden', border: '4px solid transparent' });
+        const spacer = document.createElement('div');
+        spacer.style.width = '200%';
+        const anchor = document.createElement('div');
+        Object.assign(anchor.style, { position: 'absolute', left: '100px', width: '120px' });
+        container.append(spacer, anchor);
+        createElement(160, container);
+        container.scrollLeft = dir === 'rtl' ? -24 : 24;
+        expect(Math.abs(container.scrollLeft)).toBe(24);
+
+        relativePosition(element, anchor, false);
+
+        const edge = dir === 'rtl' ? 'right' : 'left';
+        expect(element.getBoundingClientRect()[edge]).toBe(anchor.getBoundingClientRect()[edge]);
+    });
+
     it('absolutePosition should flip an overlay whose right edge would fall under the vertical scrollbar', () => {
         // the overlay ends between clientWidth and innerWidth: visible area is exceeded, window is not
         createTarget(clientWidth - 190, 100);
