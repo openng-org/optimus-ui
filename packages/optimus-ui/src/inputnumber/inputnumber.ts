@@ -711,6 +711,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 .replace(/\s/g, '')
                 .replace(currencyRegex, '')
                 .replace(this._group, '')
+                .replace(/\p{Bidi_Control}/gu, '')
                 .replace(this._minusSign, '-')
                 .replace(this._decimal, '.')
                 .replace(this._numeral, this._index);
@@ -1175,7 +1176,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             const operation = selectionStart !== selectionEnd ? 'range-insert' : 'insert';
 
             if (decimalCharIndex > 0 && selectionStart > decimalCharIndex) {
-                if (selectionStart + text.length - (decimalCharIndex + 1) <= maxFractionDigits) {
+                if (!text.includes('.') && selectionStart + text.length - (decimalCharIndex + 1) <= maxFractionDigits) {
                     const charIndex = currencyCharIndex >= selectionStart ? currencyCharIndex - 1 : suffixCharIndex >= selectionStart ? suffixCharIndex : inputValue.length;
 
                     newValueStr = inputValue.slice(0, selectionStart) + text + inputValue.slice(selectionStart + text.length, charIndex) + inputValue.slice(charIndex);
