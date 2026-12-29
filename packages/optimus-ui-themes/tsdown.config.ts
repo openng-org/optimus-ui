@@ -1,10 +1,11 @@
-import { globSync } from 'glob';
+import { globSync } from 'node:fs';
 import { defineConfig, type UserConfig } from 'tsdown';
 
 const isProduction = process.env.NODE_ENV === 'production';
 const themes: string[] = [];
 
-const entry = globSync('src/**/index.ts', { posix: true }).reduce((acc: Record<string, string>, file: string) => {
+const entry = globSync('src/**/index.ts').reduce((acc: Record<string, string>, path: string) => {
+    const file = path.replaceAll('\\', '/');
     const name = file.replace(/^src\//, '').replace(/\.ts$/, '');
     const themeName: string | undefined = name.startsWith('presets/') ? name.split('/')?.[1] : undefined;
 

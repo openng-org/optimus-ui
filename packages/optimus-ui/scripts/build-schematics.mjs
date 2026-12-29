@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import fs from 'fs-extra';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const schematicsDir = path.resolve(__dirname, '../schematics');
@@ -12,12 +12,12 @@ const outDir = path.join(schematicsDir, 'dist');
 const versions = {};
 const monorepoPackages = [];
 const packagesDir = path.join(workspaceDir, 'packages');
-for (const entry of fs.readdirSync(packagesDir)) {
+for (const entry of readdirSync(packagesDir)) {
     const pkgPath = path.join(packagesDir, entry, 'package.json');
-    if (!fs.existsSync(pkgPath)) {
+    if (!existsSync(pkgPath)) {
         continue;
     }
-    const pkg = fs.readJsonSync(pkgPath);
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     if (pkg.name?.startsWith('@openng/') && pkg.version) {
         versions[pkg.name] = `^${pkg.version}`;
         monorepoPackages.push(pkg);
@@ -37,32 +37,32 @@ if (!Array.isArray(packageGroup) || [...packageGroup].sort().join(',') !== expec
     throw new Error(`@openng/optimus-ui: "ng-update".packageGroup must list every @openng package in packages/ (${expectedGroup.split(',').join(', ')})`);
 }
 
-const workspaceYaml = fs.readFileSync(path.join(workspaceDir, 'pnpm-workspace.yaml'), 'utf8');
+const workspaceYaml = readFileSync(path.join(workspaceDir, 'pnpm-workspace.yaml'), 'utf8');
 const iconsCatalogEntry = workspaceYaml.match(/^catalog:[^]*?'@openng\/icons':\s*(\S+)/m);
 if (!iconsCatalogEntry) {
     throw new Error('Could not find the @openng/icons catalog entry in pnpm-workspace.yaml');
 }
 versions['@openng/icons'] = iconsCatalogEntry[1];
 
-fs.writeJsonSync(path.join(schematicsDir, 'utils/versions.json'), versions, { spaces: 4 });
+writeFileSync(path.join(schematicsDir, 'utils/versions.json'), JSON.stringify(versions, null, 4) + '\n');
 
-fs.removeSync(outDir);
-execSync('npx tsc -p tsconfig.json', { cwd: schematicsDir, stdio: 'inherit' });
+rmSync(outDir, { recursive: true, force: true });
+execSync('pnpm exec tsc -p tsconfig.json', { cwd: schematicsDir, stdio: 'inherit' });
 
 // ng-packagr writes `"type": "module"` into the published package.json, but tsc compiles the
 // schematics to CommonJS, so Node would load them as ES modules and crash ("exports is not
 // defined in ES module scope"). Ship a nested package.json that re-scopes everything under
 // dist/schematics back to CommonJS — the same layout @angular/cdk publishes.
-fs.writeJsonSync(path.join(outDir, 'package.json'), { type: 'commonjs' }, { spaces: 4 });
+writeFileSync(path.join(outDir, 'package.json'), JSON.stringify({ type: 'commonjs' }, null, 4) + '\n');
 
-fs.copySync(path.join(schematicsDir, 'collection.json'), path.join(outDir, 'collection.json'));
-fs.copySync(path.join(schematicsDir, 'migrations.json'), path.join(outDir, 'migrations.json'));
-fs.copySync(path.join(schematicsDir, 'utils/versions.json'), path.join(outDir, 'utils/versions.json'));
+cpSync(path.join(schematicsDir, 'collection.json'), path.join(outDir, 'collection.json'));
+cpSync(path.join(schematicsDir, 'migrations.json'), path.join(outDir, 'migrations.json'));
+cpSync(path.join(schematicsDir, 'utils/versions.json'), path.join(outDir, 'utils/versions.json'));
 // tsc does not emit imported .json files, so copy the PrimeFlex -> Tailwind dictionary that
 // utils/primeflex.ts requires at runtime.
-fs.copySync(path.join(schematicsDir, 'utils/primeflex-translations.json'), path.join(outDir, 'utils/primeflex-translations.json'));
+cpSync(path.join(schematicsDir, 'utils/primeflex-translations.json'), path.join(outDir, 'utils/primeflex-translations.json'));
 for (const name of ['ng-add', 'migrate-from-primeng', 'migrate-from-primeflex']) {
-    fs.copySync(path.join(schematicsDir, name, 'schema.json'), path.join(outDir, name, 'schema.json'));
+    cpSync(path.join(schematicsDir, name, 'schema.json'), path.join(outDir, name, 'schema.json'));
 }
 
 // Every package the migration maps to must have a version to install with.

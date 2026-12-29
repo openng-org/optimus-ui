@@ -14,7 +14,8 @@ import { fromEvent } from 'rxjs';
     imports: [CommonModule, ButtonModule, RouterLink],
     template: `
         <div class="doc-section-nav-container">
-            <ul #nav class="doc-section-nav">
+            <span class="doc-section-nav-label" id="doc-section-nav-label">On this page</span>
+            <ul #nav class="doc-section-nav" aria-labelledby="doc-section-nav-label">
                 @for (doc of docs(); track doc.label) {
                     @if (!doc.isInterface) {
                         <li class="navbar-item" [ngClass]="{ 'active-navbar-item': activeId() === doc.id }">
@@ -160,7 +161,7 @@ export class AppDocSectionNav implements OnInit {
     }
 
     getThreshold(label: Element) {
-        if (typeof document !== undefined) {
+        if (typeof document !== 'undefined') {
             if (!this.topbarHeight) {
                 const topbar = DomHandler.findSingle(document.body, '.layout-topbar');
 
@@ -172,7 +173,7 @@ export class AppDocSectionNav implements OnInit {
     }
 
     scrollToLabelById(id: string) {
-        if (typeof document !== undefined) {
+        if (typeof document !== 'undefined') {
             const label = document.getElementById(id);
             this.location.go(this.location.path().split('#')[0] + '#' + id);
             setTimeout(() => {

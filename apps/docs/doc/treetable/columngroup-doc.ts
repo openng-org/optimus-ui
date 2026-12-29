@@ -10,7 +10,7 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
     imports: [TreeTableModule, DeferredDemo, AppCode],
     template: `
         <div class="card">
-            <p-deferred-demo (load)="loadDemoData()">
+            <p-deferred-demo (loaded)="loadDemoData()">
                 <p-treetable [value]="sales" [scrollable]="true" [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header>
                         <tr>

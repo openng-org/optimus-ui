@@ -1,8 +1,6 @@
 import type { Config } from 'tailwindcss';
 
-const convert = (color: string): string => {
-    return `color-mix(in srgb, ${color} calc(100% * <alpha-value>), transparent)`;
-};
+const convert = (color: string): string => `color-mix(in srgb, ${color} calc(100% * <alpha-value>), transparent)`;
 
 export default {
     extend: {

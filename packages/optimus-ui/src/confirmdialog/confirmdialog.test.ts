@@ -5,6 +5,7 @@ import { By } from '@angular/platform-browser';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
 import { Dialog } from '@openng/optimus-ui/dialog';
+import type { ConfirmDialogPassThrough } from '@openng/optimus-ui/types/confirmdialog';
 import { ConfirmDialog } from './confirmdialog';
 
 // Basic ConfirmDialog Component Test
@@ -334,9 +335,10 @@ describe('ConfirmDialog', () => {
             expect(dialogElement).toBeTruthy();
         });
 
-        it('should have proper data attributes', () => {
+        it('should pass the alertdialog role to the dialog without repeating it on the host', () => {
             const dialogElement = fixture.debugElement.query(By.css('p-dialog'));
-            expect(dialogElement.nativeElement.getAttribute('role')).toBe('alertdialog');
+            expect(dialogElement.componentInstance.role).toBe('alertdialog');
+            expect(dialogElement.nativeElement.hasAttribute('role')).toBe(false);
         });
     });
 
@@ -935,8 +937,15 @@ describe('ConfirmDialog', () => {
             await accessibilityFixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            const dialog = accessibilityFixture.debugElement.query(By.css('p-dialog'));
-            expect(dialog.nativeElement.getAttribute('role')).toBe('alertdialog');
+            const alertDialogs = document.querySelectorAll('[role="alertdialog"]');
+            expect(alertDialogs.length).toBe(1);
+
+            const alertDialog = alertDialogs[0] as HTMLElement;
+            expect(alertDialog.tagName).not.toBe('P-DIALOG');
+
+            const labelledBy = alertDialog.getAttribute('aria-labelledby');
+            expect(labelledBy).toBeTruthy();
+            expect(document.getElementById(labelledBy!)?.textContent?.trim()).toBe('Accessibility Test');
         });
 
         it('should handle aria labels for buttons', async () => {
@@ -1317,18 +1326,14 @@ describe('ConfirmDialog', () => {
             class TestPTCase4Component {
                 isVisible = false;
                 pt = {
-                    pcDialog: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    message: ({ instance }: any) => {
-                        return {
-                            style: {
-                                color: instance?.visible ? 'black' : 'gray'
-                            }
-                        };
-                    }
+                    pcDialog: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    message: ({ instance }: any) => ({
+                        style: {
+                            color: instance?.visible ? 'black' : 'gray'
+                        }
+                    })
                 };
 
                 constructor(private confirmationService: ConfirmationService) {}
@@ -1640,5 +1645,56 @@ describe('ConfirmDialog', () => {
                 expect(component.onDestroyCalled).toBe(true);
             });
         });
+    });
+});
+
+describe('ConfirmDialog PassThrough sections', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [ConfirmDialog],
+        providers: [ConfirmationService],
+        template: `<p-confirmdialog [pt]="pt" />`
+    })
+    class TestPassThroughConfirmDialogComponent {
+        // Typed on purpose: every section, root included, takes a class string or an attributes object.
+        pt: ConfirmDialogPassThrough = {
+            root: 'ROOT_CLASS',
+            header: { class: 'HEADER_CLASS' },
+            content: 'CONTENT_CLASS'
+        };
+
+        constructor(public confirmationService: ConfirmationService) {}
+    }
+
+    let fixture: ComponentFixture<TestPassThroughConfirmDialogComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPassThroughConfirmDialogComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestPassThroughConfirmDialogComponent);
+        fixture.detectChanges();
+
+        fixture.componentInstance.confirmationService.confirm({ header: 'Confirm', message: 'Are you sure?' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        fixture.detectChanges();
+    });
+
+    const section = (name: string) => document.querySelector(`.p-confirmdialog[data-pc-section="${name}"], .p-confirmdialog [data-pc-section="${name}"]`) as HTMLElement;
+
+    it('should apply a class given to the root section to the dialog element', () => {
+        const root = section('root');
+
+        expect(root.classList.contains('ROOT_CLASS')).toBe(true);
+        expect(root.hasAttribute('root')).toBe(false);
+    });
+
+    it('should apply the classes given to the header and content sections', () => {
+        expect(section('header').classList.contains('HEADER_CLASS')).toBe(true);
+        expect(section('content').classList.contains('CONTENT_CLASS')).toBe(true);
     });
 });

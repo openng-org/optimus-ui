@@ -168,9 +168,7 @@ export class AppDocPtTable {
         return d as PtOptionItem[];
     });
 
-    hasOptions = computed(() => {
-        return this.normalizedData().some((item) => item.options && item.options.length > 0);
-    });
+    hasOptions = computed(() => this.normalizedData().some((item) => item.options && item.options.length > 0));
 
     filterVisibleItems(items: PtOptionItem[]): PtOptionItem[] {
         return items.filter((item) => item.label !== 'hooks' && item.label !== 'transition' && !item.label.includes('hidden'));

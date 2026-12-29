@@ -1233,11 +1233,9 @@ describe('Chip', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.label ? 'HAS_LABEL' : 'NO_LABEL'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.label ? 'HAS_LABEL' : 'NO_LABEL'
+                    })
                 });
                 await fixture.whenStable();
 
@@ -1249,11 +1247,9 @@ describe('Chip', () => {
                 await fixture.whenStable();
 
                 fixture.componentRef.setInput('pt', {
-                    label: ({ instance }: any) => {
-                        return {
-                            'data-removable': instance?.removable ? 'true' : 'false'
-                        };
-                    }
+                    label: ({ instance }: any) => ({
+                        'data-removable': instance?.removable ? 'true' : 'false'
+                    })
                 });
                 await fixture.whenStable();
 

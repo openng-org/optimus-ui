@@ -65,7 +65,8 @@ const classes = {
     day: ({ instance, date }) => {
         let selectedDayClass = '';
 
-        if (instance.isRangeSelection() && instance.isSelected(date) && date.selectable) {
+        // Other-month days show the range even when `selectOtherMonths` is off, unless they are disabled for another reason.
+        if (instance.isRangeSelection() && instance.isSelected(date) && (date.selectable || (date.otherMonth && instance.isSelectable(date.day, date.month, date.year, false)))) {
             const startDate = instance.value[0];
             const endDate = instance.value[1];
 

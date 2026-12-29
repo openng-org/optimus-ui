@@ -1226,16 +1226,14 @@ describe('InputMask', () => {
         describe('Case 4: Use variables from instance', () => {
             it('should apply PT using instance variables for pcInputText', () => {
                 const pt = {
-                    pcInputText: ({ instance }: any) => {
-                        return {
-                            root: {
-                                class: {
-                                    PT_DISABLED: instance?.disabled,
-                                    PT_READONLY: instance?.readonly
-                                }
+                    pcInputText: ({ instance }: any) => ({
+                        root: {
+                            class: {
+                                PT_DISABLED: instance?.disabled,
+                                PT_READONLY: instance?.readonly
                             }
-                        };
-                    }
+                        }
+                    })
                 };
 
                 fixture.componentRef.setInput('pt', pt);
@@ -1251,13 +1249,11 @@ describe('InputMask', () => {
 
             it('should apply PT using instance variables for clearIcon', () => {
                 const pt = {
-                    clearIcon: ({ instance }: any) => {
-                        return {
-                            style: {
-                                color: instance?.showClear ? 'green' : 'red'
-                            }
-                        };
-                    }
+                    clearIcon: ({ instance }: any) => ({
+                        style: {
+                            color: instance?.showClear ? 'green' : 'red'
+                        }
+                    })
                 };
 
                 fixture.componentRef.setInput('pt', pt);
@@ -1278,15 +1274,13 @@ describe('InputMask', () => {
                 let clickedValue = '';
 
                 const pt = {
-                    pcInputText: ({ instance }: any) => {
-                        return {
-                            root: {
-                                onclick: () => {
-                                    clickedValue = instance.value || 'clicked';
-                                }
+                    pcInputText: ({ instance }: any) => ({
+                        root: {
+                            onclick: () => {
+                                clickedValue = instance.value || 'clicked';
                             }
-                        };
-                    }
+                        }
+                    })
                 };
 
                 fixture.componentRef.setInput('pt', pt);
@@ -1305,13 +1299,11 @@ describe('InputMask', () => {
                 let clearIconClicked = false;
 
                 const pt = {
-                    clearIcon: () => {
-                        return {
-                            onclick: () => {
-                                clearIconClicked = true;
-                            }
-                        };
-                    }
+                    clearIcon: () => ({
+                        onclick: () => {
+                            clearIconClicked = true;
+                        }
+                    })
                 };
 
                 fixture.componentRef.setInput('pt', pt);

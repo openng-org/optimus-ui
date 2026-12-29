@@ -35,6 +35,7 @@ import { Ripple } from '@openng/optimus-ui/ripple';
 import { Nullable } from '@openng/optimus-ui/ts-helpers';
 import { PaginatorDropdownItemTemplateContext, PaginatorPassThrough, PaginatorState, PaginatorTemplateContext } from '@openng/optimus-ui/types/paginator';
 import { PaginatorStyle } from './style/paginatorstyle';
+import { Subscription } from 'rxjs';
 
 const PAGINATOR_INSTANCE = new InjectionToken<Paginator>('PAGINATOR_INSTANCE');
 
@@ -85,7 +86,7 @@ const PAGINATOR_INSTANCE = new InjectionToken<Paginator>('PAGINATOR_INSTANCE');
                         type="button"
                         [class]="cx('page', { pageLink })"
                         [attr.aria-label]="getPageAriaLabel(pageLink)"
-                        [attr.aria-current]="pageLink - 1 == getPage() ? 'page' : undefined"
+                        [attr.aria-current]="pageLink - 1 === getPage() ? 'page' : undefined"
                         (click)="onPageLinkClick($event, pageLink - 1)"
                         pRipple
                     >
@@ -208,7 +209,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Number of page links to display.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) pageLinkSize: number = 5;
+    @Input({ transform: (value: unknown) => numberAttribute(value, 5) }) pageLinkSize: number = 5;
     /**
      * Style class of the component.
      * @deprecated since v20.0.0, use `class` instead.
@@ -264,7 +265,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Number of total records.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) totalRecords: number = 0;
+    @Input({ transform: (value: unknown) => numberAttribute(value, 0) }) totalRecords: number = 0;
     /**
      * Data count to display per page.
      * @group Props
@@ -314,7 +315,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
      * Zero-relative number of the first row to be displayed.
      * @group Props
      */
-    @Input() get first(): number {
+    @Input({ transform: (value: unknown) => numberAttribute(value, 0) }) get first(): number {
         return this._first;
     }
 
@@ -384,6 +385,8 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
 
     paginatorState: any;
 
+    translationSubscription: Nullable<Subscription>;
+
     _first: number = 0;
 
     _page: number = 0;
@@ -402,6 +405,13 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
 
     onInit() {
         this.updatePaginatorState();
+        this.translationSubscription = this.config.translationObserver.subscribe(() => {
+            this.cd.markForCheck();
+        });
+    }
+
+    onDestroy() {
+        this.translationSubscription?.unsubscribe();
     }
 
     onAfterContentInit(): void {
@@ -517,7 +527,7 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
             end = Math.min(numberOfPages - 1, start + visiblePages - 1);
 
         //check when approaching to last page
-        var delta = this.pageLinkSize - (end - start + 1);
+        let delta = this.pageLinkSize - (end - start + 1);
         start = Math.max(0, start - delta);
 
         return [start, end];
@@ -542,11 +552,11 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
     }
 
     changePage(p: number): void {
-        var pc = this.getPageCount();
+        let pc = this.getPageCount();
 
         if (p >= 0 && p < pc) {
             this._first = this.rows * p;
-            var state = {
+            let state = {
                 page: p,
                 first: this.first,
                 rows: this.rows,
