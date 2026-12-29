@@ -704,18 +704,10 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             const prefixRegex = this._prefix ? new RegExp(this._prefix, '') : /(?:)/;
             const currencyRegex = this._currency ? new RegExp(this._currency as RegExp | string, '') : /(?:)/;
 
-            filteredText = text
-                .replace(suffixRegex, '')
-                .replace(prefixRegex, '')
-                .trim()
-                .replace(/\s/g, '')
-                .replace(currencyRegex, '')
-                .replace(this._group, '')
-                .replace(/\p{Bidi_Control}/gu, '')
-                .replace(this._minusSign, '-')
-                .replace(this._decimal, '.')
-                .replace(this._numeral, this._index);
+            filteredText = text.replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group, '').replace(this._decimal, '.').replace(this._numeral, this._index);
         }
+
+        filteredText = filteredText.replace(/\p{Bidi_Control}/gu, '').replace(this._minusSign, '-');
 
         if (filteredText) {
             if (filteredText === '-')
