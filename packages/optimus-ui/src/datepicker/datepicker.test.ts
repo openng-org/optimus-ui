@@ -582,6 +582,52 @@ describe('DatePicker', () => {
             expect(component.value()).toEqual(new Date(view === 'month' ? 2027 : 2026, 0, 2));
         });
 
+        it.each([
+            { key: 'Home', which: 36, expected: '0-3-1' },
+            { key: 'End', which: 35, expected: '0-3-30' },
+            { key: 'PageUp', which: 33, expected: '0-2-15' },
+            { key: 'PageDown', which: 34, expected: '0-4-15' }
+        ])('moves focus with $key in year 0', async ({ key, which, expected }) => {
+            const date = new Date();
+            date.setHours(0, 0, 0, 0);
+            date.setFullYear(0, 2, 15);
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('numberOfMonths', 3);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            component.writeValue(date);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            document.body.appendChild(host);
+            try {
+                const initial = host.querySelector<HTMLElement>('[data-date="0-3-15"]')!;
+                initial.tabIndex = 0;
+                initial.focus();
+                const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'which', { value: which });
+                initial.dispatchEvent(event);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe(expected);
+            } finally {
+                host.remove();
+            }
+        });
+
+        it('rejects a calendar day that rolls forward in the local time zone', () => {
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('disabledDays', [6]);
+            fixture.detectChanges();
+
+            const localDate = component.formatDateMetaToDate.bind(component);
+            vi.spyOn(component, 'formatDateMetaToDate').mockImplementation((date) => localDate(date.year === 2011 && date.month === 11 && date.day === 30 ? { ...date, day: 31 } : date));
+
+            expect(component.isSelectable(29, 11, 2011, false)).toBe(true);
+            expect(component.isSelectable(30, 11, 2011, false)).toBe(false);
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);

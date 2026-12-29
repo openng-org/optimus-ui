@@ -1750,7 +1750,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return formattedValue;
     }
 
-    formatDateMetaToDate(dateMeta: DatePickerDay): Date {
+    formatDateMetaToDate(dateMeta: Pick<DatePickerDay, 'year' | 'month' | 'day'>): Date {
         const date = new Date(0);
         date.setHours(0, 0, 0, 0);
         date.setFullYear(dateMeta.year, dateMeta.month, dateMeta.day);
@@ -2094,7 +2094,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             validDay = !this.isDayDisabled(day, month, year);
         }
 
-        return validMin && validMax && validDate && validDay;
+        if (!validMin || !validMax || !validDate || !validDay) {
+            return false;
+        }
+
+        const localDate = this.formatDateMetaToDate({ year, month, day });
+        return localDate.getFullYear() === year && localDate.getMonth() === month && localDate.getDate() === day;
     }
 
     isDateDisabled(day: number, month: number, year: number): boolean {
@@ -2367,7 +2372,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             // page up
             case 33: {
                 cellContent.tabIndex = '-1';
-                const dateToFocus = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, currentDate.getDate());
+                const dateToFocus = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() - 1, day: currentDate.getDate() });
                 const focusKey = this.formatDateKey(dateToFocus);
                 this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
                 event.preventDefault();
@@ -2377,7 +2382,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             // page down
             case 34: {
                 cellContent.tabIndex = '-1';
-                const dateToFocus = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, currentDate.getDate());
+                const dateToFocus = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() + 1, day: currentDate.getDate() });
                 const focusKey = this.formatDateKey(dateToFocus);
                 this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
                 event.preventDefault();
@@ -2386,7 +2391,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //home
             case 36:
-                const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const firstDayDate = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth(), day: 1 });
                 const firstDayDateKey = this.formatDateKey(firstDayDate);
                 const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}']:not(.p-disabled):not(.p-ink)`);
                 if (firstDayCell) {
@@ -2399,7 +2404,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //end
             case 35:
-                const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                const lastDayDate = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() + 1, day: 0 });
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
                 const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
                 if (lastDayCell) {
@@ -2584,11 +2589,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 this._focusKey.set(focusKey);
                 this.navBackward(event);
             } else {
-                let prevMonthContainer = this.contentViewChild()!.nativeElement.children[groupIndex - 1];
+                let prevMonthContainer = this.contentViewChild()!.nativeElement.querySelectorAll('[data-pc-section="calendar"]')[groupIndex - 1];
                 if (focusKey) {
                     const firstDayCell = <any>findSingle(prevMonthContainer, focusKey);
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
+                    if (firstDayCell) {
+                        firstDayCell.tabIndex = '0';
+                        firstDayCell.focus();
+                    }
                 } else {
                     let cells = <any>find(prevMonthContainer, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
                     let focusCell = cells[cells.length - 1];
@@ -2602,11 +2609,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 this._focusKey.set(focusKey);
                 this.navForward(event);
             } else {
-                let nextMonthContainer = this.contentViewChild()!.nativeElement.children[groupIndex + 1];
+                let nextMonthContainer = this.contentViewChild()!.nativeElement.querySelectorAll('[data-pc-section="calendar"]')[groupIndex + 1];
                 if (focusKey) {
                     const firstDayCell = <any>findSingle(nextMonthContainer, focusKey);
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
+                    if (firstDayCell) {
+                        firstDayCell.tabIndex = '0';
+                        firstDayCell.focus();
+                    }
                 } else {
                     let focusCell = <any>findSingle(nextMonthContainer, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
                     focusCell.tabIndex = '0';
