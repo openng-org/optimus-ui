@@ -1865,7 +1865,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getDaysCountInMonth(month: number, year: number) {
-        return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        const lastDay = new Date(0);
+        lastDay.setUTCFullYear(year, month + 1, 0);
+        return lastDay.getUTCDate();
     }
 
     getDaysCountInPrevMonth(month: number, year: number) {

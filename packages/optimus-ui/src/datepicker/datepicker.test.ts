@@ -503,6 +503,34 @@ describe('DatePicker', () => {
             expect(component.value()).toEqual(initial);
         });
 
+        it('opens February in year 0 when only the leap day is selectable', async () => {
+            const leapDay = new Date();
+            leapDay.setHours(0, 0, 0, 0);
+            leapDay.setFullYear(0, 1, 29);
+
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('minDate', leapDay);
+            fixture.componentRef.setInput('maxDate', leapDay);
+            component.writeValue(leapDay);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            host.querySelector<HTMLButtonElement>('[data-pc-section="selectmonth"]')!.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const february = host.querySelectorAll<HTMLElement>('[data-pc-section="month"]')[1];
+            expect(february.getAttribute('data-p-disabled')).toBe('false');
+            activateWithKey(february, 'Enter');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.querySelector('[data-pc-section="month"]')).toBeNull();
+            expect(host.querySelector('td[aria-label="29"] [data-pc-section="day"]')).not.toBeNull();
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);
