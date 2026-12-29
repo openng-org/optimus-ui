@@ -5054,8 +5054,10 @@ export class ReorderableRowHandle extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('reorderableRowHandle'));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('reorderableRowHandle'));
     }
 
     _componentStyle = inject(TableStyle);
@@ -5081,8 +5083,10 @@ export class ReorderableRow extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('reorderableRow'));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('reorderableRow'));
     }
 
     index = input<number | undefined>(undefined, { alias: 'pReorderableRow' });

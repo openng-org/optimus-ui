@@ -454,6 +454,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     constructor() {
         super();
 
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
+
         // What `ngOnChanges` did: one pass per change detection over the inputs that changed. The previous values are
         // kept here, and nothing but the bound inputs is tracked.
         let previous: {
@@ -583,11 +585,6 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     onInit() {
         this.setInitialState();
-    }
-
-    onAfterViewChecked() {
-        // Not in `afterEveryRender`: render hooks never run on the server, and the host attributes belong in the SSR markup
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
     }
 
     onAfterViewInit() {
