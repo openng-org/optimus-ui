@@ -3027,9 +3027,6 @@
   "packages/optimus-ui/src/inputnumber/inputnumber.ts": {
     "@angular-eslint/template/eqeqeq": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/inputnumber/style/inputnumberstyle.ts": {
