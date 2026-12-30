@@ -7,6 +7,7 @@ import {
     ElementRef,
     forwardRef,
     inject,
+    linkedSignal,
     input,
     NgModule,
     numberAttribute,
@@ -466,7 +467,10 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     focused = signal<Nullable<boolean>>(undefined);
 
-    private readonly fractionEdit = signal<{ text: string; value: number } | undefined>(undefined);
+    private readonly fractionEdit = linkedSignal({
+        source: () => [this.numberFormat(), this.format(), this.prefix(), this.suffix()],
+        computation: (): { text: string; value: number } | undefined => undefined
+    });
 
     groupChar = computed<string>(() => {
         const formatter = new Intl.NumberFormat(this.locale(), { useGrouping: true });
@@ -1265,7 +1269,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     isNumeralChar(char: string) {
-        if (char.length === 1 && (this._numeral().test(char) || this.inputDecimal.test(char) || (this.format() && this._group().test(char)) || this._minusSign().test(char) || char === '-')) {
+        if (char.length === 1 && ((!this.format() && /^[0-9]$/.test(char)) || this._numeral().test(char) || this.inputDecimal.test(char) || (this.format() && this._group().test(char)) || this._minusSign().test(char) || char === '-')) {
             this.resetRegex();
             return true;
         }
