@@ -204,10 +204,15 @@ describe('InputNumber', () => {
             { affix: 'suffix', key: 'Backspace', whole: true },
             { affix: 'suffix', key: 'Delete', whole: true },
             { affix: 'prefix', key: 'Backspace', whole: false },
-            { affix: 'suffix', key: 'Delete', whole: false }
-        ])('deletes the $affix-equal value on $key with whole=$whole', async ({ affix, key, whole }) => {
+            { affix: 'suffix', key: 'Delete', whole: false },
+            { affix: 'prefix', key: 'Backspace', whole: false, otherAffix: true },
+            { affix: 'suffix', key: 'Delete', whole: false, otherAffix: true }
+        ])('deletes the $affix-equal value on $key with whole=$whole, otherAffix=$otherAffix', async ({ affix, key, whole, otherAffix = false }) => {
             fixture.componentRef.setInput('locale', 'en-US');
             fixture.componentRef.setInput(affix, '12');
+            if (otherAffix) {
+                fixture.componentRef.setInput(affix === 'prefix' ? 'suffix' : 'prefix', affix === 'prefix' ? ' kg' : 'Q: ');
+            }
             component.writeValue(12);
             fixture.detectChanges();
 
@@ -216,8 +221,15 @@ describe('InputNumber', () => {
             component.registerOnChange((value: number | null) => (modelValue = value));
             input.focus();
             await fixture.whenStable();
-            expect(input.value).toBe('12');
-            input.setSelectionRange(whole ? 0 : 1, 2);
+            const shown = otherAffix ? (affix === 'prefix' ? '12 kg' : 'Q: 12') : '12';
+            expect(input.value).toBe(shown);
+            if (otherAffix) {
+                const lastDigit = shown.indexOf('12') + 1;
+                const caret = key === 'Backspace' ? lastDigit + 1 : lastDigit;
+                input.setSelectionRange(caret, caret);
+            } else {
+                input.setSelectionRange(whole ? 0 : 1, 2);
+            }
             await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
             fixture.detectChanges();
 
