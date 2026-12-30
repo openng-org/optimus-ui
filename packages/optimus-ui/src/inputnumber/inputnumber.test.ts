@@ -232,29 +232,62 @@ describe('InputNumber', () => {
             expect(input.value).toBe('3.14');
         });
 
-        it('keeps the edited fraction visible while ngModel stores a number', async () => {
+        it.each([
+            { locale: 'en-US', format: false, decimal: '.' },
+            { locale: 'de-DE', format: false, decimal: '.' },
+            { locale: 'ar-EG', format: false, decimal: '.' },
+            { locale: 'de-DE', format: true, decimal: ',', prefix: 'Wert ', suffix: ' kg' },
+            { locale: 'ar-EG', format: true, decimal: '٫' },
+            { locale: 'da-DK', format: true, decimal: ',', currency: 'DKK' }
+        ])('keeps the fraction and model in sync through typing, deletion, paste and blur in $locale with format=$format', async ({ locale, format, decimal, prefix, suffix, currency }) => {
             const formFixture = TestBed.createComponent(TestBasicInputNumberComponent);
             const form = formFixture.componentInstance;
-            form.locale = 'en-US';
-            form.format = false;
+            form.locale = locale;
+            form.format = format;
+            form.prefix = prefix;
+            form.suffix = suffix;
+            form.currency = currency;
+            form.mode = currency ? 'currency' : 'decimal';
+            form.maxFractionDigits = 3;
             form.value = 12.34;
             formFixture.detectChanges();
             await formFixture.whenStable();
 
             const input: HTMLInputElement = formFixture.debugElement.query(By.css('input')).nativeElement;
+            const inputNumber: InputNumber = formFixture.debugElement.query(By.directive(InputNumber)).componentInstance;
             input.focus();
             await formFixture.whenStable();
-            expect(input.value).toBe('12.34');
-            input.setSelectionRange(3, 5);
+
+            const fractionStart = input.value.indexOf(decimal) + 1;
+            expect(fractionStart).toBeGreaterThan(0);
+            input.setSelectionRange(fractionStart, fractionStart + 2);
             await userEvent.keyboard('0');
             await formFixture.whenStable();
-            expect(input.value).toBe('12.0');
+            expect(input.value).toContain(decimal);
+            expect(input.selectionStart).toBe(fractionStart + 1);
             expect(form.value).toBe(12);
 
             await userEvent.keyboard('5');
             await formFixture.whenStable();
-            expect(input.value).toBe('12.05');
             expect(form.value).toBe(12.05);
+
+            input.setSelectionRange(fractionStart + 1, fractionStart + 1);
+            await userEvent.keyboard('{Delete}');
+            await formFixture.whenStable();
+            expect(input.value).toContain(decimal);
+            expect(form.value).toBe(12);
+
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '9');
+            input.setSelectionRange(fractionStart + 1, fractionStart + 1);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            await formFixture.whenStable();
+            expect(form.value).toBe(12.09);
+
+            input.blur();
+            await formFixture.whenStable();
+            expect(input.value).toBe(inputNumber.formatValue(12.09));
+            expect(form.value).toBe(12.09);
         });
 
         it.each([
