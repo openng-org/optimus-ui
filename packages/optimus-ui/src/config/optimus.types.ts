@@ -97,6 +97,19 @@ export type ThemeConfigType = {
     };
 };
 
+/**
+ * One path of an icon, filled with `currentColor`. A string is the path data (`d`); the object form sets
+ * `fill-rule="evenodd"` on the path.
+ */
+export type IconPath = string | { d: string; fillRule: 'evenodd' };
+
+/** The artwork of an icon, as path data: no SVG markup is parsed or injected. */
+export interface IconDef {
+    /** The `viewBox` of the icon, e.g. `'0 0 24 24'`. The rendered size stays the size of the icon. */
+    viewBox: string;
+    paths: IconPath[];
+}
+
 export interface GlobalPassThrough {
     accordion?: AccordionPassThrough;
     autoComplete?: AutoCompletePassThrough;

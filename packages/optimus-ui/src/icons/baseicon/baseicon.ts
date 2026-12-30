@@ -1,10 +1,22 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, inject, Input, ViewEncapsulation } from '@angular/core';
 import { cn } from '@openng/optimus-ui-utils';
 import { BaseComponent } from '@openng/optimus-ui/basecomponent';
+import type { IconDef, IconPath } from '@openng/optimus-ui/config';
 import { BaseIconStyle } from './style/baseiconstyle';
 
+/**
+ * The template shared by every icon: it renders the paths of the icon, filled with the text colour.
+ */
+export const ICON_TEMPLATE = `
+    @for (path of builtin.paths; track $index) {
+        <svg:path [attr.d]="pathData(path)" [attr.fill-rule]="pathFillRule(path)" fill="currentColor" />
+    }
+`;
+
+const NO_ICON: IconDef = { viewBox: '0 0 14 14', paths: [] };
+
 @Component({
-    template: ` <ng-content></ng-content> `,
+    template: ICON_TEMPLATE,
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
@@ -12,9 +24,9 @@ import { BaseIconStyle } from './style/baseiconstyle';
     host: {
         width: '14',
         height: '14',
-        viewBox: '0 0 14 14',
         fill: 'none',
         xmlns: 'http://www.w3.org/2000/svg',
+        '[attr.viewBox]': 'builtin.viewBox',
         '[class]': 'getClassNames()'
     }
 })
@@ -22,6 +34,19 @@ export class BaseIcon extends BaseComponent {
     @Input({ transform: booleanAttribute }) spin: boolean = false;
 
     _componentStyle = inject(BaseIconStyle);
+
+    /**
+     * The built-in artwork of the icon. Subclasses with their own template keep the default: no paths in a 14x14 box.
+     */
+    protected readonly builtin: IconDef = NO_ICON;
+
+    protected pathData(path: IconPath): string {
+        return typeof path === 'string' ? path : path.d;
+    }
+
+    protected pathFillRule(path: IconPath): string | null {
+        return typeof path === 'string' ? null : path.fillRule;
+    }
 
     getClassNames() {
         return cn('p-icon', {
