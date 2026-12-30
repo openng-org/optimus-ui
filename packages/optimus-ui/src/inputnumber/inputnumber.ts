@@ -1387,23 +1387,43 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     private restoreRangeCaret(input: HTMLInputElement, prefix: string, insertedText: string, trailingText: string) {
         const formatted = this.format();
-        const groupExpr = formatted ? `(?:${this.escapeRegExp(this.groupChar())})?` : '';
-        const findEnd = (text: string, value: string, rawPrefix = false) => {
+        const group = formatted ? this.groupChar() : '';
+        const groupExpr = group ? `(?:${this.escapeRegExp(group)})?` : '';
+        const isDigit = (char: string | undefined) => char !== undefined && /^[0-9]$/.test(char);
+        const makePattern = (text: string, scope: 'prefix' | 'suffix' | 'numeric') => {
             const normalized = text.replace(this._numeral(), this._index());
-            const displayed = formatted && !rawPrefix ? normalized.replace('.', this._decimalChar()).replace('-', this.minusChar()) : normalized;
-            const pattern = Array.from(displayed, (char) => {
-                // The fractional part can retain ASCII digits after an edit.
-                const localized = formatted && /^[0-9]$/.test(char) ? this.numerals()[Number(char)] : char;
-                return localized === char ? this.escapeRegExp(char) : `(?:${char}|${this.escapeRegExp(localized)})`;
-            }).join(rawPrefix ? '' : groupExpr);
-            const match = new RegExp(rawPrefix ? '^' + pattern : pattern).exec(value);
+            const displayed = formatted && scope === 'numeric' ? normalized.replace('.', this._decimalChar()).replace('-', this.minusChar()) : normalized;
+            const chars = Array.from(displayed);
+            // Grouping can move across an edit boundary without changing the retained digits.
+            const literals = chars.filter((char, index) => {
+                if (scope === 'numeric' || char !== group) {
+                    return true;
+                }
+
+                const afterDigit = isDigit(chars[index - 1]) || (scope === 'suffix' && index === 0);
+                const beforeDigit = isDigit(chars[index + 1]) || (scope === 'prefix' && index === chars.length - 1);
+                return !(afterDigit && beforeDigit);
+            });
+
+            return literals
+                .map((char, index) => {
+                    // The fractional part can retain ASCII digits after an edit.
+                    const localized = formatted && isDigit(char) ? this.numerals()[Number(char)] : char;
+                    const literal = localized === char ? this.escapeRegExp(char) : `(?:${char}|${this.escapeRegExp(localized)})`;
+                    const betweenDigits = isDigit(literals[index - 1]) && isDigit(char);
+                    return (betweenDigits ? groupExpr : '') + literal;
+                })
+                .join('');
+        };
+        const findEnd = (pattern: string, value: string) => {
+            const match = new RegExp(pattern).exec(value);
             return match ? match.index + match[0].length : undefined;
         };
 
-        const prefixEnd = input.value.startsWith(prefix) ? prefix.length : (findEnd(prefix, input.value, true) ?? findEnd(this.parseValue(prefix)?.toString() ?? '', input.value));
-        const trailingStart = trailingText && input.value.endsWith(trailingText) ? input.value.length - trailingText.length : undefined;
+        const prefixEnd = input.value.startsWith(prefix) ? prefix.length : (findEnd('^' + makePattern(prefix, 'prefix'), input.value) ?? findEnd(makePattern(this.parseValue(prefix)?.toString() ?? '', 'numeric'), input.value));
+        const trailingStart = trailingText && input.value.endsWith(trailingText) ? input.value.length - trailingText.length : formatted && trailingText ? new RegExp(makePattern(trailingText, 'suffix') + '$').exec(input.value)?.index : undefined;
         const insertionEnd = trailingStart !== undefined && (prefixEnd === undefined || prefixEnd <= trailingStart) ? trailingStart : undefined;
-        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(insertedText, input.value.slice(prefixEnd, insertionEnd));
+        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(makePattern(insertedText, 'numeric'), input.value.slice(prefixEnd, insertionEnd));
         const suffix = formatted ? this.suffixChar() : '';
         const editableEnd = input.value.length - (suffix && input.value.endsWith(suffix) ? suffix.length : 0);
         const caret = prefixEnd !== undefined && insertedEnd !== undefined ? prefixEnd + insertedEnd : (insertionEnd ?? editableEnd);
