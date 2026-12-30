@@ -198,6 +198,45 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { end: 6, expected: '12.9' },
+            { end: 5, expected: '12.95' },
+            { end: 3, expected: '12.945' }
+        ])('replaces the full fractional selection ending at $end', ({ end, expected }) => {
+            fixture.componentRef.setInput('locale', 'fr-FR');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', 3);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = '12.345';
+            input.setSelectionRange(3, end);
+            component.onInputKeyPress({ which: '9'.charCodeAt(0), code: 'Digit9', preventDefault: () => {} } as unknown as KeyboardEvent);
+
+            expect(input.value).toBe(expected);
+            expect(input.selectionStart).toBe(4);
+            expect(input.selectionEnd).toBe(4);
+        });
+
+        it.each([undefined, '5'])('checks the full unformatted fraction with suffix %s configured', (suffix) => {
+            fixture.componentRef.setInput('locale', 'fr-FR');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('suffix', suffix);
+            fixture.componentRef.setInput('maxFractionDigits', 3);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = '12.345';
+            input.setSelectionRange(3, 4);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '98');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+
+            expect(input.value).toBe('12.345');
+            expect(input.selectionStart).toBe(3);
+            expect(input.selectionEnd).toBe(4);
+        });
+
+        it.each([
             { previous: '5', pasted: '1.234', maxFractionDigits: 3, expected: '51.234' },
             { previous: '', pasted: '1.234', maxFractionDigits: 2, expected: '' },
             { previous: '', pasted: '1.234', maxFractionDigits: 0, expected: '' },
