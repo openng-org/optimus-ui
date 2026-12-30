@@ -1967,6 +1967,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
 
                 if (!selected) {
                     if (!this.isRowSelectable(rowData, rowIndex)) {
+                        this.preventSelectionSetterPropagation = false;
                         return;
                     }
 
