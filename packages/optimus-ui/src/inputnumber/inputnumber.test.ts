@@ -199,6 +199,123 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { affix: undefined, key: 'Delete' },
+            { affix: 'prefix', key: 'Delete' },
+            { affix: 'suffix', key: 'Backspace' }
+        ])('updates the model when $key removes the only integer digit with affix $affix', async ({ affix, key }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('minFractionDigits', 2);
+            if (affix) {
+                fixture.componentRef.setInput(affix, '1');
+            }
+            component.writeValue(1);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue: number | null = 1;
+            component.registerOnChange((edited: number | null) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe('1.00');
+            input.setSelectionRange(key === 'Backspace' ? 1 : 0, key === 'Backspace' ? 1 : 0);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+            expect(input.value).toBe('');
+            expect(modelValue).toBeNull();
+        });
+
+        it.each([
+            { affix: 'prefix', action: 'Backspace' },
+            { affix: 'suffix', action: 'Backspace' },
+            { affix: 'prefix', action: 'blur' },
+            { affix: 'suffix', action: 'blur' },
+            { affix: 'prefix', action: 'Enter' },
+            { affix: 'suffix', action: 'Enter' }
+        ])('keeps the numeric model when $action acts on a value equal to its omitted $affix', async ({ affix, action }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('minFractionDigits', 2);
+            fixture.componentRef.setInput(affix, '12');
+            component.writeValue(12);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue = 12;
+            component.registerOnChange((edited: number) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe('12.00');
+            if (action === 'blur') {
+                input.blur();
+            } else {
+                input.setSelectionRange(input.value.length, input.value.length);
+                await userEvent.keyboard(action === 'Enter' ? '{Enter}' : '{Backspace}');
+            }
+            fixture.detectChanges();
+
+            expect(input.value).toBe('12.00');
+            expect(modelValue).toBe(12);
+        });
+
+        it.each([
+            { affix: 'prefix', previous: '12.34 kg', during: '12.3412.30 kg', decimal: 2 },
+            { affix: 'suffix', previous: 'Rs. 12.34', during: 'Rs. 12.3012.34', decimal: 6 }
+        ])('keeps the decimal and caret in the number when an omitted $affix becomes visible', async ({ affix, previous, during, decimal }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, '12.34');
+            fixture.componentRef.setInput(affix === 'prefix' ? 'suffix' : 'prefix', affix === 'prefix' ? ' kg' : 'Rs. ');
+            component.writeValue(12.34);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue = 12.34;
+            component.registerOnChange((edited: number) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe(previous);
+            input.setSelectionRange(decimal + 2, decimal + 3);
+            await userEvent.keyboard('0');
+            fixture.detectChanges();
+            expect(input.value).toBe(during);
+            expect(modelValue).toBe(12.3);
+
+            await userEvent.keyboard('5');
+            fixture.detectChanges();
+            expect(input.value).toBe(component.formatValue(12.305));
+            expect(modelValue).toBe(12.305);
+        });
+
+        it.each([
+            { affix: 'prefix', key: 'Backspace', value: 12.34 },
+            { affix: 'prefix', key: 'Delete', value: 12.34 },
+            { affix: 'suffix', key: 'Backspace', value: 12.34 },
+            { affix: 'suffix', key: 'Delete', value: 12.34 },
+            { affix: 'prefix', key: 'Backspace', value: 56.78 },
+            { affix: 'suffix', key: 'Delete', value: 56.78 }
+        ])('keeps the decimal beside fraction digits with a matching or displayed $affix on $key', async ({ affix, key, value }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, '12.34');
+            fixture.componentRef.setInput(affix === 'prefix' ? 'suffix' : 'prefix', affix === 'prefix' ? ' kg' : 'Rs. ');
+            component.writeValue(value);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const display = input.value;
+            let modelValue = value;
+            component.registerOnChange((edited: number) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            const decimal = display.indexOf(String(value)) + 2;
+            const caret = key === 'Backspace' ? decimal + 1 : decimal;
+            input.setSelectionRange(caret, caret);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+
+            expect(input.value).toBe(display);
+            expect(modelValue).toBe(value);
+            expect(input.selectionStart).toBe(key === 'Backspace' ? decimal : decimal + 1);
+        });
+
+        it.each([
             { affix: 'prefix', key: 'Backspace', whole: true },
             { affix: 'prefix', key: 'Delete', whole: true },
             { affix: 'suffix', key: 'Backspace', whole: true },
