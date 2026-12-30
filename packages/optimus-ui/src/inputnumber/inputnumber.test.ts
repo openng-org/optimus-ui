@@ -199,6 +199,74 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { affix: 'prefix', value: 12, start: 1, end: 2, key: '1', caret: 4, edited: 11, continued: 115 },
+            { affix: 'prefix', value: 12, start: 1, end: 2, key: '9', caret: 4, edited: 19, continued: 195 },
+            { affix: 'suffix', value: 12, start: 0, end: 1, key: '2', caret: 1, edited: 22, continued: 252 },
+            { affix: 'prefix', value: 11, start: 3, end: 4, key: '2', caret: 2, edited: 12, continued: 125 },
+            { affix: 'suffix', value: 22, start: 0, end: 1, key: '1', caret: 1, edited: 12, continued: 152 }
+        ])('keeps the caret in the edited number when a numeric $affix appears or disappears', async ({ affix, value, start, end, key, caret, edited, continued }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, '12');
+            component.writeValue(value);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue = value;
+            component.registerOnChange((number: number) => (modelValue = number));
+            input.focus();
+            await fixture.whenStable();
+            input.setSelectionRange(start, end);
+            await userEvent.keyboard(key);
+            fixture.detectChanges();
+
+            expect(input.value).toBe(component.formatValue(edited));
+            expect(input.selectionStart).toBe(caret);
+            expect(modelValue).toBe(edited);
+
+            await userEvent.keyboard('5');
+            fixture.detectChanges();
+            expect(input.value).toBe(component.formatValue(continued));
+            expect(modelValue).toBe(continued);
+        });
+
+        it.each([
+            { affix: 'prefix', format: true, end: 3, expected: 12.3 },
+            { affix: 'suffix', format: true, end: 3, expected: 12.3 },
+            { affix: undefined, format: true, end: 3, expected: 12.3 },
+            { affix: 'prefix', format: false, end: 3, expected: 12.3 },
+            { affix: 'prefix', format: true, end: 4, expected: 5.5 },
+            { affix: 'suffix', format: true, end: 4, expected: 5.5 }
+        ])('applies maxFractionDigits to the whole replacement with $affix, format=$format and selection end=$end', async ({ affix, format, end, expected }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', format);
+            fixture.componentRef.setInput('maxFractionDigits', 1);
+            if (affix) {
+                fixture.componentRef.setInput(affix, '12.3');
+            }
+            component.writeValue(12.3);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue = 12.3;
+            component.registerOnChange((edited: number) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe('12.3');
+            input.setSelectionRange(0, end);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '5.5');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            fixture.detectChanges();
+            expect(modelValue).toBe(expected);
+            expect(input.value).toBe(component.formatValue(expected));
+
+            input.blur();
+            await fixture.whenStable();
+            expect(modelValue).toBe(expected);
+            expect(input.value).toBe(component.formatValue(expected));
+        });
+
+        it.each([
             { affix: 'prefix', text: '12.34', start: 0, end: 4 },
             { affix: 'suffix', text: '12.34', start: 0, end: 4 },
             { affix: 'prefix', text: 'Rs. ', start: 0, end: 8 },
