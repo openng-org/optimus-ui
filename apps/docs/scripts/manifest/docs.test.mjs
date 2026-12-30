@@ -49,6 +49,15 @@ describe('manifest docs pages', () => {
         assert.match(script.examples.typescript, /transforms that survive optimization/);
         assert.match(script.examples.typescript, /throw new Error/);
     });
+
+    it('preserves multiple command examples from the same document', () => {
+        const installation = manifest.guides.find((guide) => guide.name === 'installation');
+        const ngadd = installation.sections.find((section) => section.id === 'ngadd-');
+
+        assert.match(ngadd.examples.command, /ng add @openng\/optimus-ui/);
+        assert.match(ngadd.examples.command, /ng add @openng\/optimus-ui --theme=Lara/);
+        assert.match(ngadd.examples.command, /ng add @openng\/optimus-ui --skip-install/);
+    });
 });
 
 describe('renderComponent', () => {

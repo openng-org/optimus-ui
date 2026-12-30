@@ -299,9 +299,14 @@ function extractCodeFromFile(content) {
         const command = extractBetweenBackticks(codeContent, 'command:');
         const scss = extractBetweenBackticks(codeContent, 'scss:');
 
-        if (typescript) examples.typescript = typescript;
-        if (command) examples.command = command;
-        if (scss) examples.scss = scss;
+        const appendExample = (language, value) => {
+            if (!value) return;
+            examples[language] = examples[language] ? `${examples[language]}\n\n${value}` : value;
+        };
+
+        appendExample('typescript', typescript);
+        appendExample('command', command);
+        appendExample('scss', scss);
     }
 
     return Object.keys(examples).length > 0 ? examples : null;
