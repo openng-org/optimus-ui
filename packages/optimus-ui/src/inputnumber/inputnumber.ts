@@ -1142,9 +1142,14 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     getCharIndexes(val: string) {
         const decimalCharIndex = val.search(this.inputDecimal);
-        this._decimal.lastIndex = 0;
+        this.inputDecimal.lastIndex = 0;
         const minusCharIndex = val.search(this._minusSign);
         this._minusSign.lastIndex = 0;
+
+        if (!this.format) {
+            return { decimalCharIndex, minusCharIndex, suffixCharIndex: -1, currencyCharIndex: -1 };
+        }
+
         const suffixCharIndex = val.search(this._suffix as RegExp);
         (this._suffix as RegExp).lastIndex = 0;
         const currencyCharIndex = val.search(this._currency as RegExp);
@@ -1193,8 +1198,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 if (!text.includes('.') && selectionStart + text.length - (decimalCharIndex + 1) <= maxFractionDigits) {
                     const charIndex = currencyCharIndex >= selectionStart ? currencyCharIndex - 1 : suffixCharIndex >= selectionStart ? suffixCharIndex : inputValue.length;
 
-                    newValueStr = inputValue.slice(0, selectionStart) + text + inputValue.slice(selectionStart + text.length, charIndex) + inputValue.slice(charIndex);
-                    this.updateValue(event, newValueStr, text, operation);
+                    const remainderStart = selectionStart === selectionEnd ? selectionStart + text.length : selectionEnd;
+                    newValueStr = inputValue.slice(0, selectionStart) + text + inputValue.slice(remainderStart, charIndex) + inputValue.slice(charIndex);
+                    if (this.getDecimalLength(newValueStr) <= maxFractionDigits) {
+                        this.updateValue(event, newValueStr, text, operation);
+                    }
                 }
             } else {
                 newValueStr = this.insertText(inputValue, text, selectionStart, selectionEnd);
@@ -1489,6 +1497,10 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     getDecimalLength(value: string) {
         if (value) {
+            if (!this.format) {
+                return value.split('.')[1]?.length ?? 0;
+            }
+
             const valueSplit = value.split(this.inputDecimal);
 
             if (valueSplit.length === 2) {
