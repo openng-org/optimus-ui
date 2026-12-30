@@ -199,6 +199,78 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { zeros: '00', key: 'Backspace', select: false, remaining: '12.0', expected: '12.05' },
+            { zeros: '0', key: 'Backspace', select: false, remaining: '12.', expected: '12.5' },
+            { zeros: '0', key: 'Delete', select: false, remaining: '12.', expected: '12.5' },
+            { zeros: '00', key: 'Delete', select: true, remaining: '12.', expected: '12.5' },
+            { zeros: '00', key: 'Backspace', select: false, remaining: '12.0', expected: '12.05', format: true }
+        ])('keeps the decimal after $key on an edited fraction of $zeros (selected=$select, format=$format)', async ({ zeros, key, select, remaining, expected, format = false }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', format);
+            component.writeValue(12.34);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.focus();
+            input.setSelectionRange(3, 5);
+            await userEvent.keyboard(zeros);
+            fixture.detectChanges();
+            expect(input.value).toBe('12.' + zeros);
+
+            if (select) {
+                input.setSelectionRange(3, input.value.length);
+            } else if (key === 'Delete') {
+                input.setSelectionRange(3, 3);
+            }
+            await userEvent.keyboard(key === 'Delete' ? '{Delete}' : '{Backspace}');
+            fixture.detectChanges();
+            expect(input.value).toBe(remaining);
+
+            await userEvent.keyboard('5');
+            fixture.detectChanges();
+            expect(input.value).toBe(expected);
+        });
+
+        it.each([
+            { change: 'locale', nextValue: 'de-DE', expected: '12' },
+            { change: 'prefix', nextValue: 'EUR ', expected: 'EUR 12' },
+            { change: 'format', nextValue: false, expected: '12' }
+        ])('clears retained trailing zeros when $change changes', async ({ change, nextValue, expected }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            component.writeValue(12.34);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.focus();
+            input.setSelectionRange(3, 5);
+            await userEvent.keyboard('0');
+            fixture.detectChanges();
+            expect(input.value).toBe('12.0');
+
+            fixture.componentRef.setInput(change, nextValue);
+            fixture.detectChanges();
+            expect(input.value).toBe(expected);
+            input.dispatchEvent(new FocusEvent('blur'));
+            expect(input.value).toBe(expected);
+            expect(component.parseValue(input.value)).toBe(12);
+        });
+
+        it.each(['Backspace', 'Delete'])('accepts a localized digit then deletes its ASCII display with %s in unformatted input', (key) => {
+            fixture.componentRef.setInput('locale', 'ar-EG');
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            component.onInputKeyPress({ which: '٥'.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('5');
+            const caret = key === 'Backspace' ? 1 : 0;
+            input.setSelectionRange(caret, caret);
+            input.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+            expect(input.value).toBe('');
+        });
+
+        it.each([
             { locale: 'en-US', format: true, prefix: undefined, decimal: '.' },
             { locale: 'en-US', format: true, prefix: 'Rs. ', decimal: '.' },
             { locale: 'de-DE', format: true, prefix: 'Rs. ', decimal: ',' },

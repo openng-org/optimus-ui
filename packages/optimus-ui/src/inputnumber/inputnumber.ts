@@ -526,7 +526,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     onChanges(simpleChange: SimpleChanges) {
         const props = ['locale', 'localeMatcher', 'mode', 'currency', 'currencyDisplay', 'useGrouping', 'minFractionDigits', 'maxFractionDigits', 'prefix', 'suffix'];
-        if (props.some((p) => !!simpleChange[p])) {
+        const formatOptionsChanged = props.some((prop) => !!simpleChange[prop]);
+        if (formatOptionsChanged || simpleChange['format']) {
+            this.fractionEdit.set(undefined);
+        }
+        if (formatOptionsChanged) {
             this.updateConstructParser();
         }
     }
@@ -1336,7 +1340,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     isNumeralChar(char: string) {
-        if (char.length === 1 && (this._numeral.test(char) || this.inputDecimal.test(char) || (this.format && this._group.test(char)) || this._minusSign.test(char) || char === '-')) {
+        if (char.length === 1 && ((!this.format && /^[0-9]$/.test(char)) || this._numeral.test(char) || this.inputDecimal.test(char) || (this.format && this._group.test(char)) || this._minusSign.test(char) || char === '-')) {
             this.resetRegex();
             return true;
         }
@@ -1356,15 +1360,20 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         if (valueStr != null) {
             const input: HTMLInputElement = this.input.nativeElement;
             const currentValue = input.value;
-            const decimalIndex = operation === 'insert' || operation === 'range-insert' ? this.getDisplayedDecimalIndex(currentValue) : -1;
+            const decimalIndex = this.getDisplayedDecimalIndex(currentValue);
             const editsFraction = decimalIndex !== -1 && (input.selectionStart ?? 0) > decimalIndex;
             const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
             let newValue = this.parseValue(valueStr);
             newValue = !newValue && !this.allowEmpty ? 0 : newValue;
             this.updateInput(newValue, insertedValueStr, operation, valueStr);
-            // Preserve the typed zeros during renders while the model holds the numeric value.
-            if (editsFraction && this.getDecimalLength(input.value) > this.getDecimalLength(this.formatValue(newValue)) && this.parseValue(input.value) === newValue) {
-                this.fractionEdit.set({ text: input.value, value: newValue });
+            if (editsFraction && this.parseValue(input.value) === newValue) {
+                const formatted = this.formatValue(newValue);
+                const retainsZeros = this.getDecimalLength(input.value) > this.getDecimalLength(formatted);
+                const retainsDecimal = this.getDisplayedDecimalIndex(input.value) !== -1 && this.getDisplayedDecimalIndex(formatted) === -1;
+                // Keep the editable fraction through renders while the model holds the numeric value.
+                if (retainsZeros || retainsDecimal) {
+                    this.fractionEdit.set({ text: input.value, value: newValue });
+                }
             }
             this.handleOnInput(event, currentValue, newValue, range);
         }
