@@ -1083,7 +1083,10 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 const localized = this.format || (decimal !== '' && decimal !== '.' && data.includes(decimal));
                 const filteredData = localized ? this.parseValue(data, true) : (this.parseValue(data, false) ?? this.parseValue(data, true));
                 if (filteredData != null) {
-                    this.insert(event, filteredData.toString());
+                    const text = filteredData.toString();
+                    if (this.format || this.fitsFractionLimit(text)) {
+                        this.insert(event, text);
+                    }
                 }
             }
         }
@@ -1200,10 +1203,21 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
     }
 
+    private fitsFractionLimit(text: string) {
+        const [mantissa, exponent = '0'] = text.split('e');
+        const fractionDigits = (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
+        return fractionDigits <= this.numberFormat.resolvedOptions().maximumFractionDigits;
+    }
+
     insertText(value: string, text: string, start: number, end: number) {
         let textSplit = text === '.' ? text : text.split('.');
 
         if (textSplit.length === 2) {
+            if (!this.format) {
+                const inserted = value.slice(0, start) + text + value.slice(end);
+                return this.parseValue(inserted) !== null && this.fitsFractionLimit(inserted) ? inserted : null;
+            }
+
             const decimalCharIndex = value.slice(start, end).search(this.inputDecimal);
             this._decimal.lastIndex = 0;
             return decimalCharIndex > 0 ? value.slice(0, start) + this.formatValue(text) + value.slice(end) : value || this.formatValue(text);
@@ -1437,19 +1451,19 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     private restoreRangeCaret(input: HTMLInputElement, prefix: string, insertedText: string) {
         const formatted = this.format;
         const groupExpr = formatted ? `(?:${this.escapeRegExp(this.groupChar)})?` : '';
-        const findEnd = (text: string, value: string) => {
+        const findEnd = (text: string, value: string, rawPrefix = false) => {
             const normalized = text.replace(this._numeral, this._index);
-            const displayed = formatted ? normalized.replace('.', this._decimalChar).replace('-', this.minusChar) : normalized;
+            const displayed = formatted && !rawPrefix ? normalized.replace('.', this._decimalChar).replace('-', this.minusChar) : normalized;
             const pattern = Array.from(displayed, (char) => {
                 // The fractional part can retain ASCII digits after an edit.
                 const localized = formatted && /^[0-9]$/.test(char) ? this.numerals[Number(char)] : char;
                 return localized === char ? this.escapeRegExp(char) : `(?:${char}|${this.escapeRegExp(localized)})`;
-            }).join(groupExpr);
-            const match = new RegExp(pattern).exec(value);
+            }).join(rawPrefix ? '' : groupExpr);
+            const match = new RegExp(rawPrefix ? '^' + pattern : pattern).exec(value);
             return match ? match.index + match[0].length : undefined;
         };
 
-        const prefixEnd = input.value.startsWith(prefix) ? prefix.length : findEnd(this.parseValue(prefix)?.toString() ?? '', input.value);
+        const prefixEnd = input.value.startsWith(prefix) ? prefix.length : (findEnd(prefix, input.value, true) ?? findEnd(this.parseValue(prefix)?.toString() ?? '', input.value));
         const insertedEnd = prefixEnd === undefined ? undefined : findEnd(insertedText, input.value.slice(prefixEnd));
         const suffix = formatted ? this.suffixChar : '';
         const editableEnd = input.value.length - (suffix && input.value.endsWith(suffix) ? suffix.length : 0);
