@@ -197,6 +197,45 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it('keeps the caret before the retained integer when a grouping separator disappears', () => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const typeDigit = (digit: string) => {
+                component.onInputKeyPress({ which: digit.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            };
+
+            input.value = '1,234';
+            input.setSelectionRange(0, 1);
+            typeDigit('0');
+            expect(input.value).toBe('234');
+            expect(input.selectionStart).toBe(0);
+            typeDigit('9');
+            expect(input.value).toBe('9,234');
+        });
+
+        it.each([undefined, 3])('keeps the caret inside a negative grouped currency value (maxFractionDigits=%s)', (maxFractionDigits) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('mode', 'currency');
+            fixture.componentRef.setInput('currency', 'USD');
+            fixture.componentRef.setInput('maxFractionDigits', maxFractionDigits);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const typeDigit = (digit: string) => {
+                component.onInputKeyPress({ which: digit.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            };
+
+            input.value = component.formatValue(-1234);
+            input.setSelectionRange(input.value.indexOf('34.'), input.value.length);
+            typeDigit('5');
+            expect(input.value).toBe(component.formatValue(-125));
+            expect(input.selectionStart).toBe(input.value.indexOf('.'));
+            typeDigit('9');
+            expect(input.value).toBe(component.formatValue(-1259));
+        });
+
         it.each(['5', ' kg'])('counts fractional digits before the formatted suffix %s', (suffix) => {
             fixture.componentRef.setInput('locale', 'en-US');
             fixture.componentRef.setInput('suffix', suffix);
