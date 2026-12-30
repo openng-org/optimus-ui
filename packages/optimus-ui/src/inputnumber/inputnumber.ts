@@ -643,13 +643,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         let filteredText = text.trim();
 
         if (localized) {
-            const suffix = this.isOmittedAffix(this.suffix(), displayedModel) ? undefined : this._suffix();
-            const prefix = this.isOmittedAffix(this.prefix(), displayedModel) ? undefined : this._prefix();
-            const suffixRegex = suffix ? new RegExp(suffix as RegExp, '') : /(?:)/;
-            const prefixRegex = prefix ? new RegExp(prefix as RegExp, '') : /(?:)/;
+            const suffix = this.suffix();
+            const prefix = this.prefix();
+            const suffixRegex = this.getParseAffix(suffix, this._suffix(), 'suffix', displayedModel);
+            const prefixRegex = this.getParseAffix(prefix, this._prefix(), 'prefix', displayedModel);
             const currencyRegex = this._currency() ? new RegExp(this._currency() as RegExp | string, '') : /(?:)/;
 
-            filteredText = text.replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group(), '').replace(this._decimal(), '.');
+            filteredText = (prefix || suffix ? filteredText : text).replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group(), '').replace(this._decimal(), '.');
         }
 
         filteredText = filteredText
@@ -667,6 +667,17 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         return null;
+    }
+
+    private getParseAffix(configured: string | undefined, fallback: RegExp | string | null | undefined, boundary: 'prefix' | 'suffix', model: Nullable<number>): RegExp {
+        if (this.isOmittedAffix(configured, model)) {
+            return /(?:)/;
+        }
+        if (!configured) {
+            return new RegExp(fallback ?? '', '');
+        }
+
+        return boundary === 'prefix' ? new RegExp('^' + this.escapeRegExp(configured.trimStart())) : new RegExp(this.escapeRegExp(configured.trimEnd()) + '$');
     }
 
     private parseCommittedValue(text: string) {

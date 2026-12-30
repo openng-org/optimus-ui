@@ -199,6 +199,40 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { affix: 'suffix', action: 'blur', start: 12, text: '12', expected: 125 },
+            { affix: 'suffix', action: 'Enter', start: 12, text: '12', expected: 125 },
+            { affix: 'suffix', action: 'Tab', start: 12, text: '12', expected: 125 },
+            { affix: 'suffix', action: 'blur', start: -12, text: '-12', expected: -125 },
+            { affix: 'prefix', action: 'blur', start: 12, text: '12', expected: 125 }
+        ])('parses only the displayed $affix when committing via $action', async ({ affix, action, start, text, expected }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, text);
+            component.writeValue(start);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            let modelValue = start;
+            component.registerOnChange((edited: number) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe(String(start));
+            input.setSelectionRange(input.value.length, input.value.length);
+            await userEvent.keyboard('5');
+            fixture.detectChanges();
+            expect(modelValue).toBe(expected);
+            expect(input.value).toBe(component.formatValue(expected));
+
+            if (action === 'blur') {
+                input.blur();
+            } else {
+                await userEvent.keyboard(action === 'Enter' ? '{Enter}' : '{Tab}');
+            }
+            fixture.detectChanges();
+            expect(input.value).toBe(component.formatValue(expected));
+            expect(modelValue).toBe(expected);
+        });
+
+        it.each([
             { affix: undefined, key: 'Delete' },
             { affix: 'prefix', key: 'Delete' },
             { affix: 'suffix', key: 'Backspace' }
