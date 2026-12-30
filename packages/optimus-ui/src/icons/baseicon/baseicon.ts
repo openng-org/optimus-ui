@@ -26,12 +26,13 @@ const NO_ICON: IconDef = { viewBox: '0 0 14 14', paths: [] };
         height: '14',
         fill: 'none',
         xmlns: 'http://www.w3.org/2000/svg',
-        '[attr.viewBox]': 'icon().viewBox',
+        '[attr.viewBox]': 'viewBox ?? icon().viewBox',
         '[class]': 'getClassNames()'
     }
 })
 export class BaseIcon extends BaseComponent {
     @Input({ transform: booleanAttribute }) spin: boolean = false;
+    @Input() viewBox: string | undefined;
 
     _componentStyle = inject(BaseIconStyle);
 

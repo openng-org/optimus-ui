@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EnvironmentProviders, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideOptimus } from '@openng/optimus-ui/config';
+import { Optimus, provideOptimus } from '@openng/optimus-ui/config';
 
 import { Button, ButtonDirective, ButtonIcon, ButtonLabel } from './button';
 
@@ -1594,11 +1594,17 @@ describe('ButtonDirective loading spinner', () => {
     })
     class LoadingButtonDirectiveHost {}
 
-    async function renderSpinner(providers: EnvironmentProviders[]): Promise<SVGElement | null> {
+    async function createSpinnerFixture(providers: EnvironmentProviders[]): Promise<ComponentFixture<LoadingButtonDirectiveHost>> {
         TestBed.configureTestingModule({ imports: [LoadingButtonDirectiveHost], providers: [provideZonelessChangeDetection(), ...providers] });
 
         const fixture = TestBed.createComponent(LoadingButtonDirectiveHost);
         await fixture.whenStable();
+
+        return fixture;
+    }
+
+    async function renderSpinner(providers: EnvironmentProviders[]): Promise<SVGElement | null> {
+        const fixture = await createSpinnerFixture(providers);
 
         return fixture.nativeElement.querySelector('.p-button-loading-icon svg');
     }
@@ -1619,5 +1625,24 @@ describe('ButtonDirective loading spinner', () => {
         expect(Array.from(paths, (path) => path.getAttribute('d'))).toEqual(['M2 2h20v20H2z', 'M4 4h16v16H4z']);
         expect(paths[1].getAttribute('fill-rule')).toBe('evenodd');
         expect(paths[0].getAttribute('fill')).toBe('currentColor');
+    });
+
+    it('should refresh the mounted spinner when the icons config changes', async () => {
+        const fixture = await createSpinnerFixture([]);
+        const optimus = TestBed.inject(Optimus);
+
+        optimus.icons.set({ spinner: { viewBox: '0 0 24 24', paths: ['M2 2h20v20H2z'] } });
+        await fixture.whenStable();
+
+        let svg = fixture.nativeElement.querySelector('.p-button-loading-icon svg');
+        expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+        expect(svg.querySelector('path').getAttribute('d')).toBe('M2 2h20v20H2z');
+
+        optimus.icons.set({});
+        await fixture.whenStable();
+
+        svg = fixture.nativeElement.querySelector('.p-button-loading-icon svg');
+        expect(svg.getAttribute('viewBox')).toBe('0 0 14 14');
+        expect(svg.querySelector('path').getAttribute('d')).toMatch(/^M6\.99701 14C/);
     });
 });

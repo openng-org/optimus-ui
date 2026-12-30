@@ -254,10 +254,10 @@ function getCodeExamplesFromDemos(componentName, sectionId) {
  */
 function extractCodeFromFile(content) {
     const examples = {};
+    const codeBlockRegex = /([A-Za-z_$][\w$]*)\s*:\s*Code\s*=\s*\{/g;
+    let codeMatch;
 
-    // Look for code: Code = { ... } pattern
-    const codeMatch = content.match(/code:\s*Code\s*=\s*\{/);
-    if (codeMatch) {
+    while ((codeMatch = codeBlockRegex.exec(content)) !== null) {
         const startIndex = codeMatch.index + codeMatch[0].length;
         let braceDepth = 1;
         let endIndex = startIndex;
@@ -272,9 +272,27 @@ function extractCodeFromFile(content) {
 
         // Extract each code type
         const extractBetweenBackticks = (text, prefix) => {
-            const regex = new RegExp(prefix + '\\s*`([\\s\\S]*?)`');
+            const regex = new RegExp(prefix + '\\s*`');
             const match = text.match(regex);
-            return match ? match[1].trim() : null;
+            if (!match) return null;
+
+            let raw = '';
+            for (let i = match.index + match[0].length; i < text.length; i++) {
+                if (text[i] === '\\' && i + 1 < text.length) {
+                    raw += text[i] + text[i + 1];
+                    i++;
+                } else if (text[i] === '`') {
+                    return raw
+                        .replace(/\\([`$\\nrt])/g, (_escape, character) => {
+                            return { n: '\n', r: '\r', t: '\t' }[character] ?? character;
+                        })
+                        .trim();
+                } else {
+                    raw += text[i];
+                }
+            }
+
+            return null;
         };
 
         const typescript = extractBetweenBackticks(codeContent, 'typescript:');

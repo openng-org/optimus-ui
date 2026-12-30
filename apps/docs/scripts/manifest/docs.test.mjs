@@ -38,6 +38,17 @@ describe('manifest docs pages', () => {
         const ids = page('avatar').sections.map((s) => s.id);
         assert.deepEqual(ids.slice(0, 3), ['label', 'icon', 'image']);
     });
+
+    it('includes named code blocks and escaped backticks in guide manifests', () => {
+        const iconset = manifest.guides.find((guide) => guide.name === 'iconset');
+        const script = iconset.sections.find((section) => section.id === 'script-');
+
+        assert.match(script.examples.command, /npm install --save-dev svgo/);
+        assert.match(script.examples.typescript, /Converts a folder of SVG files/);
+        assert.match(script.examples.typescript, /convertStyleToAttrs/);
+        assert.match(script.examples.typescript, /transforms that survive optimization/);
+        assert.match(script.examples.typescript, /throw new Error/);
+    });
 });
 
 describe('renderComponent', () => {

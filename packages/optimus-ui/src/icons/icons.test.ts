@@ -124,12 +124,27 @@ describe('Icons', () => {
         })
         class CustomAppIcon extends BaseIcon {}
 
+        @Component({
+            standalone: true,
+            imports: [CustomAppIcon],
+            template: `<svg data-p-icon="custom-app-icon" viewBox="0 0 24 24"></svg>`
+        })
+        class CustomAppIconHost {}
+
         it('should keep rendering its template in the 14x14 box', () => {
             const element = render(CustomAppIcon);
 
             expect(element.getAttribute('viewBox')).toBe('0 0 14 14');
             expect(element.querySelector('circle')).toBeTruthy();
             expect(element.classList).toContain('p-icon');
+        });
+
+        it('should preserve a static viewBox supplied at the use site', async () => {
+            const fixture = TestBed.createComponent(CustomAppIconHost);
+
+            await fixture.whenStable();
+
+            expect(fixture.nativeElement.querySelector('svg').getAttribute('viewBox')).toBe('0 0 24 24');
         });
     });
 

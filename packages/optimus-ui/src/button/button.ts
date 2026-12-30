@@ -224,6 +224,17 @@ export class ButtonDirective extends BaseComponent {
                 this.setStyleClass();
             }
         });
+
+        effect(() => {
+            this.config.icons();
+            const loading = this.loading;
+            const loadingIcon = this.loadingIcon;
+
+            if (this.initialized && loading && !loadingIcon) {
+                const iconElement = findSingle(this.htmlElement, '[data-pc-section="buttonicon"]');
+                iconElement && this.renderSpinnerIcon(iconElement);
+            }
+        });
     }
 
     /**

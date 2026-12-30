@@ -42,7 +42,10 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith('.svg'))) 
     const { data } = optimize(readFileSync(join(folder, file), 'utf8'), {
         multipass: true,
         floatPrecision: 2,
-        plugins: [{ name: 'preset-default', params: { overrides: { convertShapeToPath: { convertArcs: true } } } }]
+        plugins: [
+            { name: 'convertStyleToAttrs' },
+            { name: 'preset-default', params: { overrides: { convertShapeToPath: { convertArcs: true } } } }
+        ]
     });
 
     // 2. Collect the viewBox and the filled paths.
@@ -61,6 +64,8 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith('.svg'))) 
 
                             if (attrs.skip) {
                                 return;
+                            } else if (attrs.transform && ['svg', 'g', 'path'].includes(node.name)) {
+                                fail('transforms that survive optimization are not supported, convert them to paths first');
                             } else if (node.name === 'svg') {
                                 icon.viewBox = attrs.viewBox ?? \`0 0 \${parseFloat(attrs.width)} \${parseFloat(attrs.height)}\`;
                             } else if (['defs', 'clipPath', 'mask', 'title', 'desc'].includes(node.name)) {

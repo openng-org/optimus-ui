@@ -14,7 +14,7 @@ import { RouterModule } from '@angular/router';
             </p>
             <p class="mt-4">The icons follow the text colour like the built-in ones, so each SVG has to be a single-colour shape:</p>
             <ul class="list-disc pl-6 leading-loose">
-                <li>Filled paths and shapes, such as circles and rectangles, are supported. Groups and transforms are fine.</li>
+                <li>Filled paths and shapes, such as circles and rectangles, are supported. Groups and transforms are fine. Rounded rectangles need to be converted to paths first.</li>
                 <li>Strokes need to be converted to outlines first, for example with <i>Outline stroke</i> in Figma or <i>Stroke to Path</i> in Inkscape.</li>
                 <li>Colours are ignored. Images, text and gradients are not supported.</li>
             </ul>
