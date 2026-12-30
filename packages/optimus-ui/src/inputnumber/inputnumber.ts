@@ -1492,11 +1492,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
         const prefixEnd = input.value.startsWith(prefix) ? prefix.length : (findEnd('^' + makePattern(prefix, 'prefix'), input.value) ?? findEnd(makePattern(this.parseValue(prefix)?.toString() ?? '', 'numeric'), input.value));
         const trailingStart = trailingText && input.value.endsWith(trailingText) ? input.value.length - trailingText.length : formatted && trailingText ? new RegExp(makePattern(trailingText, 'suffix') + '$').exec(input.value)?.index : undefined;
-        const insertionEnd = trailingStart !== undefined && (prefixEnd === undefined || prefixEnd <= trailingStart) ? trailingStart : undefined;
-        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(makePattern(insertedText, 'numeric'), input.value.slice(prefixEnd, insertionEnd));
-        const suffix = formatted ? this.suffixChar : '';
-        const editableEnd = input.value.length - (suffix && input.value.endsWith(suffix) ? suffix.length : 0);
-        const caret = prefixEnd !== undefined && insertedEnd !== undefined ? prefixEnd + insertedEnd : (insertionEnd ?? editableEnd);
+        const displayedPrefix = formatted ? this.prefixChar : '';
+        const editableStart = input.value.startsWith(displayedPrefix) ? displayedPrefix.length : 0;
+        const editableEnd = this.getDisplayedSuffixStart(input.value) ?? input.value.length;
+        const insertionStart = prefixEnd === undefined ? undefined : Math.max(prefixEnd, editableStart);
+        const insertionEnd = trailingStart !== undefined && trailingStart >= (insertionStart ?? editableStart) ? Math.min(trailingStart, editableEnd) : editableEnd;
+        const insertedEnd = insertionStart === undefined ? undefined : findEnd(makePattern(insertedText, 'numeric'), input.value.slice(insertionStart, insertionEnd));
+        const caret = insertionStart !== undefined && insertedEnd !== undefined ? insertionStart + insertedEnd : insertionEnd;
         input.setSelectionRange(caret, caret);
     }
 

@@ -197,6 +197,32 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each(['keypress', 'paste'])('keeps the caret out of a numeric prefix after full replacement by %s', (method) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('prefix', 'Q1: ');
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const typeDigit = (digit: string) => {
+                component.onInputKeyPress({ which: digit.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            };
+
+            input.value = 'Q1: 12';
+            input.setSelectionRange(0, input.value.length);
+            if (method === 'paste') {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', '1');
+                input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            } else {
+                typeDigit('1');
+            }
+
+            expect(input.value).toBe('Q1: 1');
+            expect(input.selectionStart).toBe(input.value.length);
+            typeDigit('5');
+            expect(input.value).toBe('Q1: 15');
+        });
+
         it('keeps the caret before the retained integer when a grouping separator disappears', () => {
             fixture.componentRef.setInput('locale', 'en-US');
             fixture.detectChanges();
