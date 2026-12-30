@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -202,7 +203,7 @@ describe('InputNumber', () => {
             { locale: 'en-US', format: true, prefix: 'Rs. ', decimal: '.' },
             { locale: 'de-DE', format: true, prefix: 'Rs. ', decimal: ',' },
             { locale: 'de-DE', format: false, prefix: undefined, decimal: '.' }
-        ])('preserves the first zero of a replaced fraction in $locale with format=$format', ({ locale, format, prefix, decimal }) => {
+        ])('preserves the first zero of a replaced fraction in $locale with format=$format', async ({ locale, format, prefix, decimal }) => {
             fixture.componentRef.setInput('locale', locale);
             fixture.componentRef.setInput('format', format);
             fixture.componentRef.setInput('prefix', prefix);
@@ -215,14 +216,13 @@ describe('InputNumber', () => {
             component.writeValue(12.34);
             fixture.detectChanges();
             const fractionStart = input.value.lastIndexOf(decimal) + 1;
+            input.focus();
             input.setSelectionRange(fractionStart, input.value.length);
-            component.onInputKeyPress({ which: 48, code: 'Digit0', preventDefault: () => {} } as unknown as KeyboardEvent);
-            fixture.changeDetectorRef.markForCheck();
+            await userEvent.keyboard('0');
             fixture.detectChanges();
             expect(input.value).toBe((prefix ?? '') + '12' + decimal + '0');
             expect(input.selectionStart).toBe(fractionStart + 1);
-            component.onInputKeyPress({ which: 53, code: 'Digit5', preventDefault: () => {} } as unknown as KeyboardEvent);
-            fixture.changeDetectorRef.markForCheck();
+            await userEvent.keyboard('5');
             fixture.detectChanges();
             expect(input.value).toBe(component.formatValue(12.05));
             expect(modelValue).toBe(12.05);
