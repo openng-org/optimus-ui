@@ -200,11 +200,11 @@ describe('InputNumber', () => {
     describe('Selection replacement cursor', () => {
         it.each([
             { affix: 'prefix', key: 'Backspace', range: [1, 2], expected: 12.34 },
-            { affix: 'prefix', key: 'Delete', range: [1, 5], expected: 2.34 },
+            { affix: 'prefix', key: 'Delete', range: [1, 5], expected: 2.34, caret: 4 },
             { affix: 'suffix', key: 'Delete', range: [6, 9], expected: 12.34 },
-            { affix: 'suffix', key: 'Backspace', range: [4, 9], expected: 12.3 },
-            { affix: 'prefix', key: 'Delete', range: [0, 9], expected: null }
-        ])('keeps the $affix intact when $key removes selection $range', async ({ affix, key, range, expected }) => {
+            { affix: 'suffix', key: 'Backspace', range: [4, 9], expected: 12.3, caret: 4 },
+            { affix: 'prefix', key: 'Delete', range: [0, 9], expected: null, caret: 0 }
+        ])('keeps the $affix intact when $key removes selection $range', async ({ affix, key, range, expected, caret }) => {
             fixture.componentRef.setInput('locale', 'en-US');
             fixture.componentRef.setInput(affix, affix === 'prefix' ? 'Q1: ' : ' rev1.');
             component.writeValue(12.34);
@@ -218,6 +218,16 @@ describe('InputNumber', () => {
             fixture.detectChanges();
             expect(input.value).toBe(component.formatValue(expected));
             expect(component.parseValue(input.value)).toBe(expected);
+            if (caret !== undefined) {
+                expect(input.selectionStart).toBe(caret);
+                expect(input.selectionEnd).toBe(caret);
+            }
+
+            if (affix === 'suffix' && caret !== undefined) {
+                await userEvent.keyboard('5');
+                fixture.detectChanges();
+                expect(input.value).toBe(component.formatValue(12.35));
+            }
         });
 
         it.each([
