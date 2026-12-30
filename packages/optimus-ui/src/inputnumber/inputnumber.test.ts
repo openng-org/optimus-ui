@@ -198,6 +198,33 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { format: false, value: 12.34 },
+            { format: true, value: 12.34 },
+            { format: true, value: 12.3 }
+        ])('keeps the caret before the retained integer after a leading zero disappears (format=$format, value=$value)', ({ format, value }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', format);
+            fixture.componentRef.setInput('minFractionDigits', 2);
+            fixture.componentRef.setInput('maxFractionDigits', 3);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            const typeDigit = (digit: string) => {
+                component.onInputKeyPress({ which: digit.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            };
+
+            input.value = component.formatValue(value);
+            input.setSelectionRange(0, 1);
+            typeDigit('0');
+
+            expect(input.value).toBe(component.formatValue(value - 10));
+            expect(input.selectionStart).toBe(0);
+            expect(input.selectionEnd).toBe(0);
+            typeDigit('9');
+            expect(input.value).toBe(component.formatValue(value + 80));
+        });
+
+        it.each([
             { end: 6, expected: '12.9' },
             { end: 5, expected: '12.95' },
             { end: 3, expected: '12.945' }

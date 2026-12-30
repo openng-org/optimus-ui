@@ -1265,20 +1265,20 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         if (valueStr != null) {
             const input: HTMLInputElement = this.input().nativeElement;
             const currentValue = input.value;
-            const rangePrefix = operation === 'range-insert' ? currentValue.slice(0, input.selectionStart ?? 0) : undefined;
+            const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
             let newValue = this.parseValue(valueStr);
             newValue = !newValue && !this.allowEmpty() ? 0 : newValue;
             this.updateInput(newValue, insertedValueStr, operation, valueStr);
-            this.handleOnInput(event, currentValue, newValue, rangePrefix, insertedValueStr ?? '');
+            this.handleOnInput(event, currentValue, newValue, range);
         }
     }
 
-    handleOnInput(event: Event, currentValue: string, newValue: any, rangePrefix?: string, insertedText = '') {
+    handleOnInput(event: Event, currentValue: string, newValue: any, range?: { prefix: string; suffix: string; text: string }) {
         if (this.isValueChanged(currentValue, newValue)) {
             const input: HTMLInputElement = this.input().nativeElement;
             input.value = this.formatValue(newValue);
-            if (rangePrefix !== undefined) {
-                this.restoreRangeCaret(input, rangePrefix, insertedText);
+            if (range) {
+                this.restoreRangeCaret(input, range.prefix, range.text, range.suffix);
             }
             input.setAttribute('aria-valuenow', newValue);
             this.updateModel(event, newValue);
@@ -1353,7 +1353,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             let newLength = newValue.length;
 
             if (operation === 'range-insert') {
-                this.restoreRangeCaret(input.nativeElement, inputValue.slice(0, selectionStart), insertedValueStr);
+                this.restoreRangeCaret(input.nativeElement, inputValue.slice(0, selectionStart), insertedValueStr, inputValue.slice(selectionEnd));
             } else if (newLength === currentLength) {
                 if (operation === 'insert' || operation === 'delete-back-single') input.nativeElement.setSelectionRange(selectionEnd + 1, selectionEnd + 1);
                 else if (operation === 'delete-single') input.nativeElement.setSelectionRange(selectionEnd - 1, selectionEnd - 1);
@@ -1386,7 +1386,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         input.nativeElement.setAttribute('aria-valuenow', value);
     }
 
-    private restoreRangeCaret(input: HTMLInputElement, prefix: string, insertedText: string) {
+    private restoreRangeCaret(input: HTMLInputElement, prefix: string, insertedText: string, trailingText: string) {
         const formatted = this.format();
         const groupExpr = formatted ? `(?:${this.escapeRegExp(this.groupChar())})?` : '';
         const findEnd = (text: string, value: string, rawPrefix = false) => {
@@ -1402,10 +1402,12 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         };
 
         const prefixEnd = input.value.startsWith(prefix) ? prefix.length : (findEnd(prefix, input.value, true) ?? findEnd(this.parseValue(prefix)?.toString() ?? '', input.value));
-        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(insertedText, input.value.slice(prefixEnd));
+        const trailingStart = trailingText && input.value.endsWith(trailingText) ? input.value.length - trailingText.length : undefined;
+        const insertionEnd = trailingStart !== undefined && (prefixEnd === undefined || prefixEnd <= trailingStart) ? trailingStart : undefined;
+        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(insertedText, input.value.slice(prefixEnd, insertionEnd));
         const suffix = formatted ? this.suffixChar() : '';
         const editableEnd = input.value.length - (suffix && input.value.endsWith(suffix) ? suffix.length : 0);
-        const caret = prefixEnd !== undefined && insertedEnd !== undefined ? prefixEnd + insertedEnd : editableEnd;
+        const caret = prefixEnd !== undefined && insertedEnd !== undefined ? prefixEnd + insertedEnd : (insertionEnd ?? editableEnd);
         input.setSelectionRange(caret, caret);
     }
 
