@@ -639,12 +639,14 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return '';
     }
 
-    parseValue(text: any, localized = this.format()) {
+    parseValue(text: any, localized = this.format(), displayedModel?: Nullable<number>) {
         let filteredText = text.trim();
 
         if (localized) {
-            const suffixRegex = this._suffix() ? new RegExp(this._suffix() as RegExp, '') : /(?:)/;
-            const prefixRegex = this._prefix() ? new RegExp(this._prefix() as RegExp, '') : /(?:)/;
+            const suffix = this.isOmittedAffix(this.suffix(), displayedModel) ? undefined : this._suffix();
+            const prefix = this.isOmittedAffix(this.prefix(), displayedModel) ? undefined : this._prefix();
+            const suffixRegex = suffix ? new RegExp(suffix as RegExp, '') : /(?:)/;
+            const prefixRegex = prefix ? new RegExp(prefix as RegExp, '') : /(?:)/;
             const currencyRegex = this._currency() ? new RegExp(this._currency() as RegExp | string, '') : /(?:)/;
 
             filteredText = text.replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group(), '').replace(this._decimal(), '.');
@@ -668,7 +670,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     private parseCommittedValue(text: string) {
-        const value = this.parseValue(text);
+        const value = this.parseValue(text, this.format(), this.value());
         return !this.format() && value === null ? this.parseValue(text, true) : value;
     }
 
@@ -691,7 +693,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     spin(event: Event, dir: number) {
         let step = (this.step() ?? 1) * dir;
-        let currentValue = this.parseValue(this.input().nativeElement.value) || 0;
+        let currentValue = this.parseCommittedValue(this.input().nativeElement.value) || 0;
         let newValue = this.validateValue((currentValue as number) + step);
         const max = this.maxlength();
         if (max && max < this.formatValue(newValue).length) {
@@ -885,7 +887,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                             newValueStr = inputValue.slice(0, selectionStart - 1) + insertedText + inputValue.slice(selectionStart);
                         } else if (decimalCharIndexWithoutPrefix === 1) {
                             newValueStr = inputValue.slice(0, selectionStart - 1) + '0' + inputValue.slice(selectionStart);
-                            newValueStr = (this.parseValue(newValueStr) as number) > 0 ? newValueStr : '';
+                            newValueStr = (this.parseValue(newValueStr, this.format(), this.value()) as number) > 0 ? newValueStr : '';
                         } else {
                             newValueStr = inputValue.slice(0, selectionStart - 1) + inputValue.slice(selectionStart);
                         }
@@ -931,7 +933,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                             newValueStr = inputValue.slice(0, selectionStart) + insertedText + inputValue.slice(selectionStart + 1);
                         } else if (decimalCharIndexWithoutPrefix === 1) {
                             newValueStr = inputValue.slice(0, selectionStart) + '0' + inputValue.slice(selectionStart + 1);
-                            newValueStr = (this.parseValue(newValueStr) as number) > 0 ? newValueStr : '';
+                            newValueStr = (this.parseValue(newValueStr, this.format(), this.value()) as number) > 0 ? newValueStr : '';
                         } else {
                             newValueStr = inputValue.slice(0, selectionStart) + inputValue.slice(selectionStart + 1);
                         }
@@ -994,7 +996,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         const { value, selectionStart, selectionEnd } = this.input().nativeElement;
-        const newValue = this.parseValue(value + char);
+        const newValue = this.parseValue(value + char, this.format(), this.value());
         const newValueStr = newValue != null ? newValue.toString() : '';
         const selectedValue = value.substring(selectionStart as number, selectionEnd as number);
         const selectedValueParsed = this.parseValue(selectedValue);
@@ -1295,10 +1297,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             const decimalIndex = this.getDisplayedDecimalIndex(currentValue);
             const editsFraction = decimalIndex !== -1 && (input.selectionStart ?? 0) > decimalIndex;
             const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
-            let newValue = this.parseValue(valueStr);
+            const replacesInput = input.selectionStart === 0 && input.selectionEnd === currentValue.length;
+            let newValue = this.parseValue(valueStr, this.format(), replacesInput ? undefined : this.value());
             newValue = !newValue && !this.allowEmpty() ? 0 : newValue;
             this.updateInput(newValue, insertedValueStr, operation, valueStr);
-            if (editsFraction && this.parseValue(input.value) === newValue) {
+            if (editsFraction && this.parseValue(input.value, this.format(), newValue) === newValue) {
                 const formatted = this.formatValue(newValue);
                 const retainsZeros = this.getDecimalLength(input.value, newValue) > this.getDecimalLength(formatted, newValue);
                 const retainsDecimal = this.getDisplayedDecimalIndex(input.value, newValue) !== -1 && this.getDisplayedDecimalIndex(formatted, newValue) === -1;
@@ -1337,7 +1340,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         if (newValue != null) {
-            let parsedCurrentValue = typeof currentValue === 'string' ? this.parseValue(currentValue) : currentValue;
+            let parsedCurrentValue = typeof currentValue === 'string' ? this.parseValue(currentValue, this.format(), this.value()) : currentValue;
             return newValue !== parsedCurrentValue;
         }
 
@@ -1503,6 +1506,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return index >= start && index < end;
     }
 
+    private isOmittedAffix(affix: string | undefined, model: Nullable<number>): boolean {
+        // formatValue omits a configured affix when it equals the model.
+        return !!affix && model === Number(affix);
+    }
+
     private getEditableBounds(value: string, model = this.value()) {
         const start = this.getDisplayedPrefixEnd(value, model);
         const end = this.getDisplayedSuffixStart(value, model) ?? value.length;
@@ -1510,9 +1518,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     private getDisplayedPrefixEnd(value: string, model = this.value()): number {
-        const configuredPrefix = this.prefix();
-        // formatValue omits a configured affix when it equals the model.
-        const prefix = this.format() && (!configuredPrefix || model !== Number(configuredPrefix)) ? this.prefixChar() : '';
+        const prefix = this.format() && !this.isOmittedAffix(this.prefix(), model) ? this.prefixChar() : '';
         return prefix && value.startsWith(prefix) ? prefix.length : 0;
     }
 
@@ -1523,8 +1529,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     private getDisplayedSuffixStart(value: string, model = this.value()): number | undefined {
-        const configuredSuffix = this.suffix();
-        const suffix = this.format() && (!configuredSuffix || model !== Number(configuredSuffix)) ? this.suffixChar() : '';
+        const suffix = this.format() && !this.isOmittedAffix(this.suffix(), model) ? this.suffixChar() : '';
         return suffix && value.endsWith(suffix) ? value.length - suffix.length : undefined;
     }
 
