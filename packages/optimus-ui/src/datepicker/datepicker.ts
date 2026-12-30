@@ -1614,14 +1614,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         event.preventDefault();
     }
 
-    onDateSelect(event: Event, dateMeta: DatePickerDay) {
+    onDateSelect(event: Event, dateMeta: DatePickerDay, view: DatePickerTypeView = 'date') {
         if (this.$disabled() || !dateMeta.selectable) {
             event.preventDefault();
             return;
         }
 
         const value = this.value();
-        const view = this.view();
         const remaining =
             this.isMultipleSelection() && Array.isArray(value)
                 ? value.filter((date) => {
@@ -1669,7 +1668,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
 
         if (this.view() === 'month') {
-            this.onDateSelect(event, { year, month: index, day, selectable: true });
+            this.onDateSelect(event, { year, month: index, day, selectable: true }, 'month');
         } else {
             this.currentMonth.set(index);
             this.createMonths(this.currentMonth(), this.currentYear());
@@ -1686,7 +1685,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
 
         if (this.view() === 'year') {
-            this.onDateSelect(event, firstDate);
+            this.onDateSelect(event, firstDate, 'year');
         } else {
             this.currentYear.set(year);
             this.setCurrentView('month');

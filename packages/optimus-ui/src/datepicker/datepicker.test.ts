@@ -729,6 +729,28 @@ describe('DatePicker', () => {
         });
     });
 
+    it.each(['month', 'year'])('adds today alongside another date in the same period in multiple %s view', async (view) => {
+        const today = new Date();
+        const todayAtMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const existing = new Date(today.getFullYear(), today.getMonth(), today.getDate() === 1 ? 2 : 1);
+        testComponent.inline = true;
+        testComponent.showButtonBar = true;
+        testComponent.view = view;
+        testComponent.selectionMode = 'multiple';
+        testComponent.selectedDate = [existing];
+        const onSelect = vi.spyOn(testComponent, 'onDateSelect');
+        const onTodayClick = vi.spyOn(testComponent, 'onDateTodayClick');
+        testFixture.changeDetectorRef.markForCheck();
+        await testFixture.whenStable();
+
+        testFixture.debugElement.query(By.css('button.p-datepicker-today-button')).nativeElement.click();
+        await testFixture.whenStable();
+
+        expect(testComponent.selectedDate).toEqual([existing, todayAtMidnight]);
+        expect(onSelect).toHaveBeenCalledWith(todayAtMidnight);
+        expect(onTodayClick).toHaveBeenCalledTimes(1);
+    });
+
     describe('Component Initialization', () => {
         it('should create', () => {
             expect(component).toBeTruthy();
