@@ -368,7 +368,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     @Input({ transform: (value: unknown) => numberAttribute(value, undefined) }) minFractionDigits: number | undefined;
     /**
      * The maximum number of fraction digits to use. Possible values are from 0 to 20; the default for plain number formatting is the larger of minimumFractionDigits and 3; the default for currency formatting is the larger of minimumFractionDigits and the number of minor unit digits provided by the ISO 4217 currency code list (2 if the list doesn't provide that information).
-     * The decimal separator key is only accepted when this is set to a value greater than 0; without it, typing is limited to integers.
+     * With formatting enabled, typing a decimal separator requires a maximum greater than zero.
+     * With formatting disabled, fraction digits are unrestricted unless a maximum is set.
      * @group Props
      */
     @Input({ transform: (value: unknown) => numberAttribute(value, undefined) }) maxFractionDigits: number | undefined;
@@ -462,6 +463,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     value: Nullable<number>;
 
     private _focused = signal<Nullable<boolean>>(undefined);
+
+    private readonly fractionEdit = signal<{ text: string; value: number } | undefined>(undefined);
 
     get focused(): Nullable<boolean> {
         return this._focused();
@@ -770,6 +773,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     clear() {
+        this.fractionEdit.set(undefined);
         this.value = null;
         this.onModelChange(this.value);
         this.onClear.emit();
@@ -911,6 +915,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
             case 'Tab':
             case 'Enter':
+                this.fractionEdit.set(undefined);
                 newValueStr = this.validateValue(this.parseCommittedValue(this.input.nativeElement.value));
                 this.input.nativeElement.value = this.formatValue(newValueStr);
                 this.input.nativeElement.setAttribute('aria-valuenow', newValueStr);
@@ -1204,7 +1209,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             const operation = selectionStart !== selectionEnd ? 'range-insert' : 'insert';
 
             if (decimalCharIndex > 0 && selectionStart > decimalCharIndex) {
-                if (!text.includes('.') && (!this.format || selectionStart + text.length - (decimalCharIndex + 1) <= maxFractionDigits)) {
+                if (/^[0-9]+$/.test(text.replace(this._numeral, this._index)) && (!this.format || selectionStart + text.length - (decimalCharIndex + 1) <= maxFractionDigits)) {
                     const charIndex = currencyCharIndex >= selectionStart ? currencyCharIndex - 1 : suffixCharIndex >= selectionStart ? suffixCharIndex : inputValue.length;
 
                     const remainderStart = selectionStart === selectionEnd ? selectionStart + text.length : selectionEnd;
@@ -1351,10 +1356,16 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         if (valueStr != null) {
             const input: HTMLInputElement = this.input.nativeElement;
             const currentValue = input.value;
+            const decimalIndex = operation === 'insert' || operation === 'range-insert' ? this.getDisplayedDecimalIndex(currentValue) : -1;
+            const editsFraction = decimalIndex !== -1 && (input.selectionStart ?? 0) > decimalIndex;
             const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
             let newValue = this.parseValue(valueStr);
             newValue = !newValue && !this.allowEmpty ? 0 : newValue;
             this.updateInput(newValue, insertedValueStr, operation, valueStr);
+            // Preserve the typed zeros during renders while the model holds the numeric value.
+            if (editsFraction && this.getDecimalLength(input.value) > this.getDecimalLength(this.formatValue(newValue)) && this.parseValue(input.value) === newValue) {
+                this.fractionEdit.set({ text: input.value, value: newValue });
+            }
             this.handleOnInput(event, currentValue, newValue, range);
         }
     }
@@ -1362,12 +1373,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     handleOnInput(event: Event, currentValue: string, newValue: any, range?: { prefix: string; suffix: string; text: string }) {
         if (this.isValueChanged(currentValue, newValue)) {
             const input: HTMLInputElement = this.input.nativeElement;
-            const formattedValue = this.formatValue(newValue);
-            const decimalIndex = range ? this.getDisplayedDecimalIndex(currentValue) : -1;
-            // Keep trailing fraction zeros during editing so the next digit stays in the fraction.
-            const keepFraction = range && decimalIndex !== -1 && range.prefix.length > decimalIndex && this.getDecimalLength(input.value) > this.getDecimalLength(formattedValue) && this.parseValue(input.value) === newValue;
-            if (!keepFraction) {
-                input.value = formattedValue;
+            if (!this.fractionEdit()) {
+                input.value = this.formatValue(newValue);
                 if (range) {
                     this.restoreRangeCaret(input, range.prefix, range.text, range.suffix);
                 }
@@ -1410,6 +1417,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     updateInput(value: any, insertedValueStr: Nullable<string>, operation: Nullable<string>, valueStr: Nullable<string>) {
+        this.fractionEdit.set(undefined);
         insertedValueStr = insertedValueStr || '';
 
         let inputValue = this.input?.nativeElement.value;
@@ -1579,6 +1587,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     onInputBlur(event: Event) {
+        this.fractionEdit.set(undefined);
         this.focused = false;
 
         const newValueNumber = this.validateValue(this.parseCommittedValue(this.input.nativeElement.value));
@@ -1591,6 +1600,10 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     formattedValue() {
+        const fractionEdit = this.fractionEdit();
+        if (fractionEdit && fractionEdit.value === this.value) {
+            return fractionEdit.text;
+        }
         const val = !this.value && !this.allowEmpty ? 0 : this.value;
         return this.formatValue(val);
     }
@@ -1616,6 +1629,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
      * Writes the value to the control.
      */
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
+        this.fractionEdit.set(undefined);
         this.value = value ? Number(value) : value;
         setModelValue(value);
         this.cd.markForCheck();

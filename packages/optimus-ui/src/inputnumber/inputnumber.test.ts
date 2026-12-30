@@ -212,13 +212,18 @@ describe('InputNumber', () => {
             const input = component.input.nativeElement;
             let modelValue: number | null = null;
             component.registerOnChange((value: number | null) => (modelValue = value));
-            input.value = component.formatValue(12.34);
+            component.writeValue(12.34);
+            fixture.detectChanges();
             const fractionStart = input.value.lastIndexOf(decimal) + 1;
             input.setSelectionRange(fractionStart, input.value.length);
             component.onInputKeyPress({ which: 48, code: 'Digit0', preventDefault: () => {} } as unknown as KeyboardEvent);
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
             expect(input.value).toBe((prefix ?? '') + '12' + decimal + '0');
             expect(input.selectionStart).toBe(fractionStart + 1);
             component.onInputKeyPress({ which: 53, code: 'Digit5', preventDefault: () => {} } as unknown as KeyboardEvent);
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
             expect(input.value).toBe(component.formatValue(12.05));
             expect(modelValue).toBe(12.05);
         });
@@ -640,6 +645,25 @@ describe('InputNumber', () => {
             const expected = component.formatValue(-15);
             expect(input.value).toBe(expected);
             expect(input.selectionStart).toBe(expected.length);
+        });
+
+        it('ignores a paste in exponent notation inside an existing fraction', () => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            component.writeValue(12.34);
+            fixture.detectChanges();
+            input.setSelectionRange(3, 5);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '0.0000001');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            fixture.detectChanges();
+
+            expect(input.value).toBe('12.34');
+            expect(input.selectionStart).toBe(3);
+            expect(input.selectionEnd).toBe(5);
         });
 
         it('preserves the unformatted value when a decimal is pasted inside the fraction', () => {
