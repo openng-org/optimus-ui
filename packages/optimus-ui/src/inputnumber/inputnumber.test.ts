@@ -198,6 +198,77 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each([
+            { affix: 'prefix', key: 'Backspace', range: [1, 2], expected: 12.34 },
+            { affix: 'prefix', key: 'Delete', range: [1, 5], expected: 2.34 },
+            { affix: 'suffix', key: 'Delete', range: [6, 9], expected: 12.34 },
+            { affix: 'suffix', key: 'Backspace', range: [4, 9], expected: 12.3 },
+            { affix: 'prefix', key: 'Delete', range: [0, 9], expected: null }
+        ])('keeps the $affix intact when $key removes selection $range', async ({ affix, key, range, expected }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, affix === 'prefix' ? 'Q1: ' : ' rev1.');
+            component.writeValue(12.34);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.focus();
+            await fixture.whenStable();
+            input.setSelectionRange(range[0], range[1]);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+            expect(input.value).toBe(component.formatValue(expected));
+            expect(component.parseValue(input.value)).toBe(expected);
+        });
+
+        it.each([
+            { locale: 'ar-EG', affix: 'prefix', key: 'Backspace' },
+            { locale: 'ar-EG', affix: 'prefix', key: 'Delete' },
+            { locale: 'ar-EG', affix: 'suffix', key: 'Backspace' },
+            { locale: 'ar-EG', affix: 'suffix', key: 'Delete' },
+            { locale: 'en-US', affix: 'prefix', key: 'Backspace' },
+            { locale: 'en-US', affix: 'suffix', key: 'Delete' }
+        ])('preserves a digit in the $locale $affix on $key and still deletes a number digit next to it', async ({ locale, affix, key }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput(affix, affix === 'prefix' ? 'Q1: ' : ' rev1.');
+            component.writeValue(12.34);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const display = input.value;
+            input.focus();
+            await fixture.whenStable();
+            const affixDigit = affix === 'prefix' ? 1 : display.length - 2;
+            const caret = key === 'Backspace' ? affixDigit + 1 : affixDigit;
+            input.setSelectionRange(caret, caret);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+            expect(input.value).toBe(display);
+            expect(component.parseValue(input.value)).toBe(12.34);
+
+            const valueBoundary = affix === 'prefix' ? 'Q1: '.length : display.length - ' rev1.'.length;
+            input.setSelectionRange(valueBoundary, valueBoundary);
+            await userEvent.keyboard(affix === 'prefix' ? '{Delete}' : '{Backspace}');
+            fixture.detectChanges();
+            expect(input.value).toBe(component.formatValue(affix === 'prefix' ? 2.34 : 12.3));
+        });
+
+        it.each(['Backspace', 'Delete'])('keeps the first unformatted digit editable on %s with a configured prefix', async (key) => {
+            fixture.componentRef.setInput('locale', 'ar-EG');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('prefix', 'Q1: ');
+            component.writeValue(12);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.focus();
+            await fixture.whenStable();
+            const caret = key === 'Backspace' ? 1 : 0;
+            input.setSelectionRange(caret, caret);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+            expect(input.value).toBe('2');
+        });
+
         it.each(['Backspace', 'Delete'])('deletes an ASCII digit retained in a formatted Arabic fraction with %s', async (key) => {
             fixture.componentRef.setInput('locale', 'ar-EG');
             fixture.componentRef.setInput('maxFractionDigits', 3);
