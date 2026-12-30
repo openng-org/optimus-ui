@@ -1033,7 +1033,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 const filteredData = localized ? this.parseValue(data, true) : (this.parseValue(data, false) ?? this.parseValue(data, true));
                 if (filteredData != null) {
                     const text = filteredData.toString();
-                    if (this.format() || this.fitsFractionLimit(text, this.getDecimalLength(this.input().nativeElement.value))) {
+                    if (this.format() || this.fitsFractionLimit(text, this.input().nativeElement.value)) {
                         this.insert(event, text);
                     }
                 }
@@ -1146,7 +1146,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
                     const remainderStart = selectionStart === selectionEnd ? selectionStart + text.length : selectionEnd;
                     newValueStr = inputValue.slice(0, selectionStart) + text + inputValue.slice(remainderStart, charIndex) + inputValue.slice(charIndex);
-                    const fitsFraction = this.format() ? this.getDecimalLength(newValueStr) <= maxFractionDigits : this.fitsFractionLimit(newValueStr, this.getDecimalLength(inputValue));
+                    const fitsFraction = this.format() ? this.getDecimalLength(newValueStr) <= maxFractionDigits : this.fitsFractionLimit(newValueStr, inputValue);
                     if (fitsFraction) {
                         this.updateValue(event, newValueStr, text, operation);
                     }
@@ -1158,15 +1158,17 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
     }
 
-    private fitsFractionLimit(text: string, previousFractionDigits: number) {
+    private fitsFractionLimit(text: string, previousValue: string) {
         const limit = this.getOptions().maximumFractionDigits;
         if (limit == null) {
             return true;
         }
 
-        const [mantissa, exponent = '0'] = text.split('e');
-        const fractionDigits = (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
-        return fractionDigits <= Math.max(limit, previousFractionDigits);
+        const fractionDigits = (value: string) => {
+            const [mantissa, exponent = '0'] = value.trim().split(/[eE]/);
+            return (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
+        };
+        return fractionDigits(text) <= Math.max(limit, fractionDigits(previousValue));
     }
 
     insertText(value: string, text: string, start: number, end: number) {
@@ -1175,7 +1177,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         if (textSplit.length === 2) {
             if (!this.format()) {
                 const inserted = value.slice(0, start) + text + value.slice(end);
-                return this.parseValue(inserted) !== null && this.fitsFractionLimit(inserted, this.getDecimalLength(value)) ? inserted : null;
+                return this.parseValue(inserted) !== null && this.fitsFractionLimit(inserted, value) ? inserted : null;
             }
 
             const decimalCharIndex = value.slice(start, end).search(this.inputDecimal);
@@ -1289,15 +1291,20 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         if (valueStr != null) {
             const input: HTMLInputElement = this.input().nativeElement;
             const currentValue = input.value;
-            const decimalIndex = operation === 'insert' || operation === 'range-insert' ? this.getDisplayedDecimalIndex(currentValue) : -1;
+            const decimalIndex = this.getDisplayedDecimalIndex(currentValue);
             const editsFraction = decimalIndex !== -1 && (input.selectionStart ?? 0) > decimalIndex;
             const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
             let newValue = this.parseValue(valueStr);
             newValue = !newValue && !this.allowEmpty() ? 0 : newValue;
             this.updateInput(newValue, insertedValueStr, operation, valueStr);
-            // Preserve the typed zeros during renders while the model holds the numeric value.
-            if (editsFraction && this.getDecimalLength(input.value) > this.getDecimalLength(this.formatValue(newValue)) && this.parseValue(input.value) === newValue) {
-                this.fractionEdit.set({ text: input.value, value: newValue });
+            if (editsFraction && this.parseValue(input.value) === newValue) {
+                const formatted = this.formatValue(newValue);
+                const retainsZeros = this.getDecimalLength(input.value) > this.getDecimalLength(formatted);
+                const retainsDecimal = this.getDisplayedDecimalIndex(input.value) !== -1 && this.getDisplayedDecimalIndex(formatted) === -1;
+                // Keep the editable fraction through renders while the model holds the numeric value.
+                if (retainsZeros || retainsDecimal) {
+                    this.fractionEdit.set({ text: input.value, value: newValue });
+                }
             }
             this.handleOnInput(event, currentValue, newValue, range);
         }
