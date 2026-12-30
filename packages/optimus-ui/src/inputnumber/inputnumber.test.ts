@@ -199,6 +199,37 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { affix: 'prefix', value: 12, start: 1, end: 2, key: '1', caret: 4, edited: 11, continued: 115 },
+            { affix: 'prefix', value: 12, start: 1, end: 2, key: '9', caret: 4, edited: 19, continued: 195 },
+            { affix: 'suffix', value: 12, start: 0, end: 1, key: '2', caret: 1, edited: 22, continued: 252 },
+            { affix: 'prefix', value: 11, start: 3, end: 4, key: '2', caret: 2, edited: 12, continued: 125 },
+            { affix: 'suffix', value: 22, start: 0, end: 1, key: '1', caret: 1, edited: 12, continued: 152 }
+        ])('keeps the caret in the edited number when a numeric $affix appears or disappears', async ({ affix, value, start, end, key, caret, edited, continued }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, '12');
+            component.writeValue(value);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            let modelValue = value;
+            component.registerOnChange((number: number) => (modelValue = number));
+            input.focus();
+            await fixture.whenStable();
+            input.setSelectionRange(start, end);
+            await userEvent.keyboard(key);
+            fixture.detectChanges();
+
+            expect(input.value).toBe(component.formatValue(edited));
+            expect(input.selectionStart).toBe(caret);
+            expect(modelValue).toBe(edited);
+
+            await userEvent.keyboard('5');
+            fixture.detectChanges();
+            expect(input.value).toBe(component.formatValue(continued));
+            expect(modelValue).toBe(continued);
+        });
+
+        it.each([
             { affix: 'prefix', format: true, end: 3, expected: 12.3 },
             { affix: 'suffix', format: true, end: 3, expected: 12.3 },
             { affix: undefined, format: true, end: 3, expected: 12.3 },

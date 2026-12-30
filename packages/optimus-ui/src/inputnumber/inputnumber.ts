@@ -1322,7 +1322,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             const currentValue = input.value;
             const decimalIndex = this.getDisplayedDecimalIndex(currentValue);
             const editsFraction = decimalIndex !== -1 && (input.selectionStart ?? 0) > decimalIndex;
-            const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
+            const range = operation === 'range-insert' ? { start: input.selectionStart ?? 0, end: input.selectionEnd ?? currentValue.length, text: insertedValueStr ?? '' } : undefined;
             const replacesInput = input.selectionStart === 0 && input.selectionEnd === currentValue.length;
             const replacement = replacesInput && insertedValueStr != null ? this.parseValue(insertedValueStr, false) : undefined;
             const displayedModel = replacesInput ? (typeof replacement === 'number' ? replacement : undefined) : this.value();
@@ -1347,13 +1347,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
     }
 
-    handleOnInput(event: Event, currentValue: string, newValue: any, range?: { prefix: string; suffix: string; text: string }) {
+    handleOnInput(event: Event, currentValue: string, newValue: any, range?: { start: number; end: number; text: string }) {
         if (this.isValueChanged(currentValue, newValue)) {
             const input: HTMLInputElement = this.input().nativeElement;
             if (!this.fractionEdit()) {
                 input.value = this.formatValue(newValue);
                 if (range) {
-                    this.restoreRangeCaret(input, range.prefix, range.text, range.suffix, newValue);
+                    this.restoreRangeCaret(input, currentValue, range, newValue);
                 }
             }
             input.setAttribute('aria-valuenow', newValue);
@@ -1430,7 +1430,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             let newLength = newValue.length;
 
             if (operation === 'range-insert') {
-                this.restoreRangeCaret(input.nativeElement, inputValue.slice(0, selectionStart), insertedValueStr, inputValue.slice(selectionEnd), value);
+                this.restoreRangeCaret(input.nativeElement, inputValue, { start: selectionStart, end: selectionEnd, text: insertedValueStr }, value);
             } else if (newLength === currentLength) {
                 if (operation === 'insert' || operation === 'delete-back-single') input.nativeElement.setSelectionRange(selectionEnd + 1, selectionEnd + 1);
                 else if (operation === 'delete-single') input.nativeElement.setSelectionRange(selectionEnd - 1, selectionEnd - 1);
@@ -1463,7 +1463,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         input.nativeElement.setAttribute('aria-valuenow', value);
     }
 
-    private restoreRangeCaret(input: HTMLInputElement, prefix: string, insertedText: string, trailingText: string, model: Nullable<number>) {
+    private restoreRangeCaret(input: HTMLInputElement, previousValue: string, range: { start: number; end: number; text: string }, model: Nullable<number>) {
         const formatted = this.format();
         const group = formatted ? this.groupChar() : '';
         const groupExpr = group ? `(?:${this.escapeRegExp(group)})?` : '';
@@ -1498,18 +1498,18 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             return match ? match.index + match[0].length : undefined;
         };
 
-        const editableStart = this.getDisplayedPrefixEnd(input.value, model);
-        const parsedPrefix = this.parseValue(prefix);
-        const hasDroppedLeadingZero = parsedPrefix === 0 && this.getDisplayedDecimalIndex(prefix) === -1;
-        const prefixEnd = input.value.startsWith(prefix)
-            ? prefix.length
-            : (findEnd('^' + makePattern(prefix, 'prefix'), input.value) ?? (hasDroppedLeadingZero ? editableStart : findEnd(makePattern(parsedPrefix?.toString() ?? '', 'numeric'), input.value)));
-        const trailingStart = trailingText && input.value.endsWith(trailingText) ? input.value.length - trailingText.length : formatted && trailingText ? new RegExp(makePattern(trailingText, 'suffix') + '$').exec(input.value)?.index : undefined;
-        const editableEnd = this.getDisplayedSuffixStart(input.value, model) ?? input.value.length;
-        const insertionStart = prefixEnd === undefined ? undefined : Math.max(prefixEnd, editableStart);
-        const insertionEnd = trailingStart !== undefined && trailingStart >= (insertionStart ?? editableStart) ? Math.min(trailingStart, editableEnd) : editableEnd;
-        const insertedEnd = insertionStart === undefined ? undefined : findEnd(makePattern(insertedText, 'numeric'), input.value.slice(insertionStart, insertionEnd));
-        const caret = insertionStart !== undefined && insertedEnd !== undefined ? insertionStart + insertedEnd : insertionEnd;
+        const previous = this.getEditableBounds(previousValue);
+        const { start, end } = this.getEditableBounds(input.value, model);
+        const editable = input.value.slice(start, end);
+        const prefix = previousValue.slice(previous.start, Math.min(range.start, previous.end));
+        const trailingText = previousValue.slice(Math.max(range.end, previous.start), previous.end);
+        const parsedPrefix = this.parseValue(previousValue.slice(0, range.start), formatted, this.value());
+        const hasDroppedLeadingZero = parsedPrefix === 0 && prefix.search(this.inputDecimal) === -1;
+        const prefixEnd = editable.startsWith(prefix) ? prefix.length : (findEnd('^' + makePattern(prefix, 'prefix'), editable) ?? (hasDroppedLeadingZero ? 0 : findEnd(makePattern(parsedPrefix?.toString() ?? '', 'numeric'), editable)));
+        const trailingStart = trailingText && editable.endsWith(trailingText) ? editable.length - trailingText.length : formatted && trailingText ? new RegExp(makePattern(trailingText, 'suffix') + '$').exec(editable)?.index : undefined;
+        const insertionEnd = trailingStart !== undefined && trailingStart >= (prefixEnd ?? 0) ? trailingStart : editable.length;
+        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(makePattern(range.text, 'numeric'), editable.slice(prefixEnd, insertionEnd));
+        const caret = start + (prefixEnd !== undefined && insertedEnd !== undefined ? prefixEnd + insertedEnd : insertionEnd);
         input.setSelectionRange(caret, caret);
     }
 
