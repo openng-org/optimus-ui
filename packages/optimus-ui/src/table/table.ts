@@ -1424,6 +1424,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         if (simpleChange.value) {
             if (this.isStateful() && !this.stateRestored && isPlatformBrowser(this.platformId)) {
                 this.restoreState();
+                this.stateRestored = true;
             }
 
             this._value = simpleChange.value.currentValue;

@@ -3053,6 +3053,62 @@ describe('Table restored sort with bound sort inputs', () => {
     });
 });
 
+describe('Table bound sort of a stateful table without a saved state', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows()" stateKey="probe-new-sort-state" [sortField]="sortField()">
+                <ng-template #header>
+                    <tr>
+                        <th pSortableColumn="name">Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestNewBoundSortComponent {
+        rows = signal([
+            { id: 3, name: 'a' },
+            { id: 1, name: 'c' },
+            { id: 2, name: 'b' }
+        ]);
+        sortField = signal<string | undefined>(undefined);
+    }
+
+    afterEach(() => sessionStorage.removeItem('probe-new-sort-state'));
+
+    it('should sort by a new sortField that is bound together with new rows', async () => {
+        sessionStorage.removeItem('probe-new-sort-state');
+        await TestBed.configureTestingModule({
+            imports: [TestNewBoundSortComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestNewBoundSortComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const names = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim());
+
+        fixture.nativeElement.querySelector('th').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(names()).toEqual(['a', 'b', 'c']);
+
+        fixture.componentInstance.sortField.set('id');
+        fixture.componentInstance.rows.set([...fixture.componentInstance.rows(), { id: 0, name: 'd' }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(names()).toEqual(['d', 'c', 'b', 'a']);
+    });
+});
+
 describe('Table totalRecords bound together with new rows', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
