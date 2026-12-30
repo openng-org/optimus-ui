@@ -221,16 +221,16 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onMouseUp(event: MouseEvent) {
-        if (!this.$disabled() && !this.readonly) {
-            if (this.windowMouseMoveListener) {
-                this.windowMouseMoveListener();
-                this.windowMouseUpListener = null;
-            }
+        if (this.windowMouseMoveListener) {
+            this.windowMouseMoveListener();
+        }
+        if (this.windowMouseUpListener) {
+            this.windowMouseUpListener();
+        }
+        this.windowMouseMoveListener = null;
+        this.windowMouseUpListener = null;
 
-            if (this.windowMouseUpListener) {
-                this.windowMouseUpListener();
-                this.windowMouseMoveListener = null;
-            }
+        if (!this.$disabled() && !this.readonly) {
             event.preventDefault();
         }
     }
@@ -245,15 +245,16 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onTouchEnd(event: TouchEvent) {
+        if (this.windowTouchMoveListener) {
+            this.windowTouchMoveListener();
+        }
+        if (this.windowTouchEndListener) {
+            this.windowTouchEndListener();
+        }
+        this.windowTouchMoveListener = null;
+        this.windowTouchEndListener = null;
+
         if (!this.$disabled() && !this.readonly) {
-            if (this.windowTouchMoveListener) {
-                this.windowTouchMoveListener();
-            }
-            if (this.windowTouchEndListener) {
-                this.windowTouchEndListener();
-            }
-            this.windowTouchMoveListener = null;
-            this.windowTouchEndListener = null;
             event.preventDefault();
         }
     }
