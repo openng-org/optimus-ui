@@ -695,12 +695,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             if (this.format) {
                 let formatter = new Intl.NumberFormat(this.locale, this.getOptions());
                 let formattedValue = formatter.format(value);
+                const model = Number(value);
 
-                if (this.prefix && value != this.prefix) {
+                if (this.prefix && !this.isOmittedAffix(this.prefix, model)) {
                     formattedValue = this.prefix + formattedValue;
                 }
 
-                if (this.suffix && value != this.suffix) {
+                if (this.suffix && !this.isOmittedAffix(this.suffix, model)) {
                     formattedValue = formattedValue + this.suffix;
                 }
 
@@ -717,13 +718,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         let filteredText = text.trim();
 
         if (localized) {
-            const suffix = this.isOmittedAffix(this.suffix, displayedModel) ? undefined : this._suffix;
-            const prefix = this.isOmittedAffix(this.prefix, displayedModel) ? undefined : this._prefix;
-            const suffixRegex = suffix ? new RegExp(suffix as RegExp, '') : /(?:)/;
-            const prefixRegex = prefix ? new RegExp(prefix as RegExp, '') : /(?:)/;
+            const suffix = this.suffix;
+            const prefix = this.prefix;
+            const suffixRegex = this.getParseAffix(suffix, this._suffix, 'suffix', displayedModel);
+            const prefixRegex = this.getParseAffix(prefix, this._prefix, 'prefix', displayedModel);
             const currencyRegex = this._currency ? new RegExp(this._currency as RegExp | string, '') : /(?:)/;
 
-            filteredText = text.replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group, '').replace(this._decimal, '.');
+            filteredText = (prefix || suffix ? filteredText : text).replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group, '').replace(this._decimal, '.');
         }
 
         filteredText = filteredText
@@ -741,6 +742,17 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         return null;
+    }
+
+    private getParseAffix(configured: string | undefined, fallback: RegExp | string | null | undefined, boundary: 'prefix' | 'suffix', model: Nullable<number>): RegExp {
+        if (this.isOmittedAffix(configured, model)) {
+            return /(?:)/;
+        }
+        if (!configured) {
+            return new RegExp(fallback ?? '', '');
+        }
+
+        return boundary === 'prefix' ? new RegExp('^' + this.escapeRegExp(configured.trimStart())) : new RegExp(this.escapeRegExp(configured.trimEnd()) + '$');
     }
 
     private parseCommittedValue(text: string) {
@@ -1255,9 +1267,21 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 return this.parseValue(inserted) !== null && this.fitsFractionLimit(inserted, value) ? inserted : null;
             }
 
-            const decimalCharIndex = value.slice(start, end).search(this.inputDecimal);
-            this._decimal.lastIndex = 0;
-            return decimalCharIndex > 0 ? value.slice(0, start) + this.formatValue(text) + value.slice(end) : value || this.formatValue(text);
+            if (start === 0 && end === value.length) {
+                return this.formatValue(text);
+            }
+
+            const bounds = this.getEditableBounds(value);
+            const editableStart = Math.max(start, bounds.start);
+            const editableEnd = Math.min(end, bounds.end);
+            const decimalCharIndex = value.slice(editableStart, editableEnd).search(this.inputDecimal);
+            if (decimalCharIndex <= 0) {
+                return value;
+            }
+
+            const formatted = this.formatValue(text);
+            const replacement = this.getEditableBounds(formatted, Number(text));
+            return value.slice(0, editableStart) + formatted.slice(replacement.start, replacement.end) + value.slice(editableEnd);
         } else if (end - start === value.length) {
             return this.formatValue(text);
         } else if (start === 0) {
@@ -1369,7 +1393,9 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             const editsFraction = decimalIndex !== -1 && (input.selectionStart ?? 0) > decimalIndex;
             const range = operation === 'range-insert' ? { prefix: currentValue.slice(0, input.selectionStart ?? 0), suffix: currentValue.slice(input.selectionEnd ?? currentValue.length), text: insertedValueStr ?? '' } : undefined;
             const replacesInput = input.selectionStart === 0 && input.selectionEnd === currentValue.length;
-            let newValue = this.parseValue(valueStr, this.format, replacesInput ? undefined : this.value);
+            const replacement = replacesInput && insertedValueStr != null ? this.parseValue(insertedValueStr, false) : undefined;
+            const displayedModel = replacesInput ? (typeof replacement === 'number' ? replacement : undefined) : this.value;
+            let newValue = this.parseValue(valueStr, this.format, displayedModel);
             newValue = !newValue && !this.allowEmpty ? 0 : newValue;
             this.updateInput(newValue, insertedValueStr, operation, valueStr);
             if (editsFraction && this.parseValue(input.value, this.format, newValue) === newValue) {
@@ -1628,7 +1654,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
         const newValueNumber = this.validateValue(this.parseCommittedValue(this.input.nativeElement.value));
         const newValueString: any = newValueNumber?.toString();
-        this.input.nativeElement.value = this.formatValue(newValueString);
+        this.input.nativeElement.value = this.formatValue(newValueNumber);
         this.input.nativeElement.setAttribute('aria-valuenow', newValueString);
         this.updateModel(event, newValueNumber);
         this.onModelTouched();
