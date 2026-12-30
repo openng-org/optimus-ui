@@ -1165,8 +1165,9 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         const fractionDigits = (value: string) => {
-            const [mantissa, exponent = '0'] = value.trim().split(/[eE]/);
-            return (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
+            const normalized = value.trim().replace(this._numeral(), this._index());
+            const match = /^[+-]?(?:[0-9]+(?:\.([0-9]*))?|\.([0-9]+))(?:e([+-]?[0-9]+))?$/i.exec(normalized);
+            return match ? (match[1] ?? match[2] ?? '').length - Number(match[3] ?? 0) : 0;
         };
         return fractionDigits(text) <= Math.max(limit, fractionDigits(previousValue));
     }
@@ -1271,7 +1272,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     isNumeralChar(char: string) {
-        if (char.length === 1 && ((!this.format() && /^[0-9]$/.test(char)) || this._numeral().test(char) || this.inputDecimal.test(char) || (this.format() && this._group().test(char)) || this._minusSign().test(char) || char === '-')) {
+        if (char.length === 1 && (/^[0-9]$/.test(char) || this._numeral().test(char) || this.inputDecimal.test(char) || (this.format() && this._group().test(char)) || this._minusSign().test(char) || char === '-')) {
             this.resetRegex();
             return true;
         }
