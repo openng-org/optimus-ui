@@ -197,6 +197,151 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each([
+            { locale: 'en-US', format: true, prefix: undefined, decimal: '.' },
+            { locale: 'en-US', format: true, prefix: 'Rs. ', decimal: '.' },
+            { locale: 'de-DE', format: true, prefix: 'Rs. ', decimal: ',' },
+            { locale: 'de-DE', format: false, prefix: undefined, decimal: '.' }
+        ])('preserves the first zero of a replaced fraction in $locale with format=$format', ({ locale, format, prefix, decimal }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', format);
+            fixture.componentRef.setInput('prefix', prefix);
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue: number | null = null;
+            component.registerOnChange((value: number | null) => (modelValue = value));
+            input.value = component.formatValue(12.34);
+            const fractionStart = input.value.lastIndexOf(decimal) + 1;
+            input.setSelectionRange(fractionStart, input.value.length);
+            component.onInputKeyPress({ which: 48, code: 'Digit0', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe((prefix ?? '') + '12' + decimal + '0');
+            expect(input.selectionStart).toBe(fractionStart + 1);
+            component.onInputKeyPress({ which: 53, code: 'Digit5', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe(component.formatValue(12.05));
+            expect(modelValue).toBe(12.05);
+        });
+
+        it.each([
+            { key: 'Backspace', start: 9, value: 'Rs. 123' },
+            { key: 'Delete', start: 6, value: 'Rs. 134' }
+        ])('ignores a dot in the prefix on $key', ({ key, start, value }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('prefix', 'Rs. ');
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = 'Rs. 1,234';
+            input.setSelectionRange(start, start);
+            input.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+            expect(input.value).toBe(value);
+        });
+
+        it.each([
+            { locale: 'en-US', char: ',' },
+            { locale: 'fr-FR', char: ' ' }
+        ])('ignores nonnumeric $locale input over a selection with formatting off', ({ locale, char }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = '1234';
+            input.setSelectionRange(0, 1);
+            component.onInputKeyPress({ which: char.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('1234');
+            expect(input.selectionStart).toBe(0);
+            expect(input.selectionEnd).toBe(1);
+        });
+
+        it.each([
+            { mode: 'decimal', currency: undefined, pasted: '3.14159', locale: 'en-US', expected: '3.14159' },
+            { mode: 'currency', currency: 'USD', pasted: '3.14159', locale: 'en-US', expected: '3.14159' },
+            { mode: 'decimal', currency: undefined, pasted: '1.234', locale: 'de-DE', expected: '1.234' },
+            { mode: 'decimal', currency: undefined, pasted: '1.234.567', locale: 'de-DE', expected: '1234567' }
+        ])('pastes $pasted in unformatted $locale $mode without a configured limit', ({ mode, currency, pasted, locale, expected }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('mode', mode);
+            fixture.componentRef.setInput('currency', currency);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', pasted);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            expect(input.value).toBe(expected);
+        });
+
+        it.each([
+            { end: 4, limit: undefined },
+            { end: 5, limit: undefined },
+            { end: 5, limit: 3 }
+        ])('overwrites existing unformatted fraction digits before index $end with maximum $limit', ({ end, limit }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', limit);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = '3.14159';
+            input.setSelectionRange(4, end);
+            component.onInputKeyPress({ which: 50, code: 'Digit2', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('3.14259');
+        });
+
+        it.each([
+            { locale: 'de-DE', text: '12,5', event: 'blur', expected: 12.5 },
+            { locale: 'de-DE', text: '12,5', event: 'Enter', expected: 12.5 },
+            { locale: 'en-US', text: '1,234', event: 'Tab', expected: 1234 },
+            { locale: 'de-DE', text: '1.234', event: 'blur', expected: 1.234 }
+        ])('commits unformatted $locale text $text on $event', ({ locale, text, event, expected }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            let modelValue: number | null = null;
+            component.registerOnChange((value: number | null) => (modelValue = value));
+            input.value = text;
+            input.dispatchEvent(event === 'blur' ? new FocusEvent('blur') : new KeyboardEvent('keydown', { key: event, cancelable: true }));
+            expect(input.value).toBe(String(expected));
+            expect(modelValue).toBe(expected);
+        });
+
+        it('keeps the cursor in the integer when replacing the fraction of a currency value below one', () => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('mode', 'currency');
+            fixture.componentRef.setInput('currency', 'USD');
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = '$0.50';
+            input.setSelectionRange(2, 5);
+            component.onInputKeyPress({ which: 53, code: 'Digit5', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('$5.00');
+            expect(input.selectionStart).toBe(2);
+            component.onInputKeyPress({ which: 53, code: 'Digit5', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe('$55.00');
+        });
+
+        it.each([
+            { locale: 'sv-SE', format: false, pasted: '-5' },
+            { locale: 'fa-IR', format: true, pasted: '−۵' }
+        ])('rejects a negative $locale paste when the minimum is zero', ({ locale, format, pasted }) => {
+            fixture.componentRef.setInput('locale', locale);
+            fixture.componentRef.setInput('format', format);
+            fixture.componentRef.setInput('min', 0);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', pasted);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            expect(input.value).toBe('');
+        });
+
         it.each(['keypress', 'paste'])('keeps the caret out of a numeric prefix after full replacement by %s', (method) => {
             fixture.componentRef.setInput('locale', 'en-US');
             fixture.componentRef.setInput('prefix', 'Q1: ');
@@ -409,7 +554,7 @@ describe('InputNumber', () => {
             expect(input.value).toBe('12');
         });
 
-        it('keeps the caret editable when a negative currency value loses its fraction', () => {
+        it('keeps negative currency fraction zeros while editing and normalizes them on blur', () => {
             fixture.componentRef.setInput('locale', 'en-US');
             fixture.componentRef.setInput('mode', 'currency');
             fixture.componentRef.setInput('currency', 'USD');
@@ -422,11 +567,10 @@ describe('InputNumber', () => {
             input.setSelectionRange(input.value.length - 1, input.value.length);
             component.onInputKeyPress({ which: '0'.charCodeAt(0), code: 'Digit0', preventDefault: () => {} } as unknown as KeyboardEvent);
 
-            const withoutFraction = component.formatValue(-12345);
-            expect(input.value).toBe(withoutFraction);
-            expect(input.selectionStart).toBe(withoutFraction.length);
-            component.onInputKeyPress({ which: '1'.charCodeAt(0), code: 'Digit1', preventDefault: () => {} } as unknown as KeyboardEvent);
-            expect(input.value).toBe(component.formatValue(-123451));
+            expect(input.value).toBe('-$12,345.00');
+            expect(input.selectionStart).toBe(input.value.length);
+            input.dispatchEvent(new FocusEvent('blur'));
+            expect(input.value).toBe(component.formatValue(-12345));
         });
 
         it.each([
