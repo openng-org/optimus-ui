@@ -1079,7 +1079,9 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                     data = data.toString().substring(0, this.maxlength());
                 }
 
-                let filteredData = this.parseValue(data, true);
+                const decimal = this._decimalChar;
+                const localized = this.format || (decimal !== '' && decimal !== '.' && data.includes(decimal));
+                const filteredData = localized ? this.parseValue(data, true) : (this.parseValue(data, false) ?? this.parseValue(data, true));
                 if (filteredData != null) {
                     this.insert(event, filteredData.toString());
                 }
@@ -1292,7 +1294,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     isNumeralChar(char: string) {
-        if (char.length === 1 && (this._numeral.test(char) || this.inputDecimal.test(char) || (this.format && this._group.test(char)) || this._minusSign.test(char))) {
+        if (char.length === 1 && (this._numeral.test(char) || this.inputDecimal.test(char) || (this.format && this._group.test(char)) || this._minusSign.test(char) || char === '-')) {
             this.resetRegex();
             return true;
         }
@@ -1444,11 +1446,14 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 return localized === char ? this.escapeRegExp(char) : `(?:${char}|${this.escapeRegExp(localized)})`;
             }).join(groupExpr);
             const match = new RegExp(pattern).exec(value);
-            return match ? match.index + match[0].length : 0;
+            return match ? match.index + match[0].length : undefined;
         };
 
         const prefixEnd = input.value.startsWith(prefix) ? prefix.length : findEnd(this.parseValue(prefix)?.toString() ?? '', input.value);
-        const caret = prefixEnd + findEnd(insertedText, input.value.slice(prefixEnd));
+        const insertedEnd = prefixEnd === undefined ? undefined : findEnd(insertedText, input.value.slice(prefixEnd));
+        const suffix = formatted ? this.suffixChar : '';
+        const editableEnd = input.value.length - (suffix && input.value.endsWith(suffix) ? suffix.length : 0);
+        const caret = prefixEnd !== undefined && insertedEnd !== undefined ? prefixEnd + insertedEnd : editableEnd;
         input.setSelectionRange(caret, caret);
     }
 
