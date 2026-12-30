@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EnvironmentProviders, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideOptimus } from '@openng/optimus-ui/config';
 
 import { Button, ButtonDirective, ButtonIcon, ButtonLabel } from './button';
 
@@ -1582,5 +1583,41 @@ describe('ButtonDirective', () => {
             buttonDirective.raised = true;
             expect(buttonDirective.raised).toBe(true);
         });
+    });
+});
+
+describe('ButtonDirective loading spinner', () => {
+    @Component({
+        standalone: true,
+        imports: [ButtonDirective],
+        template: `<button pButton label="Save" [loading]="true"></button>`
+    })
+    class LoadingButtonDirectiveHost {}
+
+    async function renderSpinner(providers: EnvironmentProviders[]): Promise<SVGElement | null> {
+        TestBed.configureTestingModule({ imports: [LoadingButtonDirectiveHost], providers: [provideZonelessChangeDetection(), ...providers] });
+
+        const fixture = TestBed.createComponent(LoadingButtonDirectiveHost);
+        await fixture.whenStable();
+
+        return fixture.nativeElement.querySelector('.p-button-loading-icon svg');
+    }
+
+    it('should render the built-in spinner without an icons config', async () => {
+        const svg = await renderSpinner([]);
+
+        expect(svg?.getAttribute('viewBox')).toBe('0 0 14 14');
+        expect(svg?.querySelector('path')?.getAttribute('d')).toMatch(/^M6\.99701 14C/);
+    });
+
+    it('should render the spinner from the icons config', async () => {
+        const svg = await renderSpinner([provideOptimus({ icons: { spinner: { viewBox: '0 0 24 24', paths: ['M2 2h20v20H2z', { d: 'M4 4h16v16H4z', fillRule: 'evenodd' }] } } })]);
+        const paths = svg!.querySelectorAll('path');
+
+        expect(svg!.getAttribute('viewBox')).toBe('0 0 24 24');
+        expect(svg!.classList).toContain('p-icon-spin');
+        expect(Array.from(paths, (path) => path.getAttribute('d'))).toEqual(['M2 2h20v20H2z', 'M4 4h16v16H4z']);
+        expect(paths[1].getAttribute('fill-rule')).toBe('evenodd');
+        expect(paths[0].getAttribute('fill')).toBe('currentColor');
     });
 });

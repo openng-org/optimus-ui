@@ -533,6 +533,10 @@
                     "routerLink": "/guides/animations"
                 },
                 {
+                    "name": "Custom Icon Set",
+                    "routerLink": "/guides/iconset"
+                },
+                {
                     "name": "PrimeFlex",
                     "routerLink": "/guides/primeflex"
                 },

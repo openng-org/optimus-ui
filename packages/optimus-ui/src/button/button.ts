@@ -521,7 +521,7 @@ export class ButtonDirective extends BaseComponent {
             let iconElement: HTMLElement = <HTMLElement>createElement('span', { class: this.cn(this.cx('icon'), iconPosClass, iconClass), 'aria-hidden': 'true', 'p-bind': this.ptm('buttonicon') });
 
             if (!this.loadingIcon && this.loading) {
-                iconElement.innerHTML = this.spinnerIcon;
+                this.renderSpinnerIcon(iconElement);
             }
 
             this.htmlElement.insertBefore(iconElement, this.htmlElement.firstChild);
@@ -544,7 +544,7 @@ export class ButtonDirective extends BaseComponent {
         let labelElement = findSingle(this.htmlElement, '[data-pc-section="buttonlabel"]');
 
         if (this.loading && !this.loadingIcon && iconElement) {
-            iconElement.innerHTML = this.spinnerIcon;
+            this.renderSpinnerIcon(iconElement);
         } else if (iconElement?.innerHTML) {
             iconElement.innerHTML = '';
         }
@@ -562,6 +562,34 @@ export class ButtonDirective extends BaseComponent {
 
     getIconClass() {
         return this.loading ? 'p-button-loading-icon ' + (this.loadingIcon ? this.loadingIcon : 'p-icon') : this.icon || 'p-hidden';
+    }
+
+    /**
+     * Renders the spinner from the global `icons` config when it has one, `spinnerIcon` otherwise. The configured
+     * path data is set as attributes, never parsed as markup.
+     */
+    renderSpinnerIcon(iconElement: Element) {
+        const spinner = this.config.icons()?.spinner;
+
+        if (!spinner) {
+            iconElement.innerHTML = this.spinnerIcon;
+            return;
+        }
+
+        const svgNamespace = 'http://www.w3.org/2000/svg';
+        const svg = this.document.createElementNS(svgNamespace, 'svg');
+
+        Object.entries({ width: '14', height: '14', viewBox: spinner.viewBox, fill: 'none', class: 'p-icon-spin' }).forEach(([name, value]) => svg.setAttribute(name, value));
+        spinner.paths.forEach((path) => {
+            const pathElement = this.document.createElementNS(svgNamespace, 'path');
+
+            pathElement.setAttribute('d', typeof path === 'string' ? path : path.d);
+            if (typeof path !== 'string') pathElement.setAttribute('fill-rule', path.fillRule);
+            pathElement.setAttribute('fill', 'currentColor');
+            svg.appendChild(pathElement);
+        });
+
+        iconElement.replaceChildren(svg);
     }
 
     onDestroy() {

@@ -28,6 +28,8 @@ export class Optimus extends ThemeProvider {
 
     ptOptions = signal<OptimusConfigType['ptOptions']>(undefined);
 
+    icons = signal<OptimusConfigType['icons']>(undefined);
+
     filterMatchModeOptions = {
         text: [FilterMatchMode.STARTS_WITH, FilterMatchMode.CONTAINS, FilterMatchMode.NOT_CONTAINS, FilterMatchMode.ENDS_WITH, FilterMatchMode.EQUALS, FilterMatchMode.NOT_EQUALS],
         numeric: [FilterMatchMode.EQUALS, FilterMatchMode.NOT_EQUALS, FilterMatchMode.LESS_THAN, FilterMatchMode.LESS_THAN_OR_EQUAL_TO, FilterMatchMode.GREATER_THAN, FilterMatchMode.GREATER_THAN_OR_EQUAL_TO],
@@ -187,7 +189,7 @@ export class Optimus extends ThemeProvider {
     }
 
     setConfig(config: OptimusConfigType): void {
-        const { csp, ripple, inputStyle, inputVariant, theme, overlayOptions, translation, filterMatchModeOptions, overlayAppendTo, zIndex, ptOptions, pt, unstyled } = config || {};
+        const { csp, ripple, inputStyle, inputVariant, theme, overlayOptions, translation, filterMatchModeOptions, overlayAppendTo, zIndex, ptOptions, pt, unstyled, icons } = config || {};
 
         if (csp) this.csp.set(csp);
         if (overlayAppendTo) this.overlayAppendTo.set(overlayAppendTo);
@@ -201,6 +203,7 @@ export class Optimus extends ThemeProvider {
         if (pt) this.pt.set(pt);
         if (ptOptions) this.ptOptions.set(ptOptions);
         if (unstyled) this.unstyled.set(unstyled);
+        if (icons) this.icons.set(icons);
 
         if (theme)
             this.setThemeConfig({

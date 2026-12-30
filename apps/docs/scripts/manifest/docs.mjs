@@ -103,6 +103,12 @@ const GUIDE_PAGES = [
         description: 'Built-in CSS animations for Optimus UI components.'
     },
     {
+        route: 'guides/iconset',
+        docPath: 'guides/iconset',
+        title: 'Custom Icon Set',
+        description: 'Replace the built-in icons of Optimus UI with your own SVG icons.'
+    },
+    {
         route: 'guides/rtl',
         docPath: 'guides/rtl',
         title: 'RTL',

@@ -1,6 +1,7 @@
 import { CspDoc } from '@/doc/configuration/csp-doc';
 import { DynamicDoc } from '@/doc/configuration/dynamic-doc';
 import { FilterModeDoc } from '@/doc/configuration/filtermode-doc';
+import { IconsDoc } from '@/doc/configuration/icons-doc';
 import { InputVariantDoc } from '@/doc/configuration/inputvariant-doc';
 import { ApiDoc } from '@/doc/configuration/locale/apidoc';
 import { RepositoryDoc } from '@/doc/configuration/locale/repositorydoc';
@@ -72,6 +73,11 @@ export class ConfigurationDemo {
             id: 'filter-mode',
             label: 'Filter Mode',
             component: FilterModeDoc
+        },
+        {
+            id: 'icons',
+            label: 'Icons',
+            component: IconsDoc
         },
         {
             id: 'locale',

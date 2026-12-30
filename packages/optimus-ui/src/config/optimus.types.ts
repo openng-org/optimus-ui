@@ -97,6 +97,63 @@ export type ThemeConfigType = {
     };
 };
 
+/** Names of the built-in icons, as used in their `data-p-icon` selector. */
+export type IconName =
+    | 'angle-double-down'
+    | 'angle-double-left'
+    | 'angle-double-right'
+    | 'angle-double-up'
+    | 'angle-down'
+    | 'angle-left'
+    | 'angle-right'
+    | 'angle-up'
+    | 'arrow-down'
+    | 'arrow-down-left'
+    | 'arrow-down-right'
+    | 'arrow-left'
+    | 'arrow-right'
+    | 'arrow-up'
+    | 'ban'
+    | 'bars'
+    | 'blank'
+    | 'calendar'
+    | 'caret-left'
+    | 'caret-right'
+    | 'check'
+    | 'chevron-down'
+    | 'chevron-left'
+    | 'chevron-right'
+    | 'chevron-up'
+    | 'exclamation-triangle'
+    | 'eye'
+    | 'eyeslash'
+    | 'filter'
+    | 'filter-fill'
+    | 'filter-slash'
+    | 'home'
+    | 'info-circle'
+    | 'minus'
+    | 'pencil'
+    | 'plus'
+    | 'refresh'
+    | 'search'
+    | 'search-minus'
+    | 'search-plus'
+    | 'sort-alt'
+    | 'sort-amount-down'
+    | 'sort-amount-up-alt'
+    | 'spinner'
+    | 'star'
+    | 'star-fill'
+    | 'th-large'
+    | 'times'
+    | 'times-circle'
+    | 'trash'
+    | 'undo'
+    | 'upload'
+    | 'window-maximize'
+    | 'window-minimize';
+
 /**
  * One path of an icon, filled with `currentColor`. A string is the path data (`d`); the object form sets
  * `fill-rule="evenodd"` on the path.
@@ -109,6 +166,9 @@ export interface IconDef {
     viewBox: string;
     paths: IconPath[];
 }
+
+/** Replaces the artwork of built-in icons, everywhere they are used. Icons without an entry stay built-in. */
+export type IconsConfig = Partial<Record<IconName, IconDef>>;
 
 export interface GlobalPassThrough {
     accordion?: AccordionPassThrough;
@@ -219,4 +279,9 @@ export type OptimusConfigType = {
     pt?: GlobalPassThrough | null | undefined;
     ptOptions?: PassThroughOptions | null | undefined;
     filterMatchModeOptions?: any;
+    /**
+     * Replaces the artwork of built-in icons globally. A per-instance icon template or input still takes precedence.
+     * A new value replaces the previous map as a whole; entries are not merged.
+     */
+    icons?: IconsConfig | null | undefined;
 } & ThemeConfigType;
