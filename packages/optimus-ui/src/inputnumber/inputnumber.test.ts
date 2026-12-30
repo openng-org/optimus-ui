@@ -197,6 +197,25 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each(['5', ' kg'])('counts fractional digits before the formatted suffix %s', (suffix) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('suffix', suffix);
+            fixture.componentRef.setInput('maxFractionDigits', 3);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            const formatted = component.formatValue(12.345);
+            input.value = formatted;
+            input.setSelectionRange(3, 4);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '98');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+
+            expect(input.value).toBe(formatted);
+            expect(input.selectionStart).toBe(3);
+            expect(input.selectionEnd).toBe(4);
+        });
+
         it.each([
             { format: false, value: 12.34 },
             { format: true, value: 12.34 },
