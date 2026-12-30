@@ -198,6 +198,85 @@ describe('InputNumber', () => {
     });
 
     describe('Selection replacement cursor', () => {
+        it.each(['Backspace', 'Delete'])('deletes an ASCII digit retained in a formatted Arabic fraction with %s', async (key) => {
+            fixture.componentRef.setInput('locale', 'ar-EG');
+            fixture.componentRef.setInput('maxFractionDigits', 3);
+            component.writeValue(2.34);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.focus();
+            input.setSelectionRange(input.value.length - 1, input.value.length);
+            await userEvent.keyboard('0');
+            fixture.detectChanges();
+            expect(input.value).toBe('٢٫٣0');
+            const caret = key === 'Backspace' ? input.value.length : input.value.length - 1;
+            input.setSelectionRange(caret, caret);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+            expect(input.value).toBe('٢٫٣');
+        });
+
+        it('recovers from incomplete exponent text when pasting a value within the configured maximum', () => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.value = '2e-';
+            input.setSelectionRange(0, input.value.length);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '3.14');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            expect(input.value).toBe('3.14');
+        });
+
+        it('keeps the edited fraction visible while ngModel stores a number', async () => {
+            const formFixture = TestBed.createComponent(TestBasicInputNumberComponent);
+            const form = formFixture.componentInstance;
+            form.locale = 'en-US';
+            form.format = false;
+            form.value = 12.34;
+            formFixture.detectChanges();
+            await formFixture.whenStable();
+
+            const input: HTMLInputElement = formFixture.debugElement.query(By.css('input')).nativeElement;
+            input.focus();
+            await formFixture.whenStable();
+            expect(input.value).toBe('12.34');
+            input.setSelectionRange(3, 5);
+            await userEvent.keyboard('0');
+            await formFixture.whenStable();
+            expect(input.value).toBe('12.0');
+            expect(form.value).toBe(12);
+
+            await userEvent.keyboard('5');
+            await formFixture.whenStable();
+            expect(input.value).toBe('12.05');
+            expect(form.value).toBe(12.05);
+        });
+
+        it.each([
+            { pasted: '2e-7', expected: '2e-7' },
+            { pasted: '2e-8', expected: '1e-7' }
+        ])('compares the precision of $pasted with the current exponent-form value', ({ pasted, expected }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            component.writeValue(1e-7);
+            fixture.detectChanges();
+
+            const input = component.input.nativeElement;
+            input.setSelectionRange(0, input.value.length);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', pasted);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            fixture.detectChanges();
+
+            expect(input.value).toBe(expected);
+        });
+
         it.each([
             { zeros: '00', key: 'Backspace', select: false, remaining: '12.0', expected: '12.05' },
             { zeros: '0', key: 'Backspace', select: false, remaining: '12.', expected: '12.5' },

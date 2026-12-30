@@ -1104,7 +1104,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 const filteredData = localized ? this.parseValue(data, true) : (this.parseValue(data, false) ?? this.parseValue(data, true));
                 if (filteredData != null) {
                     const text = filteredData.toString();
-                    if (this.format || this.fitsFractionLimit(text, this.getDecimalLength(this.input.nativeElement.value))) {
+                    if (this.format || this.fitsFractionLimit(text, this.input.nativeElement.value)) {
                         this.insert(event, text);
                     }
                 }
@@ -1218,7 +1218,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
                     const remainderStart = selectionStart === selectionEnd ? selectionStart + text.length : selectionEnd;
                     newValueStr = inputValue.slice(0, selectionStart) + text + inputValue.slice(remainderStart, charIndex) + inputValue.slice(charIndex);
-                    const fitsFraction = this.format ? this.getDecimalLength(newValueStr) <= maxFractionDigits : this.fitsFractionLimit(newValueStr, this.getDecimalLength(inputValue));
+                    const fitsFraction = this.format ? this.getDecimalLength(newValueStr) <= maxFractionDigits : this.fitsFractionLimit(newValueStr, inputValue);
                     if (fitsFraction) {
                         this.updateValue(event, newValueStr, text, operation);
                     }
@@ -1230,15 +1230,18 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
     }
 
-    private fitsFractionLimit(text: string, previousFractionDigits: number) {
+    private fitsFractionLimit(text: string, previousValue: string) {
         const limit = this.getOptions().maximumFractionDigits;
         if (limit == null) {
             return true;
         }
 
-        const [mantissa, exponent = '0'] = text.split('e');
-        const fractionDigits = (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
-        return fractionDigits <= Math.max(limit, previousFractionDigits);
+        const fractionDigits = (value: string) => {
+            const normalized = value.trim().replace(this._numeral, this._index);
+            const match = /^[+-]?(?:[0-9]+(?:\.([0-9]*))?|\.([0-9]+))(?:e([+-]?[0-9]+))?$/i.exec(normalized);
+            return match ? (match[1] ?? match[2] ?? '').length - Number(match[3] ?? 0) : 0;
+        };
+        return fractionDigits(text) <= Math.max(limit, fractionDigits(previousValue));
     }
 
     insertText(value: string, text: string, start: number, end: number) {
@@ -1247,7 +1250,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         if (textSplit.length === 2) {
             if (!this.format) {
                 const inserted = value.slice(0, start) + text + value.slice(end);
-                return this.parseValue(inserted) !== null && this.fitsFractionLimit(inserted, this.getDecimalLength(value)) ? inserted : null;
+                return this.parseValue(inserted) !== null && this.fitsFractionLimit(inserted, value) ? inserted : null;
             }
 
             const decimalCharIndex = value.slice(start, end).search(this.inputDecimal);
@@ -1340,7 +1343,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     isNumeralChar(char: string) {
-        if (char.length === 1 && ((!this.format && /^[0-9]$/.test(char)) || this._numeral.test(char) || this.inputDecimal.test(char) || (this.format && this._group.test(char)) || this._minusSign.test(char) || char === '-')) {
+        if (char.length === 1 && (/^[0-9]$/.test(char) || this._numeral.test(char) || this.inputDecimal.test(char) || (this.format && this._group.test(char)) || this._minusSign.test(char) || char === '-')) {
             this.resetRegex();
             return true;
         }
