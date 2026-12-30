@@ -5060,7 +5060,7 @@ describe('Select options changed in place', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-select [options]="options" optionLabel="label" optionValue="value" [(ngModel)]="value" [filter]="true">
+        <p-select [options]="options" optionLabel="label" optionValue="value" [(ngModel)]="value" [filter]="true" (onFilter)="onFilter($event)">
             <ng-template #selectedItem let-option>
                 <span class="selected-item-label">{{ option.label }}</span>
             </ng-template>
@@ -5073,6 +5073,16 @@ class TestSelectedItemSyncComponent {
         { label: 'B', value: 'b' }
     ];
     value: string | null = 'a';
+    serverFilter = false;
+
+    onFilter(event: { filter: string }) {
+        if (this.serverFilter) {
+            this.options = [
+                { label: 'A', value: 'a' },
+                { label: 'B', value: 'b' }
+            ].filter((option) => option.label.includes(event.filter));
+        }
+    }
 }
 
 describe('Select options re-align and stale selected option', () => {
@@ -5127,6 +5137,31 @@ describe('Select options re-align and stale selected option', () => {
         await settle();
 
         expect(select.visibleOptions().map((option) => option.label)).toEqual(['B']);
+        expect(selectedItemLabel()).toBe('A');
+    });
+
+    it('should keep rendering the selected item when the options are replaced by a list without it', async () => {
+        component.options = [{ label: 'B', value: 'b' }];
+        await settle();
+        await settle();
+
+        expect(component.value).toBe('a');
+        expect(selectedItemLabel()).toBe('A');
+    });
+
+    it('should keep rendering the selected item when an onFilter handler replaces the options', async () => {
+        component.serverFilter = true;
+        select.show();
+        await settle();
+
+        const filterInput = document.querySelector('input.p-select-filter') as HTMLInputElement;
+        filterInput.value = 'B';
+        filterInput.dispatchEvent(new Event('input'));
+        await settle();
+        await settle();
+
+        expect(component.options.map((option) => option.label)).toEqual(['B']);
+        expect(component.value).toBe('a');
         expect(selectedItemLabel()).toBe('A');
     });
 

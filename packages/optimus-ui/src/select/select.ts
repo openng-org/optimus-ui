@@ -1022,7 +1022,11 @@ export class Select extends BaseInput<SelectPassThrough> {
                     // try to find the option including disabled ones for template display
                     const allOptions = this.getAllVisibleAndNonVisibleOptions();
                     const disabledSelectedIndex = allOptions.findIndex((option) => this.isSelected(option));
-                    this.selectedOption.set(disabledSelectedIndex !== -1 ? allOptions[disabledSelectedIndex] : null);
+                    if (disabledSelectedIndex !== -1) {
+                        this.selectedOption.set(allOptions[disabledSelectedIndex]);
+                    } else if (!this.isSelected(untracked(() => this.selectedOption()))) {
+                        this.selectedOption.set(null);
+                    }
                 }
             }
 
