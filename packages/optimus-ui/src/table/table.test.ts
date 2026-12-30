@@ -4552,6 +4552,55 @@ describe('Table totalRecords bound together with new rows', () => {
     });
 });
 
+describe('Table clear() with a totalRecords that follows onFilter', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table #dt [value]="rows" [totalRecords]="total()" (onFilter)="total.set($event.filteredValue.length)" [paginator]="true" [rows]="2">
+                <ng-template #caption>
+                    <button class="clear" (click)="dt.clear()">Clear</button>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestClearTotalRecordsComponent {
+        rows = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }];
+        total = signal(5);
+    }
+
+    it('should restore the unfiltered totalRecords', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestClearTotalRecordsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestClearTotalRecordsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        table._filters.set({ id: { value: 4, matchMode: 'gte' } });
+        table._filter();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(table._totalRecords()).toBe(2);
+        expect(fixture.componentInstance.total()).toBe(2);
+
+        fixture.nativeElement.querySelector('.clear').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table.filteredValue()).toBeNull();
+        expect(table._totalRecords()).toBe(5);
+    });
+});
+
 describe('Table EditableColumn data changes', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
