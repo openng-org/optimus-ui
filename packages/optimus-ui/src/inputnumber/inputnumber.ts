@@ -859,7 +859,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 event.preventDefault();
 
                 if (selectionStart === selectionEnd) {
-                    if ((selectionStart == 1 && this.prefix()) || (selectionStart == inputValue.length && this.suffix())) {
+                    if (!this.isEditableIndex(inputValue, selectionStart - 1)) {
                         break;
                     }
 
@@ -906,7 +906,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 event.preventDefault();
 
                 if (selectionStart === selectionEnd) {
-                    if ((selectionStart == 0 && this.prefix()) || (selectionStart == inputValue.length - 1 && this.suffix())) {
+                    if (!this.isEditableIndex(inputValue, selectionStart)) {
                         break;
                     }
                     const deleteChar = inputValue.charAt(selectionStart);
@@ -1196,14 +1196,9 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     deleteRange(value: string, start: number, end: number) {
-        let newValueStr;
-
-        if (end - start === value.length) newValueStr = '';
-        else if (start === 0) newValueStr = value.slice(end);
-        else if (end === value.length) newValueStr = value.slice(0, start);
-        else newValueStr = value.slice(0, start) + value.slice(end);
-
-        return newValueStr;
+        const editableStart = Math.max(start, this.getDisplayedPrefixEnd(value));
+        const editableEnd = Math.min(end, this.getDisplayedSuffixStart(value) ?? value.length);
+        return editableStart < editableEnd ? value.slice(0, editableStart) + value.slice(editableEnd) : null;
     }
 
     initCursor() {
@@ -1491,6 +1486,10 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             }
         }
         return val1;
+    }
+
+    private isEditableIndex(value: string, index: number): boolean {
+        return index >= this.getDisplayedPrefixEnd(value) && index < (this.getDisplayedSuffixStart(value) ?? value.length);
     }
 
     private getDisplayedPrefixEnd(value: string): number {
