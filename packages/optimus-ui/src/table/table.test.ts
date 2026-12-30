@@ -4917,7 +4917,7 @@ describe('Table exportCSV without a columns binding', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
-    it('should export without throwing', async () => {
+    it('should warn and skip the download', async () => {
         await TestBed.configureTestingModule({
             imports: [TestExportWithoutColumnsComponent],
             providers: [provideZonelessChangeDetection()]
@@ -4929,9 +4929,11 @@ describe('Table exportCSV without a columns binding', () => {
         const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
         vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:table-export');
         const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         expect(() => table.exportCSV()).not.toThrow();
-        expect(click).toHaveBeenCalled();
+        expect(click).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledWith('exportCSV() requires the columns property to be defined.');
     });
 });
 
