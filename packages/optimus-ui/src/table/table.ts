@@ -2483,6 +2483,11 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         let csv = '';
         let columns = this.columns;
 
+        if (!columns) {
+            console.warn('exportCSV() requires the columns property to be defined.');
+            return;
+        }
+
         if (options && options.selectionOnly) {
             data = this.selection || [];
         } else if (options && options.allValues) {
@@ -2495,7 +2500,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
         }
 
-        const exportableColumns: any[] = (columns || []).filter((column) => column.exportable !== false && column.field);
+        const exportableColumns: any[] = columns.filter((column) => column.exportable !== false && column.field);
 
         //headers
         csv += exportableColumns.map((column) => '"' + this.getExportHeader(column) + '"').join(this.csvSeparator);
