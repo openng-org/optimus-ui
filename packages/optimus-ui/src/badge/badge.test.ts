@@ -1425,9 +1425,10 @@ describe('Badge Directive on FileUpload', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true,
     imports: [BadgeModule, Drawer],
-    template: '<p-drawer pBadge [value]="value" [visible]="true" appendTo="body" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
+    template: '<p-drawer pBadge [value]="value" [visible]="visible" appendTo="body" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
 })
 class TestDrawerBadgeComponent {
+    visible = true;
     value = '4';
     disabled = false;
 }
@@ -1478,5 +1479,45 @@ describe('Badge Directive on Drawer', () => {
 
         expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('5');
         expect(document.querySelectorAll(`[id="${directive.badgeEl.id}"]`).length).toBe(1);
+    });
+    it('should not render a badge on the empty wrapper after closing', async () => {
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+
+        fixture.componentInstance.visible = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await vi.waitFor(() => expect(root.isConnected).toBe(false));
+        await fixture.whenStable();
+
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+        fixture.componentInstance.visible = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            const reopened = document.body.querySelector('.badge-test-drawer');
+            expect(reopened).toBeTruthy();
+            expect(reopened?.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        });
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+    });
+
+    it('should resolve an initially disabled badge on a body-appended root', async () => {
+        fixture.destroy();
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        fixture.componentInstance.disabled = true;
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            const root = document.body.querySelector('.badge-test-drawer');
+            expect(root?.parentElement).toBe(document.body);
+        });
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+        expect(root.querySelector('.p-badge')).toBeFalsy();
+        fixture.componentInstance.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        expect(host.querySelector('.p-badge')).toBeFalsy();
     });
 });

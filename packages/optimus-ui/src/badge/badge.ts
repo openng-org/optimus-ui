@@ -98,11 +98,17 @@ export class BadgeDirective extends BaseComponent {
      * <button data-pc-section="root"> inside) get it on that root element. The first child node cannot be used: it can be a
      * comment or text node, which cannot hold children.
      */
-    private get activeElement(): HTMLElement {
+    private get activeElement(): HTMLElement | undefined {
         // Keep the resolved element: after rendering, the badge itself can become the host's first element child.
         // Components such as p-fileupload replace their root element; overlays may instead move it.
         if (!this.badgeHost || !this.isBadgeHostAttached(this.badgeHost)) {
-            this.badgeHost = this.resolveBadgeHost();
+            const target = this.resolveBadgeHost();
+            // An overlay can temporarily have no inner root while closed.
+            // Keep tracking its previous root until a replacement is available.
+            if (this.badgeHost && this.badgeHost !== this.el.nativeElement && target === this.el.nativeElement) {
+                return undefined;
+            }
+            this.badgeHost = target;
         }
         return this.badgeHost;
     }
@@ -172,6 +178,10 @@ export class BadgeDirective extends BaseComponent {
 
     onAfterViewInit(): void {
         this.id = uuid('pn_id_') + '_badge';
+        if (!isPlatformServer(this.platformId)) {
+            // Cache the initial root before it can be moved, even when disabled.
+            this.badgeHost = this.resolveBadgeHost();
+        }
         this.renderBadgeContent();
     }
 
@@ -257,6 +267,9 @@ export class BadgeDirective extends BaseComponent {
 
         const el = this.activeElement;
         this.removeBadge();
+        if (!el) {
+            return;
+        }
         const badge = <HTMLElement>createElement('span', { class: this.cx('root'), id: this.id, 'p-bind': this.ptm('root') });
         this.setSeverity(null, badge);
         this.setSizeClasses(badge);
