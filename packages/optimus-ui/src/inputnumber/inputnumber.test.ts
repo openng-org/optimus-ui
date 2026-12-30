@@ -198,6 +198,42 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { key: 'Backspace', start: 1 },
+            { key: 'Delete', start: 0 }
+        ])('removes the displayed minus sign with $key in unformatted Swedish input', ({ key, start }) => {
+            fixture.componentRef.setInput('locale', 'sv-SE');
+            fixture.componentRef.setInput('format', false);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = '-12';
+            input.setSelectionRange(start, start);
+            input.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+
+            expect(input.value).toBe('12');
+        });
+
+        it('keeps the caret editable when a negative currency value loses its fraction', () => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('mode', 'currency');
+            fixture.componentRef.setInput('currency', 'USD');
+            fixture.componentRef.setInput('minFractionDigits', 0);
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = component.formatValue(-12345.05);
+            input.setSelectionRange(input.value.length - 1, input.value.length);
+            component.onInputKeyPress({ which: '0'.charCodeAt(0), code: 'Digit0', preventDefault: () => {} } as unknown as KeyboardEvent);
+
+            const withoutFraction = component.formatValue(-12345);
+            expect(input.value).toBe(withoutFraction);
+            expect(input.selectionStart).toBe(withoutFraction.length);
+            component.onInputKeyPress({ which: '1'.charCodeAt(0), code: 'Digit1', preventDefault: () => {} } as unknown as KeyboardEvent);
+            expect(input.value).toBe(component.formatValue(-123451));
+        });
+
+        it.each([
             { locale: 'ar-EG', format: false, value: 12, start: 0, end: 1, typed: '٥', result: 52, cursor: 1 },
             { locale: 'sv-SE', format: true, value: -12345, start: 4, end: 7, typed: '2', result: -122, cursor: 4 },
             { locale: 'ar-EG', format: true, value: 2.34, start: 2, end: 3, typed: '5', result: 2.54, cursor: 3 }
@@ -396,7 +432,8 @@ describe('InputNumber', () => {
             { locale: 'fr-FR', format: true, previous: '12,34', pasted: '12,34', expected: '12,34' },
             { locale: 'en-US', format: true, previous: '12.34', pasted: '56.78', expected: '56.78' },
             { locale: 'en-US', format: false, previous: '12.34', pasted: '56.78', expected: '56.78' },
-            { locale: 'de-DE', format: false, previous: '12.34', pasted: '1.234,56', expected: '1234.56' }
+            { locale: 'de-DE', format: false, previous: '12.34', pasted: '1.234,56', expected: '1234.56' },
+            { locale: 'de-DE', format: false, previous: '56.78', pasted: '12.34', expected: '12.34' }
         ])('keeps the cursor after pasting a decimal: $locale / format=$format', ({ locale, format, previous, pasted, expected }) => {
             fixture.componentRef.setInput('locale', locale);
             fixture.componentRef.setInput('format', format);
