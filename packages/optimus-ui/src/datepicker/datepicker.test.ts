@@ -628,6 +628,62 @@ describe('DatePicker', () => {
             expect(component.isSelectable(30, 11, 2011, false)).toBe(false);
         });
 
+        it.each(['month', 'year'] as const)('deselects the same %s after its first selectable day changes', async (view) => {
+            const initial = new Date(2027, 7, 1);
+            const year = view === 'year' ? 2026 : 2027;
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('selectionMode', 'multiple');
+            fixture.componentRef.setInput('disabledDates', [new Date(year, 0, 1)]);
+            component.writeValue([initial]);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const options = Array.from(host.querySelectorAll<HTMLElement>(`[data-pc-section="${view}"]`));
+            const option = view === 'month' ? options[0] : options.find((item) => item.textContent?.trim().startsWith(String(year)))!;
+            option.click();
+            expect(component.value()).toEqual([initial, new Date(year, 0, 2)]);
+
+            fixture.componentRef.setInput('disabledDates', []);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(option.getAttribute('data-p-selected')).toBe('true');
+            activateWithKey(option, 'Enter');
+            expect(component.value()).toEqual([initial]);
+        });
+
+        it.each([
+            { key: 'ArrowRight', which: 39, from: '2026-0-31', excluded: new Date(2026, 1, 1), expected: '2026-1-2' },
+            { key: 'ArrowLeft', which: 37, from: '2026-1-1', excluded: new Date(2026, 0, 31), expected: '2026-0-30' }
+        ])('moves focus with $key across calendars and skips a disabled day', async ({ key, which, from, excluded, expected }) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('numberOfMonths', 2);
+            fixture.componentRef.setInput('disabledDates', [excluded]);
+            component.writeValue(new Date(2026, 0, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            document.body.appendChild(host);
+            try {
+                const initial = host.querySelector<HTMLElement>(`[data-date="${from}"]`)!;
+                initial.tabIndex = 0;
+                initial.focus();
+                const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'which', { value: which });
+                initial.dispatchEvent(event);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe(expected);
+            } finally {
+                host.remove();
+            }
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);
