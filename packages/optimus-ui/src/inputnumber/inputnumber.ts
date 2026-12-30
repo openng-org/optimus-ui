@@ -1303,6 +1303,12 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
                 }
             }
             this.handleOnInput(event, currentValue, newValue, range);
+            if (operation === 'delete-range') {
+                const start = this.getDisplayedPrefixEnd(input.value);
+                const end = this.getDisplayedSuffixStart(input.value) ?? input.value.length;
+                const caret = Math.min(end, Math.max(start, input.selectionStart ?? start));
+                input.setSelectionRange(caret, caret);
+            }
         }
     }
 
