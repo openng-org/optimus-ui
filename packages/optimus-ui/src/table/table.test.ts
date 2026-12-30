@@ -3576,7 +3576,7 @@ describe('Table paginator position class', () => {
         changeDetection: ChangeDetectionStrategy.Eager,
         imports: [TableModule],
         template: `
-            <p-table [value]="rows" [paginator]="true" [rows]="1" [paginatorStyleClass]="paginatorStyleClass">
+            <p-table [value]="rows" [paginator]="true" [rows]="1" [paginatorStyleClass]="paginatorStyleClass" [paginatorPosition]="paginatorPosition">
                 <ng-template #body let-row>
                     <tr>
                         <td>{{ row.id }}</td>
@@ -3588,9 +3588,10 @@ describe('Table paginator position class', () => {
     class TestPaginatorClassComponent {
         rows = [{ id: 1 }, { id: 2 }];
         paginatorStyleClass: string | undefined;
+        paginatorPosition: 'top' | 'bottom' | 'both' = 'bottom';
     }
 
-    const create = async (paginatorStyleClass?: string) => {
+    const create = async (paginatorStyleClass?: string, paginatorPosition: 'top' | 'bottom' | 'both' = 'bottom') => {
         await TestBed.configureTestingModule({
             imports: [TestPaginatorClassComponent],
             providers: [provideZonelessChangeDetection()]
@@ -3598,22 +3599,32 @@ describe('Table paginator position class', () => {
 
         const fixture = TestBed.createComponent(TestPaginatorClassComponent);
         fixture.componentInstance.paginatorStyleClass = paginatorStyleClass;
+        fixture.componentInstance.paginatorPosition = paginatorPosition;
         fixture.detectChanges();
         await fixture.whenStable();
 
-        return fixture.nativeElement.querySelector('p-paginator') as HTMLElement;
+        return Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('p-paginator'));
     };
 
     it('should add the position class to the paginator', async () => {
-        const paginator = await create();
+        const [paginator] = await create();
 
         expect(paginator.classList).toContain('p-datatable-paginator-bottom');
     });
 
     it('should add the position class next to paginatorStyleClass', async () => {
-        const paginator = await create('custom-paginator');
+        const [paginator] = await create('custom-paginator');
 
         expect(paginator.classList).toContain('p-datatable-paginator-bottom');
         expect(paginator.classList).toContain('custom-paginator');
+    });
+
+    it('should add the top and bottom position classes with paginatorPosition both', async () => {
+        const [top, bottom] = await create(undefined, 'both');
+
+        expect(top.classList).toContain('p-datatable-paginator-top');
+        expect(top.classList).not.toContain('p-datatable-paginator-both');
+        expect(bottom.classList).toContain('p-datatable-paginator-bottom');
+        expect(bottom.classList).not.toContain('p-datatable-paginator-both');
     });
 });
