@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 
 import { SharedModule, SortMeta } from '@openng/optimus-ui/api';
 import { Optimus, provideOptimus } from '@openng/optimus-ui/config';
+import { ContextMenu } from '@openng/optimus-ui/contextmenu';
 import { InputNumber } from '@openng/optimus-ui/inputnumber';
 import { Select } from '@openng/optimus-ui/select';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -4389,6 +4390,48 @@ describe('Table row selection after a click that selects nothing', () => {
 
     it('should apply the next selection write after a click on a row that is not selectable', async () => {
         fixture.nativeElement.querySelectorAll('tbody td')[0].click();
+        fixture.componentInstance.selection.set([fixture.componentInstance.rows[1]]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table.selectionKeys()).toEqual({ '1': 1 });
+    });
+});
+
+describe('Table row selection after a joint context menu click that selects nothing', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule, ContextMenu],
+        template: `
+            <p-contextmenu #cm [model]="items" />
+            <p-table [value]="rows" dataKey="id" selectionMode="multiple" [selection]="selection()" [rowSelectable]="rowSelectable" [contextMenu]="cm" contextMenuSelectionMode="joint">
+                <ng-template #body let-row let-rowIndex="rowIndex">
+                    <tr [pContextMenuRow]="row" [pContextMenuRowIndex]="rowIndex">
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestContextMenuSelectionWriteComponent {
+        rows = [{ id: 0 }, { id: 1 }, { id: 2 }];
+        items = [{ label: 'View' }];
+        selection = signal<any[]>([]);
+        rowSelectable = ({ index }: { index: number }) => index !== 0;
+    }
+
+    it('should apply the next selection write after a right-click on a row that is not selectable', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestContextMenuSelectionWriteComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestContextMenuSelectionWriteComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        fixture.nativeElement.querySelectorAll('tbody td')[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
         fixture.componentInstance.selection.set([fixture.componentInstance.rows[1]]);
         fixture.detectChanges();
         await fixture.whenStable();
