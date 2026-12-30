@@ -198,6 +198,52 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { previous: '5', pasted: '1.234', maxFractionDigits: 3, expected: '51.234' },
+            { previous: '', pasted: '1.234', maxFractionDigits: 2, expected: '' },
+            { previous: '', pasted: '1.234', maxFractionDigits: 0, expected: '' },
+            { previous: '', pasted: '1e-7', maxFractionDigits: 2, expected: '' }
+        ])('respects maxFractionDigits=$maxFractionDigits when pasting $pasted into $previous', ({ previous, pasted, maxFractionDigits, expected }) => {
+            fixture.componentRef.setInput('locale', 'de-DE');
+            fixture.componentRef.setInput('format', false);
+            fixture.componentRef.setInput('maxFractionDigits', maxFractionDigits);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            input.value = previous;
+            input.setSelectionRange(previous.length, previous.length);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', pasted);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+
+            expect(input.value).toBe(expected);
+            expect(input.selectionStart).toBe(expected.length);
+        });
+
+        it('preserves fractional zeros when the prefix mixes numeral forms', () => {
+            fixture.componentRef.setInput('locale', 'ar-EG');
+            fixture.componentRef.setInput('useGrouping', false);
+            fixture.componentRef.setInput('minFractionDigits', 2);
+            fixture.componentRef.setInput('maxFractionDigits', 3);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            const typeDigit = (digit: string) => {
+                component.onInputKeyPress({ which: digit.charCodeAt(0), code: '', preventDefault: () => {} } as unknown as KeyboardEvent);
+            };
+
+            input.value = component.formatValue(2.04);
+            input.setSelectionRange(2, 3);
+            typeDigit('0');
+            input.setSelectionRange(3, 4);
+            typeDigit('0');
+
+            expect(input.value).toBe(component.formatValue(2));
+            expect(input.selectionStart).toBe(4);
+            typeDigit('5');
+            expect(input.value).toBe(component.formatValue(2.005));
+        });
+
+        it.each([
             { key: 'Backspace', start: 1 },
             { key: 'Delete', start: 0 }
         ])('removes the displayed minus sign with $key in unformatted Swedish input', ({ key, start }) => {
