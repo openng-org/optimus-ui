@@ -1209,7 +1209,9 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
             const formatted = this.formatValue(text);
             const replacement = this.getEditableBounds(formatted, Number(text));
-            return value.slice(0, editableStart) + formatted.slice(replacement.start, replacement.end) + value.slice(editableEnd);
+            const candidate = value.slice(0, editableStart) + formatted.slice(replacement.start, replacement.end) + value.slice(editableEnd);
+            const maxFractionDigits = this.numberFormat().resolvedOptions().maximumFractionDigits;
+            return this.getDecimalLength(candidate) <= maxFractionDigits ? candidate : null;
         } else if (end - start === value.length) {
             return this.formatValue(text);
         } else if (start === 0) {

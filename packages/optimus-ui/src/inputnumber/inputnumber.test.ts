@@ -199,6 +199,43 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { affix: 'prefix', format: true, end: 3, expected: 12.3 },
+            { affix: 'suffix', format: true, end: 3, expected: 12.3 },
+            { affix: undefined, format: true, end: 3, expected: 12.3 },
+            { affix: 'prefix', format: false, end: 3, expected: 12.3 },
+            { affix: 'prefix', format: true, end: 4, expected: 5.5 },
+            { affix: 'suffix', format: true, end: 4, expected: 5.5 }
+        ])('applies maxFractionDigits to the whole replacement with $affix, format=$format and selection end=$end', async ({ affix, format, end, expected }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('format', format);
+            fixture.componentRef.setInput('maxFractionDigits', 1);
+            if (affix) {
+                fixture.componentRef.setInput(affix, '12.3');
+            }
+            component.writeValue(12.3);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            let modelValue = 12.3;
+            component.registerOnChange((edited: number) => (modelValue = edited));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe('12.3');
+            input.setSelectionRange(0, end);
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '5.5');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+            fixture.detectChanges();
+            expect(modelValue).toBe(expected);
+            expect(input.value).toBe(component.formatValue(expected));
+
+            input.blur();
+            await fixture.whenStable();
+            expect(modelValue).toBe(expected);
+            expect(input.value).toBe(component.formatValue(expected));
+        });
+
+        it.each([
             { affix: 'prefix', text: '12.34', start: 0, end: 4 },
             { affix: 'suffix', text: '12.34', start: 0, end: 4 },
             { affix: 'prefix', text: 'Rs. ', start: 0, end: 8 },
