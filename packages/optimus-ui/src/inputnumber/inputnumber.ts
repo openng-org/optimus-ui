@@ -1196,8 +1196,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     deleteRange(value: string, start: number, end: number) {
-        const editableStart = Math.max(start, this.getDisplayedPrefixEnd(value));
-        const editableEnd = Math.min(end, this.getDisplayedSuffixStart(value) ?? value.length);
+        if (start === 0 && end === value.length) {
+            return '';
+        }
+
+        const bounds = this.getDeletionBounds(value);
+        const editableStart = Math.max(start, bounds.start);
+        const editableEnd = Math.min(end, bounds.end);
         return editableStart < editableEnd ? value.slice(0, editableStart) + value.slice(editableEnd) : null;
     }
 
@@ -1304,8 +1309,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             }
             this.handleOnInput(event, currentValue, newValue, range);
             if (operation === 'delete-range') {
-                const start = this.getDisplayedPrefixEnd(input.value);
-                const end = this.getDisplayedSuffixStart(input.value) ?? input.value.length;
+                const { start, end } = this.getDeletionBounds(input.value);
                 const caret = Math.min(end, Math.max(start, input.selectionStart ?? start));
                 input.setSelectionRange(caret, caret);
             }
@@ -1495,7 +1499,18 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     }
 
     private isEditableIndex(value: string, index: number): boolean {
-        return index >= this.getDisplayedPrefixEnd(value) && index < (this.getDisplayedSuffixStart(value) ?? value.length);
+        const { start, end } = this.getDeletionBounds(value);
+        return index >= start && index < end;
+    }
+
+    private getDeletionBounds(value: string) {
+        const model = this.value();
+        const prefix = this.prefix();
+        const suffix = this.suffix();
+        // formatValue omits a configured affix when it equals the model.
+        const start = prefix && model === Number(prefix) ? 0 : this.getDisplayedPrefixEnd(value);
+        const end = suffix && model === Number(suffix) ? value.length : (this.getDisplayedSuffixStart(value) ?? value.length);
+        return { start, end };
     }
 
     private getDisplayedPrefixEnd(value: string): number {

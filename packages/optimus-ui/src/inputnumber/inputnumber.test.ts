@@ -199,6 +199,33 @@ describe('InputNumber', () => {
 
     describe('Selection replacement cursor', () => {
         it.each([
+            { affix: 'prefix', key: 'Backspace', whole: true },
+            { affix: 'prefix', key: 'Delete', whole: true },
+            { affix: 'suffix', key: 'Backspace', whole: true },
+            { affix: 'suffix', key: 'Delete', whole: true },
+            { affix: 'prefix', key: 'Backspace', whole: false },
+            { affix: 'suffix', key: 'Delete', whole: false }
+        ])('deletes the $affix-equal value on $key with whole=$whole', async ({ affix, key, whole }) => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput(affix, '12');
+            component.writeValue(12);
+            fixture.detectChanges();
+
+            const input = component.input().nativeElement;
+            let modelValue: number | null = 12;
+            component.registerOnChange((value: number | null) => (modelValue = value));
+            input.focus();
+            await fixture.whenStable();
+            expect(input.value).toBe('12');
+            input.setSelectionRange(whole ? 0 : 1, 2);
+            await userEvent.keyboard(key === 'Backspace' ? '{Backspace}' : '{Delete}');
+            fixture.detectChanges();
+
+            expect(input.value).toBe(component.formatValue(whole ? null : 1));
+            expect(modelValue).toBe(whole ? null : 1);
+        });
+
+        it.each([
             { affix: 'prefix', key: 'Backspace', range: [1, 2], expected: 12.34 },
             { affix: 'prefix', key: 'Delete', range: [1, 5], expected: 2.34, caret: 4 },
             { affix: 'suffix', key: 'Delete', range: [6, 9], expected: 12.34 },
