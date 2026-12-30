@@ -1077,7 +1077,11 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
                     // try to find the option including disabled ones for template display
                     const allOptions = this.getAllVisibleAndNonVisibleOptions();
                     const disabledSelectedIndex = allOptions.findIndex((option) => this.isSelected(option));
-                    this.selectedOption = disabledSelectedIndex !== -1 ? allOptions[disabledSelectedIndex] : null;
+                    if (disabledSelectedIndex !== -1) {
+                        this.selectedOption = allOptions[disabledSelectedIndex];
+                    } else if (!this.isSelected(this.selectedOption)) {
+                        this.selectedOption = null;
+                    }
                 }
             }
 
