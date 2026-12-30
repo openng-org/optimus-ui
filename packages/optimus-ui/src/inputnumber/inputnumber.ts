@@ -1077,8 +1077,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             return { decimalCharIndex, minusCharIndex, suffixCharIndex: -1, currencyCharIndex: -1 };
         }
 
-        const suffixCharIndex = val.search(this._suffix() as RegExp);
-        (this._suffix() as RegExp).lastIndex = 0;
+        const suffixCharIndex = this.getDisplayedSuffixStart(val) ?? -1;
         const currencyCharIndex = val.search(this._currency() as RegExp);
         (this._currency() as RegExp).lastIndex = 0;
 
@@ -1427,24 +1426,24 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return val1;
     }
 
+    private getDisplayedSuffixStart(value: string): number | undefined {
+        const suffix = this.format() ? this.suffixChar() : '';
+        return suffix && value.endsWith(suffix) ? value.length - suffix.length : undefined;
+    }
+
     getDecimalLength(value: string) {
-        if (value) {
-            if (!this.format()) {
-                return value.split('.')[1]?.length ?? 0;
-            }
-
-            const valueSplit = value.split(this.inputDecimal);
-
-            if (valueSplit.length === 2) {
-                return valueSplit[1]
-                    .replace(this._suffix() as RegExp, '')
-                    .trim()
-                    .replace(/\s/g, '')
-                    .replace(this._currency() as RegExp, '').length;
-            }
+        if (!value) {
+            return 0;
         }
 
-        return 0;
+        if (!this.format()) {
+            return value.split('.')[1]?.length ?? 0;
+        }
+
+        const prefix = this.prefixChar();
+        const start = prefix && value.startsWith(prefix) ? prefix.length : 0;
+        const fraction = value.slice(start, this.getDisplayedSuffixStart(value)).split(this.inputDecimal)[1];
+        return fraction?.replace(this._numeral(), this._index()).replace(/\D/g, '').length ?? 0;
     }
 
     onInputFocus(event: Event) {
