@@ -145,6 +145,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
                 options.onBeforeEnter?.(event);
             },
+            onBeforeLeave: (event) => {
+                if (!this.$unstyled() && !this.visible && this.modalVisible) {
+                    this.disableModality();
+                }
+
+                options.onBeforeLeave?.(event);
+            },
             onAfterLeave: (event) => {
                 if (!this.visible && this.modalVisible) {
                     this.onAfterLeave();
@@ -483,7 +490,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             return;
         }
 
-        if (this.$unstyled()) {
+        if (this.$unstyled() || typeof mask.getAnimations !== 'function') {
             this.destroyModal();
             return;
         }

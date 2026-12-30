@@ -384,6 +384,92 @@ describe('Drawer', () => {
         expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
+    it.each(['button', 'backdrop', 'escape', 'host'])('starts the styled backdrop fade alongside the panel leave after closing via %s', async (source) => {
+        const onBeforeLeave = vi.fn();
+        const observed: { maskLeaving: boolean; panelConnected: boolean }[] = [];
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', {
+            duration: { enter: 0, leave: 300 },
+            onBeforeLeave,
+            onLeave: (event) => {
+                observed.push({
+                    maskLeaving: component.mask?.classList.contains('p-overlay-mask-leave-active') ?? false,
+                    panelConnected: event?.element.isConnected ?? false
+                });
+            }
+        });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        const panel = component.container!;
+        addTestMaskLeaveAnimation(mask);
+
+        const visibilityChange = vi.fn();
+        component.visibleChange.subscribe(visibilityChange);
+        if (source === 'button') {
+            panel.querySelector('button')!.click();
+        } else if (source === 'backdrop') {
+            mask.click();
+        } else if (source === 'escape') {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        }
+        if (source !== 'host') {
+            expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
+            expect(mask.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+        }
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => observed).toEqual([{ maskLeaving: true, panelConnected: true }]);
+        expect(onBeforeLeave).toHaveBeenCalledExactlyOnceWith({ element: panel });
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        mask.getAnimations()
+            .find((animation) => animation instanceof CSSAnimation && animation.animationName === 'drawer-test-mask-leave')
+            ?.finish();
+        await expect.poll(() => component.modalVisible).toBe(false);
+        await expect.poll(() => mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it.each([true, false])('closes a styled modal when getAnimations is unavailable (panel leave=%s)', async (leave) => {
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0, leave });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        Object.defineProperty(mask, 'getAnimations', { configurable: true, value: undefined });
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        expect(mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it.each([false, true])('restores styled modality when reopening during the panel leave (backdrop already finished: %s)', async (finishBackdrop) => {
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: { enter: 0, leave: 1000 } });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        const mask = component.mask!;
+        addTestMaskLeaveAnimation(mask);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => mask.classList.contains('p-overlay-mask-leave-active')).toBe(true);
+        const animation = mask.getAnimations().find((effect) => effect instanceof CSSAnimation && effect.animationName === 'drawer-test-mask-leave')!;
+        if (finishBackdrop) {
+            animation.finish();
+            await expect.poll(() => mask.isConnected).toBe(false);
+        }
+
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        await expect.poll(() => component.mask?.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+        expect(component.mask === mask).toBe(!finishBackdrop);
+        expect(component.modalVisible).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+    });
+
     it('removes the styled mask and scroll lock when CSS disables its leave animation', async () => {
         fixture.componentRef.setInput('blockScroll', true);
         fixture.componentRef.setInput('maskStyle', { animation: 'none' });
