@@ -1017,8 +1017,6 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         const { value, selectionStart, selectionEnd } = this.input().nativeElement;
-        const newValue = this.parseValue(value + char, this.format(), this.value());
-        const newValueStr = newValue != null ? newValue.toString() : '';
         const selectedValue = value.substring(selectionStart as number, selectionEnd as number);
         const selectedValueParsed = this.parseValue(selectedValue);
         const selectedValueStr = selectedValueParsed != null ? selectedValueParsed.toString() : '';
@@ -1030,8 +1028,13 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
         const max = this.maxlength();
 
-        if (max && newValueStr.length > max) {
-            return;
+        if (max) {
+            const { end } = this.getEditableBounds(value);
+            const candidate = value.slice(0, end) + char + value.slice(end);
+            const length = this.parseValue(candidate, this.format(), this.value())?.toString().length ?? 0;
+            if (length > max) {
+                return;
+            }
         }
 
         if ((this.format() ? 48 <= code && code <= 57 : isDigit) || isMinusSign || isDecimalSign) {
