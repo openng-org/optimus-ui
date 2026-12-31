@@ -111,7 +111,7 @@ describe('KeyFilter', () => {
             fixture.detectChanges();
 
             expect(directive.pattern).toBe('pnum');
-            expect(directive.regex.toString()).toBe('/^[\\d\\.]*$/');
+            expect(directive.regex.toString()).toBe('/^[\\d.]*$/');
         });
 
         it('should recognize money pattern', () => {
@@ -119,7 +119,7 @@ describe('KeyFilter', () => {
             fixture.detectChanges();
 
             expect(directive.pattern).toBe('money');
-            expect(directive.regex.toString()).toBe('/^[\\d\\.\\s,]*$/');
+            expect(directive.regex.toString()).toBe('/^[\\d.\\s,]*$/');
         });
 
         it('should recognize num pattern', () => {
@@ -127,7 +127,7 @@ describe('KeyFilter', () => {
             fixture.detectChanges();
 
             expect(directive.pattern).toBe('num');
-            expect(directive.regex.toString()).toBe('/^[-]?[\\d\\.]*$/');
+            expect(directive.regex.toString()).toBe('/^[-]?[\\d.]*$/');
         });
 
         it('should recognize hex pattern', () => {
@@ -143,7 +143,7 @@ describe('KeyFilter', () => {
             fixture.detectChanges();
 
             expect(directive.pattern).toBe('email');
-            expect(directive.regex.toString()).toBe('/^[a-z0-9_\\.\\-@]*$/i');
+            expect(directive.regex.toString()).toBe('/^[a-z0-9_.\\-@]*$/i');
         });
 
         it('should recognize alpha pattern', () => {

@@ -151,6 +151,29 @@ class TestAutoplayCarouselComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Carousel],
+    template: `
+        <p-carousel [value]="products" [prevButtonProps]="prevButtonProps" [nextButtonProps]="nextButtonProps">
+            <ng-template let-product #item>
+                <div class="icon-template-item">{{ product.name }}</div>
+            </ng-template>
+            <ng-template #previousicon>
+                <i class="custom-previous-icon"></i>
+            </ng-template>
+            <ng-template #nexticon>
+                <i class="custom-next-icon"></i>
+            </ng-template>
+        </p-carousel>
+    `
+})
+class TestIconTemplateCarouselComponent {
+    products: any[] = mockProducts;
+    prevButtonProps: any = {};
+    nextButtonProps: any = {};
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
         <p-carousel [value]="products" [numVisible]="3">
@@ -191,6 +214,21 @@ class TestPTemplateCarouselComponent {
     products: any[] = mockProducts;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-carousel [value]="products">
+            <p-header>
+                <div class="facet-header">Facet Header</div>
+            </p-header>
+        </p-carousel>
+    `
+})
+class TestFacetCarouselComponent {
+    products: any[] = mockProducts;
+}
+
 describe('Carousel', () => {
     beforeEach(async () => {
         // Mock platform browser
@@ -202,7 +240,16 @@ describe('Carousel', () => {
 
         await TestBed.configureTestingModule({
             imports: [CommonModule, Carousel, SharedModule, PrimeTemplate, ButtonModule],
-            declarations: [TestBasicCarouselComponent, TestCircularCarouselComponent, TestVerticalCarouselComponent, TestResponsiveCarouselComponent, TestAutoplayCarouselComponent, TestTemplateCarouselComponent, TestPTemplateCarouselComponent],
+            declarations: [
+                TestBasicCarouselComponent,
+                TestCircularCarouselComponent,
+                TestVerticalCarouselComponent,
+                TestResponsiveCarouselComponent,
+                TestAutoplayCarouselComponent,
+                TestTemplateCarouselComponent,
+                TestPTemplateCarouselComponent,
+                TestFacetCarouselComponent
+            ],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -555,6 +602,12 @@ describe('Carousel', () => {
             }
         });
 
+        it('should render the #header template inside the header element', () => {
+            const headerContent = fixture.debugElement.query(By.css('.p-carousel-header .custom-header'));
+            expect(headerContent).toBeTruthy();
+            expect(headerContent.nativeElement.textContent).toContain('Header Content');
+        });
+
         it('should render custom footer template', () => {
             const footerContent = fixture.debugElement.query(By.css('.custom-footer'));
             if (footerContent) {
@@ -603,6 +656,27 @@ describe('Carousel', () => {
             if (ptemplateFooter) {
                 expect(ptemplateFooter.nativeElement.textContent).toContain('PTemplate Footer');
             }
+        });
+
+        it('should render the pTemplate header inside the header element', () => {
+            const headerContent = fixture.debugElement.query(By.css('.p-carousel-header .ptemplate-header'));
+            expect(headerContent).toBeTruthy();
+            expect(headerContent.nativeElement.textContent).toContain('PTemplate Header');
+        });
+    });
+
+    describe('Template Content Projection - p-header facet', () => {
+        let fixture: ComponentFixture<TestFacetCarouselComponent>;
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(TestFacetCarouselComponent);
+            await fixture.whenStable();
+        });
+
+        it('should project the p-header facet inside the header element', () => {
+            const headerContent = fixture.debugElement.query(By.css('.p-carousel-header .facet-header'));
+            expect(headerContent).toBeTruthy();
+            expect(headerContent.nativeElement.textContent).toContain('Facet Header');
         });
     });
 
@@ -871,6 +945,50 @@ describe('Carousel', () => {
             expect(() => {
                 carouselInstance.ngOnDestroy();
             }).not.toThrow();
+        });
+    });
+
+    describe('Navigator Icons', () => {
+        it('should render the #previousicon and #nexticon templates when the button props have no icon', async () => {
+            const fixture = TestBed.createComponent(TestIconTemplateCarouselComponent);
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('.p-carousel-prev-button .custom-previous-icon'))).toBeTruthy();
+            expect(fixture.debugElement.query(By.css('.p-carousel-next-button .custom-next-icon'))).toBeTruthy();
+        });
+
+        it('should render nextButtonProps.icon instead of the #nexticon template', async () => {
+            const fixture = TestBed.createComponent(TestIconTemplateCarouselComponent);
+            fixture.componentInstance.nextButtonProps = { icon: 'pi pi-star' };
+            await fixture.whenStable();
+
+            const nextButton = fixture.debugElement.query(By.css('.p-carousel-next-button'));
+            expect(nextButton.query(By.css('.custom-next-icon'))).toBeNull();
+            expect(nextButton.query(By.css('.p-button-icon.pi-star'))).toBeTruthy();
+        });
+
+        it('should render prevButtonProps.icon instead of the #previousicon template', async () => {
+            const fixture = TestBed.createComponent(TestIconTemplateCarouselComponent);
+            fixture.componentInstance.prevButtonProps = { icon: 'pi pi-star' };
+            await fixture.whenStable();
+
+            const prevButton = fixture.debugElement.query(By.css('.p-carousel-prev-button'));
+            expect(prevButton.query(By.css('.custom-previous-icon'))).toBeNull();
+            expect(prevButton.query(By.css('.p-button-icon.pi-star'))).toBeTruthy();
+        });
+
+        it('should render the button props icons instead of the default chevrons', async () => {
+            const fixture = TestBed.createComponent(TestBasicCarouselComponent);
+            fixture.componentInstance.prevButtonProps = { icon: 'pi pi-arrow-left' };
+            fixture.componentInstance.nextButtonProps = { icon: 'pi pi-arrow-right' };
+            await fixture.whenStable();
+
+            const prevButton = fixture.debugElement.query(By.css('.p-carousel-prev-button'));
+            const nextButton = fixture.debugElement.query(By.css('.p-carousel-next-button'));
+            expect(prevButton.query(By.css('svg[data-p-icon="chevron-left"]'))).toBeNull();
+            expect(prevButton.query(By.css('.p-button-icon.pi-arrow-left'))).toBeTruthy();
+            expect(nextButton.query(By.css('svg[data-p-icon="chevron-right"]'))).toBeNull();
+            expect(nextButton.query(By.css('.p-button-icon.pi-arrow-right'))).toBeTruthy();
         });
     });
 

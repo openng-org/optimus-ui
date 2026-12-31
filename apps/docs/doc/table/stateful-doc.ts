@@ -149,6 +149,9 @@ export class StatefulDoc {
 
             case 'renewal':
                 return null;
+
+            default:
+                return null;
         }
     }
 

@@ -68,6 +68,16 @@ class TestStyleProgressBarComponent {
     styleClass = 'custom-progress-class';
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `<p-progressbar [value]="50" aria-valuetext="2 of 4 tasks" /><p-progressbar [value]="value" [aria-valuetext]="valueText" />`
+})
+class TestValueTextProgressBarComponent {
+    value = 25;
+    valueText: string | undefined = '1 of 4 tasks';
+}
+
 describe('ProgressBar', () => {
     let component: TestBasicProgressBarComponent;
     let fixture: ComponentFixture<TestBasicProgressBarComponent>;
@@ -76,7 +86,7 @@ describe('ProgressBar', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [TestBasicProgressBarComponent, TestPTemplateProgressBarComponent, TestContentTemplateProgressBarComponent, TestIndeterminateProgressBarComponent, TestStyleProgressBarComponent],
+            declarations: [TestBasicProgressBarComponent, TestPTemplateProgressBarComponent, TestContentTemplateProgressBarComponent, TestIndeterminateProgressBarComponent, TestStyleProgressBarComponent, TestValueTextProgressBarComponent],
             imports: [ProgressBar],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
@@ -473,14 +483,40 @@ describe('ProgressBar', () => {
             expect(rootElement.nativeElement.getAttribute('aria-valuenow')).toBe('80');
         });
 
-        it('should set aria-level with value and unit', async () => {
+        it('should expose the value and unit as aria-valuetext, without aria-level', async () => {
             component.value = 45;
             component.unit = ' MB';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
             const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
-            expect(rootElement.nativeElement.getAttribute('aria-level')).toBe('45 MB');
+            expect(rootElement.nativeElement.getAttribute('aria-valuetext')).toBe('45 MB');
+            expect(rootElement.nativeElement.hasAttribute('aria-level')).toBe(false);
+        });
+
+        it('should use the aria-valuetext set by the application instead of the value and unit', async () => {
+            const valueTextFixture = TestBed.createComponent(TestValueTextProgressBarComponent);
+            await valueTextFixture.whenStable();
+            const [staticBar, boundBar] = valueTextFixture.debugElement.queryAll(By.directive(ProgressBar)).map((bar) => bar.nativeElement as HTMLElement);
+
+            expect(staticBar.getAttribute('aria-valuetext')).toBe('2 of 4 tasks');
+            expect(boundBar.getAttribute('aria-valuetext')).toBe('1 of 4 tasks');
+
+            valueTextFixture.componentInstance.valueText = undefined;
+            valueTextFixture.changeDetectorRef.markForCheck();
+            await valueTextFixture.whenStable();
+
+            expect(boundBar.getAttribute('aria-valuetext')).toBe('25%');
+        });
+
+        it('should leave the unit out of aria-valuetext when unit is undefined', async () => {
+            component.value = 50;
+            component.unit = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
+            expect(rootElement.nativeElement.getAttribute('aria-valuetext')).toBe('50');
         });
 
         it('should handle undefined value in ARIA attributes', async () => {
@@ -489,8 +525,31 @@ describe('ProgressBar', () => {
             await fixture.whenStable();
 
             const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
-            const ariaValueNow = rootElement.nativeElement.getAttribute('aria-valuenow');
-            expect(ariaValueNow === 'null' || ariaValueNow === 'NaN').toBe(true);
+            expect(rootElement.nativeElement.hasAttribute('aria-valuenow')).toBe(false);
+            expect(rootElement.nativeElement.hasAttribute('aria-valuetext')).toBe(false);
+        });
+
+        it.each([undefined, null, '', 'abc'])('should resolve a %p value to undefined instead of NaN', async (value) => {
+            component.value = value as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const element: HTMLElement = fixture.debugElement.query(By.directive(ProgressBar)).nativeElement;
+            expect(progressBarInstance.value).toBeUndefined();
+            expect(element.outerHTML).not.toContain('NaN');
+            expect(element.querySelector<HTMLElement>('.p-progressbar-label > div')!.style.display).toBe('none');
+            expect(element.querySelector<HTMLElement>('.p-progressbar-value')!.style.width).toBe('');
+        });
+
+        it('should coerce a numeric string value', async () => {
+            component.value = '50' as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const element: HTMLElement = fixture.debugElement.query(By.directive(ProgressBar)).nativeElement;
+            expect(progressBarInstance.value).toBe(50);
+            expect(element.querySelector<HTMLElement>('.p-progressbar-value')!.style.width).toBe('50%');
+            expect(element.getAttribute('aria-valuetext')).toBe('50%');
         });
     });
 
@@ -503,8 +562,7 @@ describe('ProgressBar', () => {
             await fixture.whenStable();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            const actualValue = progressBarInstance.value;
-            expect(actualValue === undefined || isNaN(actualValue)).toBe(true);
+            expect(progressBarInstance.value).toBeUndefined();
             expect(progressBarInstance.color).toBeUndefined();
             expect(progressBarInstance.styleClass).toBeUndefined();
         });
@@ -518,10 +576,10 @@ describe('ProgressBar', () => {
             const valueElement = fixture.debugElement.query(By.css('[data-pc-section="value"]'));
             expect(valueElement.nativeElement.style.width).toBe('0%');
 
-            const labelElement = fixture.debugElement.query(By.css('[data-pc-section="label"] > div'));
-            if (labelElement) {
-                expect(labelElement.nativeElement.style.display).toBe('none');
-            }
+            const element: HTMLElement = fixture.debugElement.query(By.directive(ProgressBar)).nativeElement;
+            expect(element.getAttribute('aria-valuenow')).toBe('0');
+            expect(element.getAttribute('aria-valuetext')).toBe('0%');
+            expect(element.querySelector<HTMLElement>('.p-progressbar-label > div')!.style.display).toBe('none');
         });
 
         it('should handle negative values', () => {
