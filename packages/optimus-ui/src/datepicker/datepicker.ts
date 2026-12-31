@@ -1622,7 +1622,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             return;
         }
 
-        this.isMonthNavigate = true;
+        this.isMonthNavigate = this.currentView === 'date';
 
         if (this.currentView === 'month') {
             this.decrementYear();
@@ -1653,7 +1653,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             return;
         }
 
-        this.isMonthNavigate = true;
+        this.isMonthNavigate = this.currentView === 'date';
 
         if (this.currentView === 'month') {
             this.incrementYear();
