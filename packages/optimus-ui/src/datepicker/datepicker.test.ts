@@ -5,6 +5,7 @@ import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
 import type { DatePickerMonthChangeEvent, DatePickerYearChangeEvent, Month } from '@openng/optimus-ui/types/datepicker';
+import { SharedModule } from '@openng/optimus-ui/api';
 import { DatePicker } from './datepicker';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -192,9 +193,9 @@ class TestReactiveFormDatePickerComponent {
             </ng-template>
 
             <!-- Decade template with context -->
-            <ng-template pTemplate="decade" let-decade="decade">
+            <ng-template pTemplate="decade" let-years>
                 <div class="custom-decade" data-testid="decade-template">
-                    <span class="decade-range">{{ decade.year }}-{{ decade.year + 9 }}</span>
+                    <span class="decade-range">{{ years[0] }}-{{ years[years.length - 1] }}</span>
                 </div>
             </ng-template>
 
@@ -288,9 +289,9 @@ class TestPTemplatesDatePickerComponent {
             </ng-template>
 
             <!-- Decade template with context -->
-            <ng-template #decade let-decade="decade">
+            <ng-template #decade let-years>
                 <div class="custom-decade-ref" data-testid="decade-ref-template">
-                    <span class="decade-range-ref">{{ decade?.year }}-{{ decade?.year ? decade.year + 9 : '' }}</span>
+                    <span class="decade-range-ref">{{ years?.[0] }}-{{ years?.[years.length - 1] }}</span>
                 </div>
             </ng-template>
 
@@ -2720,5 +2721,58 @@ describe('DatePicker range in other-month days', () => {
         await setup({ maxDate: new Date(2025, 6, 29), value: [new Date(2025, 6, 10), new Date(2025, 7, 20)] });
 
         expect(otherMonthDays('.p-datepicker-day-selected-range')).toEqual(['2025-6-27', '2025-6-28', '2025-6-29']);
+    });
+});
+
+describe('DatePicker decade template', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [DatePicker, SharedModule],
+        template: `
+            @if (template === '#decade') {
+                <p-datepicker [inline]="true" [defaultDate]="defaultDate">
+                    <ng-template #decade let-years>
+                        <span class="decade">{{ years[0] }} - {{ years[years.length - 1] }} ({{ years.length }})</span>
+                    </ng-template>
+                </p-datepicker>
+            } @else {
+                <p-datepicker [inline]="true" [defaultDate]="defaultDate">
+                    <ng-template pTemplate="decade" let-years>
+                        <span class="decade">{{ years[0] }} - {{ years[years.length - 1] }} ({{ years.length }})</span>
+                    </ng-template>
+                </p-datepicker>
+            }
+        `
+    })
+    class TestDecadeTemplateComponent {
+        template: '#decade' | 'pTemplate="decade"' = '#decade';
+        defaultDate = new Date(2026, 2, 10);
+    }
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestDecadeTemplateComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    it.each(['#decade', 'pTemplate="decade"'] as const)('should pass the years of the decade to the %s template', async (template) => {
+        const fixture = TestBed.createComponent(TestDecadeTemplateComponent);
+        fixture.componentInstance.template = template;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const decade = () => (fixture.nativeElement as HTMLElement).querySelector('.decade')?.textContent?.trim();
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-pc-section="selectyear"]')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(decade()).toBe('2020 - 2029 (10)');
+
+        const navigators = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('p-button[data-pc-group-section="navigator"] > button');
+        navigators[navigators.length - 1].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(decade()).toBe('2030 - 2039 (10)');
     });
 });
