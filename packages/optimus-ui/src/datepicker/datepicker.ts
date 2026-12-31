@@ -140,7 +140,7 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                 </ng-container>
             </button>
             <ng-container *ngIf="iconDisplay() === 'input' && showIcon()">
-                <span [class]="cx('inputIconContainer')" [pBind]="ptm('inputIconContainer')" [attr.data-p]="inputIconDataP">
+                <span [class]="cx('inputIconContainer')" [pBind]="ptm('inputIconContainer')">
                     <svg data-p-icon="calendar" (click)="onButtonClick($event)" *ngIf="!inputIconTemplate() && !_inputIconTemplate()" [class]="cx('inputIcon')" [pBind]="ptm('inputIcon')" />
 
                     <ng-container *ngTemplateOutlet="inputIconTemplate() || _inputIconTemplate(); context: { clickCallBack: onButtonClick.bind(this) }"></ng-container>
