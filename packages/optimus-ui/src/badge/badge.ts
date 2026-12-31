@@ -179,8 +179,12 @@ export class BadgeDirective extends BaseComponent {
     onAfterViewInit(): void {
         this.id = uuid('pn_id_') + '_badge';
         if (!isPlatformServer(this.platformId)) {
-            // Cache the initial root before it can be moved, even when disabled.
-            this.badgeHost = this.resolveBadgeHost();
+            // Cache an existing inner root before it can be moved, even when disabled.
+            // Do not cache the fallback host: a closed component may render its root later.
+            const target = this.resolveBadgeHost();
+            if (target !== this.el.nativeElement) {
+                this.badgeHost = target;
+            }
         }
         this.renderBadgeContent();
     }

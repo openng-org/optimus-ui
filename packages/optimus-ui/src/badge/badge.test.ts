@@ -1425,9 +1425,10 @@ describe('Badge Directive on FileUpload', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true,
     imports: [BadgeModule, Drawer],
-    template: '<p-drawer pBadge [value]="value" [visible]="visible" appendTo="body" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
+    template: '<p-drawer pBadge [value]="value" [visible]="visible" [appendTo]="appendTo" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
 })
 class TestDrawerBadgeComponent {
+    appendTo = 'body';
     visible = true;
     value = '4';
     disabled = false;
@@ -1500,6 +1501,34 @@ describe('Badge Directive on Drawer', () => {
             expect(reopened?.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
         });
         expect(host.querySelector('.p-badge')).toBeFalsy();
+    });
+
+    it('should resolve the visible self-appended root when enabled after opening an initially closed Drawer', async () => {
+        fixture.destroy();
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        fixture.componentInstance.appendTo = 'self';
+        fixture.componentInstance.visible = false;
+        fixture.componentInstance.disabled = true;
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        expect(host.querySelector('.badge-test-drawer')).toBeFalsy();
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+
+        fixture.componentInstance.visible = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await vi.waitFor(() => expect(host.querySelector('.badge-test-drawer')).toBeTruthy());
+        const root = host.querySelector('.badge-test-drawer') as HTMLElement;
+        expect(root.querySelector('.p-badge')).toBeFalsy();
+
+        fixture.componentInstance.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        expect(host.querySelectorAll('.p-badge').length).toBe(1);
+        expect(host.querySelector(':scope > .p-badge')).toBeFalsy();
     });
 
     it('should resolve an initially disabled badge on a body-appended root', async () => {
