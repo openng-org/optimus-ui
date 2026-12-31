@@ -4,9 +4,9 @@ import { BaseStyle } from '@openng/optimus-ui/base';
 
 const label = (instance) => instance.label || instance.buttonProps?.label;
 
-const iconPos = (instance) => instance.iconPos || instance.buttonProps?.iconPos;
+const iconPos = (instance) => instance.iconPos || instance.buttonProps?.iconPos || 'left';
 
-const iconPosClass = (instance) => (iconPos(instance) && label(instance) ? `p-button-icon-${iconPos(instance)}` : undefined);
+const iconPosClass = (instance) => (label(instance) ? `p-button-icon-${iconPos(instance)}` : undefined);
 
 const classes = {
     root: ({ instance }) => [

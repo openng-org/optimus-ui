@@ -23,7 +23,7 @@ import {
     untracked,
     ViewEncapsulation
 } from '@angular/core';
-import { addClass, createElement, findSingle, isEmpty } from '@openng/optimus-ui-utils';
+import { createElement, findSingle, isEmpty } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { BadgeModule } from '@openng/optimus-ui/badge';
@@ -240,53 +240,126 @@ export class ButtonDirective extends BaseComponent {
         }
     }
 
+    private _text: boolean = false;
+
     /**
      * Add a textual class to the button without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) text: boolean = false;
+    @Input({ transform: booleanAttribute }) get text(): boolean {
+        return !!this.resolve('text', this._text);
+    }
+
+    set text(val: boolean) {
+        this._text = val;
+        this._fromButtonProps.delete('text');
+    }
+
+    private _plain: boolean = false;
 
     /**
      * Add a plain textual class to the button without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) plain: boolean = false;
+    @Input({ transform: booleanAttribute }) get plain(): boolean {
+        return !!this.resolve('plain', this._plain);
+    }
+
+    set plain(val: boolean) {
+        this._plain = val;
+        this._fromButtonProps.delete('plain');
+    }
+
+    private _raised: boolean = false;
 
     /**
      * Add a shadow to indicate elevation.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) raised: boolean = false;
+    @Input({ transform: booleanAttribute }) get raised(): boolean {
+        return !!this.resolve('raised', this._raised);
+    }
+
+    set raised(val: boolean) {
+        this._raised = val;
+        this._fromButtonProps.delete('raised');
+    }
+
+    private _size: 'small' | 'large' | undefined;
 
     /**
      * Defines the size of the button.
      * @group Props
      */
-    @Input() size: 'small' | 'large' | undefined;
+    @Input() get size(): 'small' | 'large' | undefined {
+        return this.resolve('size', this._size);
+    }
+
+    set size(val: 'small' | 'large' | undefined) {
+        this._size = val;
+        this._fromButtonProps.delete('size');
+    }
+
+    private _outlined: boolean = false;
 
     /**
      * Add a border class without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) outlined: boolean = false;
+    @Input({ transform: booleanAttribute }) get outlined(): boolean {
+        return !!this.resolve('outlined', this._outlined);
+    }
+
+    set outlined(val: boolean) {
+        this._outlined = val;
+        this._fromButtonProps.delete('outlined');
+    }
+
+    private _rounded: boolean = false;
 
     /**
      * Add a circular border radius to the button.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) rounded: boolean = false;
+    @Input({ transform: booleanAttribute }) get rounded(): boolean {
+        return !!this.resolve('rounded', this._rounded);
+    }
+
+    set rounded(val: boolean) {
+        this._rounded = val;
+        this._fromButtonProps.delete('rounded');
+    }
+
+    private _iconPos: ButtonIconPosition | undefined;
 
     /**
      * Position of the icon.
+     * @defaultValue 'left'
      * @group Props
      */
-    @Input() iconPos: ButtonIconPosition = 'left';
+    @Input() get iconPos(): ButtonIconPosition {
+        return this.resolve('iconPos', this._iconPos) || 'left';
+    }
+
+    set iconPos(val: ButtonIconPosition | undefined) {
+        this._iconPos = val;
+        this._fromButtonProps.delete('iconPos');
+    }
+
+    private _loadingIcon: string | undefined;
 
     /**
      * Icon to display in loading state.
      * @group Props
      */
-    @Input() loadingIcon: string | undefined;
+    @Input() get loadingIcon(): string | undefined {
+        return this.resolve('loadingIcon', this._loadingIcon);
+    }
+
+    set loadingIcon(val: string | undefined) {
+        this._loadingIcon = val;
+        this._fromButtonProps.delete('loadingIcon');
+    }
 
     /**
      * Spans 100% width of the container when enabled.
@@ -317,9 +390,9 @@ export class ButtonDirective extends BaseComponent {
         return this.el.nativeElement as HTMLElement;
     }
 
-    private _internalClasses: string[] = Object.values(INTERNAL_BUTTON_CLASSES);
-
     private _styleClasses: string[] = [];
+
+    private _iconClasses: string[] = [];
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
@@ -331,11 +404,12 @@ export class ButtonDirective extends BaseComponent {
      * @group Props
      */
     @Input() get label(): string | undefined {
-        return this._label as string;
+        return this.resolve('label', this._label);
     }
 
     set label(val: string) {
         this._label = val;
+        this._fromButtonProps.delete('label');
 
         if (this.initialized) {
             this.updateLabel();
@@ -350,11 +424,12 @@ export class ButtonDirective extends BaseComponent {
      * @group Props
      */
     @Input() get icon(): string {
-        return this._icon as string;
+        return this.resolve('icon', this._icon) as string;
     }
 
     set icon(val: string) {
         this._icon = val;
+        this._fromButtonProps.delete('icon');
 
         if (this.initialized) {
             this.updateIcon();
@@ -367,11 +442,12 @@ export class ButtonDirective extends BaseComponent {
      * @group Props
      */
     @Input({ transform: booleanAttribute }) get loading(): boolean {
-        return this._loading;
+        return !!this.resolve('loading', this._loading);
     }
 
     set loading(val: boolean) {
         this._loading = val;
+        this._fromButtonProps.delete('loading');
 
         if (this.initialized) {
             this.updateIcon();
@@ -389,11 +465,22 @@ export class ButtonDirective extends BaseComponent {
     }
 
     set buttonProps(val: ButtonProps) {
+        const previous = this._buttonProps;
+        const keys = val && typeof val === 'object' ? Object.keys(val) : [];
+
         this._buttonProps = val;
 
-        if (val && typeof val === 'object') {
-            Object.entries(val).forEach(([k, v]) => this[`_${k}`] !== v && (this[`_${k}`] = v));
+        if (previous && typeof previous === 'object') {
+            Object.keys(previous).forEach((key) => !keys.includes(key) && this._fromButtonProps.delete(key));
         }
+
+        keys.forEach((key) => this._fromButtonProps.add(key));
+    }
+
+    private _fromButtonProps = new Set<string>();
+
+    private resolve<K extends keyof ButtonProps>(key: K, value: ButtonProps[K]): ButtonProps[K] {
+        return this._fromButtonProps.has(key) ? this._buttonProps[key] : value;
     }
 
     /**
@@ -402,11 +489,12 @@ export class ButtonDirective extends BaseComponent {
      */
     @Input()
     get severity(): ButtonSeverity {
-        return this._severity;
+        return this.resolve('severity', this._severity);
     }
 
     set severity(value: ButtonSeverity) {
         this._severity = value;
+        this._fromButtonProps.delete('severity');
 
         if (this.initialized) {
             this.setStyleClass();
@@ -428,10 +516,7 @@ export class ButtonDirective extends BaseComponent {
     </svg>`;
 
     onAfterViewInit() {
-        if (!this.$unstyled()) {
-            this._styleClasses = this.getStyleClass();
-            addClass(this.htmlElement, this._styleClasses.join(' '));
-        }
+        this.setStyleClass();
 
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
@@ -508,11 +593,13 @@ export class ButtonDirective extends BaseComponent {
 
     setStyleClass() {
         const styleClass = this.getStyleClass();
-        this.removeExistingSeverityClass();
+        const classList = this.htmlElement.classList;
 
-        this.htmlElement.classList.remove(...this._internalClasses, ...this._styleClasses);
-        this.htmlElement.classList.add(...styleClass);
-        this._styleClasses = styleClass;
+        classList.remove(...this._styleClasses.filter((cls) => !styleClass.includes(cls)));
+
+        const added = styleClass.filter((cls) => !classList.contains(cls));
+        classList.add(...added);
+        this._styleClasses = [...this._styleClasses.filter((cls) => styleClass.includes(cls)), ...added];
     }
 
     removeExistingSeverityClass() {
@@ -535,10 +622,11 @@ export class ButtonDirective extends BaseComponent {
 
     createIcon() {
         const created = findSingle(this.htmlElement, '[data-pc-section="buttonicon"]');
-        if (!created && (this.icon || this.loading)) {
-            let iconPosClass = this.label && !this.$unstyled() ? 'p-button-icon-' + this.iconPos : null;
-            let iconClass = !this.$unstyled() && this.getIconClass();
-            let iconElement: HTMLElement = <HTMLElement>createElement('span', { class: this.cn(this.cx('icon'), iconPosClass, iconClass), 'aria-hidden': 'true', 'p-bind': this.ptm('buttonicon') });
+        if (created) {
+            this._iconClasses = this.getIconClasses();
+        } else if (this.icon || this.loading) {
+            this._iconClasses = this.getIconClasses();
+            let iconElement: HTMLElement = <HTMLElement>createElement('span', { class: this._iconClasses.join(' '), 'aria-hidden': 'true', 'p-bind': this.ptm('buttonicon') });
 
             if (!this.loadingIcon && this.loading) {
                 iconElement.innerHTML = this.spinnerIcon;
@@ -566,7 +654,6 @@ export class ButtonDirective extends BaseComponent {
 
     updateIcon() {
         let iconElement = findSingle(this.htmlElement, '[data-pc-section="buttonicon"]');
-        let labelElement = findSingle(this.htmlElement, '[data-pc-section="buttonlabel"]');
 
         if (this.loading && !this.loadingIcon && iconElement) {
             iconElement.innerHTML = this.spinnerIcon;
@@ -574,17 +661,23 @@ export class ButtonDirective extends BaseComponent {
             iconElement.innerHTML = '';
         }
 
-        if (iconElement && !this.$unstyled()) {
-            if (this.iconPos) {
-                iconElement.className = 'p-button-icon ' + (labelElement ? 'p-button-icon-' + this.iconPos : '') + ' ' + this.getIconClass();
-            } else {
-                iconElement.className = 'p-button-icon ' + this.getIconClass();
-            }
-        } else if (iconElement) {
-            iconElement.className = '';
+        if (iconElement) {
+            const iconClasses = this.getIconClasses();
+
+            iconElement.classList.remove(...this._iconClasses.filter((cls) => !iconClasses.includes(cls)));
+            iconElement.classList.add(...iconClasses);
+            this._iconClasses = iconClasses;
         } else {
             this.createIcon();
         }
+    }
+
+    private getIconClasses(): string[] {
+        if (this.$unstyled()) {
+            return [];
+        }
+
+        return ['p-button-icon', this.label ? `p-button-icon-${this.iconPos}` : '', ...this.getIconClass().split(' ')].filter(Boolean);
     }
 
     getIconClass() {
@@ -784,9 +877,10 @@ export class Button extends BaseComponent<ButtonPassThrough> {
 
     /**
      * Position of the icon.
+     * @defaultValue 'left'
      * @group Props
      */
-    @Input() iconPos: ButtonIconPosition = 'left';
+    @Input() iconPos: ButtonIconPosition | undefined;
 
     /**
      * Name of the icon.
@@ -921,8 +1015,12 @@ export class Button extends BaseComponent<ButtonPassThrough> {
         });
     }
 
+    get effectiveIconPos(): ButtonIconPosition {
+        return this.iconPos || this.buttonProps?.iconPos || 'left';
+    }
+
     get dataP() {
-        const iconPos = this.iconPos || this.buttonProps?.iconPos;
+        const iconPos = this.effectiveIconPos;
 
         return this.cn({
             [this.size as string]: this.size,
@@ -940,7 +1038,7 @@ export class Button extends BaseComponent<ButtonPassThrough> {
 
     get dataIconP() {
         return this.cn({
-            [this.iconPos]: this.iconPos,
+            [this.effectiveIconPos]: this.effectiveIconPos,
             [this.size as string]: this.size
         });
     }
