@@ -3531,7 +3531,7 @@ describe('Table keyboard range selection with a paginator', () => {
                 [filterDelay]="0"
             >
                 <ng-template #body let-product let-rowIndex="rowIndex">
-                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product?.id === disabledId()">
+                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product?.id === disabledId() || disabledIds().includes(product?.id)">
                         <td>{{ product?.id }}</td>
                         @if (withInput()) {
                             <td><input /></td>
@@ -3551,6 +3551,7 @@ describe('Table keyboard range selection with a paginator', () => {
         compareSelectionBy = signal<'equals' | 'deepEquals'>('deepEquals');
         rowSelectable = signal<((row: { data: Product; index: number }) => boolean) | undefined>(undefined);
         disabledId = signal<number | undefined>(undefined);
+        disabledIds = signal<number[]>([]);
         rowIndexBound = signal(true);
         stateKey = signal<string | undefined>(undefined);
         withInput = signal(false);
@@ -4189,6 +4190,16 @@ describe('Table keyboard range selection with a paginator', () => {
         expect(tabIndexes()).toEqual(['-1', '0', '-1', '-1']);
         pressKey(row(2), { code: 'ArrowDown' });
         expect(document.activeElement).toBe(row(3));
+    });
+
+    it('should keep the first enabled row reachable with Tab after several disabled rows when a filter clears the anchor', async () => {
+        await render((host) => host.disabledIds.set([1, 2]));
+
+        row(3).click();
+        table.filters['id'] = { value: [1, 2, 3, 4], matchMode: 'in' };
+        table._filter();
+
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1']);
     });
 
     it('should keep the first row reachable with Tab when the anchor row is removed', async () => {
