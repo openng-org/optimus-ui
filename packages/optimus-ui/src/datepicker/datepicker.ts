@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -924,7 +925,30 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         this.createWeekDays();
         if (this.initialized) {
+            const activeElement = this.document.activeElement as HTMLElement | null;
+            const focusKey = activeElement && this.contentViewChild?.nativeElement.contains(activeElement) ? activeElement.getAttribute('data-date') : null;
+
             this.createMonths(this.currentMonth, this.currentYear);
+
+            if (focusKey) {
+                this.preventFocus = true;
+                afterNextRender(
+                    () => {
+                        const contentEl = this.contentViewChild?.nativeElement;
+                        const cell = <any>findSingle(contentEl, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
+                        this.preventFocus = false;
+
+                        if (cell) {
+                            find(contentEl, '.p-datepicker-calendar td span[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+                            cell.tabIndex = '0';
+                            cell.focus();
+                        } else {
+                            this.initFocusableCell();
+                        }
+                    },
+                    { injector: this.injector }
+                );
+            }
         }
     }
     /**
