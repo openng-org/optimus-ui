@@ -4,7 +4,7 @@ import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } 
 import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
-import type { DatePickerMonthChangeEvent, DatePickerYearChangeEvent } from '@openng/optimus-ui/types/datepicker';
+import type { DatePickerMonthChangeEvent, DatePickerYearChangeEvent, Month } from '@openng/optimus-ui/types/datepicker';
 import { DatePicker } from './datepicker';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -363,6 +363,33 @@ class TestTemplatesDatePickerComponent {
     view: string = 'date';
     dateFormat: string = 'dd/mm/yy';
     touchUI: boolean = false;
+}
+
+// Same as a browser extension that spoofs the time zone but leaves the Date constructor alone
+function shiftLocalDateMethods() {
+    const shift = 5 * 60 * 60 * 1000;
+    const { getDate, getDay, getHours, getMonth, getFullYear, setHours } = Date.prototype;
+    const spies = [
+        ...Object.entries({ getDate, getDay, getHours, getMonth, getFullYear }).map(([name, original]) =>
+            vi.spyOn(Date.prototype, name as 'getDate').mockImplementation(function (this: Date) {
+                return original.call(new Date(this.getTime() - shift));
+            })
+        ),
+        vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (this: Date, ...args: number[]) {
+            const date = new Date(this.getTime() - shift);
+            setHours.apply(date, args as [number]);
+            return this.setTime(date.getTime() + shift);
+        })
+    ];
+
+    return () => spies.forEach((spy) => spy.mockRestore());
+}
+
+function getDisabledDays({ dates }: Month) {
+    return dates!
+        .flat()
+        .filter((date) => !date.otherMonth && !date.selectable)
+        .map((date) => date.day);
 }
 
 describe('DatePicker', () => {
@@ -1515,22 +1542,7 @@ describe('DatePicker', () => {
         it('should build the full month grid when the local Date methods are shifted to another time zone', () => {
             // The first weekday was only wrong in the hours before the shift
             vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10, 2) });
-            const shift = 5 * 60 * 60 * 1000;
-            const { getDate, getDay, getHours, getMonth, getFullYear, setHours } = Date.prototype;
-
-            // Same as a browser extension that spoofs the time zone but leaves the Date constructor alone
-            const spies = [
-                ...Object.entries({ getDate, getDay, getHours, getMonth, getFullYear }).map(([name, original]) =>
-                    vi.spyOn(Date.prototype, name as 'getDate').mockImplementation(function (this: Date) {
-                        return original.call(new Date(this.getTime() - shift));
-                    })
-                ),
-                vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (this: Date, ...args: number[]) {
-                    const date = new Date(this.getTime() - shift);
-                    setHours.apply(date, args as [number]);
-                    return this.setTime(date.getTime() + shift);
-                })
-            ];
+            const restore = shiftLocalDateMethods();
 
             try {
                 const days = component.createMonth(11, 2026).dates!.map((week) => week.map((date) => date.day));
@@ -1543,9 +1555,57 @@ describe('DatePicker', () => {
                     [27, 28, 29, 30, 31, 1, 2]
                 ]);
             } finally {
-                spies.forEach((spy) => spy.mockRestore());
+                restore();
                 vi.useRealTimers();
             }
+        });
+
+        it('should disable the configured weekdays when the local Date methods are shifted to another time zone', () => {
+            component.disabledDays = [0, 6];
+            const restore = shiftLocalDateMethods();
+
+            try {
+                expect(getDisabledDays(component.createMonth(11, 2026))).toEqual([5, 6, 12, 13, 19, 20, 26, 27]);
+            } finally {
+                restore();
+            }
+        });
+
+        it('should calculate the week numbers when the local Date methods are shifted to another time zone', () => {
+            component.showWeek = true;
+            component.firstDayOfWeek = 1;
+            const restore = shiftLocalDateMethods();
+
+            try {
+                expect(component.createMonth(11, 2026).weekNumbers).toEqual([49, 50, 51, 52, 53]);
+            } finally {
+                restore();
+            }
+        });
+
+        it('should keep the disabled weekdays and week numbers of an unmodified Date', () => {
+            component.disabledDays = [0, 6];
+            component.showWeek = true;
+
+            expect(getDisabledDays(component.createMonth(11, 2026))).toEqual([5, 6, 12, 13, 19, 20, 26, 27]);
+
+            component.firstDayOfWeek = 0;
+            expect(component.createMonth(11, 2026).weekNumbers).toEqual([48, 49, 50, 51, 52]);
+
+            component.firstDayOfWeek = 1;
+            expect(component.createMonth(11, 2026).weekNumbers).toEqual([49, 50, 51, 52, 53]);
+            expect(component.createMonth(0, 2027).weekNumbers).toEqual([53, 1, 2, 3, 4]);
+            expect(component.createMonth(11, 2024).weekNumbers).toEqual([48, 49, 50, 51, 52, 1]);
+            expect(component.createMonth(2, 2026).weekNumbers).toEqual([9, 10, 11, 12, 13, 14]);
+            expect(component.createMonth(9, 2026).weekNumbers).toEqual([40, 41, 42, 43, 44]);
+
+            component.startWeekFromFirstDayOfYear = true;
+            expect(component.createMonth(11, 2026).weekNumbers).toEqual([49, 50, 51, 52, 1]);
+            expect(component.createMonth(0, 2027).weekNumbers).toEqual([1, 2, 3, 4, 5]);
+
+            component.firstDayOfWeek = 0;
+            expect(component.createMonth(11, 2026).weekNumbers).toEqual([49, 50, 51, 52, 1]);
+            expect(component.createMonth(0, 2027).weekNumbers).toEqual([1, 2, 3, 4, 5, 6]);
         });
     });
 
