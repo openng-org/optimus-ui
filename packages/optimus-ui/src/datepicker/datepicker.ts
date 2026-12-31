@@ -2648,7 +2648,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     private findMonthContainers(): HTMLElement[] {
-        return find(this.contentViewChild.nativeElement, '[data-pc-section="calendar"]') as HTMLElement[];
+        return find(this.contentViewChild?.nativeElement, '[data-pc-section="calendar"]') as HTMLElement[];
     }
 
     private hasEnabledPeriod(backward: boolean): boolean {

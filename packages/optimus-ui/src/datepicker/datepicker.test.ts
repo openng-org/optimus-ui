@@ -3510,6 +3510,17 @@ describe('DatePicker keyboard tab stop', () => {
         expect(tabStops()).toEqual([to]);
     });
 
+    it('should not throw when moving to the next visible month before the popup opens', async () => {
+        fixture = TestBed.createComponent(TestTabStopDatePickerComponent);
+        document.body.appendChild(fixture.nativeElement);
+        fixture.componentInstance.numberOfMonths = 2;
+        datePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        await settle();
+
+        expect(datePicker.contentViewChild).toBeUndefined();
+        expect(() => datePicker.navigateToMonth(false, 0)).not.toThrow();
+    });
+
     it('should keep the focus on a button that changes the month of an inline DatePicker from code', async () => {
         await setup({ inline: true });
         const button = document.createElement('button');
