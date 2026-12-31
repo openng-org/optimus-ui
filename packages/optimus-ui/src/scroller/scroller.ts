@@ -1259,7 +1259,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     getOptions(renderedIndex: number) {
         const count = (this._items || []).length;
-        const index = this.both ? this.first.rows + renderedIndex : this.first + renderedIndex;
+        const firstRendered = this._appendOnly ? 0 : this.both ? this.first.rows : this.first;
+        const index = firstRendered + renderedIndex;
 
         return {
             index,

@@ -3039,3 +3039,38 @@ describe('Listbox select all with disabled options', () => {
         expect(dataKeyFixture.componentInstance.selected[0]).toBe(persisted);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Listbox, FormsModule],
+    template: ` <p-listbox [(ngModel)]="value" [options]="options" optionLabel="name" scrollHeight="200px" [virtualScroll]="true" [virtualScrollItemSize]="40" [virtualScrollOptions]="{ appendOnly: true }" /> `
+})
+class TestListboxAppendOnlyComponent {
+    value: { name: string } | null = null;
+    options = Array.from({ length: 100 }, (_, i) => ({ name: 'Item ' + i }));
+}
+
+describe('Listbox with an appendOnly virtual scroller', () => {
+    it('should move to the next option with the keyboard after scrolling', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideOptimus()] });
+        const fixture = TestBed.createComponent(TestListboxAppendOnlyComponent);
+        const element: HTMLElement = fixture.nativeElement;
+        await fixture.whenStable();
+
+        const scroller = element.querySelector<HTMLElement>('.p-virtualscroller')!;
+        for (const top of [1000, 2000, 3000, 3800, 2000]) {
+            scroller.scrollTop = top;
+            scroller.dispatchEvent(new Event('scroll'));
+            await fixture.whenStable();
+        }
+
+        const press = (code: string) => element.querySelector('[role="listbox"]')!.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        const item = Array.from(element.querySelectorAll<HTMLElement>('[role="option"]')).find((option) => option.textContent?.trim() === 'Item 51')!;
+        item.click();
+        expect(fixture.componentInstance.value?.name).toBe('Item 51');
+
+        press('ArrowDown');
+        press('Enter');
+        expect(fixture.componentInstance.value?.name).toBe('Item 52');
+    });
+});
