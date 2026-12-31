@@ -1253,7 +1253,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                     const activeElement = this.document.activeElement as HTMLElement | null;
                     const focusInContent = !!activeElement && !!this.contentViewChild()?.nativeElement.contains(activeElement);
                     const focusKey = focusInContent ? activeElement!.getAttribute('data-date') : null;
-                    const focusIndex = focusInContent && !focusKey ? getFocusableElements(this.contentViewChild()!.nativeElement).indexOf(activeElement!) : -1;
+                    const panelControls = (content: HTMLElement) => getFocusableElements(content).filter((control) => !control.hasAttribute('data-date'));
+                    const focusIndex = focusInContent && !focusKey ? panelControls(this.contentViewChild()!.nativeElement).indexOf(activeElement!) : -1;
 
                     this.createMonths(this.currentMonth(), this.currentYear());
 
@@ -1273,7 +1274,10 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                                     this.initFocusableCell();
 
                                     if (focusIndex > -1 && !activeElement!.isConnected) {
-                                        (<HTMLElement | undefined>getFocusableElements(contentEl)[focusIndex])?.focus();
+                                        (<HTMLElement | undefined>panelControls(contentEl)[focusIndex])?.focus();
+                                    } else if (focusInContent && activeElement!.isConnected && activeElement!.closest('.p-datepicker-month-view, .p-datepicker-year-view')) {
+                                        find(contentEl, '.p-datepicker-month-view [tabindex="0"], .p-datepicker-year-view [tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+                                        activeElement!.tabIndex = 0;
                                     }
                                 }
                                 this.preventFocus.set(false);

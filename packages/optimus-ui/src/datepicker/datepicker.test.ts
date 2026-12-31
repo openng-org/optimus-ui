@@ -1840,6 +1840,54 @@ describe('DatePicker', () => {
             popupFixture.destroy();
         });
 
+        it('should keep the focus on the navigator button of a two-month popup when firstDayOfWeek changes', async () => {
+            const popupFixture = TestBed.createComponent(DatePicker);
+            popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            popupFixture.componentRef.setInput('numberOfMonths', 2);
+            popupFixture.autoDetectChanges();
+            document.body.appendChild(popupFixture.nativeElement);
+            await popupFixture.whenStable();
+            (popupFixture.nativeElement.querySelector('input') as HTMLInputElement).focus();
+            await vi.waitFor(() => expect(popupFixture.componentInstance.overlay()?.querySelector('.p-datepicker-calendar td span[tabindex="0"]')).toBeTruthy());
+            const overlay = popupFixture.componentInstance.overlay()!;
+            overlay.querySelectorAll<HTMLElement>('.p-datepicker-calendar td span[tabindex="0"]').forEach((cell) => (cell.tabIndex = -1));
+            overlay.querySelector<HTMLElement>("span[data-date='2026-2-10']")!.tabIndex = 0;
+            const nextButton = () => overlay.querySelectorAll<HTMLElement>('.p-datepicker-calendar')[1].querySelector<HTMLElement>('.p-datepicker-next-button');
+            nextButton()!.focus();
+            expect(document.activeElement).toBe(nextButton());
+
+            popupFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await popupFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            expect(document.activeElement).toBe(nextButton());
+            popupFixture.destroy();
+        });
+
+        it('should keep the tab stop on the focused month of the month view when firstDayOfWeek changes', async () => {
+            const popupFixture = TestBed.createComponent(DatePicker);
+            popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            popupFixture.componentRef.setInput('view', 'month');
+            popupFixture.autoDetectChanges();
+            document.body.appendChild(popupFixture.nativeElement);
+            await popupFixture.whenStable();
+            (popupFixture.nativeElement.querySelector('input') as HTMLInputElement).focus();
+            await vi.waitFor(() => expect(popupFixture.componentInstance.overlay()?.querySelector('.p-datepicker-month[tabindex="0"]')).toBeTruthy());
+            const overlay = popupFixture.componentInstance.overlay()!;
+            const months = overlay.querySelectorAll<HTMLElement>('.p-datepicker-month');
+            months.forEach((month) => (month.tabIndex = -1));
+            months[5].tabIndex = 0;
+            months[5].focus();
+
+            popupFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await popupFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            expect(document.activeElement).toBe(months[5]);
+            expect(Array.from(overlay.querySelectorAll('.p-datepicker-month[tabindex="0"]'))).toEqual([months[5]]);
+            popupFixture.destroy();
+        });
+
         it('should keep a date cell in the tab order when firstDayOfWeek changes while the input has the focus', async () => {
             const popupFixture = TestBed.createComponent(DatePicker);
             popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
