@@ -689,6 +689,54 @@ describe('Drawer', () => {
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
     });
 
+    it.each(['Image', 'Dialog'] as const)('starts the %s backdrop fade before the panel finishes leaving', async (owner) => {
+        const events: string[] = [];
+        const panelMotion = {
+            duration: { enter: 0, leave: 400 },
+            onLeave: () => {
+                events.push('panel starts');
+            },
+            onAfterLeave: () => {
+                events.push('panel finishes');
+            }
+        };
+        const maskMotion = {
+            duration: { enter: 0, leave: 400 },
+            onLeave: (event?: { element: Element }) => {
+                events.push(event?.element.classList.contains('p-overlay-mask-leave-active') ? 'mask starts' : 'mask missing leave class');
+            }
+        };
+        let close: () => void;
+
+        if (owner === 'Image') {
+            const image = TestBed.createComponent(Image);
+            image.componentRef.setInput('preview', true);
+            image.componentRef.setInput('motionOptions', panelMotion);
+            image.componentRef.setInput('maskMotionOptions', maskMotion);
+            await image.whenStable();
+            image.componentInstance.onImageClick();
+            await expect.poll(() => image.componentInstance.wrapper?.isConnected).toBe(true);
+            close = () => image.componentInstance.closeButton!.nativeElement.click();
+        } else {
+            const dialog = TestBed.createComponent(Dialog);
+            const shown = vi.fn();
+            dialog.componentInstance.onShow.subscribe(shown);
+            dialog.componentRef.setInput('modal', true);
+            dialog.componentRef.setInput('focusOnShow', false);
+            dialog.componentRef.setInput('motionOptions', panelMotion);
+            dialog.componentRef.setInput('maskMotionOptions', maskMotion);
+            dialog.componentRef.setInput('visible', true);
+            await expect.poll(() => shown).toHaveBeenCalledOnce();
+            await dialog.whenStable();
+            close = () => dialog.componentRef.setInput('visible', false);
+        }
+
+        close();
+        await expect.poll(() => events.includes('panel finishes'), { timeout: 1500 }).toBe(true);
+        expect(events).toEqual(['panel starts', 'mask starts', 'panel finishes']);
+        await expect.poll(() => document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
     it.each(['finish', 'cancel'] as const)('waits for the BlockUI leave animation to %s', async (outcome) => {
         const block = TestBed.createComponent(BlockUI);
         block.componentRef.setInput('blocked', true);

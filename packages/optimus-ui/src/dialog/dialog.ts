@@ -1148,6 +1148,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
     onBeforeLeave() {
         if (this.modal) {
             this.maskVisible = false;
+            this.cd.markForCheck();
         }
     }
 

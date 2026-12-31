@@ -572,6 +572,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         }
 
         this.maskVisible = false;
+        this.cd.markForCheck();
         if (!this.maskMotion || !this.maskMotion.isPhaseEnabled('leave')) {
             this.onMaskAfterLeave();
         }
