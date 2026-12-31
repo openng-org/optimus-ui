@@ -1194,7 +1194,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
 
         effect(() => {
-            this.first();
+            this._first();
             untracked(() => this.anchorRowIndex.set(null));
         });
     }

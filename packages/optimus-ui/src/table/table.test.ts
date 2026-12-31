@@ -4110,6 +4110,38 @@ describe('Table keyboard range selection with a paginator', () => {
         expect(selectedIds()).toEqual([1, 2, 3, 4]);
     });
 
+    it('should start a new range on Shift+click when a new value returns a filtered table to page 1', async () => {
+        await render();
+        table._filters()['id'] = { value: [1, 2, 3, 4, 5], matchMode: 'in' };
+        table._filter();
+        table.onPageChange({ first: 4, rows: 4 });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(5).click();
+        fixture.componentInstance.products.set([...fixture.componentInstance.products()]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([5, 2]);
+    });
+
+    it('should start a new range on Shift+click after clear() returns the table to page 1', async () => {
+        await render();
+        table.onPageChange({ first: 4, rows: 4 });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(5).click();
+        table.clear();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([5, 2]);
+    });
+
     it('should start the range at the nearest selected row on the page on Shift+Space whatever the selection order', async () => {
         for (const order of [
             [0, 4],
