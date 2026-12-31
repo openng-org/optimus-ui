@@ -3511,7 +3511,7 @@ export class TableBody extends BaseComponent {
             this.updateFrozenRowStickyPosition();
 
             const header = this.el.nativeElement.previousElementSibling;
-            if (isPlatformBrowser(this.platformId) && header) {
+            if (isPlatformBrowser(this.platformId) && header && typeof ResizeObserver !== 'undefined') {
                 this.headerResizeObserver = new ResizeObserver(() => this.updateFrozenRowStickyPosition());
                 this.headerResizeObserver.observe(header);
             }
