@@ -4122,6 +4122,44 @@ describe('Table keyboard range selection with a paginator', () => {
         }
     });
 
+    it('should keep the start row reachable with Tab after End, ArrowUp and Ctrl+Shift+End', async () => {
+        await render((host) => host.paginator.set(false));
+
+        pressKey(row(3), { code: 'End' });
+        pressKey(row(6), { code: 'ArrowUp' });
+        pressKey(row(5), { code: 'ArrowUp' });
+        pressKey(row(4), { code: 'ArrowUp' });
+        expect(document.activeElement).toBe(row(3));
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([3, 4, 5, 6]);
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1', '-1', '-1']);
+    });
+
+    it('should keep the first enabled row reachable with Tab after a filter clears the anchor', async () => {
+        await render((host) => host.disabledId.set(1));
+
+        row(2).click();
+        table._filters()['id'] = { value: [1, 2, 3, 4], matchMode: 'in' };
+        table._filter();
+
+        expect(tabIndexes()).toEqual(['-1', '0', '-1', '-1']);
+        pressKey(row(2), { code: 'ArrowDown' });
+        expect(document.activeElement).toBe(row(3));
+    });
+
+    it('should keep the first row reachable with Tab when the anchor row is removed', async () => {
+        await render((host) => host.paginator.set(false));
+
+        row(1).click();
+        row(6).click();
+        const products = fixture.componentInstance.products();
+        fixture.componentInstance.products.set(products.slice(0, 5));
+        table._selection.set([products[0]]);
+
+        expect(tabIndexes()).toEqual(['0', '-1', '-1', '-1', '-1']);
+    });
+
     it('should start a range on Shift+Space in a lazy table whose data has unloaded slots', async () => {
         const products: (Product | undefined)[] = new Array(6);
         products[0] = { id: 1 };
