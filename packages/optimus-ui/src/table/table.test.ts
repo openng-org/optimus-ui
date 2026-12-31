@@ -3525,6 +3525,7 @@ describe('Table keyboard range selection with a paginator', () => {
                 [totalRecords]="6"
                 [selectionMode]="selectionMode()"
                 [dataKey]="dataKey()"
+                [compareSelectionBy]="compareSelectionBy()"
                 [rowSelectable]="rowSelectable()"
                 [stateKey]="stateKey()"
                 [filterDelay]="0"
@@ -3547,6 +3548,7 @@ describe('Table keyboard range selection with a paginator', () => {
         lazy = signal(false);
         selectionMode = signal<'single' | 'multiple'>('multiple');
         dataKey = signal<string | undefined>(undefined);
+        compareSelectionBy = signal<'equals' | 'deepEquals'>('deepEquals');
         rowSelectable = signal<((row: { data: Product; index: number }) => boolean) | undefined>(undefined);
         disabledId = signal<number | undefined>(undefined);
         rowIndexBound = signal(true);
@@ -3613,6 +3615,47 @@ describe('Table keyboard range selection with a paginator', () => {
 
         expect(errors).toEqual([]);
         expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('should select rows with equal content once on Shift+click', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.products.set([{ id: 1 }, { id: 2 }, { id: 1 }]);
+        });
+
+        rows()[0].click();
+        rows()[2].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2]);
+
+        rows()[0].click();
+
+        expect(selectedIds()).toEqual([2]);
+    });
+
+    it('should select rows with equal content once on Ctrl+Shift+End', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.products.set([{ id: 1 }, { id: 2 }, { id: 1 }]);
+        });
+
+        pressKey(rows()[0], { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2]);
+    });
+
+    it('should select copies with equal content but the same row once on Ctrl+Shift+End when compareSelectionBy is equals', async () => {
+        const product = { id: 1 };
+        await render((host) => {
+            host.paginator.set(false);
+            host.compareSelectionBy.set('equals');
+            host.products.set([product, { id: 2 }, { id: 1 }, product]);
+        });
+
+        pressKey(rows()[0], { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2, 1]);
+        expect(table._selection()[0]).toBe(product);
     });
 
     it('should not select the rows above the focused row on Ctrl+Shift+End', async () => {
