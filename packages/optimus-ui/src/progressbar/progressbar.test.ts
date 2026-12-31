@@ -101,6 +101,16 @@ class TestLateTemplateProgressBarComponent {
     showContentTemplate = false;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `<p-progressbar [value]="50" aria-valuetext="2 of 4 tasks" /><p-progressbar [value]="value" [aria-valuetext]="valueText" />`
+})
+class TestValueTextProgressBarComponent {
+    value = 25;
+    valueText: string | undefined = '1 of 4 tasks';
+}
+
 describe('ProgressBar', () => {
     let component: TestBasicProgressBarComponent;
     let fixture: ComponentFixture<TestBasicProgressBarComponent>;
@@ -116,7 +126,8 @@ describe('ProgressBar', () => {
                 TestIndeterminateProgressBarComponent,
                 TestStyleProgressBarComponent,
                 TestUnknownTypeTemplateProgressBarComponent,
-                TestLateTemplateProgressBarComponent
+                TestLateTemplateProgressBarComponent,
+                TestValueTextProgressBarComponent
             ],
             imports: [ProgressBarModule],
             providers: [provideZonelessChangeDetection()]
@@ -577,6 +588,21 @@ describe('ProgressBar', () => {
             const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
             expect(rootElement.nativeElement.getAttribute('aria-valuetext')).toBe('45 MB');
             expect(rootElement.nativeElement.hasAttribute('aria-level')).toBe(false);
+        });
+
+        it('should use the aria-valuetext set by the application instead of the value and unit', async () => {
+            const valueTextFixture = TestBed.createComponent(TestValueTextProgressBarComponent);
+            await valueTextFixture.whenStable();
+            const [staticBar, boundBar] = valueTextFixture.debugElement.queryAll(By.directive(ProgressBar)).map((bar) => bar.nativeElement as HTMLElement);
+
+            expect(staticBar.getAttribute('aria-valuetext')).toBe('2 of 4 tasks');
+            expect(boundBar.getAttribute('aria-valuetext')).toBe('1 of 4 tasks');
+
+            valueTextFixture.componentInstance.valueText = undefined;
+            valueTextFixture.changeDetectorRef.markForCheck();
+            await valueTextFixture.whenStable();
+
+            expect(boundBar.getAttribute('aria-valuetext')).toBe('25%');
         });
 
         it('should leave the unit out of aria-valuetext when unit is undefined', async () => {
