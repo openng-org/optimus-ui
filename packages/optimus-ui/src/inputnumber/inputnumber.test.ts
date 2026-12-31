@@ -263,6 +263,38 @@ describe('InputNumber', () => {
         expect(input.value).toBe(component.formatValue(expected));
     });
 
+    it.each([
+        { suffix: ' kg', maxlength: 2, start: 2, end: 2, expected: 12, changed: false },
+        { suffix: '%', maxlength: 2, start: 3, end: 3, expected: 12, changed: false },
+        { suffix: ' kg', maxlength: 5, start: 1, end: 2, expected: 13, changed: true }
+    ])('honors maxlength=$maxlength when typing with suffix "$suffix" and selection [$start, $end]', async ({ suffix, maxlength, start, end, expected, changed }) => {
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.componentRef.setInput('suffix', suffix);
+        fixture.componentRef.setInput('maxlength', maxlength);
+        component.writeValue(12);
+        fixture.detectChanges();
+
+        const input = component.input.nativeElement;
+        const updateModel = vi.fn();
+        component.registerOnChange(updateModel);
+        input.focus();
+        await fixture.whenStable();
+        if (start === input.value.length) {
+            await userEvent.keyboard('{End}');
+        } else {
+            input.setSelectionRange(start, end);
+        }
+        await userEvent.keyboard('3');
+        fixture.detectChanges();
+
+        expect(input.value).toBe(component.formatValue(expected));
+        if (changed) {
+            expect(updateModel).toHaveBeenLastCalledWith(expected);
+        } else {
+            expect(updateModel).not.toHaveBeenCalled();
+        }
+    });
+
     describe('Selection replacement cursor', () => {
         it.each([
             { affix: 'prefix', value: 12, start: 1, end: 2, key: '1', caret: 4, edited: 11, continued: 115 },
