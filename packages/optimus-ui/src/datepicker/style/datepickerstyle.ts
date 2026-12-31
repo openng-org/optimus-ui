@@ -88,7 +88,7 @@ const classes = {
         'p-datepicker-month',
         {
             'p-datepicker-month-selected': instance.isMonthSelected(index),
-            'p-disabled': instance.isMonthDisabled(index)
+            'p-disabled': instance.$disabled() || instance.isMonthDisabled(index)
         }
     ],
     yearView: 'p-datepicker-year-view',
@@ -96,7 +96,7 @@ const classes = {
         'p-datepicker-year',
         {
             'p-datepicker-year-selected': instance.isYearSelected(year),
-            'p-disabled': instance.isYearDisabled(year)
+            'p-disabled': instance.$disabled() || instance.isYearDisabled(year)
         }
     ],
     timePicker: 'p-datepicker-time-picker',
