@@ -270,10 +270,11 @@ export class BadgeDirective extends BaseComponent {
         }
 
         const el = this.activeElement;
-        this.removeBadge();
         if (!el) {
+            // An overlay root may be temporarily detached and reused.
             return;
         }
+        this.removeBadge();
         const badge = <HTMLElement>createElement('span', { class: this.cx('root'), id: this.id, 'p-bind': this.ptm('root') });
         this.setSeverity(null, badge);
         this.setSizeClasses(badge);

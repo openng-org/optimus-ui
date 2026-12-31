@@ -529,6 +529,7 @@ describe('Badge', () => {
 
             it('should apply overlay badge class to host element', () => {
                 expect(buttonElement.classList.contains('p-overlay-badge')).toBe(true);
+                expect(getComputedStyle(buttonElement).position).toBe('relative');
             });
 
             it('should create badge element', () => {
@@ -1425,10 +1426,11 @@ describe('Badge Directive on FileUpload', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true,
     imports: [BadgeModule, Drawer],
-    template: '<p-drawer pBadge [value]="value" [visible]="visible" [appendTo]="appendTo" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
+    template: '<p-drawer pBadge [value]="value" [visible]="visible" [appendTo]="appendTo" [modal]="modal" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
 })
 class TestDrawerBadgeComponent {
-    appendTo = 'body';
+    appendTo: HTMLElement | 'body' | 'self' = 'body';
+    modal = true;
     visible = true;
     value = '4';
     disabled = false;
@@ -1501,6 +1503,63 @@ describe('Badge Directive on Drawer', () => {
             expect(reopened?.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
         });
         expect(host.querySelector('.p-badge')).toBeFalsy();
+    });
+
+    it('should preserve the fixed position on a reopened body-appended Drawer when badge styles load last', async () => {
+        const badgeStyle = document.head.querySelector('style[data-optimus-style-id="badge-style"]') as HTMLStyleElement;
+        const drawerStyle = document.head.querySelector('style[data-optimus-style-id="drawer-style"]') as HTMLStyleElement;
+        expect(badgeStyle).toBeTruthy();
+        expect(drawerStyle).toBeTruthy();
+        const nextStyle = badgeStyle.nextSibling;
+        // Reproduce the stylesheet order on pages where the Drawer is loaded first.
+        document.head.appendChild(badgeStyle);
+        try {
+            const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+            fixture.componentInstance.visible = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await vi.waitFor(() => expect(root.isConnected).toBe(false));
+
+            fixture.componentInstance.visible = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await vi.waitFor(() => {
+                const reopened = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+                expect(reopened?.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+                expect(getComputedStyle(reopened).position).toBe('fixed');
+            });
+        } finally {
+            document.head.insertBefore(badgeStyle, nextStyle?.parentNode === document.head ? nextStyle : null);
+        }
+    });
+
+    it('should keep the badge when a temporarily detached append target is connected', async () => {
+        fixture.destroy();
+        const container = document.createElement('div');
+        const panel = document.createElement('div');
+        container.appendChild(panel);
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        fixture.componentInstance.modal = false;
+        fixture.componentInstance.appendTo = panel;
+        try {
+            await fixture.whenStable();
+            await vi.waitFor(() => expect(panel.querySelector('.badge-test-drawer')).toBeTruthy());
+            const root = panel.querySelector('.badge-test-drawer') as HTMLElement;
+            expect(root.isConnected).toBe(false);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            document.body.appendChild(container);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(root.isConnected).toBe(true);
+            expect(root.querySelectorAll('.p-badge').length).toBe(1);
+            expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        } finally {
+            fixture.destroy();
+            container.remove();
+        }
     });
 
     it('should resolve the visible self-appended root when enabled after opening an initially closed Drawer', async () => {
