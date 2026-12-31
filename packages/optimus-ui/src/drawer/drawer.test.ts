@@ -801,6 +801,48 @@ describe('Drawer', () => {
         });
     });
 
+    it.each(['content', 'mask'] as const)('ignores a stale Galleria $0 leave after replacing the fullscreen view', async (phase) => {
+        const fixture = TestBed.createComponent(Galleria);
+        const gallery = fixture.componentInstance;
+        const oldBeforeLeave = vi.fn();
+        const oldAfterLeave = vi.fn();
+        const newBeforeLeave = vi.fn();
+        const newAfterLeave = vi.fn();
+        const oldDuration = 650;
+        const motionInput = phase === 'content' ? 'motionOptions' : 'maskMotionOptions';
+        const otherInput = phase === 'content' ? 'maskMotionOptions' : 'motionOptions';
+        fixture.componentRef.setInput('value', ['One']);
+        fixture.componentRef.setInput(motionInput, { duration: { enter: 0, leave: oldDuration }, onBeforeLeave: oldBeforeLeave, onAfterLeave: oldAfterLeave });
+        fixture.componentRef.setInput(otherInput, { duration: 0 });
+        fixture.componentRef.setInput('fullScreen', true);
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => gallery.mask?.isConnected).toBe(true);
+        const oldMask = gallery.mask!;
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => oldBeforeLeave).toHaveBeenCalledOnce();
+        fixture.componentRef.setInput('fullScreen', false);
+        await expect.poll(() => oldMask.isConnected).toBe(false);
+
+        fixture.componentRef.setInput(motionInput, { duration: { enter: 0, leave: 1400 }, onBeforeLeave: newBeforeLeave, onAfterLeave: newAfterLeave });
+        fixture.componentRef.setInput('fullScreen', true);
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => !!gallery.mask?.isConnected && gallery.mask !== oldMask).toBe(true);
+        const newMask = gallery.mask!;
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => newBeforeLeave).toHaveBeenCalledOnce();
+        await new Promise((resolve) => setTimeout(resolve, oldDuration + 25));
+
+        expect.soft(oldAfterLeave).not.toHaveBeenCalled();
+        expect.soft(newAfterLeave).not.toHaveBeenCalled();
+        expect.soft(newMask.isConnected).toBe(true);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(phase === 'content');
+
+        await expect.poll(() => newMask.isConnected, { timeout: 2000 }).toBe(false);
+        expect(newAfterLeave).toHaveBeenCalledOnce();
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
     it('releases the Galleria scroll lock when fullscreen is turned off while visible', async () => {
         const gallery = TestBed.createComponent(Galleria);
         gallery.componentRef.setInput('fullScreen', true);
