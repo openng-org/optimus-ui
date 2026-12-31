@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, ViewEncapsulation } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -2894,6 +2894,7 @@ describe('DatePicker keyboard tab stop', () => {
                 [disabled]="disabled"
                 [selectOtherMonths]="selectOtherMonths"
                 [showOtherMonths]="showOtherMonths"
+                [unstyled]="unstyled"
             />
         `
     })
@@ -2910,6 +2911,18 @@ describe('DatePicker keyboard tab stop', () => {
         disabled = false;
         selectOtherMonths = false;
         showOtherMonths = true;
+        unstyled = false;
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        encapsulation: ViewEncapsulation.ShadowDom,
+        imports: [DatePicker, FormsModule],
+        template: `<p-datepicker [(ngModel)]="value" [inline]="true" selectionMode="multiple" [defaultDate]="defaultDate" />`
+    })
+    class TestShadowTabStopDatePickerComponent {
+        value: Date[] = [new Date(2026, 2, 10)];
+        defaultDate = new Date(2026, 2, 10);
     }
 
     let fixture: ComponentFixture<TestTabStopDatePickerComponent>;
@@ -2961,7 +2974,7 @@ describe('DatePicker keyboard tab stop', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [TestTabStopDatePickerComponent],
+            imports: [TestTabStopDatePickerComponent, TestShadowTabStopDatePickerComponent],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -3362,5 +3375,73 @@ describe('DatePicker keyboard tab stop', () => {
             expect(focused()).toBe('2026');
             expect(tabStops()).toEqual(['2026']);
         });
+    });
+    describe('when unstyled', () => {
+        it.each([
+            ['Page Down', 34, '2026-2-10', '2026-3-10'],
+            ['Page Up', 33, '2026-2-10', '2026-1-10'],
+            ['Right', 39, '2026-2-31', '2026-3-1']
+        ])('should move to the day next to it in another month with %s', async (_, keyCode, from, to) => {
+            await setup({ unstyled: true });
+            await press(day(from), keyCode);
+
+            expect(focused()).toBe(to);
+            expect(tabStops()).toEqual([to]);
+        });
+
+        it('should move to the second visible month with Page Down', async () => {
+            await setup({ unstyled: true, numberOfMonths: 2 });
+            await press(day('2026-2-10'), 34);
+
+            expect(focused()).toBe('2026-3-10');
+            expect(datePicker.currentMonth).toBe(2);
+        });
+    });
+
+    it('should keep the focus on a button that changes the month of an inline DatePicker from code', async () => {
+        await setup({ inline: true });
+        const button = document.createElement('button');
+        document.body.appendChild(button);
+        button.focus();
+
+        datePicker.navForward(new MouseEvent('click'));
+        await settle();
+
+        expect(document.activeElement).toBe(button);
+        expect(datePicker.currentMonth).toBe(3);
+        expect(tabStops()).toHaveLength(1);
+        button.remove();
+    });
+
+    it('should keep the tab stop on the day picked inside a shadow root', async () => {
+        const shadowFixture = TestBed.createComponent(TestShadowTabStopDatePickerComponent);
+        document.body.appendChild(shadowFixture.nativeElement);
+        shadowFixture.autoDetectChanges();
+        await shadowFixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await shadowFixture.whenStable();
+        const shadowRoot = (shadowFixture.nativeElement as HTMLElement).shadowRoot!;
+        const cell = shadowRoot.querySelector<HTMLElement>('.p-datepicker-day[data-date="2026-2-20"]')!;
+        shadowRoot.querySelectorAll<HTMLElement>('.p-datepicker-day[tabindex="0"]').forEach((el) => (el.tabIndex = -1));
+        cell.tabIndex = 0;
+        cell.focus();
+        expect(shadowRoot.activeElement).toBe(cell);
+
+        cell.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 13, which: 13, bubbles: true, cancelable: true } as KeyboardEventInit));
+        await shadowFixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(shadowRoot.activeElement).toBe(cell);
+        expect(Array.from(shadowRoot.querySelectorAll('.p-datepicker-day[tabindex="0"]'))).toEqual([cell]);
+        shadowFixture.destroy();
+    });
+
+    it('should focus the year next to it in the previous decade of a popup year view', async () => {
+        await setup({ view: 'year' });
+        const year = (value: string) => Array.from(panel().querySelectorAll<HTMLElement>('.p-datepicker-year')).find((cell) => label(cell) === value)!;
+        await press(year('2020'), 37);
+
+        expect(focused()).toBe('2019');
+        expect(tabStops()).toEqual(['2019']);
     });
 });

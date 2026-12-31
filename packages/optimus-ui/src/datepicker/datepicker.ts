@@ -1068,7 +1068,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 Promise.resolve(null).then(() => this.updateFocus());
                 this.isMonthNavigate = false;
             } else {
-                if (!this.focus && !this.inline) {
+                if (!this.focus && !this.inline && (!this.navigationState || this.navigationState.button)) {
                     this.initFocusableCell();
                 }
             }
@@ -2641,10 +2641,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             if (prev) this.navBackward(event);
             else this.navForward(event);
         } else {
-            const monthContainer = find(this.contentViewChild.nativeElement, '.p-datepicker-calendar')[prev ? groupIndex - 1 : groupIndex + 1];
+            const monthContainer = this.findMonthContainers()[prev ? groupIndex - 1 : groupIndex + 1];
 
             this.focusCell(this.findDayCell(monthContainer, prev, focusKey));
         }
+    }
+
+    private findMonthContainers(): HTMLElement[] {
+        return find(this.contentViewChild.nativeElement, '[data-pc-section="calendar"]') as HTMLElement[];
     }
 
     private hasEnabledPeriod(backward: boolean): boolean {
@@ -2712,8 +2716,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 const backward = !!this.navigationState.backward;
 
                 if (this.currentView === 'date') {
-                    const monthContainer = find(contentEl, '.p-datepicker-calendar')[this.navigationState.groupIndex ?? 0];
-                    cell = this.findDayCell(monthContainer, backward, this._focusKey) || this.findDayCell(contentEl, !backward);
+                    const monthContainer = this.findMonthContainers()[this.navigationState.groupIndex ?? 0];
+                    cell = this.findDayCell(monthContainer, backward, this._focusKey) || this.findDayCell(contentEl, !backward, this._focusKey);
                 } else {
                     const cells = find(contentEl, `.p-datepicker-${this.currentView}-view .p-datepicker-${this.currentView}:not(.p-disabled)`);
                     cell = cells[backward ? cells.length - 1 : 0];
@@ -2724,6 +2728,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             this.navigationState = null;
             this._focusKey = null;
+        } else if (this.inline) {
+            this.setTabStop(this.findInitialCell());
         } else {
             this.initFocusableCell();
         }
@@ -2731,7 +2737,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     private findInitialCell(): any {
         const contentEl = this.contentViewChild?.nativeElement;
-        const activeElement = this.document.activeElement;
+        const activeElement = (contentEl?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ?? this.document.activeElement;
 
         if (contentEl?.contains(activeElement) && activeElement!.matches('.p-datepicker-day:not(.p-disabled), .p-datepicker-month:not(.p-disabled), .p-datepicker-year:not(.p-disabled)')) {
             return activeElement;
