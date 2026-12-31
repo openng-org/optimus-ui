@@ -1324,6 +1324,15 @@ describe('DatePicker', () => {
             }
         });
 
+        it('should keep the year of a date before the year 100 in the week number and the disabled weekdays', () => {
+            const date = new Date(2026, 0, 7);
+            date.setFullYear(1, 0, 7);
+            expect(component.getWeekNumber(date)).toBe(1);
+
+            fixture.componentRef.setInput('disabledDays', [0]);
+            expect(getDisabledDays(component.createMonth(0, 1))).toEqual([7, 14, 21, 28]);
+        });
+
         it('should keep the disabled weekdays and week numbers of an unmodified Date', () => {
             fixture.componentRef.setInput('disabledDays', [0, 6]);
             fixture.componentRef.setInput('showWeek', true);

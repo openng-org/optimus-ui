@@ -1376,7 +1376,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     private getWeekNumberOfDay(day: number, month: number, year: number) {
-        let checkDate = new Date(Date.UTC(year, month, day));
+        let checkDate = new Date(0);
+        checkDate.setUTCFullYear(year, month, day);
         if (this.startWeekFromFirstDayOfYear()) {
             let firstDayOfWeek: number = +this.getFirstDateOfWeek();
             checkDate.setUTCDate(checkDate.getUTCDate() + 6 + firstDayOfWeek - checkDate.getUTCDay());
@@ -2063,7 +2064,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const disabledDays = this.disabledDays();
 
         if (disabledDays) {
-            let weekday = new Date(Date.UTC(year, month, day));
+            let weekday = new Date(0);
+            weekday.setUTCFullYear(year, month, day);
             let weekdayNumber = weekday.getUTCDay();
             return disabledDays.indexOf(weekdayNumber) !== -1;
         }
