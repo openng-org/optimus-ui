@@ -74,6 +74,36 @@ describe('Motion', () => {
         }
     });
 
+    it('can enter again from a leave-cancelled callback', async () => {
+        vi.useFakeTimers();
+        try {
+            const onAfterEnter = vi.fn();
+            const onAfterLeave = vi.fn();
+            const enterFinished = vi.fn();
+            const element = document.createElement('div');
+            const motion = createMotion(element, {
+                duration: { enter: 200, leave: 100 },
+                enterClass: { active: 'enter-active' },
+                onLeaveCancelled: () => void motion.enter().then(enterFinished),
+                onAfterEnter,
+                onAfterLeave
+            });
+
+            const leaving = motion.leave();
+            motion.cancel();
+            await leaving;
+            expect(element.classList.contains('enter-active')).toBe(true);
+            await vi.advanceTimersByTimeAsync(200);
+
+            expect(onAfterEnter).toHaveBeenCalledOnce();
+            expect(enterFinished).toHaveBeenCalledOnce();
+            expect(onAfterLeave).not.toHaveBeenCalled();
+            expect(element.classList.contains('enter-active')).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     function setup(options: { visible: boolean; appear?: boolean; platform?: 'browser' | 'server' }) {
         TestBed.configureTestingModule({
             imports: [TestMotionComponent],

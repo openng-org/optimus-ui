@@ -117,7 +117,6 @@ export function createMotion(element: Element, options?: MotionOptions): MotionI
         },
         cancel: () => {
             cancelCurrent?.();
-            cancelCurrent = null;
         },
         update: (newElement?: Element, newOptions?: MotionOptions) => {
             if (!newElement) throw new Error('Element is required.');
