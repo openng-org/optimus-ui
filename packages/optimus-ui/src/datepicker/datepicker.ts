@@ -2316,13 +2316,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (prevCell) {
                     let focusCell = prevCell.children[0];
                     if (hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
-                        this.navigateToMonth(true, groupIndex);
+                        this.navigateToMonth(true, groupIndex, undefined, cellContent);
                     } else {
                         focusCell.tabIndex = '0';
                         focusCell.focus();
                     }
                 } else {
-                    this.navigateToMonth(true, groupIndex);
+                    this.navigateToMonth(true, groupIndex, undefined, cellContent);
                 }
                 event.preventDefault();
                 break;
@@ -2335,13 +2335,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (nextCell) {
                     let focusCell = nextCell.children[0];
                     if (hasClass(focusCell, 'p-disabled')) {
-                        this.navigateToMonth(false, groupIndex);
+                        this.navigateToMonth(false, groupIndex, undefined, cellContent);
                     } else {
                         focusCell.tabIndex = '0';
                         focusCell.focus();
                     }
                 } else {
-                    this.navigateToMonth(false, groupIndex);
+                    this.navigateToMonth(false, groupIndex, undefined, cellContent);
                 }
                 event.preventDefault();
                 break;
@@ -2377,7 +2377,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 cellContent.tabIndex = '-1';
                 const dateToFocus = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() - 1, day: currentDate.getDate() });
                 const focusKey = this.formatDateKey(dateToFocus);
-                this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`);
+                this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent);
                 event.preventDefault();
                 break;
             }
@@ -2387,7 +2387,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 cellContent.tabIndex = '-1';
                 const dateToFocus = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() + 1, day: currentDate.getDate() });
                 const focusKey = this.formatDateKey(dateToFocus);
-                this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`);
+                this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent);
                 event.preventDefault();
                 break;
             }
@@ -2585,7 +2585,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
-    navigateToMonth(prev: boolean, groupIndex: number, focusKey?: string) {
+    navigateToMonth(prev: boolean, groupIndex: number, focusKey?: string, sourceDay?: HTMLElement) {
         const adjacentIndex = groupIndex + (prev ? -1 : 1);
         if (adjacentIndex < 0 || adjacentIndex >= this.numberOfMonths()) {
             this.navigationState.set({ backward: prev });
@@ -2599,18 +2599,32 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
 
         const content: HTMLElement | undefined = this.contentViewChild()?.nativeElement;
-        const calendar = content?.querySelectorAll('[data-pc-section="calendar"]')[adjacentIndex];
-        if (!calendar) {
-            return;
+        const calendars = content?.querySelectorAll<HTMLElement>('[data-pc-section="calendar"]');
+        const calendar = calendars?.[adjacentIndex];
+        const requestedDay = focusKey ? calendar?.querySelector<HTMLElement>(focusKey) : null;
+        const sourceDate = sourceDay?.getAttribute('data-date');
+        const matchingDay = !focusKey && sourceDate ? calendar?.querySelector<HTMLElement>(`[data-pc-section="day"][data-p-other-month="false"][data-date="${CSS.escape(sourceDate)}"]`) : null;
+        let day = requestedDay ?? this.getEnabledDayInCalendar(calendar, prev, matchingDay);
+        if (!day && sourceDay && !focusKey) {
+            day = this.getEnabledDayInCalendar(calendars?.[groupIndex], prev, sourceDay);
         }
 
-        const enabledDays = calendar.querySelectorAll<HTMLElement>('[data-pc-section="day"][data-p-disabled="false"][data-p-other-month="false"]');
-        const requestedDay = focusKey ? calendar.querySelector<HTMLElement>(focusKey) : null;
-        const day = requestedDay ?? enabledDays.item(prev ? enabledDays.length - 1 : 0);
+        day ??= sourceDay;
         if (day) {
             day.tabIndex = 0;
             day.focus();
         }
+    }
+
+    private getEnabledDayInCalendar(calendar: HTMLElement | undefined, previous: boolean, referenceDay?: HTMLElement | null): HTMLElement | undefined {
+        const eligibleDays = Array.from(calendar?.querySelectorAll<HTMLElement>('[data-pc-section="day"][data-p-disabled="false"][data-p-other-month="false"]') ?? []);
+        const orderedDays = previous ? eligibleDays.reverse() : eligibleDays;
+        if (!referenceDay) {
+            return orderedDays[0];
+        }
+
+        const direction = previous ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+        return orderedDays.find((day) => (referenceDay.compareDocumentPosition(day) & direction) !== 0);
     }
 
     updateFocus() {

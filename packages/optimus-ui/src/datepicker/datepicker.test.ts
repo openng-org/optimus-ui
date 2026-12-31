@@ -685,16 +685,25 @@ describe('DatePicker', () => {
         });
 
         it.each([
-            { key: 'ArrowRight', which: 39, group: 0, from: '2026-4-2', excluded: [], expected: '2026-4-1' },
-            { key: 'ArrowRight', which: 39, group: 0, from: '2026-4-2', excluded: [new Date(2026, 4, 1)], expected: '2026-4-2' },
-            { key: 'ArrowLeft', which: 37, group: 1, from: '2026-3-26', excluded: [], expected: '2026-3-30' },
-            { key: 'ArrowLeft', which: 37, group: 1, from: '2026-3-26', excluded: [new Date(2026, 3, 30)], expected: '2026-3-29' }
-        ])('moves focus with $key from $from to $expected in the adjacent calendar month', async ({ key, which, group, from, excluded, expected }) => {
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 1, from: '2026-4-2', excluded: [], expected: '2026-4-3' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 1, from: '2026-4-2', excluded: [new Date(2026, 4, 3)], expected: '2026-4-4' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 0, from: '2026-3-26', excluded: [], expected: '2026-3-25' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 0, from: '2026-3-26', excluded: [new Date(2026, 3, 25)], expected: '2026-3-24' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 0, from: '2026-3-25', excluded: [], maxDate: new Date(2026, 3, 30), expected: '2026-3-26' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 0, from: '2026-3-25', excluded: [new Date(2026, 3, 26)], maxDate: new Date(2026, 3, 30), expected: '2026-3-27' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 0, from: '2026-3-25', excluded: [], maxDate: new Date(2026, 3, 25), expected: '2026-3-25' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 1, from: '2026-4-3', excluded: [new Date(2026, 4, 2)], minDate: new Date(2026, 4, 1), expected: '2026-4-1' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 1, from: '2026-4-3', excluded: [], minDate: new Date(2026, 4, 3), expected: '2026-4-3' },
+            { key: 'PageDown', which: 34, group: 0, targetGroup: 0, from: '2026-3-15', excluded: [], maxDate: new Date(2026, 3, 30), expected: '2026-3-15' },
+            { key: 'PageUp', which: 33, group: 1, targetGroup: 1, from: '2026-4-15', excluded: [], minDate: new Date(2026, 4, 1), expected: '2026-4-15' }
+        ])('moves focus with $key from $from to $expected (calendar $group to $targetGroup)', async ({ key, which, group, targetGroup, from, excluded, minDate, maxDate, expected }) => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);
             fixture.componentRef.setInput('numberOfMonths', 2);
             fixture.componentRef.setInput('firstDayOfWeek', 0);
             fixture.componentRef.setInput('selectOtherMonths', true);
+            fixture.componentRef.setInput('minDate', minDate);
+            fixture.componentRef.setInput('maxDate', maxDate);
             fixture.componentRef.setInput('disabledDates', excluded);
             component.writeValue(new Date(2026, 3, 15));
             fixture.detectChanges();
@@ -705,7 +714,7 @@ describe('DatePicker', () => {
             try {
                 const calendars = host.querySelectorAll<HTMLElement>('[data-pc-section="calendar"]');
                 const initial = calendars[group].querySelector<HTMLElement>(`[data-date="${from}"]`)!;
-                const target = calendars[1 - group].querySelector<HTMLElement>(`[data-date="${expected}"]`)!;
+                const target = calendars[targetGroup].querySelector<HTMLElement>(`[data-date="${expected}"]`)!;
                 initial.tabIndex = 0;
                 initial.focus();
                 const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -716,7 +725,7 @@ describe('DatePicker', () => {
 
                 expect(document.activeElement).toBe(target);
                 expect(target.tabIndex).toBe(0);
-                expect(initial.tabIndex).toBe(-1);
+                expect(initial.tabIndex).toBe(initial === target ? 0 : -1);
             } finally {
                 host.remove();
             }
