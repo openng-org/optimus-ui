@@ -2355,7 +2355,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let nextRow = cell.parentElement.nextElementSibling;
                 if (nextRow) {
                     let focusCell = nextRow.children[cellIndex].children[0];
-                    if (hasClass(focusCell, 'p-disabled')) {
+                    if (!focusCell || hasClass(focusCell, 'p-disabled')) {
                         this.navigationState = { backward: false, groupIndex };
                         this.navForward(event);
                     } else {
@@ -2375,7 +2375,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let prevRow = cell.parentElement.previousElementSibling;
                 if (prevRow) {
                     let focusCell = prevRow.children[cellIndex].children[0];
-                    if (hasClass(focusCell, 'p-disabled')) {
+                    if (!focusCell || hasClass(focusCell, 'p-disabled')) {
                         this.navigationState = { backward: true, groupIndex };
                         this.navBackward(event);
                     } else {
@@ -2394,7 +2394,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let prevCell = cell.previousElementSibling;
                 if (prevCell) {
                     let focusCell = prevCell.children[0];
-                    if (hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
+                    if (!focusCell || hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
                         this.navigateToMonth(true, groupIndex, undefined, event);
                     } else {
                         this.focusCell(focusCell);
@@ -2411,7 +2411,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let nextCell = cell.nextElementSibling;
                 if (nextCell) {
                     let focusCell = nextCell.children[0];
-                    if (hasClass(focusCell, 'p-disabled')) {
+                    if (!focusCell || hasClass(focusCell, 'p-disabled')) {
                         this.navigateToMonth(false, groupIndex, undefined, event);
                     } else {
                         this.focusCell(focusCell);
