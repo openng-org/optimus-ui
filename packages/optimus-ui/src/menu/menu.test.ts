@@ -1737,11 +1737,9 @@ describe('Menu', () => {
                 const ptFixture = TestBed.createComponent(Menu);
                 ptFixture.componentRef.setInput('popup', false);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.popup ? 'POPUP_MENU' : 'STATIC_MENU'
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.popup ? 'POPUP_MENU' : 'STATIC_MENU'
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1753,13 +1751,11 @@ describe('Menu', () => {
                 const ptFixture = TestBed.createComponent(Menu);
                 ptFixture.componentRef.setInput('model', [{ label: 'Item 1' }, { label: 'Item 2' }]);
                 ptFixture.componentRef.setInput('pt', {
-                    list: ({ instance }) => {
-                        return {
-                            style: {
-                                'border-color': instance.model?.length > 1 ? 'green' : 'red'
-                            }
-                        };
-                    }
+                    list: ({ instance }) => ({
+                        style: {
+                            'border-color': instance.model?.length > 1 ? 'green' : 'red'
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1772,11 +1768,9 @@ describe('Menu', () => {
                 ptFixture.componentRef.setInput('model', [{ label: 'Item 1' }]);
                 ptFixture.componentRef.setInput('tabindex', 5);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.tabindex === 5 ? 'CUSTOM_TABINDEX' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.tabindex === 5 ? 'CUSTOM_TABINDEX' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1790,11 +1784,9 @@ describe('Menu', () => {
                 ptFixture.componentRef.setInput('popup', false);
                 ptFixture.componentRef.setInput('tabindex', 0);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: !instance.popup && instance.tabindex === 0 ? 'STATIC_WITH_TABINDEX' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: !instance.popup && instance.tabindex === 0 ? 'STATIC_WITH_TABINDEX' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1844,13 +1836,11 @@ describe('Menu', () => {
                 ptFixture.componentRef.setInput('model', [{ label: 'Test Item' }]);
                 let instanceModelLength = 0;
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceModelLength = instance.model?.length || 0;
-                            }
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        onclick: () => {
+                            instanceModelLength = instance.model?.length || 0;
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -2341,5 +2331,112 @@ describe('Menu popup positioning', () => {
 
         expect(Math.abs(overlayRect.top - gutter - buttonRect.bottom)).toBeLessThan(1);
         expect(Math.abs(overlayRect.left - buttonRect.left)).toBeLessThan(1);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menu],
+    template: `
+        <p-menu class="bound" [model]="items" [tabindex]="tabindex" />
+        <p-menu class="static" [model]="items" tabindex="5" />
+        <p-menu class="unbound" [model]="items" />
+    `
+})
+class TestMenuOptionalTabindexComponent {
+    items: MenuItem[] = [{ label: 'New' }, { label: 'Open' }];
+
+    tabindex: number | null | undefined = undefined;
+}
+
+describe('Menu optional tabindex', () => {
+    let fixture: ComponentFixture<TestMenuOptionalTabindexComponent>;
+
+    const list = (selector: string): HTMLElement => fixture.nativeElement.querySelector(`p-menu.${selector} ul[role="menu"]`);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMenuOptionalTabindexComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMenuOptionalTabindexComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should not render a tabindex for a bound undefined or null', async () => {
+        expect(list('bound').hasAttribute('tabindex')).toBe(false);
+
+        fixture.componentInstance.tabindex = null;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('bound').hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('should coerce a numeric string tabindex', () => {
+        expect(list('static').getAttribute('tabindex')).toBe('5');
+    });
+
+    it('should render tabindex 0 when tabindex is not bound', () => {
+        expect(list('unbound').getAttribute('tabindex')).toBe('0');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Menu],
+    template: `
+        <p-menu class="first" [model]="items" [id]="id" />
+        <p-menu class="second" [model]="items" [id]="undefined" />
+    `
+})
+class TestMenuOptionalIdComponent {
+    items: MenuItem[] = [{ label: 'New' }, { label: 'Open' }];
+
+    id: string | undefined = undefined;
+}
+
+describe('Menu optional id', () => {
+    let fixture: ComponentFixture<TestMenuOptionalIdComponent>;
+
+    const list = (selector: string): HTMLElement => fixture.nativeElement.querySelector(`p-menu.${selector} ul[role="menu"]`);
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMenuOptionalIdComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestMenuOptionalIdComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should keep a generated id for a bound undefined id', () => {
+        const firstId = list('first').id;
+        const secondId = list('second').id;
+
+        expect(firstId).toMatch(/^pn_id_\w+_list$/);
+        expect(secondId).toMatch(/^pn_id_\w+_list$/);
+        expect(firstId).not.toBe(secondId);
+        expect(list('first').querySelector('li[role="menuitem"]')!.id).toBe(firstId.replace(/_list$/, '_0'));
+    });
+
+    it('should use a bound id and fall back to the generated id when it is cleared', async () => {
+        const generatedId = list('first').id;
+
+        fixture.componentInstance.id = 'custom';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('first').id).toBe('custom_list');
+
+        fixture.componentInstance.id = undefined;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(list('first').id).toBe(generatedId);
     });
 });

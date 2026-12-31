@@ -1784,6 +1784,32 @@ describe('MultiSelect Grouped Options', () => {
         expect(multiSelect.modelValue()).toContain(firstOption);
     });
 
+    it.each([false, true])('should not scroll when a group header is clicked (filter: %s)', async (filter) => {
+        multiSelect.filter = filter;
+        component.selectedCities = [component.groupedOptions[0].items[0]];
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        multiSelect.show();
+        await fixture.whenStable();
+
+        const list = fixture.nativeElement.querySelector('.p-multiselect-list-container');
+        list.style.height = '60px';
+        list.style.overflow = 'auto';
+        await vi.waitFor(() => expect(list.clientHeight).toBeGreaterThan(0));
+        list.scrollTop = list.scrollHeight;
+        const scrollTop = list.scrollTop;
+        expect(scrollTop).toBeGreaterThan(0);
+
+        // A real click on the header takes the focus away from the input first
+        (document.activeElement as HTMLElement).blur();
+        fixture.nativeElement.querySelectorAll('.p-multiselect-option-group')[1].click();
+        await fixture.whenStable();
+
+        expect(list.scrollTop).toBe(scrollTop);
+        expect(document.activeElement).toBe(multiSelect.focusInputViewChild?.nativeElement);
+    });
+
     it('should filter grouped options correctly', async () => {
         multiSelect.show();
         await fixture.whenStable();
@@ -2088,21 +2114,19 @@ class TestDynamicDataSourcesMultiSelectComponent {
     filterSignal = signal(true);
 
     // Computed signals
-    computedOptions = computed(() => {
-        return this.citySignal().map((city) => ({
+    computedOptions = computed(() =>
+        this.citySignal().map((city) => ({
             ...city,
             displayName: `${city.name} (${city.code})`
-        }));
-    });
+        }))
+    );
 
     computedPlaceholder = computed(() => {
         const count = this.citySignal().length;
         return `Select from ${count} computed options`;
     });
 
-    computedMaxLabels = computed(() => {
-        return Math.min(3, this.citySignal().length);
-    });
+    computedMaxLabels = computed(() => Math.min(3, this.citySignal().length));
 
     // Observables
     private citiesSubject = new BehaviorSubject<City[]>([
@@ -3449,7 +3473,7 @@ describe('MultiSelect Complex Edge Cases', () => {
 
         it('should handle malicious javascript URLs', () => {
             const javascriptOption = component.xssTestOptions.find((opt) => opt.code === 'XSS2');
-            expect(javascriptOption?.name).toBe('javascript:alert(\"xss\")');
+            expect(javascriptOption?.name).toBe('javascript:alert("xss")');
         });
 
         it('should handle malicious HTML attributes', () => {

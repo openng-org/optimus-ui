@@ -30,13 +30,11 @@ export class LandingComponent implements OnInit {
 
     isMenuActive = computed(() => this.configService.appState().menuActive);
 
-    landingClass = computed(() => {
-        return {
-            'layout-dark': this.isDarkMode(),
-            'layout-light': !this.isDarkMode(),
-            'layout-news-active': this.isNewsActive()
-        };
-    });
+    landingClass = computed(() => ({
+        'layout-dark': this.isDarkMode(),
+        'layout-light': !this.isDarkMode(),
+        'layout-news-active': this.isNewsActive()
+    }));
 
     constructor(
         private configService: AppConfigService,

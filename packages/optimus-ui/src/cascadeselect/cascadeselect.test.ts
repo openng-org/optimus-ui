@@ -1916,11 +1916,9 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply showClear first
 
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance?.showClear ? 'HAS_SHOW_CLEAR' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance?.showClear ? 'HAS_SHOW_CLEAR' : ''
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1933,11 +1931,9 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply placeholder first
 
                 ptFixture.componentRef.setInput('pt', {
-                    label: ({ instance }) => {
-                        return {
-                            'data-has-placeholder': instance?.placeholder ? 'true' : 'false'
-                        };
-                    }
+                    label: ({ instance }) => ({
+                        'data-has-placeholder': instance?.placeholder ? 'true' : 'false'
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1947,11 +1943,9 @@ describe('CascadeSelect', () => {
 
             it('should apply PT based on options availability', async () => {
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance?.options ? 'HAS_OPTIONS' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance?.options ? 'HAS_OPTIONS' : ''
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -1964,11 +1958,9 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply showClear first
 
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            'data-show-clear': instance?.showClear ? 'true' : 'false'
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        'data-show-clear': instance?.showClear ? 'true' : 'false'
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -2002,13 +1994,11 @@ describe('CascadeSelect', () => {
                 await ptFixture.whenStable(); // Apply placeholder first
 
                 ptFixture.componentRef.setInput('pt', {
-                    label: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceValue = instance?.placeholder;
-                            }
-                        };
-                    }
+                    label: ({ instance }) => ({
+                        onclick: () => {
+                            instanceValue = instance?.placeholder;
+                        }
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -2157,16 +2147,14 @@ describe('CascadeSelect', () => {
 
             it('should handle getPTOptions with different option states', async () => {
                 ptFixture.componentRef.setInput('pt', {
-                    option: ({ context }) => {
-                        return {
-                            class: {
-                                ACTIVE_OPTION: context?.active,
-                                FOCUSED_OPTION: context?.focused,
-                                DISABLED_OPTION: context?.disabled,
-                                GROUP_OPTION: context?.optionGroup
-                            }
-                        };
-                    }
+                    option: ({ context }) => ({
+                        class: {
+                            ACTIVE_OPTION: context?.active,
+                            FOCUSED_OPTION: context?.focused,
+                            DISABLED_OPTION: context?.disabled,
+                            GROUP_OPTION: context?.optionGroup
+                        }
+                    })
                 });
                 await ptFixture.whenStable();
 
@@ -2187,13 +2175,11 @@ describe('CascadeSelect', () => {
                         class: 'INPUT_INTEGRATION',
                         'data-test': 'input'
                     },
-                    label: ({ instance }) => {
-                        return {
-                            class: {
-                                HAS_VALUE: instance?.hasSelectedOption()
-                            }
-                        };
-                    },
+                    label: ({ instance }) => ({
+                        class: {
+                            HAS_VALUE: instance?.hasSelectedOption()
+                        }
+                    }),
                     dropdown: 'DROPDOWN_INTEGRATION',
                     overlay: {
                         class: 'OVERLAY_INTEGRATION',
@@ -2229,13 +2215,11 @@ describe('CascadeSelect', () => {
 
                 ptFixture.componentRef.setInput('pt', {
                     root: 'PERSISTENT_PT',
-                    label: ({ instance }) => {
-                        return {
-                            class: {
-                                HAS_PLACEHOLDER: !!instance?.placeholder
-                            }
-                        };
-                    }
+                    label: ({ instance }) => ({
+                        class: {
+                            HAS_PLACEHOLDER: !!instance?.placeholder
+                        }
+                    })
                 });
                 await ptFixture.whenStable();
 

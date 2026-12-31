@@ -1459,11 +1459,9 @@ describe('MegaMenu', () => {
                 component.disabled = true;
                 fixture.componentRef.setInput('disabled', true);
                 fixture.componentRef.setInput('pt', {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: 'PT_FUNCTION_CLASS'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: 'PT_FUNCTION_CLASS'
+                    })
                 });
                 fixture.detectChanges();
 
@@ -1475,13 +1473,11 @@ describe('MegaMenu', () => {
             it('should use instance state in PT function for button', () => {
                 component.model = [{ label: 'Test' }];
                 fixture.componentRef.setInput('pt', {
-                    button: ({ instance }) => {
-                        return {
-                            style: {
-                                'background-color': instance?.mobileActive ? 'yellow' : 'red'
-                            }
-                        };
-                    }
+                    button: ({ instance }) => ({
+                        style: {
+                            'background-color': instance?.mobileActive ? 'yellow' : 'red'
+                        }
+                    })
                 });
                 megaMenuInstance.queryMatches.set(true);
                 megaMenuInstance.mobileActive = true;

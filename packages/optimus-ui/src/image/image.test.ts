@@ -936,13 +936,11 @@ describe('Image', () => {
                 const testFixture = TestBed.createComponent(Image);
                 const testComponent = testFixture.componentInstance;
                 const pt = {
-                    previewMask: ({ instance }: any) => {
-                        return {
-                            onclick: () => {
-                                instance.scale = 2.0;
-                            }
-                        };
-                    }
+                    previewMask: ({ instance }: any) => ({
+                        onclick: () => {
+                            instance.scale = 2.0;
+                        }
+                    })
                 };
 
                 testFixture.componentRef.setInput('src', mockImageSrc);

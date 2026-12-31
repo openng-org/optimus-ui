@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -29,7 +30,7 @@ import { Button, ButtonProps } from '@openng/optimus-ui/button';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrapModule } from '@openng/optimus-ui/focustrap';
 import { TimesIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { DrawerPassThrough } from '@openng/optimus-ui/types/drawer';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -57,12 +58,9 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
                 [pMotionEnterActiveClass]="$enterAnimation()"
                 [pMotionLeaveActiveClass]="$leaveAnimation()"
                 [pMotionOptions]="computedMotionOptions()"
-                (pMotionOnBeforeEnter)="onBeforeEnter($event)"
-                (pMotionOnAfterLeave)="onAfterLeave($event)"
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
-                (keydown)="onKeyDown($event)"
                 pFocusTrap
                 [attr.data-p]="dataP"
                 [attr.data-p-open]="visible"
@@ -136,9 +134,31 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     motionOptions = input<MotionOptions | undefined>(undefined);
 
     computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+
         return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
+            ...options,
+            onBeforeEnter: (event) => {
+                if (event) {
+                    this.onBeforeEnter(event);
+                }
+
+                options.onBeforeEnter?.(event);
+            },
+            onBeforeLeave: (event) => {
+                if (!this.$unstyled() && !this.visible && this.modalVisible) {
+                    this.disableModality();
+                }
+
+                options.onBeforeLeave?.(event);
+            },
+            onAfterLeave: (event) => {
+                if (!this.visible && this.modalVisible) {
+                    this.onAfterLeave();
+                }
+
+                options.onAfterLeave?.(event);
+            }
         };
     });
     /**
@@ -212,10 +232,27 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         return this._visible ?? false;
     }
     set visible(value: boolean) {
+        const wasVisible = this.visible;
         this._visible = value;
 
-        if (this._visible && !this.modalVisible) {
+        if (this._visible && !wasVisible) {
+            const container = this.container;
             this.modalVisible = true;
+            afterNextRender(() => this.restoreModalityOnOpen(container), { injector: this.injector });
+        } else if (!this._visible && this.modalVisible) {
+            const container = this.container;
+            if (!container) {
+                this.onAfterLeave();
+            } else if (this.panelMotion?.isPhaseEnabled('leave') === false) {
+                afterNextRender(
+                    () => {
+                        if (!this.visible && this.container === container) {
+                            this.onAfterLeave();
+                        }
+                    },
+                    { injector: this.injector }
+                );
+            }
         }
     }
 
@@ -271,6 +308,8 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     @ViewChild('container') containerViewChild: ElementRef | undefined;
 
+    @ViewChild('container', { read: MotionDirective }) private panelMotion?: MotionDirective;
+
     @ViewChild('closeButton') closeButtonViewChild: ElementRef | undefined;
 
     initialized: boolean | undefined;
@@ -291,7 +330,11 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     documentEscapeListener: VoidListener;
 
-    animationEndListener: VoidListener;
+    private maskLeave?: Promise<unknown>;
+
+    private zIndexForLayering: Nullable<number>;
+
+    private zIndexRegistered = false;
 
     _componentStyle = inject(DrawerStyle);
 
@@ -364,17 +407,15 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         });
     }
 
-    onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape') {
-            this.hide(false);
-        }
-    }
-
     show() {
         this.container?.setAttribute(this.$attrSelector, '');
+        this.releaseZIndex();
 
         if (this.autoZIndex) {
             ZIndexUtils.set('modal', this.container, this.baseZIndex || this.config.zIndex.modal);
+            this.zIndexRegistered = true;
+        } else {
+            this.zIndexForLayering = ZIndexUtils.generateZIndex('modal', this.baseZIndex || this.config.zIndex.modal);
         }
 
         if (this.modal) {
@@ -390,45 +431,48 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.onHide.emit({});
         }
 
-        if (this.modal) {
-            this.disableModality();
-        }
+        this.disableModality();
     }
 
     close(event: Event) {
-        this.hide();
+        this.onHide.emit({});
         this.visibleChange.emit(false);
         this.cd.markForCheck();
         event.preventDefault();
     }
 
     enableModality() {
-        const activeDrawers = this.document.querySelectorAll('[data-p-open="true"]');
-        const activeDrawersLength = activeDrawers.length;
-        const zIndex = activeDrawersLength == 1 ? String(parseInt((this.container as HTMLDivElement).style.zIndex) - 1) : String(parseInt((activeDrawers[activeDrawersLength - 1] as HTMLElement).style.zIndex) - 1);
+        const zIndex = this.container ? this.getContainerZIndex(this.container) : undefined;
+        const style = `${zIndex === undefined ? '' : `z-index: ${zIndex - 1};`}${this.getMaskStyle()}`;
 
-        if (!this.mask) {
-            this.mask = this.renderer.createElement('div');
-
-            if (this.mask) {
-                const style = `z-index: ${zIndex};${this.getMaskStyle()}`;
-                setAttribute(this.mask, 'style', style);
-                setAttribute(this.mask, 'data-p', this.dataP);
-                addClass(this.mask, this.cx('mask'));
+        if (this.mask) {
+            if (this.maskLeave) {
+                this.maskLeave = undefined;
+                removeClass(this.mask, 'p-overlay-mask-leave-active');
+                addClass(this.mask, 'p-overlay-mask-enter-active');
             }
 
-            if (this.dismissible) {
-                this.maskClickListener = this.renderer.listen(this.mask, 'click', (event: any) => {
-                    if (this.dismissible) {
-                        this.close(event);
-                    }
-                });
-            }
+            setAttribute(this.mask, 'style', style);
+        } else {
+            const mask: HTMLDivElement = this.renderer.createElement('div');
+            this.mask = mask;
+            setAttribute(mask, 'style', style);
+            setAttribute(mask, 'data-p', this.dataP);
+            addClass(mask, this.cx('mask'));
 
-            this.renderer.appendChild(this.document.body, this.mask);
-            if (this.blockScroll) {
-                blockBodyScroll();
-            }
+            this.maskClickListener = this.renderer.listen(mask, 'click', (event: Event) => {
+                if (this.visible && this.dismissible) {
+                    this.close(event);
+                }
+            });
+
+            this.renderer.appendChild(this.document.body, mask);
+        }
+
+        if (this.blockScroll) {
+            blockBodyScroll(this);
+        } else {
+            unblockBodyScroll(this);
         }
     }
 
@@ -441,44 +485,82 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     disableModality() {
-        if (this.mask) {
-            !this.$unstyled() && removeClass(this.mask, 'p-overlay-mask-enter-active');
-            !this.$unstyled() && addClass(this.mask, 'p-overlay-mask-leave-active');
-            this.animationEndListener = this.renderer.listen(this.mask, 'animationend', this.destroyModal.bind(this));
+        const mask = this.mask;
+        if (!mask || this.maskLeave) {
+            return;
         }
+
+        if (this.$unstyled() || typeof mask.getAnimations !== 'function') {
+            this.destroyModal();
+            return;
+        }
+
+        removeClass(mask, 'p-overlay-mask-enter-active');
+        const previousAnimations = new Set(mask.getAnimations());
+        addClass(mask, 'p-overlay-mask-leave-active');
+        const animations = mask.getAnimations().filter((animation) => !previousAnimations.has(animation) && animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+        if (animations.length === 0) {
+            this.destroyModal();
+            return;
+        }
+
+        const leave = Promise.allSettled(animations.map((animation) => animation.finished));
+        this.maskLeave = leave;
+        void leave.then(() => {
+            if (this.maskLeave === leave) {
+                this.destroyModal();
+            }
+        });
     }
 
     destroyModal() {
+        this.maskLeave = undefined;
         this.unbindMaskClickListener();
 
         if (this.mask) {
             this.renderer.removeChild(this.document.body, this.mask);
         }
 
-        if (this.blockScroll) {
-            unblockBodyScroll();
-        }
+        unblockBodyScroll(this);
 
-        this.unbindAnimationEndListener();
         this.mask = null;
     }
 
     onBeforeEnter(event: MotionEvent) {
+        if (!this.visible) {
+            return;
+        }
+
         this.container = event.element as HTMLDivElement;
         this.appendContainer();
         this.show();
+        this.bindDocumentEscapeListener();
+    }
 
-        if (this.closeOnEscape) {
-            this.bindDocumentEscapeListener();
+    private restoreModalityOnOpen(previousContainer: Nullable<HTMLDivElement>) {
+        if (!this.visible) {
+            return;
+        }
+
+        const element = this.containerViewChild?.nativeElement;
+        if (element && !this.container && this.panelMotion?.isPhaseEnabled('enter') === false) {
+            this.onBeforeEnter({ element });
+        } else if (this.container && this.container === previousContainer) {
+            if (this.modal) {
+                this.enableModality();
+            } else if (this.mask) {
+                this.destroyModal();
+            }
         }
     }
 
     onAfterLeave() {
         this.hide(false);
-        ZIndexUtils.clear(this.container);
-        this.unbindGlobalListeners();
+        this.releaseZIndex();
+        this.unbindDocumentEscapeListener();
         this.modalVisible = false;
         this.container = null;
+        this.cd.markForCheck();
     }
 
     appendContainer() {
@@ -494,13 +576,37 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     bindDocumentEscapeListener() {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
+        this.unbindDocumentEscapeListener();
         this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (event.which == 27) {
-                if (parseInt((this.container as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container)) {
+            if (event.key === 'Escape' && this.container && this.closeOnEscape && this.visible) {
+                // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
+                const currentZIndex = ZIndexUtils.getCurrent();
+                if (ZIndexUtils.get(this.container) === currentZIndex || this.zIndexForLayering === currentZIndex) {
                     this.close(event);
                 }
             }
         });
+    }
+
+    private getContainerZIndex(container: HTMLDivElement): number | undefined {
+        const value = Number.parseInt(this.document.defaultView?.getComputedStyle(container).zIndex ?? '', 10);
+        return Number.isNaN(value) ? undefined : value;
+    }
+
+    private releaseZIndex() {
+        if (this.zIndexRegistered) {
+            ZIndexUtils.clear(this.container);
+            this.zIndexRegistered = false;
+        }
+
+        this.releaseLayering();
+    }
+
+    private releaseLayering() {
+        if (this.zIndexForLayering) {
+            ZIndexUtils.revertZIndex(this.zIndexForLayering);
+            this.zIndexForLayering = null;
+        }
     }
 
     unbindDocumentEscapeListener() {
@@ -522,17 +628,10 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.unbindDocumentEscapeListener();
     }
 
-    unbindAnimationEndListener() {
-        if (this.animationEndListener && this.mask) {
-            this.animationEndListener();
-            this.animationEndListener = null;
-        }
-    }
-
     onDestroy() {
         this.initialized = false;
 
-        if (this.visible && this.modal) {
+        if (this.mask) {
             this.destroyModal();
         }
 
@@ -540,13 +639,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.appendChild(this.el.nativeElement, this.container);
         }
 
-        if (this.container && this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
-        }
-
+        this.releaseZIndex();
         this.container = null;
         this.unbindGlobalListeners();
-        this.unbindAnimationEndListener();
     }
 
     get dataP() {

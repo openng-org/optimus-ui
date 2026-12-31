@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
+import { Optimus } from '@openng/optimus-ui/config';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import type { ConfirmDialogPassThrough } from '@openng/optimus-ui/types/confirmdialog';
 import { ConfirmDialog } from './confirmdialog';
@@ -931,6 +932,52 @@ describe('ConfirmDialog', () => {
     });
 
     describe('Accessibility Tests', () => {
+        const closeButton = () => document.querySelector<HTMLButtonElement>('[role="alertdialog"] button.p-dialog-close-button')!;
+
+        it('should update the default close button label when the language changes', async () => {
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?' });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Close');
+
+            TestBed.inject(Optimus).setTranslation({ aria: { close: 'Fermer' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Fermer');
+        });
+
+        it('should keep an explicit close label when the language changes', async () => {
+            component.closeAriaLabel = 'Dismiss confirmation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?' });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+
+            TestBed.inject(Optimus).setTranslation({ aria: { close: 'Fermer' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+        });
+
+        it('should prefer the explicit close label over the button props', async () => {
+            component.closeAriaLabel = 'Dismiss confirmation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?', closeButtonProps: { ariaLabel: 'Dismiss request' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+        });
+
+        it('should use the close button label from the active confirmation', async () => {
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?', closeButtonProps: { ariaLabel: 'Dismiss request' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss request');
+        });
+
         it('should have proper ARIA attributes on dialog', async () => {
             const accessibilityFixture = TestBed.createComponent(TestAccessibilityConfirmDialogComponent);
             accessibilityFixture.changeDetectorRef.markForCheck();
@@ -1326,18 +1373,14 @@ describe('ConfirmDialog', () => {
             class TestPTCase4Component {
                 isVisible = false;
                 pt = {
-                    pcDialog: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    message: ({ instance }: any) => {
-                        return {
-                            style: {
-                                color: instance?.visible ? 'black' : 'gray'
-                            }
-                        };
-                    }
+                    pcDialog: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    message: ({ instance }: any) => ({
+                        style: {
+                            color: instance?.visible ? 'black' : 'gray'
+                        }
+                    })
                 };
 
                 constructor(private confirmationService: ConfirmationService) {}

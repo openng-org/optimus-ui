@@ -1166,18 +1166,14 @@ describe('ToggleButton', () => {
                 checked: boolean = false;
                 disabled: boolean = false;
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.checked ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
-                        };
-                    },
-                    content: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.$disabled() ? 'gray' : 'green'
-                            } as any
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.checked ? 'CHECKED_CLASS' : 'UNCHECKED_CLASS'
+                    }),
+                    content: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.$disabled() ? 'gray' : 'green'
+                        } as any
+                    })
                 };
             }
 
@@ -1225,13 +1221,11 @@ describe('ToggleButton', () => {
                 checked: boolean = false;
                 clickCount: number = 0;
                 pt = {
-                    content: ({ instance }: any) => {
-                        return {
-                            onclick: (event: Event) => {
-                                this.clickCount++;
-                            }
-                        };
-                    }
+                    content: ({ instance }: any) => ({
+                        onclick: (event: Event) => {
+                            this.clickCount++;
+                        }
+                    })
                 };
             }
 

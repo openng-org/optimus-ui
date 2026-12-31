@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { MessageService } from '@openng/optimus-ui/api';
 import { AppCode } from '@/components/doc/app.code';
 import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
-import { FileUploadModule } from '@openng/optimus-ui/fileupload';
+import { FileUploadHandlerEvent, FileUploadModule } from '@openng/optimus-ui/fileupload';
 import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
@@ -24,12 +24,11 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 export class CustomDoc {
     constructor(private messageService: MessageService) {}
 
-    async customUploader(event) {
+    async customUploader(event: FileUploadHandlerEvent) {
         const file = event.files[0];
         const reader = new FileReader();
-        let blob = await fetch(file.objectURL).then((r) => r.blob()); //blob:url
 
-        reader.readAsDataURL(blob);
+        reader.readAsDataURL(file);
 
         reader.onloadend = function () {
             const base64data = reader.result;

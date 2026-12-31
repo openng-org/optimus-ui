@@ -1456,20 +1456,16 @@ describe('Breadcrumb', () => {
 
         it('Case 4: should use instance variables in PT functions', () => {
             ptFixture.componentRef.setInput('pt', {
-                list: ({ instance }: any) => {
-                    return {
-                        class: {
-                            HAS_MODEL: instance?.model?.length > 0
-                        }
-                    };
-                },
-                homeItem: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'background-color': instance?.home ? 'yellow' : 'red'
-                        }
-                    };
-                }
+                list: ({ instance }: any) => ({
+                    class: {
+                        HAS_MODEL: instance?.model?.length > 0
+                    }
+                }),
+                homeItem: ({ instance }: any) => ({
+                    style: {
+                        'background-color': instance?.home ? 'yellow' : 'red'
+                    }
+                })
             });
             ptFixture.detectChanges();
 
@@ -1548,14 +1544,12 @@ describe('Breadcrumb', () => {
 
         it('should apply PT with context for breadcrumb items', () => {
             ptFixture.componentRef.setInput('pt', {
-                item: ({ context }: any) => {
-                    return {
-                        class: {
-                            HAS_ITEM: !!context?.item,
-                            INDEX_ZERO: context?.index === 0
-                        }
-                    };
-                }
+                item: ({ context }: any) => ({
+                    class: {
+                        HAS_ITEM: !!context?.item,
+                        INDEX_ZERO: context?.index === 0
+                    }
+                })
             });
             ptFixture.detectChanges();
 

@@ -1568,18 +1568,14 @@ describe('Dialog', () => {
                 visible = true;
                 isMaximizable = true;
                 pt = {
-                    mask: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_MASK' : 'HIDDEN_MASK'
-                        };
-                    },
-                    header: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.maximizable ? 'lightblue' : 'white'
-                            }
-                        };
-                    }
+                    mask: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_MASK' : 'HIDDEN_MASK'
+                    }),
+                    header: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.maximizable ? 'lightblue' : 'white'
+                        }
+                    })
                 };
             }
 

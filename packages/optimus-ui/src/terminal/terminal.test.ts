@@ -1061,23 +1061,17 @@ describe('Terminal', () => {
                 welcomeMsg = 'Instance Welcome';
                 promptText = 'cmd> ';
                 pt = {
-                    root: ({ instance }: any) => {
-                        return {
-                            class: instance?.welcomeMessage ? 'HAS-WELCOME' : 'NO-WELCOME'
-                        };
-                    },
-                    welcomeMessage: ({ instance }: any) => {
-                        return {
-                            style: {
-                                'background-color': instance?.welcomeMessage ? 'yellow' : 'transparent'
-                            }
-                        };
-                    },
-                    prompt: ({ instance }: any) => {
-                        return {
-                            class: instance?.prompt ? 'HAS_PROMPT_CLASS' : 'NO_PROMPT_CLASS'
-                        };
-                    }
+                    root: ({ instance }: any) => ({
+                        class: instance?.welcomeMessage ? 'HAS-WELCOME' : 'NO-WELCOME'
+                    }),
+                    welcomeMessage: ({ instance }: any) => ({
+                        style: {
+                            'background-color': instance?.welcomeMessage ? 'yellow' : 'transparent'
+                        }
+                    }),
+                    prompt: ({ instance }: any) => ({
+                        class: instance?.prompt ? 'HAS_PROMPT_CLASS' : 'NO_PROMPT_CLASS'
+                    })
                 };
             }
 

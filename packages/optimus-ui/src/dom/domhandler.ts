@@ -137,9 +137,7 @@ export class DomHandler {
             top: -1 * windowScrollTop,
             left: -1 * windowScrollLeft
         };
-        let top: number,
-            left: number,
-            origin: string = 'top';
+        let top: number, left: number, origin: string;
 
         if (targetOffset.top + targetHeight + elementDimensions.height > viewport.height) {
             top = targetOffset.top - relativeElementOffset.top - elementDimensions.height;
@@ -598,8 +596,7 @@ export class DomHandler {
 
     public static resolveUserAgent() {
         let ua = navigator.userAgent.toLowerCase();
-        let match =
-            /(chrome)[ \/]([\w.]+)/.exec(ua) || /(webkit)[ \/]([\w.]+)/.exec(ua) || /(opera)(?:.*version|)[ \/]([\w.]+)/.exec(ua) || /(msie) ([\w.]+)/.exec(ua) || (ua.indexOf('compatible') < 0 && /(mozilla)(?:.*? rv:([\w.]+)|)/.exec(ua)) || [];
+        let match = /(chrome)[ /]([\w.]+)/.exec(ua) || /(webkit)[ /]([\w.]+)/.exec(ua) || /(opera)(?:.*version|)[ /]([\w.]+)/.exec(ua) || /(msie) ([\w.]+)/.exec(ua) || (ua.indexOf('compatible') < 0 && /(mozilla)(?:.*? rv:([\w.]+)|)/.exec(ua)) || [];
 
         return {
             browser: match[1] || '',
@@ -728,7 +725,7 @@ export class DomHandler {
                 return el?.parentElement;
             case '@grandparent':
                 return el?.parentElement?.parentElement;
-            default:
+            default: {
                 const type = typeof target;
 
                 if (type === 'string') {
@@ -741,6 +738,7 @@ export class DomHandler {
                 const element = isFunction(target) ? target() : target;
 
                 return (element && element.nodeType === 9) || this.isExist(element) ? element : null;
+            }
         }
     }
 
@@ -857,11 +855,25 @@ export class DomHandler {
 import { $dt } from '@openng/optimus-ui-styled';
 import * as utils from '@openng/optimus-ui-utils';
 
+const bodyScrollOwners = new Set<object>();
+
 // @todo: update this when we remove the old domhandler
-export function blockBodyScroll() {
-    utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
+export function blockBodyScroll(owner?: object) {
+    if (owner) {
+        bodyScrollOwners.add(owner);
+    }
+
+    if (!utils.hasClass(document.body, 'p-overflow-hidden')) {
+        utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    }
 }
 
-export function unblockBodyScroll() {
-    utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
+export function unblockBodyScroll(owner?: object) {
+    if (owner && !bodyScrollOwners.delete(owner)) {
+        return;
+    }
+
+    if (bodyScrollOwners.size === 0) {
+        utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    }
 }

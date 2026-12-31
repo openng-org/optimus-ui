@@ -1,10 +1,12 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     computed,
     ContentChild,
     ContentChildren,
+    DestroyRef,
     ElementRef,
     EventEmitter,
     inject,
@@ -21,12 +23,12 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
-import { absolutePosition, addClass, appendChild, focus, getOuterWidth, getTargetElement, isTouchDevice, relativePosition, removeClass } from '@openng/optimus-ui-utils';
+import { absolutePosition, appendChild, focus, getOuterWidth, getTargetElement, isTouchDevice, relativePosition } from '@openng/optimus-ui-utils';
 import { OverlayModeType, OverlayOnBeforeHideEvent, OverlayOnBeforeShowEvent, OverlayOnHideEvent, OverlayOnShowEvent, OverlayOptions, OverlayService, PrimeTemplate, ResponsiveOverlayOptions, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
-import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { blockBodyScroll, ConnectedOverlayScrollHandler, unblockBodyScroll } from '@openng/optimus-ui/dom';
+import { Motion, MotionModule } from '@openng/optimus-ui/motion';
 import { Subscription } from 'rxjs';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { ObjectUtils, ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -96,6 +98,8 @@ export class Overlay extends BaseComponent {
 
         if (this._visible && !this.modalVisible) {
             this.modalVisible = true;
+        } else if (!this._visible) {
+            this.scheduleLeaveCleanup();
         }
     }
     /**
@@ -166,15 +170,15 @@ export class Overlay extends BaseComponent {
         this._target = value;
     }
     /**
-     * The autoZIndex determines whether to automatically manage layering. Its default value is 'false'.
-     * @defaultValue false
+     * The autoZIndex determines whether to automatically manage layering. Its default value is 'true'.
+     * @defaultValue true
      * @group Props
      */
     @Input() get autoZIndex(): boolean {
-        const value = this._autoZIndex || this.overlayOptions?.autoZIndex;
-        return value === undefined ? true : value;
+        const value = this._autoZIndex ?? this.overlayOptions?.autoZIndex;
+        return value == null ? true : value;
     }
-    set autoZIndex(value: boolean) {
+    set autoZIndex(value: boolean | undefined) {
         this._autoZIndex = value;
     }
     /**
@@ -267,9 +271,19 @@ export class Overlay extends BaseComponent {
     motionOptions = input<MotionOptions | undefined>(undefined);
 
     computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...(this.motionOptions() || this.overlayOptions?.motionOptions) };
+        const afterLeave = options.onAfterLeave;
         return {
-            ...this.ptm('motion'),
-            ...(this.motionOptions() || this.overlayOptions?.motionOptions)
+            ...options,
+            onAfterLeave:
+                afterLeave &&
+                ((event) => {
+                    if (!this.visible) {
+                        this.finishLeave();
+                    }
+
+                    afterLeave(event);
+                })
         };
     });
     /**
@@ -354,6 +368,9 @@ export class Overlay extends BaseComponent {
     @Output() onAfterLeave: EventEmitter<MotionEvent> = new EventEmitter<MotionEvent>();
 
     @ViewChild('overlay') overlayViewChild: ElementRef | undefined;
+    @ViewChild(Motion) private overlayMotion?: Motion;
+
+    private readonly destroyRef = inject(DestroyRef);
 
     @ViewChild('content') contentViewChild: ElementRef | undefined;
     /**
@@ -499,26 +516,31 @@ export class Overlay extends BaseComponent {
     }
 
     show(overlay?: HTMLElement, isFocus: boolean = false) {
+        if (this.modal) {
+            blockBodyScroll(this);
+        }
+
         this.onVisibleChange(true);
         this.handleEvents('onShow', { overlay: overlay || this.overlayEl, target: this.targetEl, mode: this.overlayMode });
 
         isFocus && focus(this.targetEl);
-        this.modal && addClass(this.document?.body, 'p-overflow-hidden');
     }
 
     hide(overlay?: HTMLElement, isFocus: boolean = false) {
-        if (!this.visible) {
-            return;
-        } else {
+        unblockBodyScroll(this);
+
+        if (this.visible) {
             this.onVisibleChange(false);
             this.handleEvents('onHide', { overlay: overlay || this.overlayEl, target: this.targetEl, mode: this.overlayMode });
             isFocus && focus(this.targetEl as any);
-            this.modal && removeClass(this.document?.body, 'p-overflow-hidden');
         }
     }
 
     onVisibleChange(visible: boolean) {
         this._visible = visible;
+        if (!visible) {
+            this.scheduleLeaveCleanup();
+        }
         this.visibleChange.emit(visible);
     }
 
@@ -539,8 +561,16 @@ export class Overlay extends BaseComponent {
 
     onOverlayBeforeEnter(event: MotionEvent) {
         this.handleEvents('onBeforeShow', { overlay: this.overlayEl, target: this.targetEl, mode: this.overlayMode });
+        if (this.destroyRef.destroyed) {
+            return;
+        }
+
         this.container.set(this.overlayEl || event.element);
         this.show(this.overlayEl, true);
+        if (this.destroyRef.destroyed) {
+            return;
+        }
+
         this.hostAttrSelector() && this.overlayEl && this.overlayEl.setAttribute(this.hostAttrSelector(), '');
         this.appendOverlay();
         this.alignOverlay();
@@ -574,6 +604,26 @@ export class Overlay extends BaseComponent {
             return;
         }
 
+        this.finishLeave();
+        this.handleEvents('onAfterLeave', event);
+    }
+
+    private scheduleLeaveCleanup() {
+        if (this.destroyRef.destroyed || !this.modalVisible || this.overlayMotion?.isPhaseEnabled('leave') !== false) {
+            return;
+        }
+
+        afterNextRender(
+            () => {
+                if (!this.visible && this.modalVisible) {
+                    this.finishLeave();
+                }
+            },
+            { injector: this.injector }
+        );
+    }
+
+    private finishLeave() {
         this.hide(this.overlayEl, true);
         this.container.set(null);
         this.unbindListeners();
@@ -581,7 +631,6 @@ export class Overlay extends BaseComponent {
         ZIndexUtils.clear(this.overlayEl);
         this.modalVisible = false;
         this.cd.markForCheck();
-        this.handleEvents('onAfterLeave', event);
     }
 
     handleEvents(name: string, params: any) {

@@ -1004,12 +1004,10 @@ describe('Accordion', () => {
 
         it('should use instance variables in PT functions', async () => {
             ptComponent.pt = {
-                root: ({ instance }) => {
-                    return {
-                        class: instance?.multiple() ? 'MULTIPLE' : 'SINGLE',
-                        'data-select-on-focus': instance?.selectOnFocus()
-                    };
-                }
+                root: ({ instance }) => ({
+                    class: instance?.multiple() ? 'MULTIPLE' : 'SINGLE',
+                    'data-select-on-focus': instance?.selectOnFocus()
+                })
             };
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();

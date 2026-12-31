@@ -1207,14 +1207,12 @@ describe('Message', () => {
 
         it('should apply pt root class based on instance severity', () => {
             fixture.componentRef.setInput('pt', {
-                root: ({ instance }: any) => {
-                    return {
-                        class: {
-                            SEVERITY_ERROR: instance?.severity === 'error',
-                            SEVERITY_SUCCESS: instance?.severity === 'success'
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    class: {
+                        SEVERITY_ERROR: instance?.severity === 'error',
+                        SEVERITY_SUCCESS: instance?.severity === 'success'
+                    }
+                })
             });
             fixture.componentRef.setInput('severity', 'error');
             fixture.componentRef.setInput('text', 'Test');
@@ -1228,13 +1226,11 @@ describe('Message', () => {
 
         it('should apply pt content style based on instance closable state', () => {
             fixture.componentRef.setInput('pt', {
-                content: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'background-color': instance?.closable ? 'yellow' : 'gray'
-                        }
-                    };
-                }
+                content: ({ instance }: any) => ({
+                    style: {
+                        'background-color': instance?.closable ? 'yellow' : 'gray'
+                    }
+                })
             });
             fixture.componentRef.setInput('closable', true);
             fixture.componentRef.setInput('text', 'Test');
@@ -1246,11 +1242,9 @@ describe('Message', () => {
 
         it('should apply pt text class based on instance escape property', () => {
             fixture.componentRef.setInput('pt', {
-                text: ({ instance }: any) => {
-                    return {
-                        class: instance?.escape ? 'ESCAPED_TEXT' : 'UNESCAPED_TEXT'
-                    };
-                }
+                text: ({ instance }: any) => ({
+                    class: instance?.escape ? 'ESCAPED_TEXT' : 'UNESCAPED_TEXT'
+                })
             });
             fixture.componentRef.setInput('escape', true);
             fixture.componentRef.setInput('text', 'Test');
@@ -1262,12 +1256,10 @@ describe('Message', () => {
 
         it('should apply pt closeButton data attribute based on instance', () => {
             fixture.componentRef.setInput('pt', {
-                closeButton: ({ instance }: any) => {
-                    return {
-                        'data-closable': instance?.closable,
-                        'data-severity': instance?.severity
-                    };
-                }
+                closeButton: ({ instance }: any) => ({
+                    'data-closable': instance?.closable,
+                    'data-severity': instance?.severity
+                })
             });
             fixture.componentRef.setInput('closable', true);
             fixture.componentRef.setInput('severity', 'warn');
@@ -1281,13 +1273,11 @@ describe('Message', () => {
 
         it('should apply pt icon style based on instance size', () => {
             fixture.componentRef.setInput('pt', {
-                icon: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'font-size': instance?.size === 'large' ? '24px' : '16px'
-                        }
-                    };
-                }
+                icon: ({ instance }: any) => ({
+                    style: {
+                        'font-size': instance?.size === 'large' ? '24px' : '16px'
+                    }
+                })
             });
             fixture.componentRef.setInput('icon', 'pi pi-info');
             fixture.componentRef.setInput('size', 'large');
@@ -1300,13 +1290,11 @@ describe('Message', () => {
 
         it('should update pt classes when instance properties change', () => {
             fixture.componentRef.setInput('pt', {
-                root: ({ instance }: any) => {
-                    return {
-                        class: {
-                            VISIBLE: instance?.visible()
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    class: {
+                        VISIBLE: instance?.visible()
+                    }
+                })
             });
             fixture.componentRef.setInput('text', 'Test');
             fixture.detectChanges();
@@ -1340,13 +1328,11 @@ describe('Message', () => {
             let clickedInstance: any = null;
 
             fixture.componentRef.setInput('pt', {
-                root: ({ instance }: any) => {
-                    return {
-                        onclick: () => {
-                            clickedInstance = instance;
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    onclick: () => {
+                        clickedInstance = instance;
+                    }
+                })
             });
             fixture.componentRef.setInput('text', 'Test');
             fixture.changeDetectorRef.markForCheck();
@@ -1367,13 +1353,11 @@ describe('Message', () => {
             let clickCount = 0;
 
             fixture.componentRef.setInput('pt', {
-                content: () => {
-                    return {
-                        onclick: () => {
-                            clickCount++;
-                        }
-                    };
-                }
+                content: () => ({
+                    onclick: () => {
+                        clickCount++;
+                    }
+                })
             });
             fixture.componentRef.setInput('text', 'Test');
             fixture.changeDetectorRef.markForCheck();
@@ -1393,16 +1377,14 @@ describe('Message', () => {
             let mouseLeft = false;
 
             fixture.componentRef.setInput('pt', {
-                root: () => {
-                    return {
-                        onmouseenter: () => {
-                            mouseEntered = true;
-                        },
-                        onmouseleave: () => {
-                            mouseLeft = true;
-                        }
-                    };
-                }
+                root: () => ({
+                    onmouseenter: () => {
+                        mouseEntered = true;
+                    },
+                    onmouseleave: () => {
+                        mouseLeft = true;
+                    }
+                })
             });
             fixture.componentRef.setInput('text', 'Test');
             fixture.changeDetectorRef.markForCheck();
@@ -1421,13 +1403,11 @@ describe('Message', () => {
 
         it('should bind onclick to text element and modify instance property', async () => {
             fixture.componentRef.setInput('pt', {
-                text: ({ instance }: any) => {
-                    return {
-                        onclick: () => {
-                            instance._customProperty = 'CLICKED';
-                        }
-                    };
-                }
+                text: ({ instance }: any) => ({
+                    onclick: () => {
+                        instance._customProperty = 'CLICKED';
+                    }
+                })
             });
             fixture.componentRef.setInput('text', 'Test');
             fixture.changeDetectorRef.markForCheck();

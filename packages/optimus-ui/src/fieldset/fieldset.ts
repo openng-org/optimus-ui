@@ -41,7 +41,7 @@ const FIELDSET_INSTANCE = new InjectionToken<Fieldset>('FIELDSET_INSTANCE');
     imports: [CommonModule, MinusIcon, PlusIcon, SharedModule, BindModule, MotionModule],
     template: `
         <fieldset [attr.id]="id" [ngStyle]="style" [class]="cn(cx('root'), styleClass)" [pBind]="ptm('root')" [attr.data-p]="dataP">
-            <legend [class]="cx('legend')" [pBind]="ptm('legend')" [attr.data-p]="dataP">
+            <legend [class]="cx('legend')" [pBind]="ptm('legend')" [attr.data-p]="dataP" [attr.id]="toggleable ? undefined : id + '_header'">
                 @if (toggleable) {
                     <button
                         [attr.id]="id + '_header'"
@@ -168,12 +168,10 @@ export class Fieldset extends BaseComponent<FieldsetPassThrough> implements Bloc
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Emits when the collapsed state changes.
      * @param {boolean} value - New value.

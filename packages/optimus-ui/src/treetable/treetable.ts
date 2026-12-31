@@ -153,7 +153,7 @@ export class TreeTableService {
                 <ng-container *ngTemplateOutlet="captionTemplate || _captionTemplate"></ng-container>
             </div>
         }
-        @if (paginator && (paginatorPosition === 'top' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'top' || paginatorPosition === 'both')) {
             <p-paginator
                 [pt]="ptm('pcPaginator')"
                 [rows]="rows"
@@ -241,7 +241,7 @@ export class TreeTableService {
             </div>
         }
 
-        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition === 'both')) {
             <p-paginator
                 [pt]="ptm('pcPaginator')"
                 [rows]="rows"
@@ -1297,7 +1297,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             nodes.sort((node1, node2) => {
                 let value1 = resolveFieldData(node1.data, this.sortField);
                 let value2 = resolveFieldData(node2.data, this.sortField);
-                let result: number = 0;
+                let result: number;
 
                 if (value1 == null && value2 != null) result = -1;
                 else if (value1 != null && value2 == null) result = 1;
@@ -1346,9 +1346,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 multiSortMeta: this.multiSortMeta
             });
         } else {
-            nodes.sort((node1, node2) => {
-                return this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0);
-            });
+            nodes.sort((node1, node2) => this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0));
         }
 
         for (let node of nodes) {
@@ -1429,7 +1427,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onLazyLoad.emit({
             ...this.createLazyLoadMetadata(),
             ...event,
-            rows: event.last - event.first
+            rows: <number>event.last - <number>event.first
         });
     }
     /**
@@ -2289,7 +2287,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     isFilterMatched(node: TreeTableNode, filterOptions: TreeTableFilterOptions) {
         let { filterField, filterValue, filterConstraint, isStrictMode, globalFilterFieldsArray } = <any>filterOptions;
-        let matched = false;
+        let matched: boolean;
         const isMatched = (field: string) => filterConstraint(resolveFieldData(node.data, field), filterValue, <string>this.filterLocale);
 
         matched = globalFilterFieldsArray?.length ? globalFilterFieldsArray.some((globalFilterField) => isMatched(globalFilterField.field || globalFilterField)) : isMatched(filterField);
@@ -3705,7 +3703,6 @@ export class TTEditableColumn extends BaseComponent {
         let targetCell = this.findPreviousEditableColumn(currentCell);
 
         if (targetCell) {
-            // @ts-ignore
             invokeElementMethod(targetCell as HTMLElement, 'click', undefined);
             event.preventDefault();
         }
@@ -3717,8 +3714,7 @@ export class TTEditableColumn extends BaseComponent {
         let targetCell = this.findNextEditableColumn(currentCell);
 
         if (targetCell) {
-            // @ts-ignore
-            invokeElementMethod(targetCell, 'click', undefined);
+            invokeElementMethod(targetCell as HTMLElement, 'click', undefined);
             event.preventDefault();
         }
     }

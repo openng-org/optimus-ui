@@ -383,12 +383,10 @@ export class StepPanel extends BaseComponent<StepPanelPassThrough> {
         }
     });
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.pcStepper.computedMotionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.pcStepper.computedMotionOptions()
+    }));
 
     /**
      * Content template.
@@ -505,12 +503,10 @@ export class Stepper extends BaseComponent<StepperPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
 
     id = signal<string>(uuid('pn_id_'));
 

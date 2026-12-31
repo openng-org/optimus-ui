@@ -2615,12 +2615,11 @@ describe('Select Comprehensive Form Integration', () => {
         it('should handle pending state for async validators', async () => {
             // Add async validator
             const basicControl = formComponent.testForm.get('basicSelect');
-            const asyncValidator = (control: any) => {
-                return timer(100).pipe(
+            const asyncValidator = (control: any) =>
+                timer(100).pipe(
                     map(() => (control.value === 'invalid' ? { invalid: true } : null)),
                     take(1)
                 );
-            };
 
             basicControl?.setAsyncValidators([asyncValidator]);
             basicControl?.setValue('test');

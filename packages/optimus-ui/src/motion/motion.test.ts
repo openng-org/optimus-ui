@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { createMotion } from '@openng/optimus-ui-motion';
 import { Motion } from './motion.component';
 import { applyHiddenStyles, resetStyles } from './motion.utils';
 
@@ -19,6 +20,90 @@ class TestMotionComponent {
 }
 
 describe('Motion', () => {
+    it.each(['cancel', 'enter'] as const)('does not complete a leave interrupted by %s', async (interruption) => {
+        vi.useFakeTimers();
+        try {
+            const onAfterEnter = vi.fn();
+            const onAfterLeave = vi.fn();
+            const onLeaveCancelled = vi.fn();
+            const motion = createMotion(document.createElement('div'), { duration: { enter: 200, leave: 100 }, onAfterEnter, onAfterLeave, onLeaveCancelled });
+
+            const leaving = motion.leave();
+            await vi.advanceTimersByTimeAsync(50);
+            const next = motion[interruption]();
+            await leaving;
+            await vi.advanceTimersByTimeAsync(50);
+
+            expect(onLeaveCancelled).toHaveBeenCalledOnce();
+            expect(onAfterLeave).not.toHaveBeenCalled();
+            expect(onAfterEnter).not.toHaveBeenCalled();
+
+            if (next) {
+                await vi.advanceTimersByTimeAsync(150);
+                await next;
+                expect(onAfterEnter).toHaveBeenCalledOnce();
+            }
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it.each([
+        { hook: 'onBeforeLeave', disabled: false },
+        { hook: 'onLeave', disabled: false },
+        { hook: 'onBeforeLeave', disabled: true },
+        { hook: 'onLeave', disabled: true }
+    ])('does not finish a leave canceled during $hook with motion disabled=$disabled', async ({ hook, disabled }) => {
+        vi.useFakeTimers();
+        try {
+            const onAfterLeave = vi.fn();
+            const motion = createMotion(document.createElement('div'), {
+                duration: 100,
+                disabled,
+                [hook]: () => motion.cancel(),
+                onAfterLeave
+            });
+
+            const leaving = motion.leave();
+            await vi.advanceTimersByTimeAsync(100);
+            await leaving;
+
+            expect(onAfterLeave).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('can enter again from a leave-cancelled callback', async () => {
+        vi.useFakeTimers();
+        try {
+            const onAfterEnter = vi.fn();
+            const onAfterLeave = vi.fn();
+            const enterFinished = vi.fn();
+            const element = document.createElement('div');
+            const motion = createMotion(element, {
+                duration: { enter: 200, leave: 100 },
+                enterClass: { active: 'enter-active' },
+                onLeaveCancelled: () => void motion.enter().then(enterFinished),
+                onAfterEnter,
+                onAfterLeave
+            });
+
+            const leaving = motion.leave();
+            motion.cancel();
+            await leaving;
+            expect(element.classList.contains('enter-active')).toBe(true);
+            await vi.advanceTimersByTimeAsync(200);
+
+            expect(onAfterEnter).toHaveBeenCalledOnce();
+            expect(enterFinished).toHaveBeenCalledOnce();
+            expect(onAfterLeave).not.toHaveBeenCalled();
+            expect(element.classList.contains('enter-active')).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     function setup(options: { visible: boolean; appear?: boolean; platform?: 'browser' | 'server' }) {
         TestBed.configureTestingModule({
             imports: [TestMotionComponent],
