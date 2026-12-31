@@ -41,52 +41,64 @@ export function createMotion(element: Element, options?: MotionOptions): MotionI
         cancelCurrent?.();
 
         const { onBefore, onStart, onAfter, onCancelled } = hooks[phase] || {};
-        const event = { element };
-
-        if (skipMotion) {
-            onBefore?.(event);
-            onStart?.(event);
-            onAfter?.(event);
-
-            return;
-        }
-
         const { from: fromClass, active: activeClass, to: toClass } = classNames[phase] || {};
-
-        setAutoDimensionVariables(element as HTMLElement, opts.autoHeight, opts.autoWidth);
-
-        onBefore?.(event);
-        addClass(element, fromClass);
-        addClass(element, activeClass);
-
-        //await nextFrame();
-        void (element as HTMLElement).offsetHeight; // force reflow
-
-        removeClass(element, fromClass);
-        addClass(element, toClass);
-        onStart?.(event);
+        const target = element;
+        const event = { element: target };
 
         return new Promise((resolve) => {
-            const duration = resolveDuration(opts.duration, phase);
-
+            let classesApplied = false;
             const cleanup = () => {
-                removeClass(element, [toClass, activeClass]);
+                if (classesApplied) {
+                    removeClass(target, [toClass, activeClass]);
+                }
                 cancelCurrent = null;
             };
 
-            const onDone = () => {
-                cleanup();
-                onAfter?.(event);
-                resolve();
-            };
-
-            cancelCurrent = () => {
+            const cancel = () => {
                 cleanup();
                 onCancelled?.(event);
                 resolve();
             };
 
-            whenEnd(element, opts.type, duration, onDone);
+            const complete = () => {
+                if (cancelCurrent !== cancel) {
+                    return;
+                }
+
+                cleanup();
+                onAfter?.(event);
+                resolve();
+            };
+
+            cancelCurrent = cancel;
+            if (!skipMotion) {
+                setAutoDimensionVariables(target as HTMLElement, opts.autoHeight, opts.autoWidth);
+            }
+
+            onBefore?.(event);
+            if (cancelCurrent !== cancel) {
+                return;
+            }
+
+            if (!skipMotion) {
+                addClass(target, fromClass);
+                addClass(target, activeClass);
+                void (target as HTMLElement).offsetHeight; // force reflow
+                removeClass(target, fromClass);
+                addClass(target, toClass);
+                classesApplied = true;
+            }
+
+            onStart?.(event);
+            if (cancelCurrent !== cancel) {
+                return;
+            }
+
+            if (skipMotion) {
+                complete();
+            } else {
+                whenEnd(target, opts.type, resolveDuration(opts.duration, phase), complete);
+            }
         });
     };
 
@@ -105,7 +117,6 @@ export function createMotion(element: Element, options?: MotionOptions): MotionI
         },
         cancel: () => {
             cancelCurrent?.();
-            cancelCurrent = null;
         },
         update: (newElement?: Element, newOptions?: MotionOptions) => {
             if (!newElement) throw new Error('Element is required.');

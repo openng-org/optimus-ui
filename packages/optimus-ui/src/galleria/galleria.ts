@@ -1,5 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -32,7 +33,7 @@ import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, TimesIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Ripple } from '@openng/optimus-ui/ripple';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { GalleriaCaptionTemplateContext, GalleriaIndicatorTemplateContext, GalleriaItemTemplateContext, GalleriaPassThrough, GalleriaResponsiveOptions, GalleriaThumbnailTemplateContext } from '@openng/optimus-ui/types/galleria';
@@ -53,13 +54,13 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
             <div #container>
                 @if (renderMask()) {
                     <div
+                        #mask
                         [pBind]="ptm('mask')"
                         [pMotion]="maskVisible"
                         [pMotionAppear]="true"
                         [pMotionEnterActiveClass]="fullScreen ? 'p-overlay-mask-enter-active' : ''"
                         [pMotionLeaveActiveClass]="fullScreen ? 'p-overlay-mask-leave-active' : ''"
                         [pMotionOptions]="computedMaskMotionOptions()"
-                        (pMotionOnAfterLeave)="onMaskAfterLeave()"
                         [ngClass]="cx('mask')"
                         [class]="maskClass"
                         [attr.role]="fullScreen ? 'dialog' : 'region'"
@@ -68,6 +69,7 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
                     >
                         @if (renderContent()) {
                             <div
+                                #galleryContent
                                 pGalleriaContent
                                 [pMotion]="visible"
                                 [pMotionAppear]="true"
@@ -75,7 +77,6 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
                                 [pMotionOptions]="computedMotionOptions()"
                                 (pMotionOnBeforeEnter)="onBeforeEnter($event)"
                                 (pMotionOnBeforeLeave)="onBeforeLeave()"
-                                (pMotionOnAfterLeave)="onAfterLeave()"
                                 [value]="value"
                                 [activeIndex]="activeIndex"
                                 [numVisible]="numVisibleLimit || numVisible"
@@ -125,7 +126,33 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
      * Whether to display the component on fullscreen.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) fullScreen: boolean = false;
+    @Input({ transform: booleanAttribute }) get fullScreen(): boolean {
+        return this._fullScreen;
+    }
+    set fullScreen(fullScreen: boolean) {
+        if (this._fullScreen === fullScreen) {
+            return;
+        }
+
+        this._fullScreen = fullScreen;
+        if (fullScreen) {
+            this.visible = this._visible;
+        } else {
+            afterNextRender(
+                () => {
+                    if (!this.fullScreen) {
+                        this.disableModality();
+                        this.mask = undefined;
+                        this.maskVisible = false;
+                        this.renderMask.set(false);
+                        this.renderContent.set(false);
+                    }
+                },
+                { injector: this.injector }
+            );
+        }
+    }
+    private _fullScreen = false;
     /**
      * Unique identifier of the element.
      * @group Props
@@ -255,20 +282,32 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...this.motionOptions()
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                this.onAfterLeave();
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * The mask motion options.
      * @group Props
      */
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMaskMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('maskMotion'),
-        ...this.maskMotionOptions()
-    }));
+    computedMaskMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('maskMotion'), ...this.maskMotionOptions() };
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                this.onMaskAfterLeave();
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * Specifies the visibility of the mask on fullscreen mode.
      * @group Props
@@ -280,11 +319,13 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
         this._visible = visible;
 
         if (this._visible && !this.maskVisible) {
+            this.maskLeaveFinished = false;
             this.maskVisible = true;
             this.renderMask.set(true);
             this.renderContent.set(true);
         } else if (!this._visible && this.maskVisible) {
             this.maskVisible = false;
+            this.finishSkippedLeave();
         }
     }
 
@@ -304,6 +345,9 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     @Output() visibleChange: EventEmitter<boolean> = new EventEmitter<boolean>();
 
     @ViewChild('container') container: ElementRef | undefined;
+    @ViewChild('mask', { read: MotionDirective }) private maskMotion?: MotionDirective;
+    @ViewChild('galleryContent', { read: MotionDirective }) private contentMotion?: MotionDirective;
+    private maskLeaveFinished = false;
 
     _visible: boolean = false;
 
@@ -392,7 +436,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
 
     _componentStyle = inject(GalleriaStyle);
 
-    mask: HTMLElement;
+    mask: HTMLElement | undefined;
 
     @ContentChildren(PrimeTemplate) templates: QueryList<PrimeTemplate> | undefined;
 
@@ -488,18 +532,52 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     onAfterLeave() {
+        if (this.visible) {
+            return;
+        }
+
         this.disableModality();
         this.renderContent.set(false);
+        if (this.maskLeaveFinished) {
+            this.renderMask.set(false);
+        }
     }
 
     onMaskAfterLeave() {
+        if (this.visible) {
+            return;
+        }
+
+        this.maskLeaveFinished = true;
         if (!this.renderContent()) {
             this.renderMask.set(false);
         }
     }
 
+    private finishSkippedLeave() {
+        const contentSkipped = this.contentMotion?.isPhaseEnabled('leave') !== true;
+        const maskSkipped = this.maskMotion?.isPhaseEnabled('leave') !== true;
+        if (this.fullScreen && (contentSkipped || maskSkipped)) {
+            afterNextRender(
+                () => {
+                    if (this.visible || !this.renderMask()) {
+                        return;
+                    }
+
+                    if (contentSkipped && this.renderContent()) {
+                        this.onAfterLeave();
+                    }
+                    if (maskSkipped) {
+                        this.onMaskAfterLeave();
+                    }
+                },
+                { injector: this.injector }
+            );
+        }
+    }
+
     enableModality() {
-        blockBodyScroll();
+        blockBodyScroll(this);
         this.cd.markForCheck();
         if (this.mask) {
             ZIndexUtils.set('modal', this.mask, this.baseZIndex || this.config.zIndex.modal);
@@ -507,7 +585,7 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     disableModality() {
-        unblockBodyScroll();
+        unblockBodyScroll(this);
         this.cd.markForCheck();
         if (this.mask) {
             ZIndexUtils.clear(this.mask);
@@ -515,12 +593,10 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     onDestroy() {
-        if (this.fullScreen) {
-            removeClass(this.document.body, 'p-overflow-hidden');
-        }
-
         if (this.mask) {
             this.disableModality();
+        } else {
+            unblockBodyScroll(this);
         }
     }
 }

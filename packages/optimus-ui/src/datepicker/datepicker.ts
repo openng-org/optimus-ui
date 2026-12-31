@@ -3355,6 +3355,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     enableModality(element: any) {
+        if (this.touchUI && this.mask && this.animationEndListener) {
+            this.unbindAnimationEndListener();
+            this.renderer.removeClass(this.mask, 'p-overlay-mask-leave');
+        }
+
         if (!this.mask && this.touchUI) {
             this.mask = this.renderer.createElement('div');
             this.renderer.setStyle(this.mask, 'zIndex', String(parseInt(element.style.zIndex) - 1));
@@ -3366,7 +3371,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 this.overlayVisible = false;
             });
             this.renderer.appendChild(this.document.body, this.mask);
-            blockBodyScroll();
+            blockBodyScroll(this);
         }
     }
 
@@ -3384,19 +3389,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             return;
         }
         this.renderer.removeChild(this.document.body, this.mask);
-        let bodyChildren = this.document.body.children;
-        let hasBlockerMasks!: boolean;
-        for (let i = 0; i < bodyChildren.length; i++) {
-            let bodyChild = bodyChildren[i];
-            if (hasClass(bodyChild, 'p-datepicker-mask-scrollblocker')) {
-                hasBlockerMasks = true;
-                break;
-            }
-        }
-
-        if (!hasBlockerMasks) {
-            unblockBodyScroll();
-        }
+        unblockBodyScroll(this);
 
         this.unbindAnimationEndListener();
         this.unbindMaskClickListener();

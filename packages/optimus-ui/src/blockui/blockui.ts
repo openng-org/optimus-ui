@@ -1,9 +1,9 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, ContentChild, ContentChildren, ElementRef, inject, InjectionToken, Input, NgModule, numberAttribute, QueryList, TemplateRef, ViewEncapsulation } from '@angular/core';
-import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
+import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { BlockUIPassThrough } from '@openng/optimus-ui/types/blockui';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { BlockUiStyle } from './style/blockuistyle';
@@ -89,7 +89,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     _blocked: boolean = false;
 
-    animationEndListener: VoidFunction | null | undefined;
+    animationEndListener: VoidFunction | null = null;
 
     private maskContainer: HTMLElement | null = null;
 
@@ -145,7 +145,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             } else {
                 this.maskContainer = this.document.body;
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
-                blockBodyScroll();
+                blockBodyScroll(this);
                 this.bodyScrollBlocked = true;
             }
 
@@ -162,11 +162,29 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     unblock() {
         if (isPlatformBrowser(this.platformId) && this.el && this._blocked) {
             this._blocked = false;
-            if (!this.animationEndListener) {
-                this.animationEndListener = this.renderer.listen(this.el.nativeElement, 'animationend', this.destroyModal.bind(this));
+            const mask: HTMLElement = this.el.nativeElement;
+            const previousAnimations = new Set(mask.getAnimations?.());
+            this.renderer.removeClass(mask, 'p-overlay-mask-enter-active');
+            this.renderer.addClass(mask, 'p-overlay-mask-leave-active');
+
+            const leave = mask.getAnimations?.().filter((animation) => !previousAnimations.has(animation) && animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+            if (!leave?.length) {
+                this.destroyModal();
+                return;
             }
-            this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask-enter-active');
-            this.renderer.addClass(this.el.nativeElement, 'p-overlay-mask-leave-active');
+
+            const cleanup = () => {
+                if (this.animationEndListener === unbind) {
+                    this.destroyModal();
+                }
+            };
+            const unbind = this.renderer.listen(mask, 'animationend', (event: AnimationEvent) => {
+                if (event.target === mask && leave.every((animation) => animation.playState === 'finished' || animation.playState === 'idle')) {
+                    cleanup();
+                }
+            });
+            this.animationEndListener = unbind;
+            void Promise.allSettled(leave.map((animation) => animation.finished)).then(cleanup);
         }
     }
 
@@ -186,7 +204,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
                 this.maskContainer = null;
             }
             if (this.bodyScrollBlocked) {
-                unblockBodyScroll();
+                unblockBodyScroll(this);
                 this.bodyScrollBlocked = false;
             }
         }
@@ -210,7 +228,7 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
                 this.zIndexSet = false;
             }
             if (this.bodyScrollBlocked) {
-                unblockBodyScroll();
+                unblockBodyScroll(this);
                 this.bodyScrollBlocked = false;
             }
             this.renderer.removeChild(this.maskContainer, this.el.nativeElement);

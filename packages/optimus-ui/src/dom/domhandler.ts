@@ -855,11 +855,25 @@ export class DomHandler {
 import { $dt } from '@openng/optimus-ui-styled';
 import * as utils from '@openng/optimus-ui-utils';
 
+const bodyScrollOwners = new Set<object>();
+
 // @todo: update this when we remove the old domhandler
-export function blockBodyScroll() {
-    utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
+export function blockBodyScroll(owner?: object) {
+    if (owner) {
+        bodyScrollOwners.add(owner);
+    }
+
+    if (!utils.hasClass(document.body, 'p-overflow-hidden')) {
+        utils.blockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    }
 }
 
-export function unblockBodyScroll() {
-    utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
+export function unblockBodyScroll(owner?: object) {
+    if (owner && !bodyScrollOwners.delete(owner)) {
+        return;
+    }
+
+    if (bodyScrollOwners.size === 0) {
+        utils.unblockBodyScroll({ variableName: $dt('scrollbar.width').name });
+    }
 }

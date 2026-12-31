@@ -2,11 +2,36 @@ import { ChangeDetectionStrategy, Component, DebugElement, input, provideZoneles
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { Overlay } from './overlay';
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 describe('Overlay', () => {
+    it.each(['onBeforeShow', 'visibleChange', 'onShow'] as const)('releases the scroll lock when a modal overlay is destroyed during %s', async (event) => {
+        await TestBed.configureTestingModule({
+            imports: [Overlay],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+        const fixture = TestBed.createComponent(Overlay);
+        const overlay = fixture.componentInstance;
+        fixture.componentRef.setInput('mode', 'modal');
+        await fixture.whenStable();
+
+        const destroy = vi.fn(() => {
+            subscription.unsubscribe();
+            fixture.destroy();
+        });
+        const subscription = overlay[event].subscribe(destroy);
+        try {
+            fixture.componentRef.setInput('visible', true);
+            await expect.poll(() => destroy).toHaveBeenCalledOnce();
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        } finally {
+            unblockBodyScroll(overlay);
+        }
+    });
+
     describe('Reopen while leaving', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,

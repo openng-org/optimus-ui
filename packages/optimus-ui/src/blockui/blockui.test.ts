@@ -1069,7 +1069,7 @@ describe('BlockUI', () => {
         <div #box class="box"></div>
         @if (show) {
             <div>
-                <p-blockui [blocked]="blocked" [target]="useBox ? boxTarget : undefined" />
+                <p-blockui class="blockui-teardown-mask" [blocked]="blocked" [target]="useBox ? boxTarget : undefined" />
             </div>
         }
     `
@@ -1082,11 +1082,20 @@ class TestBlockUITeardownComponent {
     boxTarget = { getBlockableElement: () => this.box.nativeElement };
 }
 
+async function finishBlockUiLeave(mask: HTMLElement) {
+    const animations = mask.getAnimations().filter((animation) => animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+    for (const animation of animations) {
+        animation.finish();
+    }
+    await Promise.allSettled(animations.map((animation) => animation.finished));
+}
+
 describe('BlockUI teardown', () => {
     let fixture: ComponentFixture<TestBlockUITeardownComponent>;
     let host: TestBlockUITeardownComponent;
     let blockUI: BlockUI;
     let mask: HTMLElement;
+    let leaveStyle: HTMLStyleElement;
 
     const update = (changes: Partial<Pick<TestBlockUITeardownComponent, 'blocked' | 'useBox' | 'show'>>) => {
         Object.assign(host, changes);
@@ -1100,6 +1109,10 @@ describe('BlockUI teardown', () => {
             providers: [provideZonelessChangeDetection()]
         });
 
+        leaveStyle = document.createElement('style');
+        leaveStyle.textContent = '@keyframes blockui-test-leave { from { opacity: 1; } to { opacity: 0; } } .blockui-teardown-mask.p-overlay-mask-leave-active { animation: blockui-test-leave 30s linear; }';
+        document.head.append(leaveStyle);
+
         fixture = TestBed.createComponent(TestBlockUITeardownComponent);
         host = fixture.componentInstance;
         await fixture.whenStable();
@@ -1112,18 +1125,22 @@ describe('BlockUI teardown', () => {
     afterEach(() => {
         fixture.destroy();
         mask.remove();
+        leaveStyle.remove();
         document.body.classList.remove('p-overflow-hidden');
     });
 
     describe('blocking again during the leave animation', () => {
-        it('should stay blocked when the leave animation ends', () => {
+        it('should stay blocked when the previous leave animation is canceled', async () => {
             update({ blocked: true });
             update({ blocked: false });
+            const leave = mask.getAnimations().find((animation) => animation instanceof CSSAnimation && animation.animationName === 'blockui-test-leave');
+            expect(leave).toBeDefined();
+            const settled = leave!.finished.catch(() => undefined);
+
             update({ blocked: true });
 
             expect(mask.classList.contains('p-overlay-mask-leave-active')).toBe(false);
-
-            mask.dispatchEvent(new Event('animationend'));
+            await settled;
 
             expect(blockUI._blocked).toBe(true);
             expect(mask.style.display).toBe('flex');
@@ -1132,15 +1149,14 @@ describe('BlockUI teardown', () => {
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
         });
 
-        it('should not leave a z-index entry behind', () => {
+        it('should not leave a z-index entry behind', async () => {
             const baseZIndex = ZIndexUtils.getCurrent();
 
             update({ blocked: true });
             update({ blocked: false });
             update({ blocked: true });
-            mask.dispatchEvent(new Event('animationend'));
             update({ blocked: false });
-            mask.dispatchEvent(new Event('animationend'));
+            await finishBlockUiLeave(mask);
 
             expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
         });
@@ -1152,12 +1168,12 @@ describe('BlockUI teardown', () => {
             update({ useBox: true });
         };
 
-        it('should not release a body scroll lock it did not take when unblocked', () => {
+        it('should not release a body scroll lock it did not take when unblocked', async () => {
             document.body.classList.add('p-overflow-hidden');
             useBodyTarget();
             update({ blocked: true });
             update({ blocked: false });
-            mask.dispatchEvent(new Event('animationend'));
+            await finishBlockUiLeave(mask);
 
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
             expect(mask.parentElement).not.toBe(document.body);
@@ -1174,13 +1190,13 @@ describe('BlockUI teardown', () => {
     });
 
     describe('changing the target while blocked', () => {
-        it('should unblock the body scroll when a target is set after blocking the page', () => {
+        it('should unblock the body scroll when a target is set after blocking the page', async () => {
             update({ blocked: true });
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
 
             update({ useBox: true });
             update({ blocked: false });
-            mask.dispatchEvent(new Event('animationend'));
+            await finishBlockUiLeave(mask);
 
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
             expect(mask.parentElement).not.toBe(document.body);
@@ -1231,11 +1247,11 @@ describe('BlockUI teardown', () => {
             expect(host.box.nativeElement.contains(mask)).toBe(false);
         });
 
-        it('should remove the hidden mask from the target when destroyed after an unblock', () => {
+        it('should remove the hidden mask from the target when destroyed after an unblock', async () => {
             update({ useBox: true });
             update({ blocked: true });
             update({ blocked: false });
-            mask.dispatchEvent(new Event('animationend'));
+            await finishBlockUiLeave(mask);
 
             expect(host.box.nativeElement.contains(mask)).toBe(true);
 
@@ -1262,7 +1278,7 @@ describe('BlockUI teardown', () => {
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
 
             update({ blocked: false });
-            mask.dispatchEvent(new Event('animationend'));
+            await finishBlockUiLeave(mask);
 
             expect(ZIndexUtils.getCurrent()).toBe(baseZIndex);
         });
@@ -1295,7 +1311,7 @@ describe('BlockUI with autoZIndex off', () => {
         fixture.componentInstance.blocked = false;
         fixture.changeDetectorRef.markForCheck();
         fixture.detectChanges();
-        mask.dispatchEvent(new Event('animationend'));
+        await finishBlockUiLeave(mask);
 
         expect(mask.style.zIndex).toBe('2000');
 
