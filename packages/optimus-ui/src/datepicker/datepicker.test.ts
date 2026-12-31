@@ -684,6 +684,44 @@ describe('DatePicker', () => {
             }
         });
 
+        it.each([
+            { key: 'ArrowRight', which: 39, group: 0, from: '2026-4-2', excluded: [], expected: '2026-4-1' },
+            { key: 'ArrowRight', which: 39, group: 0, from: '2026-4-2', excluded: [new Date(2026, 4, 1)], expected: '2026-4-2' },
+            { key: 'ArrowLeft', which: 37, group: 1, from: '2026-3-26', excluded: [], expected: '2026-3-30' },
+            { key: 'ArrowLeft', which: 37, group: 1, from: '2026-3-26', excluded: [new Date(2026, 3, 30)], expected: '2026-3-29' }
+        ])('moves focus with $key from $from to $expected in the adjacent calendar month', async ({ key, which, group, from, excluded, expected }) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('numberOfMonths', 2);
+            fixture.componentRef.setInput('firstDayOfWeek', 0);
+            fixture.componentRef.setInput('selectOtherMonths', true);
+            fixture.componentRef.setInput('disabledDates', excluded);
+            component.writeValue(new Date(2026, 3, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            document.body.appendChild(host);
+            try {
+                const calendars = host.querySelectorAll<HTMLElement>('[data-pc-section="calendar"]');
+                const initial = calendars[group].querySelector<HTMLElement>(`[data-date="${from}"]`)!;
+                const target = calendars[1 - group].querySelector<HTMLElement>(`[data-date="${expected}"]`)!;
+                initial.tabIndex = 0;
+                initial.focus();
+                const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'which', { value: which });
+                initial.dispatchEvent(event);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(document.activeElement).toBe(target);
+                expect(target.tabIndex).toBe(0);
+                expect(initial.tabIndex).toBe(-1);
+            } finally {
+                host.remove();
+            }
+        });
+
         it('updates selected and disabled month attributes', async () => {
             fixture.componentRef.setInput('inline', true);
             fixture.componentRef.setInput('unstyled', unstyled);

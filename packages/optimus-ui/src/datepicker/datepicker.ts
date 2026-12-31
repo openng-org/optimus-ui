@@ -272,6 +272,7 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                                                     (click)="onDateSelect($event, date)"
                                                     draggable="false"
                                                     [attr.data-date]="formatDateKey(formatDateMetaToDate(date))"
+                                                    [attr.data-p-other-month]="!!date.otherMonth"
                                                     [attr.data-p-disabled]="$disabled() || !date.selectable"
                                                     (keydown)="onDateCellKeydown($event, date, i)"
                                                     pRipple
@@ -2603,7 +2604,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             return;
         }
 
-        const enabledDays = calendar.querySelectorAll<HTMLElement>('[data-pc-section="day"][data-p-disabled="false"]');
+        const enabledDays = calendar.querySelectorAll<HTMLElement>('[data-pc-section="day"][data-p-disabled="false"][data-p-other-month="false"]');
         const requestedDay = focusKey ? calendar.querySelector<HTMLElement>(focusKey) : null;
         const day = requestedDay ?? enabledDays.item(prev ? enabledDays.length - 1 : 0);
         if (day) {
