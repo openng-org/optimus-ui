@@ -152,6 +152,8 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
     private destroyed = false;
 
+    private undispatchedText: string | null = null;
+
     private defer(callback: () => void, delay: number) {
         const id = setTimeout(() => {
             this.pendingTimeouts.delete(id);
@@ -319,16 +321,22 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
         const caret = this.caret();
         const focused = this.inputElement === this.inputElement.ownerDocument.activeElement;
+        const mayHavePlaceholders = focused || !this.autoClear() || this.keepBuffer();
         let lastMatch = -1;
         let completed = true;
+        let dropped = false;
         for (let i = 0; i < (this.len() as number); i++) {
             const c = valueBefore.charAt(i);
             if (this.tests()[i]) {
-                if (i < valueBefore.length && c !== previousDefaultBuffer?.charAt(i) && this.tests()[i].test(c)) {
+                const typed = i < valueBefore.length && !(mayHavePlaceholders && c === previousDefaultBuffer?.charAt(i));
+                if (typed && this.tests()[i].test(c)) {
                     buffer[i] = c;
                     lastMatch = i;
-                } else if (i < (this.partialPosition() as number)) {
-                    completed = false;
+                } else {
+                    dropped ||= typed;
+                    if (i < (this.partialPosition() as number)) {
+                        completed = false;
+                    }
                 }
             } else if (i < (this.partialPosition() as number)) {
                 lastMatch = i;
@@ -353,7 +361,11 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         if (this.inputElement.value !== valueBefore) {
-            this.dispatchInputEvent();
+            if (focused && !dropped && valueBefore === this.undispatchedText) {
+                this.undispatchedText = this.inputElement.value;
+            } else {
+                this.dispatchInputEvent();
+            }
         }
     }
 
@@ -367,13 +379,18 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
         clearTimeout(this.caretTimeoutId());
         const pos = this.checkVal();
+        this.undispatchedText = this.inputElement.value !== this.focusText() ? this.inputElement.value : null;
 
         this.caretTimeoutId.set(
             setTimeout(() => {
                 if (this.inputElement !== this.inputElement.ownerDocument.activeElement) {
                     return;
                 }
+                const valueBefore = this.inputElement.value;
                 this.writeBuffer();
+                if (this.inputElement.value !== valueBefore) {
+                    this.undispatchedText = this.inputElement.value;
+                }
                 if (pos == this.pInputMask()?.replace('?', '').length) {
                     this.caret(0, pos);
                 } else {
@@ -389,6 +406,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         this.focused.set(false);
+        this.undispatchedText = null;
 
         // Validate/finalize value on blur (clear incomplete if autoClear)
         if (!this.keepBuffer()) {
@@ -445,6 +463,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             this.onInputBlur(e);
         } else if (k === 27) {
             // escape
+            this.undispatchedText = null;
             this.inputElement.value = this.focusText() as string;
             this.caret(0, this.checkVal());
 
@@ -520,6 +539,8 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
+        this.undispatchedText = null;
+
         if (this.androidChrome()) this.handleAndroidInput(event);
         else this.handleInputChange(event);
     }
@@ -529,6 +550,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
+        this.undispatchedText = null;
         this.handleInputChange(event);
     }
 
@@ -716,6 +738,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
      * since programmatic value changes don't trigger native input events.
      */
     dispatchInputEvent() {
+        this.undispatchedText = null;
         const event = new Event('input', { bubbles: true, cancelable: true });
         this.inputElement.dispatchEvent(event);
 

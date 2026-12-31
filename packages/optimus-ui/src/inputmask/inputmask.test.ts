@@ -2663,7 +2663,87 @@ describe('InputMaskDirective', () => {
 
             expect(inputEl.value).toBe('#A');
             expect(directive.getUnmaskedValue()).toBe('');
-            expect(unmaskedChangeSpy).toHaveBeenLastCalledWith('');
+            expect(unmaskedChangeSpy).not.toHaveBeenCalled();
+            expect(fixture.componentInstance.value).toBeNull();
+        });
+
+        it.each([
+            ['slotChar', '_'],
+            ['characterPattern', '[A-Z]']
+        ] as const)('should keep an unfocused complete value that contains the old slotChar when %s changes', async (input, value) => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99:99';
+            fixture.componentInstance.slotChar = '0';
+            fixture.componentInstance.value = '10:30';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('10:30');
+
+            fixture.componentInstance[input] = value;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('10:30');
+            expect(fixture.componentInstance.value).toBe('10:30');
+        });
+
+        it.each([
+            ['99/99', null, '__/__', '##/##'],
+            ['99/99?/99', '12/34', '12/34/__', '12/34/##']
+        ] as const)('should not write the placeholders of mask %s into the model when slotChar changes on a focused input', async (mask, value, focusedText, refreshedText) => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = mask;
+            fixture.componentInstance.value = value;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(inputEl.value).toBe(focusedText);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe(refreshedText);
+            expect(fixture.componentInstance.value).toBe(value);
+
+            fixture.componentInstance.slotChar = '*';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe(refreshedText.replace(/#/g, '*'));
+            expect(fixture.componentInstance.value).toBe(value);
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 57 }));
+            expect(fixture.componentInstance.value).toBe(inputEl.value);
+            expect(inputEl.value).not.toBe(refreshedText.replace(/#/g, '*'));
+        });
+
+        it('should update the model when a characterPattern change drops a character on a focused input', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = 'aa?/aa';
+            fixture.componentInstance.value = 'Ab';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(inputEl.value).toBe('Ab/__');
+
+            fixture.componentInstance.characterPattern = '[A-Z]';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('A_/__');
+            expect(fixture.componentInstance.value).toBe('A_/__');
         });
 
         it('should leave an unformatted value alone when slotChar changes', async () => {
