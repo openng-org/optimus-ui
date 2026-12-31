@@ -283,7 +283,7 @@ async function runE2ETest() {
     // Load demos.json
     if (!fs.existsSync(DEMOS_JSON_PATH)) {
         log(`\nError: ${DEMOS_JSON_PATH} not found`, 'red');
-        log('Run "npm run build:democode" first', 'yellow');
+        log('Run "pnpm run build:democode" first', 'yellow');
         process.exit(1);
     }
 

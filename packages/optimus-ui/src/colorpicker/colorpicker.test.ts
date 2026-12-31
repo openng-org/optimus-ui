@@ -1886,3 +1886,90 @@ describe('ColorPicker hsb format', () => {
         expect(host.control.value).toEqual(picker.value);
     });
 });
+
+describe('ColorPicker written value validation', () => {
+    const write = async (format: 'hsb' | 'rgb', value: unknown) => {
+        TestBed.configureTestingModule({ imports: [ColorPicker], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(ColorPicker);
+        fixture.componentRef.setInput('format', format);
+        fixture.componentRef.setInput('inline', true);
+        await fixture.whenStable();
+
+        const picker = fixture.componentInstance;
+        picker.writeValue(value);
+
+        return picker;
+    };
+
+    it.each([
+        ['a missing saturation and brightness', { h: 10 }, { h: 10, s: 100, b: 100 }],
+        ['a missing hue', { s: 50, b: 50 }, { h: 0, s: 50, b: 50 }],
+        ['a hue above the range', { h: 400, s: 50, b: 50 }, { h: 360, s: 50, b: 50 }],
+        ['a saturation above the range', { h: 10, s: 150, b: 50 }, { h: 10, s: 100, b: 50 }],
+        ['a brightness above the range', { h: 10, s: 50, b: 150 }, { h: 10, s: 50, b: 100 }],
+        ['negative channels', { h: -10, s: -20, b: -30 }, { h: 0, s: 0, b: 0 }],
+        ['infinite channels', { h: Infinity, s: -Infinity, b: 50 }, { h: 360, s: 0, b: 50 }],
+        ['non-numeric channels', { h: 'red', s: NaN, b: null }, { h: 0, s: 100, b: 100 }]
+    ])('should correct an hsb value with %s', async (_, written, expected) => {
+        const picker = await write('hsb', written);
+
+        expect(picker.value).toEqual(expected);
+        expect(picker.inputBgColor).toMatch(/^#[0-9a-f]{6}$/);
+    });
+
+    it('should keep the handles inside the panel for an out-of-range hsb value', async () => {
+        const picker = await write('hsb', { h: 400, s: 150, b: 150 });
+        const colorHandle = picker.colorHandleViewChild!.nativeElement as HTMLElement;
+        const hueHandle = picker.hueHandleViewChild!.nativeElement as HTMLElement;
+
+        expect(colorHandle.style.left).toBe('150px');
+        expect(colorHandle.style.top).toBe('0px');
+        expect(hueHandle.style.top).toBe('0px');
+    });
+
+    it.each([
+        ['missing channels', { r: 255 }, '#ff0000'],
+        ['a channel above the range', { r: 300, g: 0, b: 0 }, '#ff0000'],
+        ['a negative channel', { r: 255, g: -50, b: 0 }, '#ff0000'],
+        ['infinite channels', { r: Infinity, g: -Infinity, b: 0 }, '#ff0000'],
+        ['non-numeric channels', { r: 'red', g: NaN, b: 255 }, '#0000ff']
+    ])('should correct an rgb value with %s', async (_, written, expected) => {
+        const picker = await write('rgb', written);
+
+        expect(picker.inputBgColor).toBe(expected);
+    });
+});
+
+describe('ColorPicker color handle position', () => {
+    const render = async (dir: 'ltr' | 'rtl') => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [ColorPicker, FormsModule],
+            template: `<div [attr.dir]="dir"><p-colorpicker format="hsb" [inline]="true" [ngModel]="color"></p-colorpicker></div>`
+        })
+        class TestDirColorPickerComponent {
+            dir = dir;
+            color = { h: 0, s: 50, b: 100 };
+        }
+
+        TestBed.configureTestingModule({ imports: [TestDirColorPickerComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestDirColorPickerComponent);
+        await fixture.whenStable();
+
+        return fixture.nativeElement as HTMLElement;
+    };
+
+    const centerX = (element: Element) => {
+        const { left, width } = element.getBoundingClientRect();
+
+        return left + width / 2;
+    };
+
+    it.each(['ltr', 'rtl'] as const)('should center the handle on a saturation of 50 in %s', async (dir) => {
+        const host = await render(dir);
+        const selector = host.querySelector('.p-colorpicker-color-selector')!;
+        const handle = host.querySelector('.p-colorpicker-color-handle')!;
+
+        expect(centerX(handle)).toBeCloseTo(centerX(selector), 0);
+    });
+});

@@ -60,9 +60,9 @@
         "test:unit:coverage": "ng run optimus-ui:test-vitest --watch=false --coverage"
     },
     "devDependencies": {
-        "@angular-devkit/schematics": "^22.3.1",
+        "@angular-devkit/schematics": "^22.3.2",
         "@angular/build": "catalog:angular22",
-        "@schematics/angular": "^22.3.1",
+        "@schematics/angular": "^22.3.2",
         "@types/node": "^26.6.12",
         "@vitest/browser-playwright": "^5.1.2",
         "@vitest/coverage-v8": "^5.1.2",

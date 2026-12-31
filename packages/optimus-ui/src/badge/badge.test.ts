@@ -1,9 +1,12 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, provideZonelessChangeDetection, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { Avatar } from '@openng/optimus-ui/avatar';
 import { Button } from '@openng/optimus-ui/button';
+import { Drawer } from '@openng/optimus-ui/drawer';
+import { FileUpload } from '@openng/optimus-ui/fileupload';
 import { Badge, BadgeDirective, BadgeModule } from './badge';
 
 @Component({
@@ -526,6 +529,7 @@ describe('Badge', () => {
 
             it('should apply overlay badge class to host element', () => {
                 expect(buttonElement.classList.contains('p-overlay-badge')).toBe(true);
+                expect(getComputedStyle(buttonElement).position).toBe('relative');
             });
 
             it('should create badge element', () => {
@@ -1338,5 +1342,270 @@ describe('Badge', () => {
                 expect(hookCalled).toBe(true);
             });
         });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, FileUpload],
+    template: '<p-fileupload pBadge value="4" severity="danger" badgeStyleClass="custom-upload-badge" [mode]="mode" [badgeDisabled]="disabled" />'
+})
+class TestFileUploadBadgeComponent {
+    mode: 'advanced' | 'basic' = 'advanced';
+    disabled = false;
+}
+
+describe('Badge Directive on FileUpload', () => {
+    let fixture: ComponentFixture<TestFileUploadBadgeComponent>;
+
+    const update = async (changes: Partial<TestFileUploadBadgeComponent>) => {
+        Object.assign(fixture.componentInstance, changes);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const host = () => fixture.nativeElement.querySelector('p-fileupload') as HTMLElement;
+
+    const expectBadge = () => {
+        const root = host().querySelector(':scope > [data-pc-section="root"]') as HTMLElement;
+        const badges = host().querySelectorAll('.p-badge');
+
+        expect(root).toBeTruthy();
+        expect(badges.length).toBe(1);
+        expect(badges[0].parentElement).toBe(root);
+        expect(badges[0].textContent?.trim()).toBe('4');
+        expect(badges[0].classList.contains('p-badge-danger')).toBe(true);
+        expect(badges[0].classList.contains('custom-upload-badge')).toBe(true);
+        expect(root.classList.contains('p-overlay-badge')).toBe(true);
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({
+            imports: [TestFileUploadBadgeComponent],
+            providers: [provideHttpClient(), provideZonelessChangeDetection()]
+        });
+        fixture = TestBed.createComponent(TestFileUploadBadgeComponent);
+        await fixture.whenStable();
+        expectBadge();
+    });
+
+    it('should keep the badge when the mode changes', async () => {
+        const firstRoot = host().firstElementChild;
+        await update({ mode: 'basic' });
+        expect(host().firstElementChild).not.toBe(firstRoot);
+        expectBadge();
+
+        await update({ mode: 'advanced' });
+        expectBadge();
+
+        await update({ disabled: true });
+        expect(host().querySelectorAll('.p-badge').length).toBe(0);
+
+        await update({ disabled: false });
+        expectBadge();
+    });
+
+    it('should restore the badge when it was disabled during a mode change', async () => {
+        await update({ disabled: true });
+        expect(host().querySelectorAll('.p-badge').length).toBe(0);
+
+        await update({ mode: 'basic' });
+        expect(host().querySelectorAll('.p-badge').length).toBe(0);
+
+        await update({ mode: 'advanced' });
+        expect(host().querySelectorAll('.p-badge').length).toBe(0);
+
+        await update({ mode: 'basic' });
+        await update({ disabled: false });
+        expectBadge();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: true,
+    imports: [BadgeModule, Drawer],
+    template: '<p-drawer pBadge [value]="value" [visible]="visible" [appendTo]="appendTo" [modal]="modal" [badgeDisabled]="disabled" styleClass="badge-test-drawer" />'
+})
+class TestDrawerBadgeComponent {
+    appendTo: HTMLElement | 'body' | 'self' = 'body';
+    modal = true;
+    visible = true;
+    value = '4';
+    disabled = false;
+}
+
+describe('Badge Directive on Drawer', () => {
+    let fixture: ComponentFixture<TestDrawerBadgeComponent>;
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({
+            imports: [TestDrawerBadgeComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            const root = document.body.querySelector('.badge-test-drawer');
+            expect(root?.parentElement).toBe(document.body);
+        });
+    });
+
+    it('should keep one badge on a root appended to the body and remove it when disabled', async () => {
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+        const directive = fixture.debugElement.query(By.directive(BadgeDirective)).injector.get(BadgeDirective);
+
+        expect(root).toBeTruthy();
+        expect(host.contains(root)).toBe(false);
+
+        fixture.componentInstance.value = '5';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const badge = root.querySelector('.p-badge');
+        expect(document.querySelectorAll(`[id="${directive.badgeEl.id}"]`).length).toBe(1);
+        expect(badge?.textContent?.trim()).toBe('5');
+        expect(directive.badgeEl.parentElement).toBe(root);
+
+        fixture.componentInstance.disabled = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(root.querySelector('.p-badge')).toBeFalsy();
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+
+        fixture.componentInstance.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('5');
+        expect(document.querySelectorAll(`[id="${directive.badgeEl.id}"]`).length).toBe(1);
+    });
+    it('should not render a badge on the empty wrapper after closing', async () => {
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+
+        fixture.componentInstance.visible = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await vi.waitFor(() => expect(root.isConnected).toBe(false));
+        await fixture.whenStable();
+
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+        fixture.componentInstance.visible = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            const reopened = document.body.querySelector('.badge-test-drawer');
+            expect(reopened).toBeTruthy();
+            expect(reopened?.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        });
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+    });
+
+    it('should preserve the fixed position on a reopened body-appended Drawer when badge styles load last', async () => {
+        const badgeStyle = document.head.querySelector('style[data-optimus-style-id="badge-style"]') as HTMLStyleElement;
+        const drawerStyle = document.head.querySelector('style[data-optimus-style-id="drawer-style"]') as HTMLStyleElement;
+        expect(badgeStyle).toBeTruthy();
+        expect(drawerStyle).toBeTruthy();
+        const nextStyle = badgeStyle.nextSibling;
+        // Reproduce the stylesheet order on pages where the Drawer is loaded first.
+        document.head.appendChild(badgeStyle);
+        try {
+            const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+            fixture.componentInstance.visible = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await vi.waitFor(() => expect(root.isConnected).toBe(false));
+
+            fixture.componentInstance.visible = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await vi.waitFor(() => {
+                const reopened = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+                expect(reopened?.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+                expect(getComputedStyle(reopened).position).toBe('fixed');
+            });
+        } finally {
+            document.head.insertBefore(badgeStyle, nextStyle?.parentNode === document.head ? nextStyle : null);
+        }
+    });
+
+    it('should keep the badge when a temporarily detached append target is connected', async () => {
+        fixture.destroy();
+        const container = document.createElement('div');
+        const panel = document.createElement('div');
+        container.appendChild(panel);
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        fixture.componentInstance.modal = false;
+        fixture.componentInstance.appendTo = panel;
+        try {
+            await fixture.whenStable();
+            await vi.waitFor(() => expect(panel.querySelector('.badge-test-drawer')).toBeTruthy());
+            const root = panel.querySelector('.badge-test-drawer') as HTMLElement;
+            expect(root.isConnected).toBe(false);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            document.body.appendChild(container);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(root.isConnected).toBe(true);
+            expect(root.querySelectorAll('.p-badge').length).toBe(1);
+            expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        } finally {
+            fixture.destroy();
+            container.remove();
+        }
+    });
+
+    it('should resolve the visible self-appended root when enabled after opening an initially closed Drawer', async () => {
+        fixture.destroy();
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        fixture.componentInstance.appendTo = 'self';
+        fixture.componentInstance.visible = false;
+        fixture.componentInstance.disabled = true;
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        expect(host.querySelector('.badge-test-drawer')).toBeFalsy();
+        expect(host.querySelector('.p-badge')).toBeFalsy();
+
+        fixture.componentInstance.visible = true;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        await vi.waitFor(() => expect(host.querySelector('.badge-test-drawer')).toBeTruthy());
+        const root = host.querySelector('.badge-test-drawer') as HTMLElement;
+        expect(root.querySelector('.p-badge')).toBeFalsy();
+
+        fixture.componentInstance.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        expect(host.querySelectorAll('.p-badge').length).toBe(1);
+        expect(host.querySelector(':scope > .p-badge')).toBeFalsy();
+    });
+
+    it('should resolve an initially disabled badge on a body-appended root', async () => {
+        fixture.destroy();
+        fixture = TestBed.createComponent(TestDrawerBadgeComponent);
+        fixture.componentInstance.disabled = true;
+        await fixture.whenStable();
+        await vi.waitFor(() => {
+            const root = document.body.querySelector('.badge-test-drawer');
+            expect(root?.parentElement).toBe(document.body);
+        });
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-drawer');
+        const root = document.body.querySelector('.badge-test-drawer') as HTMLElement;
+        expect(root.querySelector('.p-badge')).toBeFalsy();
+        fixture.componentInstance.disabled = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(root.querySelector('.p-badge')?.textContent?.trim()).toBe('4');
+        expect(host.querySelector('.p-badge')).toBeFalsy();
     });
 });

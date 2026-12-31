@@ -5,10 +5,10 @@ pre-commit:
       glob:
         - "packages/**/*.{js,mjs,ts,mts,d.ts,html}"
         - "apps/**/*.{js,mjs,ts,mts,d.ts,html}"
-      run: npx --no-install oxfmt --no-error-on-unmatched-pattern {staged_files}
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
 commit-msg:
   commands:
     commitlint:
-      run: npx --no-install commitlint --edit {1}
+      run: pnpm exec commitlint --edit {1}

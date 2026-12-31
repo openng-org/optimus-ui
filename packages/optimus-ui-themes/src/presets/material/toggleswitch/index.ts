@@ -20,12 +20,26 @@ export const root: ToggleSwitchTokenSections.Root = {
     checkedHoverBorderColor: 'transparent',
     invalidBorderColor: '{form.field.invalid.border.color}',
     transitionDuration: '{form.field.transition.duration}',
-    slideDuration: '0.2s'
+    slideDuration: '0.2s',
+    sm: {
+        width: '2.25rem',
+        height: '0.75rem'
+    },
+    lg: {
+        width: '3.25rem',
+        height: '1.25rem'
+    }
 };
 
 export const handle: ToggleSwitchTokenSections.Handle = {
     borderRadius: '50%',
-    size: '1.5rem'
+    size: '1.5rem',
+    sm: {
+        size: '1.25rem'
+    },
+    lg: {
+        size: '1.75rem'
+    }
 };
 
 export const colorScheme: ToggleSwitchTokenSections.ColorScheme = {

@@ -12,7 +12,7 @@ import { PanelModule } from '@openng/optimus-ui/panel';
     imports: [PanelModule, AvatarModule, ButtonModule, MenuModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>
-            <p>Header and Footers sections can be customized using <i>header</i> and <i>footer</i> templates.</p>
+            <p>Header and Footers sections can be customized using <i>header</i> and <i>footer</i> templates. The <i>headericons</i> template replaces the toggle icon and receives the collapsed state as its implicit context value.</p>
         </app-docsectiontext>
         <div class="card">
             <p-panel [toggleable]="true">
@@ -34,6 +34,9 @@ import { PanelModule } from '@openng/optimus-ui/panel';
                 <ng-template #icons>
                     <p-button icon="pi pi-cog" severity="secondary" rounded text (click)="menu.toggle($event)" />
                     <p-menu #menu id="config_menu" [model]="items" [popup]="true" />
+                </ng-template>
+                <ng-template #headericons let-collapsed>
+                    <i [class]="collapsed ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"></i>
                 </ng-template>
                 <p class="m-0">
                     Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo

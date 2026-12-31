@@ -1471,6 +1471,43 @@ describe('TreeSelect', () => {
 
             expect(treeSelectInstance.filteredNodes?.map((node) => node.label)).toEqual(['Events']);
         });
+
+        const renderedRows = (filterInput: HTMLInputElement) => Array.from(filterInput.closest('p-tree')!.querySelectorAll('[role="treeitem"]'), (row) => row.getAttribute('aria-label'));
+
+        it.each([1, 2])('should keep the virtual scroll filter text and rendered rows after %i quick reopen(s)', async (reopens) => {
+            // The virtual scroller needs a mounted element to measure the viewport.
+            document.body.appendChild(testFixture.nativeElement);
+            testComponent.virtualScroll = true;
+            testComponent.virtualScrollItemSize = 30;
+            const { treeSelectInstance, filterInput } = await openAndFilter(false);
+            const tree = treeSelectInstance.treeViewChild;
+
+            await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(['Events']));
+            for (let i = 0; i < reopens; i++) {
+                await hideAndReopen(treeSelectInstance);
+
+                expect(treeSelectInstance.treeViewChild).toBe(tree);
+                await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(['Events']));
+                expect(filterInput.value).toBe('Events');
+            }
+        });
+
+        it('should show all rows again after a filtered virtual scroll overlay is hidden and reopened', async () => {
+            document.body.appendChild(testFixture.nativeElement);
+            testComponent.virtualScroll = true;
+            testComponent.virtualScrollItemSize = 30;
+            const { treeSelectInstance, filterInput } = await openAndFilter(true);
+            const tree = treeSelectInstance.treeViewChild!;
+            expect(tree.serializedValue?.map((row: any) => row.node.label)).toEqual(['Events']);
+            await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(['Events']));
+
+            await hideAndReopen(treeSelectInstance);
+
+            expect(treeSelectInstance.treeViewChild).toBe(tree);
+            expect(filterInput.value).toBe('');
+            expect(tree.serializedValue?.map((row: any) => row.node.label)).toEqual(mockTreeNodes.map((node) => node.label));
+            await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(mockTreeNodes.map((node) => node.label)));
+        });
     });
 
     describe('Performance and Optimization', () => {

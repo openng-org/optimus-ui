@@ -2,7 +2,7 @@ import { AppCode } from '@/components/doc/app.code';
 import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 import { Product } from '@/domain/product';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { DragDropModule } from '@openng/optimus-ui/dragdrop';
 
 @Component({
@@ -33,7 +33,7 @@ import { DragDropModule } from '@openng/optimus-ui/dragdrop';
         <app-code [extFiles]="['Product']"></app-code>
     `
 })
-export class DropIndicatorDoc {
+export class DropIndicatorDoc implements OnInit {
     availableProducts: Product[] | undefined;
 
     selectedProducts: Product[] | undefined;

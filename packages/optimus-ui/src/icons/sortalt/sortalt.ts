@@ -6,7 +6,7 @@ import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
     selector: '[data-p-icon="sort-alt"]',
     standalone: true,
     template: `
-        <svg:g [attr.clip-path]="pathId">
+        <svg:g [attr.clip-path]="'url(#' + clipId + ')'">
             <svg:path
                 d="M5.64515 3.61291C5.47353 3.61291 5.30192 3.54968 5.16644 3.4142L3.38708 1.63484L1.60773 3.4142C1.34579 3.67613 0.912244 3.67613 0.650309 3.4142C0.388374 3.15226 0.388374 2.71871 0.650309 2.45678L2.90837 0.198712C3.17031 -0.0632236 3.60386 -0.0632236 3.86579 0.198712L6.12386 2.45678C6.38579 2.71871 6.38579 3.15226 6.12386 3.4142C5.98837 3.54968 5.81676 3.61291 5.64515 3.61291Z"
                 fill="currentColor"
@@ -19,16 +19,12 @@ import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
             <svg:path d="M10.6129 14C10.2426 14 9.93552 13.6929 9.93552 13.3226V0.677419C9.93552 0.307097 10.2426 0 10.6129 0C10.9833 0 11.2904 0.307097 11.2904 0.677419V13.3226C11.2904 13.6929 10.9832 14 10.6129 14Z" fill="currentColor" />
         </svg:g>
         <svg:defs>
-            <svg:clipPath [id]="pathId">
+            <svg:clipPath [id]="clipId">
                 <svg:rect width="14" height="14" fill="white" />
             </svg:clipPath>
         </svg:defs>
     `
 })
 export class SortAltIcon extends BaseIcon {
-    pathId: string;
-
-    onInit() {
-        this.pathId = 'url(#' + uuid() + ')';
-    }
+    protected readonly clipId = uuid();
 }
