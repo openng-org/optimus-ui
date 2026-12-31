@@ -533,7 +533,7 @@ export class Toast extends BaseComponent<ToastPassThrough> {
 
     onAnimationStart() {
         if (this.autoZIndex && this.el?.nativeElement.style.zIndex === '') {
-            ZIndexUtils.set('modal', this.el?.nativeElement, this.baseZIndex || this.config.zIndex.modal);
+            ZIndexUtils.set('modal', this.el?.nativeElement, this.baseZIndex || this.config.zIndex.modal, true);
         }
     }
 

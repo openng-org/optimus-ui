@@ -127,7 +127,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                         }
                     </button>
 
-                    @if (tree.selectionMode == 'checkbox') {
+                    @if (tree.selectionMode === 'checkbox') {
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"
@@ -1889,6 +1889,9 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
         if (this.filterViewChild && this.filterViewChild.nativeElement) {
             this.filterViewChild.nativeElement.value = '';
         }
+
+        // the virtual scroller renders serializedValue, which still holds the filtered rows otherwise
+        this.updateSerializedValue();
     }
     /**
      * Scrolls to virtual index.

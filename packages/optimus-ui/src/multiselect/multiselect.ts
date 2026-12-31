@@ -1204,6 +1204,8 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     preventModelTouched: boolean | undefined;
 
+    private preventScrollOnFocus: boolean = false;
+
     focused: boolean = false;
 
     itemsWrapper: any;
@@ -1851,7 +1853,9 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             return;
         }
 
-        if (!this.overlayViewChild || !this.overlayViewChild.el.nativeElement.contains(event.target)) {
+        const clickedInOverlay = !!this.overlayViewChild?.el.nativeElement.contains(event.target);
+
+        if (!clickedInOverlay) {
             if (this.clickInProgress) {
                 return;
             }
@@ -1864,7 +1868,11 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
             this.overlayVisible ? this.hide(true) : this.show(true);
         }
+
+        // Focusing the input scrolls to the focused option, which would move the list under the pointer
+        this.preventScrollOnFocus = clickedInOverlay;
         this.focusInputViewChild?.nativeElement.focus({ preventScroll: true });
+        this.preventScrollOnFocus = false;
         this.onClick.emit(event);
         this.cd.detectChanges();
     }
@@ -1880,7 +1888,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         this.focused = true;
         const focusedOptionIndex = this.focusedOptionIndex() !== -1 ? this.focusedOptionIndex() : this.overlayVisible && this.autoOptionFocus ? this.findFirstFocusedOptionIndex() : -1;
         this.focusedOptionIndex.set(focusedOptionIndex);
-        this.overlayVisible && this.scrollInView(this.focusedOptionIndex());
+        this.overlayVisible && !this.preventScrollOnFocus && this.scrollInView(this.focusedOptionIndex());
         this.onFocus.emit({ originalEvent: event });
     }
 

@@ -387,6 +387,8 @@ export class ProductsDoc {
                 return 'warn';
             case 'OUTOFSTOCK':
                 return 'danger';
+            default:
+                return null;
         }
     }
 

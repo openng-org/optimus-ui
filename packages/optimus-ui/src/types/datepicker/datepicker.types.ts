@@ -306,9 +306,9 @@ export interface DatePickerDisabledDateTemplateContext {
  */
 export interface DatePickerDecadeTemplateContext {
     /**
-     * Function that returns an array of years for the decade.
+     * Years of the decade.
      */
-    $implicit: () => number[];
+    $implicit: number[];
 }
 
 /**
@@ -349,7 +349,7 @@ export interface DatePickerTemplates {
     date(context: DatePickerDateTemplateContext): TemplateRef<DatePickerDateTemplateContext>;
     /**
      * Custom decade template.
-     * @param {Object} context - decade years function.
+     * @param {Object} context - years of the decade.
      */
     decade(context: DatePickerDecadeTemplateContext): TemplateRef<DatePickerDecadeTemplateContext>;
     /**
