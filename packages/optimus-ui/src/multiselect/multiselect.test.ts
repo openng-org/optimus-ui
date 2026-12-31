@@ -1993,43 +1993,43 @@ describe('MultiSelect Virtual Scrolling', () => {
         }
     });
 
-    it('should scroll to selected item', async () => {
+    it('should scroll to the selected item when the overlay opens', async () => {
         component.selectedCities = [component.options[500]]; // Middle item
         fixture.detectChanges();
+        await fixture.whenStable();
+
+        // the scroller only initializes once it is attached and laid out
+        document.body.appendChild(fixture.nativeElement);
+        onTestFinished(() => fixture.nativeElement.remove());
 
         multiSelect.show();
         await fixture.whenStable();
+
+        await vi.waitFor(() => expect(multiSelect.scroller?.elementViewChild?.nativeElement.scrollTop).toBe(500 * 40));
+    });
+
+    it.each([
+        ['filtering', (instance: MultiSelect) => instance.onFilterInputChange({ target: { value: 'City' } } as unknown as Event)],
+        ['keyboard navigation', (instance: MultiSelect) => instance.onHomeKey(new KeyboardEvent('keydown', { code: 'Home' }))]
+    ])('should drop the pending opening scroll on %s', async (_, interact) => {
+        component.selectedCities = [component.options[500]];
         fixture.detectChanges();
+        await fixture.whenStable();
+        document.body.appendChild(fixture.nativeElement);
+        onTestFinished(() => fixture.nativeElement.remove());
 
-        // First check if scroller exists and if scrollInView method exists
-        if (multiSelect.scroller && typeof multiSelect.scroller.scrollToIndex === 'function') {
-            const scrollSpy = vi.spyOn(multiSelect.scroller, 'scrollToIndex').mockImplementation(() => {});
+        const scrolledTo: unknown[] = [];
+        // onPanelShow is emitted while the opening scroll is still pending
+        multiSelect.onPanelShow.subscribe(() => {
+            vi.spyOn(multiSelect.scroller!, 'scrollToIndex').mockImplementation((index) => scrolledTo.push(index));
+            interact(multiSelect);
+        });
 
-            if (typeof multiSelect.scrollInView === 'function') {
-                // scrollInView uses setTimeout(0) internally, so we need to wait
-                multiSelect.scrollInView(500);
-                await fixture.whenStable();
-                fixture.detectChanges();
+        multiSelect.show();
+        await vi.waitFor(() => expect(scrolledTo).toContain(0));
+        await new Promise((resolve) => setTimeout(resolve, 50));
 
-                if (scrollSpy.mock.calls.length > 0) {
-                    expect(scrollSpy).toHaveBeenCalledWith(500);
-                } else {
-                    // scrollInView might not call scrollToIndex if element is found via scrollIntoView
-                    expect(() => multiSelect.scrollInView(500)).not.toThrow();
-                }
-            } else {
-                // Call scrollToIndex directly if scrollInView doesn't exist
-                multiSelect.scroller.scrollToIndex(500);
-                expect(scrollSpy).toHaveBeenCalledWith(500);
-            }
-        } else if (typeof multiSelect.scrollInView === 'function') {
-            // If scrollInView exists but scroller/scrollToIndex doesn't, just test it doesn't throw
-            expect(() => multiSelect.scrollInView(500)).not.toThrow();
-        } else {
-            // Fallback: just verify that the component and virtual scrolling setup works
-            expect(multiSelect).toBeDefined();
-            expect(component.selectedCities).toEqual([component.options[500]]);
-        }
+        expect(scrolledTo).toEqual([0]);
     });
 });
 
