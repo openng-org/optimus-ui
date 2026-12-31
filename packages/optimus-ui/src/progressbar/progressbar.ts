@@ -45,7 +45,7 @@ function optionalNumberAttribute(value: unknown): number | undefined {
         '[attr.aria-valuemin]': '0',
         '[attr.aria-valuenow]': 'value',
         '[attr.aria-valuemax]': '100',
-        '[attr.aria-valuetext]': "value != null ? value + (unit ?? '') : null",
+        '[attr.aria-valuetext]': "ariaValuetext ?? (value != null ? value + (unit ?? '') : null)",
         '[class]': "cn(cx('root'), styleClass)",
         '[attr.data-p]': 'dataP'
     },
@@ -95,6 +95,11 @@ export class ProgressBar extends BaseComponent<ProgressBarPassThrough> {
      * @group Props
      */
     @Input() color: string | undefined;
+    /**
+     * Text that describes the value to screen readers. Defaults to the value followed by the unit.
+     * @group Props
+     */
+    @Input('aria-valuetext') ariaValuetext: string | undefined;
     /**
      * Template of the content.
      * @param {ProgressBarContentTemplateContext} context - content context.

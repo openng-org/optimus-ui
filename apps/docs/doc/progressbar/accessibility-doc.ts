@@ -12,7 +12,8 @@ import { Component } from '@angular/core';
             <h3>Screen Reader</h3>
             <p>
                 ProgressBar components uses <i>progressbar</i> role along with <i>aria-valuemin</i>, <i>aria-valuemax</i>, <i>aria-valuenow</i> and <i>aria-valuetext</i> attributes. <i>aria-valuetext</i> is the value followed by the unit, for example
-                50%, and is left out when there is no value. Value to describe the component can be defined using<i>aria-labelledby</i> and <i>aria-label</i> props.
+                50%, and is left out when there is no value. Use the <i>aria-valuetext</i> property to describe the value in other words, for example 2 of 4 tasks. Value to describe the component can be defined using<i>aria-labelledby</i> and
+                <i>aria-label</i> props.
             </p>
         </app-docsectiontext>
 
