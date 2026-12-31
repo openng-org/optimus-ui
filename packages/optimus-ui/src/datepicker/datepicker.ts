@@ -2682,13 +2682,18 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     private findDayCell(container: any, last: boolean, focusKey?: Nullable<string>): any {
         const cells = find(container, '.p-datepicker-day:not(.p-disabled)');
-        const monthCells = cells.filter((cell) => !hasClass(cell.parentElement!, 'p-datepicker-other-month'));
+        const containers = this.findMonthContainers();
+        const monthCells = cells.filter((cell) => {
+            const month = this.months?.[containers.findIndex((monthContainer) => monthContainer.contains(cell))];
+
+            return !!month && cell.getAttribute('data-date')?.startsWith(`${month.year}-${month.month}-`);
+        });
 
         return (focusKey && findSingle(container, focusKey)) || monthCells[last ? monthCells.length - 1 : 0] || cells[last ? 0 : cells.length - 1];
     }
 
     private setTabStop(cell: any) {
-        find(this.contentViewChild?.nativeElement, '.p-datepicker-day[tabindex="0"], .p-datepicker-month[tabindex="0"], .p-datepicker-year[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+        find(this.contentViewChild?.nativeElement, '.p-datepicker-day[tabindex="0"], [data-pc-section="month"][tabindex="0"], [data-pc-section="year"][tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
 
         if (cell) {
             cell.tabIndex = '0';
@@ -2709,8 +2714,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             if (this.navigationState.button) {
                 this.initFocusableCell();
 
-                if (this.navigationState.backward) (findSingle(this.contentViewChild.nativeElement, '.p-datepicker-prev-button') as any).focus();
-                else (findSingle(this.contentViewChild.nativeElement, '.p-datepicker-next-button') as any).focus();
+                const navigators = find(this.contentViewChild.nativeElement, 'p-button[data-pc-group-section="navigator"] > button') as HTMLElement[];
+
+                navigators[this.navigationState.backward ? 0 : navigators.length - 1]?.focus();
             } else {
                 const contentEl = this.contentViewChild.nativeElement;
                 const backward = !!this.navigationState.backward;

@@ -3396,6 +3396,54 @@ describe('DatePicker keyboard tab stop', () => {
             expect(focused()).toBe('2026-3-10');
             expect(datePicker.currentMonth).toBe(2);
         });
+
+        it.each([false, true])('should skip the days of other months when unstyled is %s', async (unstyled) => {
+            await setup({ unstyled, selectOtherMonths: true });
+            await press(day('2026-2-31'), 40);
+
+            expect(focused()).toBe('2026-3-1');
+            expect(tabStops()).toEqual(['2026-3-1']);
+        });
+
+        it.each([
+            ['month', ['May', 'Jun', 'Jul']],
+            ['year', ['2024', '2025', '2026']]
+        ] as const)('should keep a single tab stop in the %s view', async (view, [first, second, third]) => {
+            await setup({ inline: true, view, unstyled: true });
+            const cell = (text: string) => Array.from(panel().querySelectorAll<HTMLElement>(`[data-pc-section="${view}"]`)).find((el) => label(el) === text)!;
+            const cellTabStops = () => Array.from(panel().querySelectorAll(`[data-pc-section="${view}"][tabindex="0"]`)).map(label);
+            await press(cell(first), 39);
+            await press(cell(second), 39);
+
+            expect(focused()).toBe(third);
+            expect(cellTabStops()).toEqual([third]);
+        });
+    });
+
+    describe.each([false, true])('with unstyled set to %s', (unstyled) => {
+        it.each([
+            [false, 1, 'previous', 1],
+            [false, 1, 'next', 3],
+            [false, 2, 'previous', 1],
+            [false, 2, 'next', 3],
+            [true, 1, 'previous', 1],
+            [true, 1, 'next', 3],
+            [true, 2, 'previous', 1],
+            [true, 2, 'next', 3]
+        ])('should keep the focus on the visible button when inline is %s with %i months after a click on %s', async (inline, numberOfMonths, button, month) => {
+            await setup({ inline, numberOfMonths, unstyled });
+            const visibleButton = () => {
+                const navigators = Array.from(panel().querySelectorAll<HTMLElement>('p-button[data-pc-group-section="navigator"] > button'));
+
+                return navigators[button === 'previous' ? 0 : navigators.length - 1];
+            };
+            visibleButton().focus();
+            visibleButton().click();
+            await settle();
+
+            expect(datePicker.currentMonth).toBe(month);
+            expect(document.activeElement).toBe(visibleButton());
+        });
     });
 
     it('should keep the focus on a button that changes the month of an inline DatePicker from code', async () => {
