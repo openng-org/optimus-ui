@@ -252,7 +252,7 @@ export const LISTBOX_VALUE_ACCESSOR: any = {
                                     [attr.aria-selected]="isSelected(option)"
                                     [attr.aria-disabled]="isOptionDisabled(option)"
                                     [attr.aria-setsize]="ariaSetSize"
-                                    [attr.ariaPosInset]="getAriaPosInset(getOptionIndex(i, scrollerOptions))"
+                                    [attr.aria-posinset]="getAriaPosInset(getOptionIndex(i, scrollerOptions))"
                                     [attr.data-p-selected]="isSelected(option)"
                                     [attr.data-p-focused]="focusedOptionIndex() === getOptionIndex(i, scrollerOptions)"
                                     [attr.data-p-disabled]="isOptionDisabled(option)"

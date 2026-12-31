@@ -21,7 +21,7 @@ catalogs:
     "@angular-devkit/build-angular": ^22.3.2
     "@angular/animations": ^22.3.4
     "@angular/build": ^22.3.2
-    "@angular/cdk": ^22.3.4
+    "@angular/cdk": ^22.3.5
     "@angular/cli": ^22.3.2
     "@angular/common": ^22.3.4
     "@angular/compiler": ^22.3.4
@@ -33,8 +33,8 @@ catalogs:
     "@angular/platform-server": ^22.3.4
     "@angular/router": ^22.3.4
     "@angular/ssr": ^22.3.2
-    "@angular-eslint/schematics": ^22.8.0
-    angular-eslint: ^22.8.0
+    "@angular-eslint/schematics": ^22.9.0
+    angular-eslint: ^22.9.0
     "ng-packagr": ^22.3.0
     "typescript": ^6.0.0
 

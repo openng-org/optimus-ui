@@ -468,3 +468,15 @@ describe('Overlay', () => {
         });
     });
 });
+
+describe('Overlay autoZIndex default', () => {
+    it('should manage the z-index when overlayOptions.autoZIndex is null', () => {
+        TestBed.configureTestingModule({ imports: [Overlay], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(Overlay);
+        const overlay = fixture.componentInstance;
+
+        overlay.options = { autoZIndex: null } as any;
+
+        expect(overlay.autoZIndex).toBe(true);
+    });
+});

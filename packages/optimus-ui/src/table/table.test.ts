@@ -2102,3 +2102,48 @@ describe('Table empty message with frozen rows', () => {
         expect(count('.empty-row')).toBe(0);
     });
 });
+
+describe('Table loading rows with row expansion', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="products" dataKey="id" [expandedRowKeys]="{ '1': true }">
+                <ng-template #body let-product>
+                    <tr class="body-row">
+                        <td>{{ product?.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #expandedrow let-product>
+                    <tr class="expanded-row">
+                        <td>{{ product.name }} details</td>
+                    </tr>
+                </ng-template>
+                <ng-template #loadingbody>
+                    <tr class="loading-row">
+                        <td>Loading</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestLoadingRowsWithExpansionComponent {
+        // A lazy table holds undefined for the rows that have not arrived yet.
+        products = [{ id: '1', name: 'Loaded' }, undefined];
+    }
+
+    it('should use the loadingbody template for the rows that are not loaded yet', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestLoadingRowsWithExpansionComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestLoadingRowsWithExpansionComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const rows = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody > tr'));
+
+        expect(rows.map((row) => row.className)).toEqual(['body-row', 'expanded-row', 'loading-row']);
+    });
+});

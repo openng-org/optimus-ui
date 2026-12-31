@@ -1939,3 +1939,37 @@ describe('ColorPicker written value validation', () => {
         expect(picker.inputBgColor).toBe(expected);
     });
 });
+
+describe('ColorPicker color handle position', () => {
+    const render = async (dir: 'ltr' | 'rtl') => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [ColorPicker, FormsModule],
+            template: `<div [attr.dir]="dir"><p-colorpicker format="hsb" [inline]="true" [ngModel]="color"></p-colorpicker></div>`
+        })
+        class TestDirColorPickerComponent {
+            dir = dir;
+            color = { h: 0, s: 50, b: 100 };
+        }
+
+        TestBed.configureTestingModule({ imports: [TestDirColorPickerComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestDirColorPickerComponent);
+        await fixture.whenStable();
+
+        return fixture.nativeElement as HTMLElement;
+    };
+
+    const centerX = (element: Element) => {
+        const { left, width } = element.getBoundingClientRect();
+
+        return left + width / 2;
+    };
+
+    it.each(['ltr', 'rtl'] as const)('should center the handle on a saturation of 50 in %s', async (dir) => {
+        const host = await render(dir);
+        const selector = host.querySelector('.p-colorpicker-color-selector')!;
+        const handle = host.querySelector('.p-colorpicker-color-handle')!;
+
+        expect(centerX(handle)).toBeCloseTo(centerX(selector), 0);
+    });
+});
