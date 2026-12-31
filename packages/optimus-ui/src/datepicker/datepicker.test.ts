@@ -1776,6 +1776,29 @@ describe('DatePicker', () => {
             expect(picker.months()[0].year).toBe(today.getFullYear());
         });
 
+        it('should keep the focus on the same date cell when firstDayOfWeek changes', async () => {
+            const focusFixture = TestBed.createComponent(DatePicker);
+            focusFixture.componentRef.setInput('inline', true);
+            focusFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            focusFixture.autoDetectChanges();
+            await focusFixture.whenStable();
+            document.body.appendChild(focusFixture.nativeElement);
+            const cell = focusFixture.nativeElement.querySelector("span[data-date='2026-1-10']") as HTMLElement;
+            cell.tabIndex = 0;
+            cell.focus();
+            expect(document.activeElement).toBe(cell);
+
+            focusFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await focusFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            const active = document.activeElement as HTMLElement;
+            expect(active.getAttribute('data-date')).toBe('2026-1-10');
+            expect(active.isConnected).toBe(true);
+            expect(active).not.toBe(cell);
+            focusFixture.destroy();
+        });
+
         it('should fall back to the locale first day of week when firstDayOfWeek is not set', () => {
             TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
 
