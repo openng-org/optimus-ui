@@ -4311,6 +4311,33 @@ describe('DatePicker keyboard tab stop', () => {
 
             expect(tabStops()).toEqual([first]);
         });
+
+        it('should keep the focus on another input when an inline month view changes after a change of year', async () => {
+            await setup({ inline: true, view: 'month' });
+            panel().querySelector<HTMLElement>('.p-datepicker-next-button')!.click();
+            await settle();
+            const input = document.createElement('input');
+            document.body.appendChild(input);
+            input.focus();
+            await update({ minDate: new Date(2026, 0, 5) });
+
+            expect(document.activeElement).toBe(input);
+            input.remove();
+        });
+
+        it.each([
+            ['prev', 2016],
+            ['next', 2036]
+        ])('should keep the focus on the %s button when it moves an inline year view to another decade', async (direction, year) => {
+            await setup({ inline: true, view: 'year' });
+            const button = panel().querySelector<HTMLElement>(`.p-datepicker-${direction}-button`)!;
+            button.focus();
+            button.click();
+            await settle();
+
+            expect(datePicker.currentYear()).toBe(year);
+            expect(document.activeElement).toBe(button);
+        });
     });
 
     describe('with disabled months and years', () => {
