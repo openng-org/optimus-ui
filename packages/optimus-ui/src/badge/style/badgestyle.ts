@@ -7,7 +7,7 @@ const style = /*css*/ `
     ${badge_style}
 
     /* For Optimus (directive)*/
-    .p-overlay-badge {
+    :where(.p-overlay-badge) {
         position: relative;
     }
 
