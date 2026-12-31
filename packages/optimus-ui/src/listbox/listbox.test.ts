@@ -290,6 +290,14 @@ describe('Listbox', () => {
             const listbox = testFixture.debugElement.query(By.css('[role="listbox"]'));
             expect(listbox.nativeElement.getAttribute('aria-label')).toBe('test-label');
         });
+
+        it('should expose the position and total of each option', () => {
+            const options = testFixture.debugElement.queryAll(By.css('[role="option"]')).map((option) => option.nativeElement as HTMLElement);
+
+            expect(options.length).toBeGreaterThan(1);
+            expect(options.map((option) => option.getAttribute('aria-posinset'))).toEqual(options.map((_, index) => String(index + 1)));
+            expect(options.every((option) => option.getAttribute('aria-setsize') === String(options.length))).toBe(true);
+        });
     });
 
     describe('Keyboard Navigation', () => {
