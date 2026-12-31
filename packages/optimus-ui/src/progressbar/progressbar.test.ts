@@ -484,6 +484,16 @@ describe('ProgressBar', () => {
             expect(rootElement.nativeElement.hasAttribute('aria-level')).toBe(false);
         });
 
+        it('should leave the unit out of aria-valuetext when unit is undefined', async () => {
+            component.value = 50;
+            component.unit = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
+            expect(rootElement.nativeElement.getAttribute('aria-valuetext')).toBe('50');
+        });
+
         it('should handle undefined value in ARIA attributes', async () => {
             component.value = undefined as any;
             fixture.changeDetectorRef.markForCheck();
