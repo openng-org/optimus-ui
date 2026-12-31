@@ -384,6 +384,40 @@ describe('Drawer', () => {
         expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
+    it.each([
+        { input: 'position', value: 'bottom' },
+        { input: 'appendTo', value: 'body' },
+        { input: 'unstyled', value: true }
+    ])('emits one show event when $input changes during each opening', async ({ input, value }) => {
+        const show = vi.fn();
+        const visibilityChange = vi.fn();
+        component.onShow.subscribe(show);
+        component.visibleChange.subscribe(visibilityChange);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        await fixture.whenStable();
+        expect(show).toHaveBeenCalledOnce();
+        expect(visibilityChange).toHaveBeenCalledExactlyOnceWith(true);
+
+        fixture.componentRef.setInput(input, value);
+        await fixture.whenStable();
+        expect.soft(show).toHaveBeenCalledOnce();
+        expect.soft(visibilityChange).toHaveBeenCalledExactlyOnceWith(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await expect.poll(() => component.modalVisible).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+
+        fixture.componentRef.setInput('visible', true);
+        await expect.poll(() => component.mask?.isConnected).toBe(true);
+        await fixture.whenStable();
+        expect(show).toHaveBeenCalledTimes(2);
+        expect(visibilityChange.mock.calls).toEqual([[true], [true]]);
+    });
+
     it.each(['button', 'backdrop', 'escape', 'host'])('starts the styled backdrop fade alongside the panel leave after closing via %s', async (source) => {
         const onBeforeLeave = vi.fn();
         const observed: { maskLeaving: boolean; panelConnected: boolean }[] = [];

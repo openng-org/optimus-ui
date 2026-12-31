@@ -253,11 +253,11 @@ export class MotionDirective extends BaseComponent {
 
                 if (shouldAppear || !this.isInitialMount) {
                     this.applyMotionDuration('enter');
-                    this.motion?.enter();
+                    untracked(() => this.motion?.enter());
                 }
             } else if (!this.isInitialMount) {
                 this.applyMotionDuration('leave');
-                this.motion?.leave()?.then(() => {
+                untracked(() => this.motion?.leave())?.then(() => {
                     if (this.$el && !this.cancelled && !this.visible()) {
                         applyHiddenStyles(this.$el, hideStrategy);
                     }
