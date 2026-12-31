@@ -387,6 +387,417 @@ describe('DatePicker', () => {
         await testFixture.whenStable();
     });
 
+    describe.each([false, true])('Theme state attributes (unstyled: %s)', (unstyled) => {
+        it('exposes today on the day cell', async () => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            component.writeValue(new Date());
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const host: HTMLElement = fixture.nativeElement;
+            const today = host.querySelectorAll('td[data-p-today="true"]');
+            expect(today).toHaveLength(1);
+            expect(today[0].getAttribute('aria-label')).toBe(String(new Date().getDate()));
+            expect(host.querySelectorAll('td[data-p-today="false"]').length).toBeGreaterThan(0);
+        });
+
+        it.each(['month', 'year'] as const)('reflects the disabled picker on %s options', async (view) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const selector = `[data-pc-section="${view}"]`;
+            const options = host.querySelectorAll(selector);
+            expect(options.length).toBeGreaterThan(0);
+            expect(host.querySelectorAll(`${selector}[data-p-disabled="true"]`)).toHaveLength(options.length);
+            if (!unstyled) {
+                expect(host.querySelectorAll(`${selector}.p-disabled`)).toHaveLength(options.length);
+            }
+
+            fixture.componentRef.setInput('disabled', false);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(host.querySelectorAll(`${selector}[data-p-disabled="false"]`)).toHaveLength(options.length);
+            expect(host.querySelectorAll(`${selector}.p-disabled`)).toHaveLength(0);
+        });
+
+        it.each([
+            { selectionMode: 'multiple', value: [new Date(2024, 0, 1), new Date(2027, 0, 1)], selected: ['2024', '2027'] },
+            { selectionMode: 'range', value: [new Date(2024, 0, 1), new Date(2027, 0, 1)], selected: ['2024', '2025', '2026', '2027'] },
+            { selectionMode: 'range', value: [new Date(2024, 0, 1), null], selected: ['2024'] }
+        ])('exposes selected years in $selectionMode mode ($selected)', async ({ selectionMode, value, selected }) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', 'year');
+            fixture.componentRef.setInput('selectionMode', selectionMode);
+            component.writeValue(value);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const selectedYears = (selector: string) => Array.from(host.querySelectorAll(selector), (option) => option.textContent?.trim().slice(0, 4));
+            expect(selectedYears('[data-pc-section="year"][data-p-selected="true"]')).toEqual(selected);
+            if (!unstyled) {
+                expect(selectedYears('[data-pc-section="year"].p-datepicker-year-selected')).toEqual(selected);
+            }
+        });
+
+        const activateWithKey = (option: HTMLElement, key: 'Enter' | ' ') => {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'which', { value: key === 'Enter' ? 13 : 32 });
+            option.dispatchEvent(event);
+        };
+
+        it.each(['month', 'year'] as const)('rejects activation of out-of-range %s options', async (view) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('minDate', new Date(2026, 5, 1));
+            const initial = new Date(2026, 7, 1);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const disabled = host.querySelector<HTMLElement>(`[data-pc-section="${view}"][data-p-disabled="true"]`)!;
+            const enabled = host.querySelector<HTMLElement>(`[data-pc-section="${view}"][data-p-disabled="false"][data-p-selected="false"]`)!;
+            activateWithKey(disabled, 'Enter');
+            expect(component.value()).toEqual(initial);
+            activateWithKey(disabled, ' ');
+            expect(component.value()).toEqual(initial);
+            disabled.click();
+            expect(component.value()).toEqual(initial);
+            activateWithKey(enabled, 'Enter');
+            expect(component.value()).not.toEqual(initial);
+        });
+
+        it.each(['month', 'year'] as const)('keeps the %s view when the picker is disabled', async (view) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            const initial = new Date(2027, 7, 1);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const header = view === 'month' ? 'selectMonth' : 'selectYear';
+            host.querySelector<HTMLButtonElement>(`[data-pc-section="${header.toLowerCase()}"]`)!.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const selector = `[data-pc-section="${view}"]`;
+            expect(host.querySelector(selector)).not.toBeNull();
+
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const option = host.querySelector<HTMLElement>(selector)!;
+            option.click();
+            activateWithKey(option, 'Enter');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(host.querySelector(selector)).not.toBeNull();
+            expect(component.value()).toEqual(initial);
+        });
+
+        it('opens February in year 0 when only the leap day is selectable', async () => {
+            const leapDay = new Date();
+            leapDay.setHours(0, 0, 0, 0);
+            leapDay.setFullYear(0, 1, 29);
+
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('minDate', leapDay);
+            fixture.componentRef.setInput('maxDate', leapDay);
+            fixture.componentRef.setInput('disabledDays', [4]);
+            component.writeValue(leapDay);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            host.querySelector<HTMLButtonElement>('[data-pc-section="selectmonth"]')!.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const february = host.querySelectorAll<HTMLElement>('[data-pc-section="month"]')[1];
+            expect(february.getAttribute('data-p-disabled')).toBe('false');
+            activateWithKey(february, 'Enter');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.querySelector('[data-pc-section="month"]')).toBeNull();
+            expect(host.querySelector('[data-date="0-1-29"][data-pc-section="day"]')).not.toBeNull();
+        });
+
+        it('disables a year when every day within its date bounds is disabled', async () => {
+            const minDate = new Date(2024, 11, 15);
+            const disabledDates = Array.from({ length: 17 }, (_, index) => new Date(2024, 11, 15 + index));
+            const initial = new Date(2025, 0, 1);
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', 'year');
+            fixture.componentRef.setInput('minDate', minDate);
+            fixture.componentRef.setInput('disabledDates', disabledDates);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const options = Array.from(host.querySelectorAll<HTMLElement>('[data-pc-section="year"]'));
+            const year = options.find((option) => option.textContent?.trim().startsWith('2024'))!;
+            expect(year.getAttribute('data-p-disabled')).toBe('true');
+            expect(year.classList.contains('p-disabled')).toBe(!unstyled);
+            activateWithKey(year, 'Enter');
+            year.click();
+            expect(component.value()).toEqual(initial);
+
+            fixture.componentRef.setInput('disabledDates', disabledDates.slice(0, -1));
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(year.getAttribute('data-p-disabled')).toBe('false');
+            expect(year.classList.contains('p-disabled')).toBe(false);
+            year.click();
+            expect(component.value()).toEqual(new Date(2024, 11, 31));
+        });
+
+        it.each(['month', 'year'] as const)('commits an available day when the first day of a %s is excluded', async (view) => {
+            const initial = new Date(2027, 7, 1);
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('disabledDates', view === 'month' ? [new Date(2027, 0, 1)] : []);
+            fixture.componentRef.setInput('disabledDays', view === 'year' ? [4] : []);
+            component.writeValue(initial);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const options = Array.from(host.querySelectorAll<HTMLElement>(`[data-pc-section="${view}"]`));
+            const option = view === 'month' ? options[0] : options.find((item) => item.textContent?.trim().startsWith('2026'))!;
+            expect(option.getAttribute('data-p-disabled')).toBe('false');
+            activateWithKey(option, 'Enter');
+            expect(component.value()).toEqual(new Date(view === 'month' ? 2027 : 2026, 0, 2));
+        });
+
+        it.each([
+            { key: 'Home', which: 36, expected: '0-3-1' },
+            { key: 'End', which: 35, expected: '0-3-30' },
+            { key: 'PageUp', which: 33, expected: '0-2-15' },
+            { key: 'PageDown', which: 34, expected: '0-4-15' }
+        ])('moves focus with $key in year 0', async ({ key, which, expected }) => {
+            const date = new Date();
+            date.setHours(0, 0, 0, 0);
+            date.setFullYear(0, 2, 15);
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('numberOfMonths', 3);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            component.writeValue(date);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            document.body.appendChild(host);
+            try {
+                const initial = host.querySelector<HTMLElement>('[data-date="0-3-15"]')!;
+                initial.tabIndex = 0;
+                initial.focus();
+                const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'which', { value: which });
+                initial.dispatchEvent(event);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe(expected);
+            } finally {
+                host.remove();
+            }
+        });
+
+        it('rejects a calendar day that rolls forward in the local time zone', () => {
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('disabledDays', [6]);
+            fixture.detectChanges();
+
+            const localDate = component.formatDateMetaToDate.bind(component);
+            vi.spyOn(component, 'formatDateMetaToDate').mockImplementation((date) => localDate(date.year === 2011 && date.month === 11 && date.day === 30 ? { ...date, day: 31 } : date));
+
+            expect(component.isSelectable(29, 11, 2011, false)).toBe(true);
+            expect(component.isSelectable(30, 11, 2011, false)).toBe(false);
+        });
+
+        it.each(['month', 'year'] as const)('deselects the same %s after its first selectable day changes', async (view) => {
+            const initial = new Date(2027, 7, 1);
+            const year = view === 'year' ? 2026 : 2027;
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', view);
+            fixture.componentRef.setInput('selectionMode', 'multiple');
+            fixture.componentRef.setInput('disabledDates', [new Date(year, 0, 1)]);
+            component.writeValue([initial]);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const options = Array.from(host.querySelectorAll<HTMLElement>(`[data-pc-section="${view}"]`));
+            const option = view === 'month' ? options[0] : options.find((item) => item.textContent?.trim().startsWith(String(year)))!;
+            option.click();
+            expect(component.value()).toEqual([initial, new Date(year, 0, 2)]);
+
+            fixture.componentRef.setInput('disabledDates', []);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(option.getAttribute('data-p-selected')).toBe('true');
+            activateWithKey(option, 'Enter');
+            expect(component.value()).toEqual([initial]);
+        });
+
+        it.each([
+            { key: 'ArrowRight', which: 39, from: '2026-0-31', excluded: new Date(2026, 1, 1), expected: '2026-1-2' },
+            { key: 'ArrowLeft', which: 37, from: '2026-1-1', excluded: new Date(2026, 0, 31), expected: '2026-0-30' }
+        ])('moves focus with $key across calendars and skips a disabled day', async ({ key, which, from, excluded, expected }) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('numberOfMonths', 2);
+            fixture.componentRef.setInput('disabledDates', [excluded]);
+            component.writeValue(new Date(2026, 0, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            document.body.appendChild(host);
+            try {
+                const initial = host.querySelector<HTMLElement>(`[data-date="${from}"]`)!;
+                initial.tabIndex = 0;
+                initial.focus();
+                const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'which', { value: which });
+                initial.dispatchEvent(event);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe(expected);
+            } finally {
+                host.remove();
+            }
+        });
+
+        it.each([
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 1, from: '2026-4-2', excluded: [], expected: '2026-4-3' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 1, from: '2026-4-2', excluded: [new Date(2026, 4, 3)], expected: '2026-4-4' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 0, from: '2026-3-26', excluded: [], expected: '2026-3-25' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 0, from: '2026-3-26', excluded: [new Date(2026, 3, 25)], expected: '2026-3-24' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 0, from: '2026-3-25', excluded: [], maxDate: new Date(2026, 3, 30), expected: '2026-3-26' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 0, from: '2026-3-25', excluded: [new Date(2026, 3, 26)], maxDate: new Date(2026, 3, 30), expected: '2026-3-27' },
+            { key: 'ArrowRight', which: 39, group: 0, targetGroup: 0, from: '2026-3-25', excluded: [], maxDate: new Date(2026, 3, 25), expected: '2026-3-25' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 1, from: '2026-4-3', excluded: [new Date(2026, 4, 2)], minDate: new Date(2026, 4, 1), expected: '2026-4-1' },
+            { key: 'ArrowLeft', which: 37, group: 1, targetGroup: 1, from: '2026-4-3', excluded: [], minDate: new Date(2026, 4, 3), expected: '2026-4-3' },
+            { key: 'PageDown', which: 34, group: 0, targetGroup: 0, from: '2026-3-15', excluded: [], maxDate: new Date(2026, 3, 30), expected: '2026-3-15' },
+            { key: 'PageUp', which: 33, group: 1, targetGroup: 1, from: '2026-4-15', excluded: [], minDate: new Date(2026, 4, 1), expected: '2026-4-15' }
+        ])('moves focus with $key from $from to $expected (calendar $group to $targetGroup)', async ({ key, which, group, targetGroup, from, excluded, minDate, maxDate, expected }) => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('numberOfMonths', 2);
+            fixture.componentRef.setInput('firstDayOfWeek', 0);
+            fixture.componentRef.setInput('selectOtherMonths', true);
+            fixture.componentRef.setInput('minDate', minDate);
+            fixture.componentRef.setInput('maxDate', maxDate);
+            fixture.componentRef.setInput('disabledDates', excluded);
+            component.writeValue(new Date(2026, 3, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const host: HTMLElement = fixture.nativeElement;
+            document.body.appendChild(host);
+            try {
+                const calendars = host.querySelectorAll<HTMLElement>('[data-pc-section="calendar"]');
+                const initial = calendars[group].querySelector<HTMLElement>(`[data-date="${from}"]`)!;
+                const target = calendars[targetGroup].querySelector<HTMLElement>(`[data-date="${expected}"]`)!;
+                initial.tabIndex = 0;
+                initial.focus();
+                const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'which', { value: which });
+                initial.dispatchEvent(event);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(document.activeElement).toBe(target);
+                expect(target.tabIndex).toBe(0);
+                expect(initial.tabIndex).toBe(initial === target ? 0 : -1);
+            } finally {
+                host.remove();
+            }
+        });
+
+        it('updates selected and disabled month attributes', async () => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', 'month');
+            fixture.componentRef.setInput('minDate', new Date(2026, 5, 1));
+            fixture.componentRef.setInput('maxDate', new Date(2026, 8, 30));
+            component.writeValue(new Date(2026, 6, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const host: HTMLElement = fixture.nativeElement;
+            const months = host.querySelectorAll('[data-pc-section="month"]');
+            expect(months).toHaveLength(12);
+            expect(months[6].getAttribute('data-p-selected')).toBe('true');
+            expect(months[0].getAttribute('data-p-disabled')).toBe('true');
+            expect(months[7].getAttribute('data-p-disabled')).toBe('false');
+            component.writeValue(new Date(2026, 7, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(months[6].getAttribute('data-p-selected')).toBe('false');
+            expect(months[7].getAttribute('data-p-selected')).toBe('true');
+        });
+
+        it('updates selected and disabled year attributes', async () => {
+            fixture.componentRef.setInput('inline', true);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('view', 'year');
+            fixture.componentRef.setInput('minDate', new Date(2024, 0, 1));
+            fixture.componentRef.setInput('maxDate', new Date(2028, 11, 31));
+            component.writeValue(new Date(2026, 6, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const host: HTMLElement = fixture.nativeElement;
+            const years = Array.from(host.querySelectorAll('[data-pc-section="year"]'));
+            const year = (value: number) => years.find((element) => element.textContent?.trim().startsWith(String(value)))!;
+            expect(year(2026).getAttribute('data-p-selected')).toBe('true');
+            expect(year(2020).getAttribute('data-p-disabled')).toBe('true');
+            expect(year(2027).getAttribute('data-p-disabled')).toBe('false');
+            component.writeValue(new Date(2027, 6, 15));
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(year(2026).getAttribute('data-p-selected')).toBe('false');
+            expect(year(2027).getAttribute('data-p-selected')).toBe('true');
+        });
+    });
+
+    it.each(['month', 'year'])('adds today alongside another date in the same period in multiple %s view', async (view) => {
+        const today = new Date();
+        const todayAtMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const existing = new Date(today.getFullYear(), today.getMonth(), today.getDate() === 1 ? 2 : 1);
+        testComponent.inline = true;
+        testComponent.showButtonBar = true;
+        testComponent.view = view;
+        testComponent.selectionMode = 'multiple';
+        testComponent.selectedDate = [existing];
+        const onSelect = vi.spyOn(testComponent, 'onDateSelect');
+        const onTodayClick = vi.spyOn(testComponent, 'onDateTodayClick');
+        testFixture.changeDetectorRef.markForCheck();
+        await testFixture.whenStable();
+
+        testFixture.debugElement.query(By.css('button.p-datepicker-today-button')).nativeElement.click();
+        await testFixture.whenStable();
+
+        expect(testComponent.selectedDate).toEqual([existing, todayAtMidnight]);
+        expect(onSelect).toHaveBeenCalledWith(todayAtMidnight);
+        expect(onTodayClick).toHaveBeenCalledTimes(1);
+    });
+
     describe('Component Initialization', () => {
         it('should create', () => {
             expect(component).toBeTruthy();
