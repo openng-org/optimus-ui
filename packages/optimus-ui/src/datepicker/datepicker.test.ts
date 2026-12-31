@@ -1157,6 +1157,27 @@ describe('DatePicker', () => {
             expect(weekDays?.[column]).toBe('Su');
         });
 
+        it('should keep the month shown by Today when firstDayOfWeek changes', async () => {
+            const todayFixture = TestBed.createComponent(DatePicker);
+            todayFixture.componentRef.setInput('inline', true);
+            todayFixture.componentRef.setInput('showButtonBar', true);
+            await todayFixture.whenStable();
+            const picker = todayFixture.componentInstance;
+            const today = new Date();
+
+            (todayFixture.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+            (todayFixture.nativeElement.querySelector('.p-datepicker-next-button') as HTMLElement).click();
+            await todayFixture.whenStable();
+            (todayFixture.nativeElement.querySelector('.p-datepicker-buttonbar button') as HTMLElement).click();
+            await todayFixture.whenStable();
+
+            todayFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await todayFixture.whenStable();
+
+            expect(picker.months[0].month).toBe(today.getMonth());
+            expect(picker.months[0].year).toBe(today.getFullYear());
+        });
+
         it('should fall back to the locale first day of week when firstDayOfWeek is not set', () => {
             TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
 

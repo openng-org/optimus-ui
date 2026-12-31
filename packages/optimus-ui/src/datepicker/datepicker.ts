@@ -3706,7 +3706,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             selectable: true
         };
 
-        this.createMonths(date.getMonth(), date.getFullYear());
+        this.currentMonth = date.getMonth();
+        this.currentYear = date.getFullYear();
+        this.createMonths(this.currentMonth, this.currentYear);
         this.onDateSelect(event, dateMeta);
         this.onTodayClick.emit(date);
     }
