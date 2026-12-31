@@ -83,8 +83,6 @@ const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
                         [pMotionOptions]="computedMotionOptions()"
                         (pMotionOnBeforeEnter)="onBeforeEnter($event)"
                         (pMotionOnAfterEnter)="onAfterEnter($event)"
-                        (pMotionOnBeforeLeave)="onBeforeLeave($event)"
-                        (pMotionOnAfterLeave)="onAfterLeave($event)"
                         [attr.role]="role"
                         [attr.aria-labelledby]="computedAriaLabelledBy()"
                         [attr.aria-modal]="true"
@@ -324,10 +322,24 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...this.motionOptions()
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+        return {
+            ...options,
+            onBeforeLeave: (event) => {
+                if (!this.visible) {
+                    this.onBeforeLeave();
+                }
+                options.onBeforeLeave?.(event);
+            },
+            onAfterLeave: (event) => {
+                if (!this.visible && this.renderDialog()) {
+                    this.onAfterLeave();
+                }
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * Name of the close icon.
      * @group Props

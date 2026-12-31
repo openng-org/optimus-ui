@@ -97,7 +97,6 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                 [pMotionEnterActiveClass]="'p-overlay-mask-enter-active'"
                 [pMotionLeaveActiveClass]="'p-overlay-mask-leave-active'"
                 [pMotionOptions]="computedMaskMotionOptions()"
-                (pMotionOnAfterLeave)="onMaskAfterLeave()"
             >
                 <div [class]="cx('toolbar')" (click)="handleToolbarClick($event)" [pBind]="ptm('toolbar')">
                     <button [class]="cx('rotateRightButton')" (click)="rotateRight()" type="button" [attr.aria-label]="rightAriaLabel()" [pBind]="ptm('rotateRightButton')">
@@ -132,7 +131,7 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                     </button>
                 </div>
                 @if (renderPreview()) {
-                    <p-motion [visible]="previewVisible" name="p-image-original" [appear]="true" [options]="computedMotionOptions()" (onBeforeEnter)="onAnimationStart($event)" (onBeforeLeave)="onBeforeLeave()" (onAfterLeave)="onAnimationEnd($event)">
+                    <p-motion [visible]="previewVisible" name="p-image-original" [appear]="true" [options]="computedMotionOptions()" (onBeforeEnter)="onAnimationStart($event)">
                         @if (!previewTemplate && !_previewTemplate) {
                             <img
                                 [attr.src]="previewImageSrc ? previewImageSrc : src"
@@ -281,20 +280,36 @@ export class Image extends BaseComponent<ImagePassThrough> {
      */
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMaskMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('maskMotion'),
-        ...this.maskMotionOptions()
-    }));
+    computedMaskMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('maskMotion'), ...this.maskMotionOptions() };
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                this.onMaskAfterLeave();
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * The motion options.
      * @group Props
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...this.motionOptions()
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+        return {
+            ...options,
+            onBeforeLeave: (event) => {
+                this.onBeforeLeave();
+                options.onBeforeLeave?.(event);
+            },
+            onAfterLeave: (event) => {
+                this.onAnimationEnd();
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * Triggered when the preview overlay is shown.
      * @group Emits
@@ -552,6 +567,10 @@ export class Image extends BaseComponent<ImagePassThrough> {
     }
 
     onBeforeLeave() {
+        if (this.previewVisible) {
+            return;
+        }
+
         this.maskVisible = false;
         if (!this.maskMotion || !this.maskMotion.isPhaseEnabled('leave')) {
             this.onMaskAfterLeave();

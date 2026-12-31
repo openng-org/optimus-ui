@@ -61,7 +61,6 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
                         [pMotionEnterActiveClass]="fullScreen ? 'p-overlay-mask-enter-active' : ''"
                         [pMotionLeaveActiveClass]="fullScreen ? 'p-overlay-mask-leave-active' : ''"
                         [pMotionOptions]="computedMaskMotionOptions()"
-                        (pMotionOnAfterLeave)="onMaskAfterLeave()"
                         [ngClass]="cx('mask')"
                         [class]="maskClass"
                         [attr.role]="fullScreen ? 'dialog' : 'region'"
@@ -78,7 +77,6 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
                                 [pMotionOptions]="computedMotionOptions()"
                                 (pMotionOnBeforeEnter)="onBeforeEnter($event)"
                                 (pMotionOnBeforeLeave)="onBeforeLeave()"
-                                (pMotionOnAfterLeave)="onAfterLeave()"
                                 [value]="value"
                                 [activeIndex]="activeIndex"
                                 [numVisible]="numVisibleLimit || numVisible"
@@ -284,20 +282,32 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...this.motionOptions()
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                this.onAfterLeave();
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * The mask motion options.
      * @group Props
      */
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMaskMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('maskMotion'),
-        ...this.maskMotionOptions()
-    }));
+    computedMaskMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('maskMotion'), ...this.maskMotionOptions() };
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                this.onMaskAfterLeave();
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * Specifies the visibility of the mask on fullscreen mode.
      * @group Props

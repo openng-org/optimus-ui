@@ -709,7 +709,14 @@ describe('Drawer', () => {
     });
 
     describe.each([false, true])('closing shared scroll owners (another dialog open: %s)', (nested) => {
-        it.each(['Select', 'MultiSelect', 'Dialog', 'BlockUI', 'Image content', 'Image mask', 'Galleria content', 'Galleria mask'])('releases the %s lock without a leave animation', async (owner) => {
+        const animatedOwners = ['Select', 'MultiSelect', 'Dialog', 'Image content', 'Image mask', 'Galleria content', 'Galleria mask'];
+
+        it.each([
+            ...[...animatedOwners, 'BlockUI'].map((owner) => ({ owner, leave: 'disabled' })),
+            ...animatedOwners.map((owner) => ({ owner, leave: 'custom callback' })),
+            { owner: 'Image content', leave: 'custom before callback' },
+            { owner: 'Image mask', leave: 'custom before callback' }
+        ])('releases the $owner lock with $leave', async ({ owner, leave }) => {
             const dialog = nested ? TestBed.createComponent(Dialog) : null;
             if (dialog) {
                 dialog.componentRef.setInput('modal', true);
@@ -718,7 +725,9 @@ describe('Drawer', () => {
                 await expect.poll(() => !!dialog.componentInstance.container()).toBe(true);
             }
 
-            const withoutLeave = { duration: 0, leave: false } as const;
+            const beforeLeave = vi.fn();
+            const afterLeave = vi.fn();
+            const options = leave === 'disabled' ? ({ duration: 0, leave: false } as const) : { duration: 0, onBeforeLeave: beforeLeave, onAfterLeave: leave === 'custom callback' ? afterLeave : undefined };
             let open: () => void;
             let close: () => void;
             let isOpen: () => boolean;
@@ -727,16 +736,16 @@ describe('Drawer', () => {
                 const select = owner === 'Select' ? TestBed.createComponent(Select) : TestBed.createComponent(MultiSelect);
                 select.componentRef.setInput('options', ['One', 'Two']);
                 select.componentRef.setInput('overlayOptions', { mode: 'modal' });
-                select.componentRef.setInput('motionOptions', withoutLeave);
+                select.componentRef.setInput('motionOptions', options);
                 await select.whenStable();
                 const overlay = select.debugElement.query(By.directive(Overlay)).componentInstance as Overlay;
                 open = () => select.componentInstance.show();
                 close = () => select.componentInstance.hide();
-                isOpen = () => overlay.modalVisible;
+                isOpen = () => overlay.modalVisible && !!overlay.container();
             } else if (owner === 'Dialog') {
                 const child = TestBed.createComponent(Dialog);
                 child.componentRef.setInput('modal', true);
-                child.componentRef.setInput('motionOptions', withoutLeave);
+                child.componentRef.setInput('motionOptions', options);
                 open = () => child.componentRef.setInput('visible', true);
                 close = () => child.componentRef.setInput('visible', false);
                 isOpen = () => !!child.componentInstance.container();
@@ -751,21 +760,21 @@ describe('Drawer', () => {
             } else if (owner.startsWith('Image')) {
                 const image = TestBed.createComponent(Image);
                 image.componentRef.setInput('preview', true);
-                image.componentRef.setInput('motionOptions', owner === 'Image content' ? withoutLeave : { duration: 0 });
-                image.componentRef.setInput('maskMotionOptions', owner === 'Image mask' ? withoutLeave : { duration: 0 });
+                image.componentRef.setInput('motionOptions', owner === 'Image content' ? options : { duration: 0 });
+                image.componentRef.setInput('maskMotionOptions', owner === 'Image mask' ? options : { duration: 0 });
                 await image.whenStable();
                 open = () => image.componentInstance.onImageClick();
                 close = () => image.componentInstance.closeButton!.nativeElement.click();
-                isOpen = () => !!image.componentInstance.closeButton?.nativeElement;
+                isOpen = () => !!image.componentInstance.closeButton?.nativeElement && !!image.componentInstance.wrapper;
             } else {
                 const gallery = TestBed.createComponent(Galleria);
                 gallery.componentRef.setInput('fullScreen', true);
                 gallery.componentRef.setInput('value', ['One']);
-                gallery.componentRef.setInput('motionOptions', owner === 'Galleria content' ? withoutLeave : { duration: 0 });
-                gallery.componentRef.setInput('maskMotionOptions', owner === 'Galleria mask' ? withoutLeave : { duration: 0 });
+                gallery.componentRef.setInput('motionOptions', owner === 'Galleria content' ? options : { duration: 0 });
+                gallery.componentRef.setInput('maskMotionOptions', owner === 'Galleria mask' ? options : { duration: 0 });
                 open = () => gallery.componentRef.setInput('visible', true);
                 close = () => gallery.componentRef.setInput('visible', false);
-                isOpen = () => gallery.componentInstance.renderMask();
+                isOpen = () => gallery.componentInstance.renderMask() && !!gallery.componentInstance.mask?.isConnected;
             }
 
             for (let cycle = 0; cycle < 2; cycle++) {
@@ -775,6 +784,13 @@ describe('Drawer', () => {
                 close();
                 await expect.poll(isOpen).toBe(false);
                 expect(document.body.classList.contains('p-overflow-hidden')).toBe(nested);
+            }
+
+            if (leave !== 'disabled') {
+                expect(beforeLeave).toHaveBeenCalledTimes(2);
+                if (leave === 'custom callback') {
+                    expect(afterLeave).toHaveBeenCalledTimes(2);
+                }
             }
 
             if (dialog) {

@@ -270,10 +270,22 @@ export class Overlay extends BaseComponent {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...(this.motionOptions() || this.overlayOptions?.motionOptions)
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...(this.motionOptions() || this.overlayOptions?.motionOptions) };
+        const afterLeave = options.onAfterLeave;
+        return {
+            ...options,
+            onAfterLeave:
+                afterLeave &&
+                ((event) => {
+                    if (!this.visible) {
+                        this.finishLeave();
+                    }
+
+                    afterLeave(event);
+                })
+        };
+    });
     /**
      * This EventEmitter is used to notify changes in the visibility state of a component.
      * @param {Boolean} boolean - Value of visibility as boolean.
