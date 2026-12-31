@@ -197,6 +197,72 @@ describe('InputNumber', () => {
         fixture.detectChanges();
     });
 
+    it.each([
+        { affix: 'suffix', text: ' km', edge: '{End}', method: 'type', key: '5', expected: 125 },
+        { affix: 'suffix', text: '%', edge: '{End}', method: 'paste', key: '5', expected: 125 },
+        { affix: 'suffix', text: ' km ', edge: '{End}', method: 'paste', key: '5', expected: 125 },
+        { affix: 'prefix', text: 'Rs ', edge: '{Home}', method: 'type', key: '5', expected: 512 },
+        { affix: 'prefix', text: 'Rs ', edge: '{Home}', method: 'paste', key: '5', expected: 512 },
+        { affix: 'prefix', text: 'Rs ', edge: '{Home}', method: 'type', key: '-', expected: -12 }
+    ])('inserts $key inside the editable boundary with $affix "$text" via $method', async ({ affix, text, edge, method, key, expected }) => {
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.componentRef.setInput(affix, text);
+        component.writeValue(12);
+        fixture.detectChanges();
+
+        const input = component.input.nativeElement;
+        const updateModel = vi.fn();
+        component.registerOnChange(updateModel);
+        input.focus();
+        await fixture.whenStable();
+        await userEvent.keyboard(edge);
+        expect(input.selectionStart).toBe(edge === '{Home}' ? 0 : input.value.length);
+
+        if (method === 'paste') {
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', key);
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+        } else {
+            await userEvent.keyboard(key);
+        }
+        fixture.detectChanges();
+
+        expect.soft(input.value).toBe(component.formatValue(expected));
+        expect.soft(updateModel).toHaveBeenLastCalledWith(expected);
+        input.blur();
+        await fixture.whenStable();
+        expect(input.value).toBe(component.formatValue(expected));
+    });
+
+    it.each([
+        { affix: 'suffix', text: ' km', edited: '12 km5', commit: 'blur', expected: 125 },
+        { affix: 'suffix', text: '%', edited: '12%5', commit: '{Enter}', expected: 125 },
+        { affix: 'prefix', text: 'Rs ', edited: '5Rs 12', commit: '{Tab}', expected: 512 },
+        { affix: 'suffix', text: '12', edited: '12512', commit: 'blur', expected: 125 }
+    ])('commits a browser edit with $affix "$text" via $commit', async ({ affix, text, edited, commit, expected }) => {
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.componentRef.setInput(affix, text);
+        component.writeValue(6);
+        fixture.detectChanges();
+
+        const input = component.input.nativeElement;
+        const updateModel = vi.fn();
+        component.registerOnChange(updateModel);
+        input.focus();
+        await fixture.whenStable();
+        input.value = edited;
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
+        if (commit === 'blur') {
+            input.blur();
+        } else {
+            await userEvent.keyboard(commit);
+        }
+        await fixture.whenStable();
+
+        expect.soft(updateModel).toHaveBeenLastCalledWith(expected);
+        expect(input.value).toBe(component.formatValue(expected));
+    });
+
     describe('Selection replacement cursor', () => {
         it.each([
             { affix: 'prefix', value: 12, start: 1, end: 2, key: '1', caret: 4, edited: 11, continued: 115 },

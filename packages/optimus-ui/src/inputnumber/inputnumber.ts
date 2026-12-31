@@ -714,14 +714,18 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return '';
     }
 
-    parseValue(text: any, localized = this.format, displayedModel?: Nullable<number>) {
+    parseValue(text: any, localized = this.format, displayedModel?: Nullable<number>): any {
+        return this.parseInputValue(text, localized, displayedModel);
+    }
+
+    private parseInputValue(text: string, localized: boolean, displayedModel?: Nullable<number>, allowMisplacedAffix = false) {
         let filteredText = text.trim();
 
         if (localized) {
             const suffix = this.suffix;
             const prefix = this.prefix;
-            const suffixRegex = this.getParseAffix(suffix, this._suffix, 'suffix', displayedModel);
-            const prefixRegex = this.getParseAffix(prefix, this._prefix, 'prefix', displayedModel);
+            const suffixRegex = this.getParseAffix(suffix, this._suffix, 'suffix', displayedModel, allowMisplacedAffix);
+            const prefixRegex = this.getParseAffix(prefix, this._prefix, 'prefix', displayedModel, allowMisplacedAffix);
             const currencyRegex = this._currency ? new RegExp(this._currency as RegExp | string, '') : /(?:)/;
 
             filteredText = (prefix || suffix ? filteredText : text).replace(suffixRegex, '').replace(prefixRegex, '').trim().replace(/\s/g, '').replace(currencyRegex, '').replace(this._group, '').replace(this._decimal, '.');
@@ -744,11 +748,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return null;
     }
 
-    private getParseAffix(configured: string | undefined, fallback: RegExp | string | null | undefined, boundary: 'prefix' | 'suffix', model: Nullable<number>): RegExp {
+    private getParseAffix(configured: string | undefined, fallback: RegExp | string | null | undefined, boundary: 'prefix' | 'suffix', model: Nullable<number>, allowMisplacedAffix: boolean): RegExp {
         if (this.isOmittedAffix(configured, model)) {
             return /(?:)/;
         }
-        if (!configured) {
+        if (!configured || allowMisplacedAffix) {
             return new RegExp(fallback ?? '', '');
         }
 
@@ -757,7 +761,12 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     private parseCommittedValue(text: string) {
         const value = this.parseValue(text, this.format, this.value);
-        return !this.format && value === null ? this.parseValue(text, true) : value;
+        if (value !== null) {
+            return value;
+        }
+
+        // Autofill and other direct edits can leave configured affixes outside their usual position.
+        return this.format ? this.parseInputValue(text, true, this.value, true) : this.parseValue(text, true);
     }
 
     repeat(event: Event, interval: number | null, dir: number) {
@@ -1195,17 +1204,28 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
             return;
         }
 
-        let selectionStart: any = this.input?.nativeElement.selectionStart;
-        let selectionEnd: any = this.input?.nativeElement.selectionEnd;
-        let inputValue = this.input?.nativeElement.value.trim();
+        const input = this.input.nativeElement;
+        const inputValue = input.value;
+        const bounds = this.getEditableBounds(inputValue);
+        let selectionStart = input.selectionStart ?? 0;
+        let selectionEnd = input.selectionEnd ?? 0;
+
+        if (selectionStart === selectionEnd) {
+            const caret = Math.max(bounds.start, Math.min(selectionStart, bounds.end));
+            if (caret !== selectionStart) {
+                input.setSelectionRange(caret, caret);
+                selectionStart = selectionEnd = caret;
+            }
+        }
+
         const { decimalCharIndex, minusCharIndex, suffixCharIndex, currencyCharIndex } = this.getCharIndexes(inputValue);
         let newValueStr;
 
         if (sign.isMinusSign) {
-            if (selectionStart === 0) {
+            if (selectionStart === 0 || selectionStart === bounds.start) {
                 newValueStr = inputValue;
-                if (minusCharIndex === -1 || selectionEnd !== 0) {
-                    newValueStr = this.insertText(inputValue, text, 0, selectionEnd);
+                if (minusCharIndex === -1 || selectionEnd !== selectionStart) {
+                    newValueStr = this.insertText(inputValue, text, selectionStart, selectionEnd);
                 }
 
                 this.updateValue(event, newValueStr, text, 'insert');
