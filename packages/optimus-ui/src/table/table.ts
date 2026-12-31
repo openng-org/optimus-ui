@@ -3950,7 +3950,8 @@ export class SortIcon extends BaseComponent {
     host: {
         '[class]': "cx('selectableRow')",
         '[tabindex]': 'setRowTabIndex()',
-        '[attr.data-p-selectable-row]': 'true'
+        '[attr.data-p-selectable-row]': 'true',
+        '[attr.data-p-disabled]': '!isEnabled()'
     },
     providers: [TableStyle]
 })
@@ -3985,14 +3986,40 @@ export class SelectableRow extends BaseComponent {
                 return 0;
             }
 
-            if (this.dataTable.anchorRowIndex == null) {
-                const pageRowIndex = this.getPageRowIndex();
-
-                return pageRowIndex === null || pageRowIndex === 0 ? 0 : -1;
+            if (this.dataTable.anchorRowIndex == null || !this.isRenderedRowIndex(this.dataTable.anchorRowIndex)) {
+                return this.getPageRowIndex() === null || this.isFirstEnabledRow() ? 0 : -1;
             }
 
             return this.dataTable.anchorRowIndex === this.index ? 0 : -1;
         }
+    }
+
+    isRenderedRowIndex(rowIndex: number) {
+        const pageRowIndex = rowIndex - this.getPageOffset();
+        const data = this.dataTable.processedData;
+        let length = data?.length ?? 0;
+
+        if (data && this.dataTable.paginator) {
+            const first = this.dataTable.lazy ? 0 : <number>this.dataTable.first;
+
+            length = Math.max(0, Math.min(length - first, <number>this.dataTable.rows));
+        }
+
+        return pageRowIndex >= 0 && pageRowIndex < length;
+    }
+
+    isFirstEnabledRow() {
+        let row = this.el.nativeElement.previousElementSibling;
+
+        while (row) {
+            if (getAttribute(row, 'data-p-selectable-row') === true && getAttribute(row, 'data-p-disabled') === false) {
+                return false;
+            }
+
+            row = row.previousElementSibling;
+        }
+
+        return this.isEnabled();
     }
 
     onInit() {
@@ -4206,8 +4233,6 @@ export class SelectableRow extends BaseComponent {
     }
 
     focusRowChange(firstFocusableRow, currentFocusedRow) {
-        firstFocusableRow.tabIndex = '-1';
-        currentFocusedRow.tabIndex = '0';
         DomHandler.focus(currentFocusedRow);
     }
 
