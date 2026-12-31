@@ -1232,7 +1232,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
     }
 
     onChanges(simpleChange: SimpleChanges) {
-        if (simpleChange.totalRecords && (simpleChange.totalRecords.firstChange || simpleChange.value || !this.hasFilter())) {
+        if (simpleChange.totalRecords && (simpleChange.totalRecords.firstChange || simpleChange.value || !this.filteredValue())) {
             this.initialTotalRecords.set(simpleChange.totalRecords.currentValue);
         }
 

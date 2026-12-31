@@ -4595,6 +4595,54 @@ describe('Table totalRecords bound together with new rows', () => {
     });
 });
 
+describe('Table totalRecords with a column filter and no filter value', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows()" [totalRecords]="totalRecords()" [paginator]="true" [rows]="10">
+                <ng-template #header>
+                    <tr>
+                        <th>
+                            <p-columnFilter type="numeric" field="id" display="menu"></p-columnFilter>
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestTotalRecordsColumnFilterComponent {
+        rows = signal([{ id: 1 }]);
+        totalRecords = signal(100);
+    }
+
+    it('should keep the new totalRecords when the rows change later', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTotalRecordsColumnFilterComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestTotalRecordsColumnFilterComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const table: Table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+
+        fixture.componentInstance.totalRecords.set(200);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.componentInstance.rows.set([{ id: 2 }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(table._totalRecords()).toBe(200);
+    });
+});
+
 describe('Table clear() with a totalRecords that follows onFilter', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
