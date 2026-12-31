@@ -1251,28 +1251,35 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 this.createWeekDays();
                 if (this.initialized()) {
                     const activeElement = this.document.activeElement as HTMLElement | null;
-                    const focusKey = activeElement && this.contentViewChild()?.nativeElement.contains(activeElement) ? activeElement.getAttribute('data-date') : null;
+                    const focusInContent = !!activeElement && !!this.contentViewChild()?.nativeElement.contains(activeElement);
+                    const focusKey = focusInContent ? activeElement!.getAttribute('data-date') : null;
+                    const focusIndex = focusInContent && !focusKey ? getFocusableElements(this.contentViewChild()!.nativeElement).indexOf(activeElement!) : -1;
 
                     this.createMonths(this.currentMonth(), this.currentYear());
 
-                    if (focusKey) {
+                    if (this.contentViewChild()) {
+                        this.preventFocus.set(true);
                         afterNextRender(
                             () => {
                                 const contentEl = this.contentViewChild()?.nativeElement;
-                                const cell = <any>findSingle(contentEl, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
+                                const cell = focusKey ? <any>findSingle(contentEl, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`) : null;
 
                                 if (cell) {
                                     find(contentEl, '.p-datepicker-calendar td span[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
                                     cell.tabIndex = '0';
                                     cell.focus();
                                 } else {
+                                    this.preventFocus.set(!focusKey);
                                     this.initFocusableCell();
+
+                                    if (focusIndex > -1 && !activeElement!.isConnected) {
+                                        (<HTMLElement | undefined>getFocusableElements(contentEl)[focusIndex])?.focus();
+                                    }
                                 }
+                                this.preventFocus.set(false);
                             },
                             { injector: this.injector }
                         );
-                    } else {
-                        this.initFocusableCellAfterRender();
                     }
                 }
             });

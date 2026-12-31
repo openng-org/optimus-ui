@@ -1799,6 +1799,67 @@ describe('DatePicker', () => {
             focusFixture.destroy();
         });
 
+        it('should keep the focus on the time picker when firstDayOfWeek changes', async () => {
+            const popupFixture = TestBed.createComponent(DatePicker);
+            popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            popupFixture.componentRef.setInput('showTime', true);
+            popupFixture.autoDetectChanges();
+            document.body.appendChild(popupFixture.nativeElement);
+            await popupFixture.whenStable();
+            (popupFixture.nativeElement.querySelector('input') as HTMLInputElement).focus();
+            await vi.waitFor(() => expect(popupFixture.componentInstance.overlay()?.querySelector('.p-datepicker-calendar td span[tabindex="0"]')).toBeTruthy());
+            const hourButton = popupFixture.componentInstance.overlay()!.querySelector('.p-datepicker-hour-picker button') as HTMLElement;
+            hourButton.focus();
+            expect(document.activeElement).toBe(hourButton);
+
+            popupFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await popupFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            expect(document.activeElement).toBe(hourButton);
+            expect(popupFixture.componentInstance.overlay()!.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length).toBe(1);
+            popupFixture.destroy();
+        });
+
+        it('should keep the focus on the navigator button when firstDayOfWeek changes', async () => {
+            const popupFixture = TestBed.createComponent(DatePicker);
+            popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            popupFixture.autoDetectChanges();
+            document.body.appendChild(popupFixture.nativeElement);
+            await popupFixture.whenStable();
+            (popupFixture.nativeElement.querySelector('input') as HTMLInputElement).focus();
+            await vi.waitFor(() => expect(popupFixture.componentInstance.overlay()?.querySelector('.p-datepicker-calendar td span[tabindex="0"]')).toBeTruthy());
+            (popupFixture.componentInstance.overlay()!.querySelector('.p-datepicker-next-button') as HTMLElement).focus();
+
+            popupFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await popupFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            expect(document.activeElement).toBe(popupFixture.componentInstance.overlay()!.querySelector('.p-datepicker-next-button'));
+            expect(popupFixture.componentInstance.overlay()!.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length).toBe(1);
+            popupFixture.destroy();
+        });
+
+        it('should keep a date cell in the tab order when firstDayOfWeek changes while the input has the focus', async () => {
+            const popupFixture = TestBed.createComponent(DatePicker);
+            popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            popupFixture.autoDetectChanges();
+            document.body.appendChild(popupFixture.nativeElement);
+            await popupFixture.whenStable();
+            const input = popupFixture.nativeElement.querySelector('input') as HTMLInputElement;
+            input.focus();
+            await vi.waitFor(() => expect(popupFixture.componentInstance.overlay()?.querySelector('.p-datepicker-calendar td span[tabindex="0"]')).toBeTruthy());
+            expect(document.activeElement).toBe(input);
+
+            popupFixture.componentRef.setInput('firstDayOfWeek', 3);
+            await popupFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            expect(document.activeElement).toBe(input);
+            expect(popupFixture.componentInstance.overlay()!.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length).toBe(1);
+            popupFixture.destroy();
+        });
+
         it('should fall back to the locale first day of week when firstDayOfWeek is not set', () => {
             TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
 
