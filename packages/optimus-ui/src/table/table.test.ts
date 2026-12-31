@@ -4846,6 +4846,55 @@ describe('Table frozen rows under a header that appears later', () => {
     });
 });
 
+describe('Table frozen rows without ResizeObserver', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" [frozenValue]="frozenRows" [scrollable]="true" scrollHeight="200px">
+                <ng-template #header>
+                    <tr>
+                        <th>Id</th>
+                    </tr>
+                </ng-template>
+                <ng-template #frozenbody let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.id }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenRowsNoResizeObserverComponent {
+        rows = [{ id: 2 }, { id: 3 }];
+        frozenRows = [{ id: 1 }];
+    }
+
+    const resizeObserver = globalThis.ResizeObserver;
+
+    afterEach(() => (globalThis.ResizeObserver = resizeObserver));
+
+    it('should render the frozen rows', async () => {
+        delete (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenRowsNoResizeObserverComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestFrozenRowsNoResizeObserverComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const cells = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim());
+        expect(cells).toEqual(['1', '2', '3']);
+    });
+});
+
 describe('Table column filter keyboard', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
