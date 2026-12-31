@@ -1647,7 +1647,10 @@ describe('PanelMenu', () => {
 })
 class TestLeafRootPanelMenuComponent {
     model: MenuItem[] = [{ label: 'Shipments' }, { label: 'Orders', items: [{ label: 'Pending' }] }];
-    pt = { header: ({ context }) => ({ 'data-active': String(context.active) }) };
+    pt = {
+        header: ({ context }) => ({ 'data-active': String(context.active) }),
+        item: ({ context }) => ({ 'data-active': String(context.active) })
+    };
 }
 
 describe('PanelMenu root item without children', () => {
@@ -1736,6 +1739,26 @@ describe('PanelMenu root item without children', () => {
 
         expect(headers()[0].nativeElement.getAttribute('data-active')).toBe('false');
         expect(headers()[1].nativeElement.getAttribute('data-active')).toBe('true');
+    });
+
+    it('should pass active only for an expanded nested item with children to the pass-through options', async () => {
+        fixture.componentInstance.model = [{ label: 'Orders', expanded: true, items: [{ label: 'Pending' }, { label: 'Archive', items: [{ label: 'Old' }] }] }];
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+
+        const treeItem = (label: string) => fixture.nativeElement.querySelector(`li[role="treeitem"][aria-label="${label}"]`) as HTMLElement;
+
+        for (const label of ['Pending', 'Archive']) {
+            (treeItem(label).querySelector(':scope > .p-panelmenu-item-content') as HTMLElement).click();
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+        }
+
+        expect(treeItem('Pending').getAttribute('data-active')).toBe('false');
+        expect(treeItem('Archive').getAttribute('data-active')).toBe('true');
     });
 });
 

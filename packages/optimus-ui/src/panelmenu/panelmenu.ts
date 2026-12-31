@@ -280,7 +280,7 @@ export class PanelMenuSub extends BaseComponent {
             context: {
                 item: processedItem.item,
                 index,
-                active: this.isItemActive(processedItem),
+                active: this.isItemGroup(processedItem) && this.isItemActive(processedItem),
                 focused: this.isItemFocused(processedItem),
                 disabled: this.isItemDisabled(processedItem)
             }
