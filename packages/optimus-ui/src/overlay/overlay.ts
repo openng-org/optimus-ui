@@ -166,13 +166,13 @@ export class Overlay extends BaseComponent {
         this._target = value;
     }
     /**
-     * The autoZIndex determines whether to automatically manage layering. Its default value is 'false'.
-     * @defaultValue false
+     * The autoZIndex determines whether to automatically manage layering. Its default value is 'true'.
+     * @defaultValue true
      * @group Props
      */
     @Input() get autoZIndex(): boolean {
         const value = this._autoZIndex ?? this.overlayOptions?.autoZIndex;
-        return value === undefined ? true : value;
+        return value == null ? true : value;
     }
     set autoZIndex(value: boolean | undefined) {
         this._autoZIndex = value;
