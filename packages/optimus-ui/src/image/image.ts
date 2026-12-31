@@ -30,7 +30,7 @@ import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
 import { EyeIcon, RefreshIcon, SearchMinusIcon, SearchPlusIcon, TimesIcon, UndoIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { Motion, MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Nullable } from '@openng/optimus-ui/ts-helpers';
 import { ImageImageTemplateContext, ImagePassThrough, ImagePreviewTemplateContext } from '@openng/optimus-ui/types/image';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -475,8 +475,13 @@ export class Image extends BaseComponent<ImagePassThrough> {
         });
     }
 
+    @ViewChild('mask', { read: MotionDirective }) private maskMotion?: MotionDirective;
+    @ViewChild(Motion) private previewMotion?: Motion;
+    private maskLeaveFinished = false;
+
     onImageClick() {
         if (this.preview) {
+            this.maskLeaveFinished = false;
             this.maskVisible = true;
             this.previewVisible = true;
             this.renderMask.set(true);
@@ -548,16 +553,32 @@ export class Image extends BaseComponent<ImagePassThrough> {
 
     onBeforeLeave() {
         this.maskVisible = false;
+        if (!this.maskMotion || !this.maskMotion.isPhaseEnabled('leave')) {
+            this.onMaskAfterLeave();
+        }
     }
 
     onAnimationEnd() {
-        this.renderPreview.set(false);
+        if (!this.previewVisible) {
+            this.renderPreview.set(false);
+            this.finishClose();
+        }
     }
 
     onMaskAfterLeave() {
-        if (!this.renderPreview()) {
-            this.renderMask.set(false);
+        if (this.maskVisible) {
+            return;
         }
+        this.maskLeaveFinished = true;
+        this.finishClose();
+    }
+
+    private finishClose() {
+        if (!this.maskLeaveFinished || this.renderPreview() || (!this.renderMask() && !this.wrapper)) {
+            return;
+        }
+
+        this.renderMask.set(false);
         ZIndexUtils.clear(this.wrapper);
         this.container = null;
         this.wrapper = null;
@@ -599,7 +620,15 @@ export class Image extends BaseComponent<ImagePassThrough> {
     }
 
     closePreview(): void {
+        if (!this.previewVisible) {
+            return;
+        }
+
         this.previewVisible = false;
+        if (!this.previewMotion || !this.previewMotion.isPhaseEnabled('leave')) {
+            this.onBeforeLeave();
+            this.onAnimationEnd();
+        }
     }
 
     imageError(event: Event) {

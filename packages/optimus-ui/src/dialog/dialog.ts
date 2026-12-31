@@ -1,6 +1,7 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
     AfterContentInit,
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -35,7 +36,7 @@ import { Button, ButtonProps } from '@openng/optimus-ui/button';
 import { blockBodyScroll, DomHandler, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
 import { TimesIcon, WindowMaximizeIcon, WindowMinimizeIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { DialogPassThrough } from '@openng/optimus-ui/types/dialog';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -384,8 +385,20 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.maskVisible = true;
             this.renderMask.set(true);
             this.renderDialog.set(true);
+        } else if (!this._visible && this.renderDialog() && this.dialogMotion?.isPhaseEnabled('leave') === false) {
+            afterNextRender(
+                () => {
+                    if (!this.visible && this.renderDialog()) {
+                        this.onBeforeLeave();
+                        this.onAfterLeave();
+                    }
+                },
+                { injector: this.injector }
+            );
         }
     }
+
+    @ViewChild('container', { read: MotionDirective }) private dialogMotion?: MotionDirective;
     /**
      * Inline style of the component.
      * @group Props

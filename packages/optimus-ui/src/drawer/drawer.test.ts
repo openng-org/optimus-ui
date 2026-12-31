@@ -10,6 +10,8 @@ import { Dialog } from '@openng/optimus-ui/dialog';
 import { unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { Galleria, GalleriaModule } from '@openng/optimus-ui/galleria';
 import { Image } from '@openng/optimus-ui/image';
+import { MultiSelect } from '@openng/optimus-ui/multiselect';
+import { Select } from '@openng/optimus-ui/select';
 import { Overlay } from '@openng/optimus-ui/overlay';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { onTestFinished } from 'vitest';
@@ -240,7 +242,7 @@ describe('Drawer', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [Drawer, BlockUI, DatePicker, Dialog, GalleriaModule, Image, Overlay, PrimeTemplate],
+            imports: [Drawer, BlockUI, DatePicker, Dialog, GalleriaModule, Image, MultiSelect, Overlay, PrimeTemplate, Select],
             declarations: [
                 TestDrawerBasicComponent,
                 TestDrawerTemplatesComponent,
@@ -685,6 +687,102 @@ describe('Drawer', () => {
         expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
         await close();
         expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    it.each(['finish', 'cancel'] as const)('waits for the BlockUI leave animation to %s', async (outcome) => {
+        const block = TestBed.createComponent(BlockUI);
+        block.componentRef.setInput('blocked', true);
+        await block.whenStable();
+        const mask: HTMLElement = block.nativeElement;
+        addTestMaskLeaveAnimation(mask);
+
+        block.componentRef.setInput('blocked', false);
+        await block.whenStable();
+        const leave = mask.getAnimations().find((animation) => animation instanceof CSSAnimation && animation.animationName === 'drawer-test-mask-leave')!;
+        expect(leave).toBeDefined();
+        expect(mask.isConnected).toBe(true);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        leave[outcome]();
+        await expect.poll(() => mask.isConnected).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
+    describe.each([false, true])('closing shared scroll owners (another dialog open: %s)', (nested) => {
+        it.each(['Select', 'MultiSelect', 'Dialog', 'BlockUI', 'Image content', 'Image mask', 'Galleria content', 'Galleria mask'])('releases the %s lock without a leave animation', async (owner) => {
+            const dialog = nested ? TestBed.createComponent(Dialog) : null;
+            if (dialog) {
+                dialog.componentRef.setInput('modal', true);
+                dialog.componentRef.setInput('motionOptions', { duration: 0 });
+                dialog.componentRef.setInput('visible', true);
+                await expect.poll(() => !!dialog.componentInstance.container()).toBe(true);
+            }
+
+            const withoutLeave = { duration: 0, leave: false } as const;
+            let open: () => void;
+            let close: () => void;
+            let isOpen: () => boolean;
+
+            if (owner === 'Select' || owner === 'MultiSelect') {
+                const select = owner === 'Select' ? TestBed.createComponent(Select) : TestBed.createComponent(MultiSelect);
+                select.componentRef.setInput('options', ['One', 'Two']);
+                select.componentRef.setInput('overlayOptions', { mode: 'modal' });
+                select.componentRef.setInput('motionOptions', withoutLeave);
+                await select.whenStable();
+                const overlay = select.debugElement.query(By.directive(Overlay)).componentInstance as Overlay;
+                open = () => select.componentInstance.show();
+                close = () => select.componentInstance.hide();
+                isOpen = () => overlay.modalVisible;
+            } else if (owner === 'Dialog') {
+                const child = TestBed.createComponent(Dialog);
+                child.componentRef.setInput('modal', true);
+                child.componentRef.setInput('motionOptions', withoutLeave);
+                open = () => child.componentRef.setInput('visible', true);
+                close = () => child.componentRef.setInput('visible', false);
+                isOpen = () => !!child.componentInstance.container();
+            } else if (owner === 'BlockUI') {
+                const block = TestBed.createComponent(BlockUI);
+                const element: HTMLElement = block.nativeElement;
+                block.componentRef.setInput('unstyled', true);
+                await block.whenStable();
+                open = () => block.componentRef.setInput('blocked', true);
+                close = () => block.componentRef.setInput('blocked', false);
+                isOpen = () => element.style.display === 'flex';
+            } else if (owner.startsWith('Image')) {
+                const image = TestBed.createComponent(Image);
+                image.componentRef.setInput('preview', true);
+                image.componentRef.setInput('motionOptions', owner === 'Image content' ? withoutLeave : { duration: 0 });
+                image.componentRef.setInput('maskMotionOptions', owner === 'Image mask' ? withoutLeave : { duration: 0 });
+                await image.whenStable();
+                open = () => image.componentInstance.onImageClick();
+                close = () => image.componentInstance.closeButton!.nativeElement.click();
+                isOpen = () => !!image.componentInstance.closeButton?.nativeElement;
+            } else {
+                const gallery = TestBed.createComponent(Galleria);
+                gallery.componentRef.setInput('fullScreen', true);
+                gallery.componentRef.setInput('value', ['One']);
+                gallery.componentRef.setInput('motionOptions', owner === 'Galleria content' ? withoutLeave : { duration: 0 });
+                gallery.componentRef.setInput('maskMotionOptions', owner === 'Galleria mask' ? withoutLeave : { duration: 0 });
+                open = () => gallery.componentRef.setInput('visible', true);
+                close = () => gallery.componentRef.setInput('visible', false);
+                isOpen = () => gallery.componentInstance.renderMask();
+            }
+
+            for (let cycle = 0; cycle < 2; cycle++) {
+                open();
+                await expect.poll(isOpen).toBe(true);
+                await expect.poll(() => document.body.classList.contains('p-overflow-hidden')).toBe(true);
+                close();
+                await expect.poll(isOpen).toBe(false);
+                expect(document.body.classList.contains('p-overflow-hidden')).toBe(nested);
+            }
+
+            if (dialog) {
+                dialog.componentRef.setInput('visible', false);
+                await expect.poll(() => dialog.componentInstance.container()).toBeNull();
+                expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            }
+        });
     });
 
     it('releases the Galleria scroll lock when fullscreen is turned off while visible', async () => {

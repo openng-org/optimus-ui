@@ -8,7 +8,7 @@ import { Overlay } from './overlay';
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 describe('Overlay', () => {
-    it.each(['visibleChange', 'onShow'] as const)('releases the scroll lock when a modal overlay is destroyed during %s', async (event) => {
+    it.each(['onBeforeShow', 'visibleChange', 'onShow'] as const)('releases the scroll lock when a modal overlay is destroyed during %s', async (event) => {
         await TestBed.configureTestingModule({
             imports: [Overlay],
             providers: [provideZonelessChangeDetection()]
@@ -24,9 +24,8 @@ describe('Overlay', () => {
         });
         const subscription = overlay[event].subscribe(destroy);
         try {
-            overlay.show();
-
-            expect(destroy).toHaveBeenCalledOnce();
+            fixture.componentRef.setInput('visible', true);
+            await expect.poll(() => destroy).toHaveBeenCalledOnce();
             expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
         } finally {
             unblockBodyScroll(overlay);

@@ -33,7 +33,7 @@ import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, TimesIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Ripple } from '@openng/optimus-ui/ripple';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { GalleriaCaptionTemplateContext, GalleriaIndicatorTemplateContext, GalleriaItemTemplateContext, GalleriaPassThrough, GalleriaResponsiveOptions, GalleriaThumbnailTemplateContext } from '@openng/optimus-ui/types/galleria';
@@ -54,6 +54,7 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
             <div #container>
                 @if (renderMask()) {
                     <div
+                        #mask
                         [pBind]="ptm('mask')"
                         [pMotion]="maskVisible"
                         [pMotionAppear]="true"
@@ -69,6 +70,7 @@ const GALLERIA_INSTANCE = new InjectionToken<Galleria>('GALLERIA_INSTANCE');
                     >
                         @if (renderContent()) {
                             <div
+                                #galleryContent
                                 pGalleriaContent
                                 [pMotion]="visible"
                                 [pMotionAppear]="true"
@@ -307,11 +309,13 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
         this._visible = visible;
 
         if (this._visible && !this.maskVisible) {
+            this.maskLeaveFinished = false;
             this.maskVisible = true;
             this.renderMask.set(true);
             this.renderContent.set(true);
         } else if (!this._visible && this.maskVisible) {
             this.maskVisible = false;
+            this.finishSkippedLeave();
         }
     }
 
@@ -331,6 +335,9 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     @Output() visibleChange: EventEmitter<boolean> = new EventEmitter<boolean>();
 
     @ViewChild('container') container: ElementRef | undefined;
+    @ViewChild('mask', { read: MotionDirective }) private maskMotion?: MotionDirective;
+    @ViewChild('galleryContent', { read: MotionDirective }) private contentMotion?: MotionDirective;
+    private maskLeaveFinished = false;
 
     _visible: boolean = false;
 
@@ -515,13 +522,47 @@ export class Galleria extends BaseComponent<GalleriaPassThrough> {
     }
 
     onAfterLeave() {
+        if (this.visible) {
+            return;
+        }
+
         this.disableModality();
         this.renderContent.set(false);
+        if (this.maskLeaveFinished) {
+            this.renderMask.set(false);
+        }
     }
 
     onMaskAfterLeave() {
+        if (this.visible) {
+            return;
+        }
+
+        this.maskLeaveFinished = true;
         if (!this.renderContent()) {
             this.renderMask.set(false);
+        }
+    }
+
+    private finishSkippedLeave() {
+        const contentSkipped = this.contentMotion?.isPhaseEnabled('leave') !== true;
+        const maskSkipped = this.maskMotion?.isPhaseEnabled('leave') !== true;
+        if (this.fullScreen && (contentSkipped || maskSkipped)) {
+            afterNextRender(
+                () => {
+                    if (this.visible || !this.renderMask()) {
+                        return;
+                    }
+
+                    if (contentSkipped && this.renderContent()) {
+                        this.onAfterLeave();
+                    }
+                    if (maskSkipped) {
+                        this.onMaskAfterLeave();
+                    }
+                },
+                { injector: this.injector }
+            );
         }
     }
 

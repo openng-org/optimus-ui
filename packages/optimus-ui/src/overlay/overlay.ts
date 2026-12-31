@@ -1,10 +1,12 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     computed,
     ContentChild,
     ContentChildren,
+    DestroyRef,
     ElementRef,
     EventEmitter,
     inject,
@@ -26,7 +28,7 @@ import { OverlayModeType, OverlayOnBeforeHideEvent, OverlayOnBeforeShowEvent, Ov
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
 import { blockBodyScroll, ConnectedOverlayScrollHandler, unblockBodyScroll } from '@openng/optimus-ui/dom';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { Motion, MotionModule } from '@openng/optimus-ui/motion';
 import { Subscription } from 'rxjs';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { ObjectUtils, ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -96,6 +98,8 @@ export class Overlay extends BaseComponent {
 
         if (this._visible && !this.modalVisible) {
             this.modalVisible = true;
+        } else if (!this._visible) {
+            this.scheduleLeaveCleanup();
         }
     }
     /**
@@ -352,6 +356,9 @@ export class Overlay extends BaseComponent {
     @Output() onAfterLeave: EventEmitter<MotionEvent> = new EventEmitter<MotionEvent>();
 
     @ViewChild('overlay') overlayViewChild: ElementRef | undefined;
+    @ViewChild(Motion) private overlayMotion?: Motion;
+
+    private readonly destroyRef = inject(DestroyRef);
 
     @ViewChild('content') contentViewChild: ElementRef | undefined;
     /**
@@ -519,6 +526,9 @@ export class Overlay extends BaseComponent {
 
     onVisibleChange(visible: boolean) {
         this._visible = visible;
+        if (!visible) {
+            this.scheduleLeaveCleanup();
+        }
         this.visibleChange.emit(visible);
     }
 
@@ -539,8 +549,16 @@ export class Overlay extends BaseComponent {
 
     onOverlayBeforeEnter(event: MotionEvent) {
         this.handleEvents('onBeforeShow', { overlay: this.overlayEl, target: this.targetEl, mode: this.overlayMode });
+        if (this.destroyRef.destroyed) {
+            return;
+        }
+
         this.container.set(this.overlayEl || event.element);
         this.show(this.overlayEl, true);
+        if (this.destroyRef.destroyed) {
+            return;
+        }
+
         this.hostAttrSelector() && this.overlayEl && this.overlayEl.setAttribute(this.hostAttrSelector(), '');
         this.appendOverlay();
         this.alignOverlay();
@@ -574,6 +592,26 @@ export class Overlay extends BaseComponent {
             return;
         }
 
+        this.finishLeave();
+        this.handleEvents('onAfterLeave', event);
+    }
+
+    private scheduleLeaveCleanup() {
+        if (this.destroyRef.destroyed || !this.modalVisible || this.overlayMotion?.isPhaseEnabled('leave') !== false) {
+            return;
+        }
+
+        afterNextRender(
+            () => {
+                if (!this.visible && this.modalVisible) {
+                    this.finishLeave();
+                }
+            },
+            { injector: this.injector }
+        );
+    }
+
+    private finishLeave() {
         this.hide(this.overlayEl, true);
         this.container.set(null);
         this.unbindListeners();
@@ -581,7 +619,6 @@ export class Overlay extends BaseComponent {
         ZIndexUtils.clear(this.overlayEl);
         this.modalVisible = false;
         this.cd.markForCheck();
-        this.handleEvents('onAfterLeave', event);
     }
 
     handleEvents(name: string, params: any) {
