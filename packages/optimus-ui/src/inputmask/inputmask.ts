@@ -325,10 +325,13 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         let lastMatch = -1;
         let completed = true;
         let dropped = false;
+        let hadPlaceholders = false;
         for (let i = 0; i < (this.len() as number); i++) {
             const c = valueBefore.charAt(i);
             if (this.tests()[i]) {
-                const typed = i < valueBefore.length && !(mayHavePlaceholders && c === previousDefaultBuffer?.charAt(i));
+                const placeholder = i < valueBefore.length && c === previousDefaultBuffer?.charAt(i);
+                hadPlaceholders ||= placeholder;
+                const typed = i < valueBefore.length && !(mayHavePlaceholders && placeholder);
                 if (typed && this.tests()[i].test(c)) {
                     buffer[i] = c;
                     lastMatch = i;
@@ -361,7 +364,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         if (this.inputElement.value !== valueBefore) {
-            if (focused && !dropped && valueBefore === this.undispatchedText) {
+            if (focused && !dropped && (!hadPlaceholders || valueBefore === this.undispatchedText)) {
                 this.undispatchedText = this.inputElement.value;
             } else {
                 this.dispatchInputEvent();

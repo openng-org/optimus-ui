@@ -2571,11 +2571,57 @@ describe('InputMaskDirective', () => {
             fixture.detectChanges();
             await Promise.resolve();
             expect(inputEl.value).toBe('12/34/####');
+            expect(fixture.componentInstance.value).toBe('1234');
 
             await new Promise((resolve) => setTimeout(resolve, 30));
 
             expect(inputEl.selectionStart).toBe(1);
             expect(inputEl.selectionEnd).toBe(1);
+        });
+
+        it('should not write placeholders into the model when slotChar changes right after focus', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99/99?/99';
+            fixture.componentInstance.value = '12/34';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            inputEl.focus();
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/34/##');
+            expect(fixture.componentInstance.value).toBe('12/34');
+
+            inputEl.blur();
+            expect(inputEl.value).toBe('12/34');
+            expect(fixture.componentInstance.value).toBe('12/34');
+        });
+
+        it('should not write placeholders into the model when slotChar changes after the model is set on a focused input', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99/99?/99';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            fixture.componentInstance.value = '12/34';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(inputEl.value).toBe('12/34');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/34/##');
+            expect(fixture.componentInstance.value).toBe('12/34');
         });
 
         it('should not read a mask literal as a typed character when slotChar changes on a focused input', async () => {
