@@ -37,7 +37,7 @@ import { ProgressBarStyle } from './style/progressbarstyle';
         '[attr.aria-valuemin]': '0',
         '[attr.aria-valuenow]': 'value()',
         '[attr.aria-valuemax]': '100',
-        '[attr.aria-valuetext]': 'value() != null ? value() + unit() : null',
+        '[attr.aria-valuetext]': "value() != null ? value() + (unit() ?? '') : null",
         '[class]': "cx('root')",
         '[attr.data-p]': 'dataP()'
     },
