@@ -99,12 +99,27 @@ export class BadgeDirective extends BaseComponent {
      * <button data-pc-section="root"> inside) get it on that root element. The first child node cannot be used: it can be a
      * comment or text node, which cannot hold children.
      */
-    private get activeElement(): HTMLElement {
-        // Resolved once: after rendering, the badge itself can become the host's first element child.
-        return (this.badgeHost ??= this.resolveBadgeHost());
+    private get activeElement(): HTMLElement | undefined {
+        // Keep the resolved element: after rendering, the badge itself can become the host's first element child.
+        // Components such as p-fileupload replace their root element; overlays may instead move it.
+        if (!this.badgeHost || !this.isBadgeHostAttached(this.badgeHost)) {
+            const target = this.resolveBadgeHost();
+            // An overlay can temporarily have no inner root while closed.
+            // Keep tracking its previous root until a replacement is available.
+            if (this.badgeHost && this.badgeHost !== this.el.nativeElement && target === this.el.nativeElement) {
+                return undefined;
+            }
+            this.badgeHost = target;
+        }
+        return this.badgeHost;
     }
 
     private badgeHost: HTMLElement | undefined;
+
+    private isBadgeHostAttached(target: HTMLElement): boolean {
+        // A root moved outside the host (e.g. appendTo="body") remains a valid target.
+        return this.el.nativeElement.contains(target) || target.isConnected;
+    }
 
     private resolveBadgeHost(): HTMLElement {
         const host: HTMLElement = this.el.nativeElement;
@@ -164,7 +179,25 @@ export class BadgeDirective extends BaseComponent {
 
     onAfterViewInit(): void {
         this.id = uuid('pn_id_') + '_badge';
+        if (!isPlatformServer(this.platformId)) {
+            // Cache an existing inner root before it can be moved, even when disabled.
+            // Do not cache the fallback host: a closed component may render its root later.
+            const target = this.resolveBadgeHost();
+            if (target !== this.el.nativeElement) {
+                this.badgeHost = target;
+            }
+        }
         this.renderBadgeContent();
+    }
+
+    onAfterViewChecked(): void {
+        if (!this.id || this.disabled || !this.badgeHost || isPlatformServer(this.platformId)) {
+            return;
+        }
+
+        if (!this.isBadgeHostAttached(this.badgeHost)) {
+            this.renderBadgeContent();
+        }
     }
 
     private setValue(element?: HTMLElement): void {
@@ -238,6 +271,11 @@ export class BadgeDirective extends BaseComponent {
         }
 
         const el = this.activeElement;
+        if (!el) {
+            // An overlay root may be temporarily detached and reused.
+            return;
+        }
+        this.removeBadge();
         const badge = <HTMLElement>createElement('span', { class: this.cx('root'), id: this.id, 'p-bind': this.ptm('root') });
         this.setSeverity(null, badge);
         this.setSizeClasses(badge);
@@ -275,17 +313,20 @@ export class BadgeDirective extends BaseComponent {
         }
     }
 
+    private removeBadge(): void {
+        const parent = this.badgeEl?.parentNode;
+        if (parent) {
+            this.renderer.removeChild(parent, this.badgeEl);
+        }
+    }
+
     private toggleDisableState(): void {
         if (!this.id) {
             return;
         }
 
         if (this.disabled) {
-            const badge = this.activeElement?.querySelector(`#${this.id}`);
-
-            if (badge) {
-                this.renderer.removeChild(this.activeElement, badge);
-            }
+            this.removeBadge();
         } else {
             this.renderBadgeContent();
         }

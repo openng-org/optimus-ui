@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getVariableValue } from './sharedUtils';
 import ThemeUtils from './themeUtils';
 
 const defaults = {
@@ -131,6 +132,18 @@ describe('ThemeUtils.getCommon', () => {
         // No semantic/colorScheme tokens contributed since semantic/extend were absent.
         expect(result.semantic.tokens).toEqual([]);
         expect(result.global.tokens).toEqual([]);
+    });
+});
+
+describe('ThemeUtils.createTokens', () => {
+    // https://github.com/openng-org/optimus-ui/issues/2564
+    it('wraps every expression in calc(), whatever was computed before', () => {
+        const tokens = ThemeUtils.createTokens({ base: '4', a: '{base} * 2', b: '{base} * 3' }, defaults);
+
+        expect(tokens.a.computed('light').value).toBe('calc(4 * 2)');
+        expect(getVariableValue('{base} * 2', '', 'p')).toBe('calc(var(--p-base) * 2)');
+        expect(tokens.a.computed('light').value).toBe('calc(4 * 2)');
+        expect(tokens.b.computed('light').value).toBe('calc(4 * 3)');
     });
 });
 
