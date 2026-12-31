@@ -1029,8 +1029,9 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         const max = this.maxlength();
 
         if (max) {
-            const { end } = this.getEditableBounds(value);
-            const candidate = value.slice(0, end) + char + value.slice(end);
+            const editableValue = this.format() ? value : value.trim();
+            const { end } = this.getEditableBounds(editableValue);
+            const candidate = editableValue.slice(0, end) + char + editableValue.slice(end);
             const length = this.parseValue(candidate, this.format(), this.value())?.toString().length ?? 0;
             if (length > max) {
                 return;
@@ -1135,10 +1136,18 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         }
 
         const input = this.input().nativeElement;
-        const inputValue = input.value;
+        const inputValue = this.format() ? input.value : input.value.trim();
         const bounds = this.getEditableBounds(inputValue);
         let selectionStart = input.selectionStart ?? 0;
         let selectionEnd = input.selectionEnd ?? 0;
+
+        if (inputValue !== input.value) {
+            const leadingWhitespace = input.value.length - input.value.trimStart().length;
+            selectionStart = Math.min(inputValue.length, Math.max(0, selectionStart - leadingWhitespace));
+            selectionEnd = Math.min(inputValue.length, Math.max(0, selectionEnd - leadingWhitespace));
+            input.value = inputValue;
+            input.setSelectionRange(selectionStart, selectionEnd);
+        }
 
         if (selectionStart === selectionEnd) {
             const caret = Math.max(bounds.start, Math.min(selectionStart, bounds.end));
