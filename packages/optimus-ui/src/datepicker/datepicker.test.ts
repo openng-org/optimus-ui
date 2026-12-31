@@ -2895,6 +2895,7 @@ describe('DatePicker keyboard tab stop', () => {
                 [selectOtherMonths]="selectOtherMonths"
                 [showOtherMonths]="showOtherMonths"
                 [unstyled]="unstyled"
+                [showWeek]="showWeek"
             />
         `
     })
@@ -2912,6 +2913,7 @@ describe('DatePicker keyboard tab stop', () => {
         selectOtherMonths = false;
         showOtherMonths = true;
         unstyled = false;
+        showWeek = false;
     }
 
     @Component({
@@ -2956,13 +2958,13 @@ describe('DatePicker keyboard tab stop', () => {
 
     const panel = () => datePicker.contentViewChild.nativeElement as HTMLElement;
     const label = (cell: Element) => cell.getAttribute('data-date') ?? cell.childNodes[0].textContent!.trim();
-    const tabStops = () => Array.from(panel().querySelectorAll('.p-datepicker-day[tabindex="0"], .p-datepicker-month[tabindex="0"], .p-datepicker-year[tabindex="0"]')).map(label);
+    const tabStops = () => Array.from(panel().querySelectorAll('.p-datepicker-day[tabindex="0"], [data-pc-section="month"][tabindex="0"], [data-pc-section="year"][tabindex="0"]')).map(label);
     const day = (date: string) => panel().querySelector<HTMLElement>(`.p-datepicker-day[data-date="${date}"]:not(.p-disabled)`)!;
     const focused = () => label(document.activeElement!);
 
     const press = async (cell: HTMLElement, keyCode: number) => {
         panel()
-            .querySelectorAll<HTMLElement>('.p-datepicker-day[tabindex="0"], .p-datepicker-month[tabindex="0"], .p-datepicker-year[tabindex="0"]')
+            .querySelectorAll<HTMLElement>('.p-datepicker-day[tabindex="0"], [data-pc-section="month"][tabindex="0"], [data-pc-section="year"][tabindex="0"]')
             .forEach((el) => (el.tabIndex = -1));
         cell.tabIndex = 0;
         cell.focus();
@@ -3377,6 +3379,53 @@ describe('DatePicker keyboard tab stop', () => {
         });
     });
     describe('when unstyled', () => {
+        const optionCell = (view: 'month' | 'year', text: string) => Array.from(panel().querySelectorAll<HTMLElement>(`[data-pc-section="${view}"]`)).find((el) => label(el) === text)!;
+
+        it.each([
+            ['month', 'Mar'],
+            ['year', '2026']
+        ] as const)('should put the first tab stop on the selected %s', async (view, selected) => {
+            await setup({ inline: true, view, unstyled: true });
+
+            expect(tabStops()).toEqual([selected]);
+        });
+
+        it('should put the first tab stop on today', async () => {
+            vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 2, 18, 12) });
+
+            try {
+                await setup({ inline: true, unstyled: true, value: null });
+
+                expect(tabStops()).toEqual(['2026-2-18']);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('should skip a disabled month', async () => {
+            await setup({ inline: true, view: 'month', unstyled: true, disabledDates: Array.from({ length: 31 }, (_, i) => new Date(2026, 4, i + 1)) });
+            await press(optionCell('month', 'Apr'), 39);
+
+            expect(focused()).toBe('Jun');
+            expect(tabStops()).toEqual(['Jun']);
+        });
+
+        it('should focus the first year of the next decade', async () => {
+            await setup({ inline: true, view: 'year', unstyled: true });
+            await press(optionCell('year', '2029'), 39);
+
+            expect(focused()).toBe('2030');
+            expect(tabStops()).toEqual(['2030']);
+        });
+
+        it('should not focus the week number with Left', async () => {
+            await setup({ inline: true, unstyled: true, showWeek: true });
+            await press(day('2026-2-1'), 37);
+
+            expect(focused()).toBe('2026-1-28');
+            expect(tabStops()).toEqual(['2026-1-28']);
+        });
+
         it.each([
             ['Page Down', 34, '2026-2-10', '2026-3-10'],
             ['Page Up', 33, '2026-2-10', '2026-1-10'],
@@ -3444,6 +3493,21 @@ describe('DatePicker keyboard tab stop', () => {
             expect(datePicker.currentMonth).toBe(month);
             expect(document.activeElement).toBe(visibleButton());
         });
+    });
+
+    it.each([
+        [48, 1, '48-1-29'],
+        [48, 2, '48-1-29'],
+        [50, 1, '50-1-28'],
+        [50, 2, '50-1-28']
+    ])('should keep the year %i and the end of February with Page Down from 31 January and %i months', async (year, numberOfMonths, to) => {
+        const value = new Date(2026, 0, 31);
+        value.setFullYear(year, 0, 31);
+        await setup({ inline: true, numberOfMonths, value });
+        await press(day(`${year}-0-31`), 34);
+
+        expect(focused()).toBe(to);
+        expect(tabStops()).toEqual([to]);
     });
 
     it('should keep the focus on a button that changes the month of an inline DatePicker from code', async () => {

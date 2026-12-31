@@ -2394,7 +2394,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 let prevCell = cell.previousElementSibling;
                 if (prevCell) {
                     let focusCell = prevCell.children[0];
-                    if (!focusCell || hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
+                    if (!focusCell || hasClass(focusCell, 'p-disabled') || prevCell.getAttribute('data-pc-section') === 'weeknumber') {
                         this.navigateToMonth(true, groupIndex, undefined, event);
                     } else {
                         this.focusCell(focusCell);
@@ -2667,7 +2667,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const cells = Array.from(cell.parentElement.children) as any[];
 
         for (let i = cells.indexOf(cell) + step; i >= 0 && i < cells.length; i += step) {
-            if (!hasClass(cells[i], 'p-disabled')) {
+            if (cells[i].getAttribute('data-p-disabled') === 'false') {
                 return cells[i];
             }
         }
@@ -2725,7 +2725,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                     const monthContainer = this.findMonthContainers()[this.navigationState.groupIndex ?? 0];
                     cell = this.findDayCell(monthContainer, backward, this._focusKey) || this.findDayCell(contentEl, !backward, this._focusKey);
                 } else {
-                    const cells = find(contentEl, `.p-datepicker-${this.currentView}-view .p-datepicker-${this.currentView}:not(.p-disabled)`);
+                    const cells = find(contentEl, `[data-pc-section="${this.currentView}"][data-p-disabled="false"]`);
                     cell = cells[backward ? cells.length - 1 : 0];
                 }
 
@@ -2745,21 +2745,21 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const contentEl = this.contentViewChild?.nativeElement;
         const activeElement = (contentEl?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ?? this.document.activeElement;
 
-        if (contentEl?.contains(activeElement) && activeElement!.matches('.p-datepicker-day:not(.p-disabled), .p-datepicker-month:not(.p-disabled), .p-datepicker-year:not(.p-disabled)')) {
+        if (contentEl?.contains(activeElement) && activeElement!.matches('.p-datepicker-day:not(.p-disabled), [data-pc-section="month"][data-p-disabled="false"], [data-pc-section="year"][data-p-disabled="false"]')) {
             return activeElement;
         }
 
         if (this.currentView === 'date') {
             return (
                 findSingle(contentEl, '.p-datepicker-day-selected:not(.p-disabled), .p-datepicker-day-selected-range:not(.p-disabled)') ||
-                findSingle(contentEl, '.p-datepicker-today .p-datepicker-day:not(.p-disabled)') ||
+                findSingle(contentEl, '[data-p-today="true"] .p-datepicker-day:not(.p-disabled)') ||
                 this.findDayCell(contentEl, false)
             );
         }
 
-        const cell = `.p-datepicker-${this.currentView}-view .p-datepicker-${this.currentView}`;
+        const cell = `[data-pc-section="${this.currentView}"][data-p-disabled="false"]`;
 
-        return findSingle(contentEl, `${cell}-selected:not(.p-disabled)`) || findSingle(contentEl, `${cell}:not(.p-disabled)`);
+        return findSingle(contentEl, `${cell}[data-p-selected="true"]`) || findSingle(contentEl, cell);
     }
 
     initFocusableCell() {
