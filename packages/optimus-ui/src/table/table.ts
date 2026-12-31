@@ -4011,6 +4011,10 @@ export class SelectableRow extends BaseComponent {
     }
 
     isFirstEnabledRow() {
+        if (!this.isEnabled()) {
+            return false;
+        }
+
         let row = this.el.nativeElement.previousElementSibling;
 
         while (row) {
