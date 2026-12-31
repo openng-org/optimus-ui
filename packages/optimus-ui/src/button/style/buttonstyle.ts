@@ -5,9 +5,9 @@ import { BaseStyle } from '@openng/optimus-ui/base';
 // ButtonDirective resolves label and icon against buttonProps in _label and _icon; Button has neither
 const label = (instance) => (instance._label ?? instance.label)() || instance.buttonProps()?.label;
 
-const iconPos = (instance) => instance.iconPos() || instance.buttonProps()?.iconPos;
+const iconPos = (instance) => instance.iconPos() || instance.buttonProps()?.iconPos || 'left';
 
-const iconPosClass = (instance) => (iconPos(instance) && label(instance) ? `p-button-icon-${iconPos(instance)}` : undefined);
+const iconPosClass = (instance) => (label(instance) ? `p-button-icon-${iconPos(instance)}` : undefined);
 
 const classes = {
     root: ({ instance }) => [
