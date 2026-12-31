@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, Inject, Input, OnInit, output, PLATFORM_ID } from '@angular/core';
+import { Component, ElementRef, Inject, Input, OnInit, output, PLATFORM_ID, OnDestroy } from '@angular/core';
 
 @Component({
     selector: 'p-deferred-demo',
@@ -16,7 +16,7 @@ import { Component, ElementRef, Inject, Input, OnInit, output, PLATFORM_ID } fro
     `,
     styleUrl: './deferreddemo.scss'
 })
-export class DeferredDemo implements OnInit {
+export class DeferredDemo implements OnInit, OnDestroy {
     visible: boolean = false;
 
     observer = null;

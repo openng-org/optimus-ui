@@ -26,7 +26,7 @@ import { Component, Input } from '@angular/core';
                 </tr>
                 <tr>
                     <td>decade</td>
-                    <td>$implicit: An array containing the start and and year of a decade to display at header of the year picker.</td>
+                    <td>$implicit: An array of the years of the decade to display at header of the year picker.</td>
                 </tr>
                 <tr>
                     <td>previousicon</td>

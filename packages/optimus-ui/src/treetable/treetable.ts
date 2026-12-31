@@ -153,7 +153,7 @@ export class TreeTableService {
                 <ng-container *ngTemplateOutlet="captionTemplate || _captionTemplate"></ng-container>
             </div>
         }
-        @if (paginator && (paginatorPosition === 'top' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'top' || paginatorPosition === 'both')) {
             <p-paginator
                 [pt]="ptm('pcPaginator')"
                 [rows]="rows"
@@ -241,7 +241,7 @@ export class TreeTableService {
             </div>
         }
 
-        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition == 'both')) {
+        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition === 'both')) {
             <p-paginator
                 [pt]="ptm('pcPaginator')"
                 [rows]="rows"
@@ -1427,7 +1427,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onLazyLoad.emit({
             ...this.createLazyLoadMetadata(),
             ...event,
-            rows: event.last - event.first
+            rows: <number>event.last - <number>event.first
         });
     }
     /**
@@ -3704,7 +3704,6 @@ export class TTEditableColumn extends BaseComponent {
         let targetCell = this.findPreviousEditableColumn(currentCell);
 
         if (targetCell) {
-            // @ts-ignore
             invokeElementMethod(targetCell as HTMLElement, 'click', undefined);
             event.preventDefault();
         }
@@ -3716,8 +3715,7 @@ export class TTEditableColumn extends BaseComponent {
         let targetCell = this.findNextEditableColumn(currentCell);
 
         if (targetCell) {
-            // @ts-ignore
-            invokeElementMethod(targetCell, 'click', undefined);
+            invokeElementMethod(targetCell as HTMLElement, 'click', undefined);
             event.preventDefault();
         }
     }

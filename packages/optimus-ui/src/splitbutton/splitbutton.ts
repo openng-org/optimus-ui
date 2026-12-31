@@ -61,7 +61,7 @@ type SplitButtonIconPosition = 'left' | 'right';
                 [icon]="icon"
                 [iconPos]="iconPos"
                 (click)="onDefaultButtonClick($event)"
-                [disabled]="disabled"
+                [disabled]="disabled || buttonDisabled"
                 [attr.tabindex]="tabindex"
                 [attr.aria-label]="buttonProps?.['ariaLabel'] || label"
                 [pAutoFocus]="autofocus"
@@ -257,7 +257,18 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
      * Indicates the direction of the element.
      * @group Props
      */
-    @Input() dir: string | undefined;
+    @Input() get dir(): string | undefined {
+        return this._dir;
+    }
+    set dir(value: string | undefined) {
+        if (value != null) {
+            this.renderer.setAttribute(this.el.nativeElement, 'dir', value);
+        } else if (this._dir != null) {
+            this.renderer.removeAttribute(this.el.nativeElement, 'dir');
+        }
+        this._dir = value;
+    }
+    private _dir: string | undefined;
     /**
      * Defines a string that labels the expand button for accessibility.
      * @group Props
