@@ -2034,7 +2034,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             }
 
             if (!this.isSelected(rangeRowData) && !isMetaKeySelection) {
-                if (!this.isRowSelectable(rangeRowData, this.lazy && this.paginator ? i + <number>this.first : i)) {
+                if ((!this.dataKey && rangeRowsData.some((row) => this.equals(rangeRowData, row))) || !this.isRowSelectable(rangeRowData, this.lazy && this.paginator ? i + <number>this.first : i)) {
                     continue;
                 }
 
@@ -2045,7 +2045,9 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 }
             }
         }
-        this._selection = [...this.selection, ...rangeRowsData];
+        if (rangeRowsData.length) {
+            this._selection = [...this.selection, ...rangeRowsData];
+        }
         this.selectionChange.emit(this.selection);
         this.onRowSelect.emit({
             originalEvent: event,
