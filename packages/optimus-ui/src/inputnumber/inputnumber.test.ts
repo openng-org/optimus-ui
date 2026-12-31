@@ -295,6 +295,50 @@ describe('InputNumber', () => {
         }
     });
 
+    it.each([
+        { text: '12 ', start: 3, end: 3, method: 'type', expected: 125, caret: 3 },
+        { text: ' 12 ', start: 2, end: 2, method: 'type', expected: 152, caret: 2 },
+        { text: ' 12 ', start: 2, end: 3, method: 'paste', expected: 15, caret: 2 },
+        { text: ' 12 ', start: 0, end: 4, method: 'type', expected: 5, caret: 1 },
+        { text: '12 ', start: 3, end: 3, method: 'type', maxlength: 2, expected: 12, caret: 3 }
+    ])('updates unformatted "$text" via $method at [$start, $end] with maxlength=$maxlength', async ({ text, start, end, method, maxlength, expected, caret }) => {
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.componentRef.setInput('format', false);
+        fixture.componentRef.setInput('maxlength', maxlength);
+        component.writeValue(12);
+        fixture.detectChanges();
+
+        const input = component.input.nativeElement;
+        const updateModel = vi.fn();
+        component.registerOnChange(updateModel);
+        input.focus();
+        await fixture.whenStable();
+        input.value = text;
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
+        input.setSelectionRange(start, end);
+
+        if (method === 'paste') {
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', '5');
+            input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+        } else {
+            await userEvent.keyboard('5');
+        }
+        fixture.detectChanges();
+
+        expect.soft(input.value).toBe(maxlength ? text : String(expected));
+        expect.soft(input.selectionStart).toBe(caret);
+        if (maxlength) {
+            expect(updateModel).not.toHaveBeenCalled();
+        } else {
+            expect(updateModel).toHaveBeenLastCalledWith(expected);
+        }
+
+        input.blur();
+        await fixture.whenStable();
+        expect(input.value).toBe(String(expected));
+    });
+
     describe('Selection replacement cursor', () => {
         it.each([
             { affix: 'prefix', value: 12, start: 1, end: 2, key: '1', caret: 4, edited: 11, continued: 115 },
