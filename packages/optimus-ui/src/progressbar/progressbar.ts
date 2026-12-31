@@ -8,7 +8,7 @@ import { ProgressBarStyle } from './style/progressbarstyle';
 
 const PROGRESSBAR_INSTANCE = new InjectionToken<ProgressBar>('PROGRESSBAR_INSTANCE');
 
-function toOptionalNumber(value: unknown): number | undefined {
+function optionalNumberAttribute(value: unknown): number | undefined {
     const result = numberAttribute(value);
 
     return isNaN(result) ? undefined : result;
@@ -62,7 +62,7 @@ export class ProgressBar extends BaseComponent<ProgressBarPassThrough> {
      * Current value of the progress.
      * @group Props
      */
-    @Input({ transform: toOptionalNumber }) value: number | undefined;
+    @Input({ transform: optionalNumberAttribute }) value: number | undefined;
     /**
      * Whether to display the progress bar value.
      * @group Props
