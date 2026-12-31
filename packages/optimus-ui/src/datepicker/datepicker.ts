@@ -1372,16 +1372,20 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getWeekNumber(date: Date) {
-        let checkDate = new Date(date.getTime());
+        return this.getWeekNumberOfDay(date.getDate(), date.getMonth(), date.getFullYear());
+    }
+
+    private getWeekNumberOfDay(day: number, month: number, year: number) {
+        let checkDate = new Date(Date.UTC(year, month, day));
         if (this.startWeekFromFirstDayOfYear()) {
             let firstDayOfWeek: number = +this.getFirstDateOfWeek();
-            checkDate.setDate(checkDate.getDate() + 6 + firstDayOfWeek - checkDate.getDay());
+            checkDate.setUTCDate(checkDate.getUTCDate() + 6 + firstDayOfWeek - checkDate.getUTCDay());
         } else {
-            checkDate.setDate(checkDate.getDate() + 4 - (checkDate.getDay() || 7));
+            checkDate.setUTCDate(checkDate.getUTCDate() + 4 - (checkDate.getUTCDay() || 7));
         }
         let time = checkDate.getTime();
-        checkDate.setMonth(0);
-        checkDate.setDate(1);
+        checkDate.setUTCMonth(0);
+        checkDate.setUTCDate(1);
         return Math.floor(Math.round((time - checkDate.getTime()) / 86400000) / 7) + 1;
     }
 
@@ -1449,7 +1453,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             if (this.showWeek()) {
-                weekNumbers.push(this.getWeekNumber(new Date(week[0].year, week[0].month, week[0].day)));
+                weekNumbers.push(this.getWeekNumberOfDay(week[0].day, week[0].month, week[0].year));
             }
 
             dates.push(week);
@@ -2059,8 +2063,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const disabledDays = this.disabledDays();
 
         if (disabledDays) {
-            let weekday = new Date(year, month, day);
-            let weekdayNumber = weekday.getDay();
+            let weekday = new Date(Date.UTC(year, month, day));
+            let weekdayNumber = weekday.getUTCDay();
             return disabledDays.indexOf(weekdayNumber) !== -1;
         }
         return false;
