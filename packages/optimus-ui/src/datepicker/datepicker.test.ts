@@ -3933,6 +3933,7 @@ describe('DatePicker keyboard tab stop', () => {
                 [disabledDays]="disabledDays"
                 [disabled]="disabled"
                 [selectOtherMonths]="selectOtherMonths"
+                [showOtherMonths]="showOtherMonths"
             />
         `
     })
@@ -3948,6 +3949,7 @@ describe('DatePicker keyboard tab stop', () => {
         disabledDays: number[] = [];
         disabled = false;
         selectOtherMonths = false;
+        showOtherMonths = true;
     }
 
     let fixture: ComponentFixture<TestTabStopDatePickerComponent>;
@@ -4147,6 +4149,20 @@ describe('DatePicker keyboard tab stop', () => {
         ['Page Down to a disabled month', 34, new Date(2027, 0, 10), '2027-0-31', { maxDate: new Date(2027, 0, 31) }]
     ])('should focus the right day when days of other months are selectable with %s', async (_, keyCode, value, to, options) => {
         await setup({ value, selectOtherMonths: true, ...options });
+        await press(day(`${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`), keyCode);
+
+        expect(datePicker.currentMonth()).not.toBe(value.getMonth());
+        expect(focused()).toBe(to);
+        expect(tabStops()).toEqual([to]);
+    });
+
+    it.each<[string, number, Date, string]>([
+        ['Right', 39, new Date(2026, 2, 31), '2026-3-1'],
+        ['Down', 40, new Date(2026, 2, 25), '2026-3-1'],
+        ['Left', 37, new Date(2026, 3, 1), '2026-2-31'],
+        ['Up', 38, new Date(2026, 3, 7), '2026-2-31']
+    ])('should move to the month next to it with %s when days of other months are hidden', async (_, keyCode, value, to) => {
+        await setup({ value, showOtherMonths: false });
         await press(day(`${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`), keyCode);
 
         expect(datePicker.currentMonth()).not.toBe(value.getMonth());
