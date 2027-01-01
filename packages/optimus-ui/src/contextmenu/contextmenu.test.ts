@@ -2035,6 +2035,67 @@ describe('ContextMenu created dynamically', () => {
     });
 });
 
+describe('ContextMenu touch trigger', () => {
+    let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
+    let contextMenu: ContextMenu;
+    let show: ReturnType<typeof vi.spyOn>;
+    let targetA: HTMLElement;
+    let targetB: HTMLElement;
+
+    const fire = (element: HTMLElement, type: string) => element.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+
+    beforeEach(async () => {
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
+
+        await TestBed.configureTestingModule({
+            imports: [TestTriggerChangeContextMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTriggerChangeContextMenuComponent);
+        await fixture.whenStable();
+
+        contextMenu = fixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
+        show = vi.spyOn(contextMenu, 'show').mockImplementation(() => {});
+        targetA = fixture.nativeElement.querySelector('.target-a');
+        targetB = fixture.nativeElement.querySelector('.target-b');
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('should open on a long press', () => {
+        fire(targetA, 'touchstart');
+        vi.advanceTimersByTime(500);
+
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not open on a short tap after init', () => {
+        fire(targetA, 'touchstart');
+        fire(targetA, 'touchend');
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it('should not open on a short tap after the menu was hidden', () => {
+        fire(targetA, 'touchstart');
+        vi.advanceTimersByTime(500);
+        expect(show).toHaveBeenCalledTimes(1);
+        contextMenu.onOverlayHide();
+
+        fire(targetA, 'touchstart');
+        fire(targetA, 'touchend');
+        vi.advanceTimersByTime(500);
+
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('ContextMenu timers on destroy', () => {
     let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
     let contextMenu: ContextMenu;

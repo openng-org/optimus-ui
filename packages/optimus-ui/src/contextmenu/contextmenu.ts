@@ -1381,11 +1381,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
             this.resizeListener()?.();
             this.resizeListener.set(null);
         }
-
-        if (this.touchEndListener()) {
-            this.touchEndListener()?.();
-            this.touchEndListener.set(null);
-        }
     }
 
     unbindTriggerEventListener() {
