@@ -1,6 +1,4 @@
-import { CommonModule } from '@angular/common';
 import { AfterViewChecked, ChangeDetectionStrategy, Component, inject, InjectionToken, NgModule, ViewEncapsulation } from '@angular/core';
-import { RouterModule } from '@angular/router';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
@@ -41,7 +39,7 @@ export class IftaLabel extends BaseComponent<IftaLabelPassThrough> implements Af
 }
 
 @NgModule({
-    imports: [IftaLabel, CommonModule, SharedModule, RouterModule],
+    imports: [IftaLabel, SharedModule],
     exports: [IftaLabel, SharedModule]
 })
 export class IftaLabelModule {}
