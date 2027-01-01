@@ -1216,9 +1216,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
-            if (this.selectOnFocus) {
+            if (this.selectOnFocus && preventSelection !== false) {
                 this.onOptionChange({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false });
             }
+        } else if (this.selectOnFocus && preventSelection === false && !this.isSelected(this.visibleOptions()[index])) {
+            this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
         }
     }
     matchMediaListener: VoidListener;
@@ -1382,7 +1384,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus);
+            this.changeFocusedOptionIndex(event, optionIndex, !(matched && this.selectOnFocus));
         }
 
         if (this.searchTimeout) {

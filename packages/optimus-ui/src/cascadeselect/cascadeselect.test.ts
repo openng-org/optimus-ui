@@ -489,6 +489,53 @@ describe('CascadeSelect', () => {
             expect(selectedValues).toEqual(selectOnFocus ? [20] : []);
         });
 
+        it('should not select the first option when type-ahead has no match', async () => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', ['10', '20', '30']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit9', key: '9', bubbles: true }));
+
+            expect(fixture.componentInstance.modelValue()).toBeNull();
+        });
+
+        it.each([true, false])('should emit onChange once when Enter follows type-ahead (focusOnHover: %s)', async (focusOnHover) => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', ['10', '20', '30']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('focusOnHover', focusOnHover);
+            await fixture.whenStable();
+
+            const selectedValues: unknown[] = [];
+            fixture.componentInstance.onChange.subscribe(({ value }) => selectedValues.push(value));
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit0', key: '0', bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+
+            expect(selectedValues).toEqual(['20']);
+        });
+
+        it('should select a focused option when type-ahead matches its label', async () => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', ['10', '20', '30']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('autoOptionFocus', true);
+            await fixture.whenStable();
+
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true }));
+
+            expect(fixture.componentInstance.modelValue()).toBe('10');
+        });
+
         it('should work with object array', async () => {
             testComponent.options = testComponent.objectOptions;
             testComponent.optionLabel = 'name';
