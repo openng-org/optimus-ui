@@ -3406,6 +3406,7 @@ export class TTCheckbox extends BaseComponent {
 
     @Input({ transform: booleanAttribute }) disabled: boolean | undefined;
 
+    // eslint-disable-next-line @angular-eslint/no-input-rename -- value is the public name mirroring Checkbox; rowNode names the node internally
     @Input('value') rowNode: any;
 
     checked: boolean | undefined;

@@ -141,6 +141,15 @@ describe('Panel', () => {
     });
 
     describe('Component Initialization', () => {
+        it('should keep the legacy _header property in sync with header', () => {
+            panelInstance.header = 'Initial';
+            expect(panelInstance._header).toBe('Initial');
+            panelInstance._header = 'Updated';
+            expect(panelInstance.header).toBe('Updated');
+            panelInstance._header = undefined;
+            expect(panelInstance.header).toBeUndefined();
+        });
+
         it('should create the component', () => {
             expect(panelInstance).toBeTruthy();
         });
@@ -1079,7 +1088,7 @@ describe('Panel', () => {
             it('should apply PT class to header section', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test Header';
+                panel.header = 'Test Header';
                 fixture.componentRef.setInput('pt', { header: 'HEADER_CLASS' });
                 fixture.detectChanges();
 
@@ -1090,7 +1099,7 @@ describe('Panel', () => {
             it('should apply PT class to title section', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test Title';
+                panel.header = 'Test Title';
                 fixture.componentRef.setInput('pt', { title: 'TITLE_CLASS' });
                 fixture.detectChanges();
 
@@ -1101,7 +1110,7 @@ describe('Panel', () => {
             it('should apply PT class to icons section', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 panel.toggleable = true;
                 fixture.componentRef.setInput('pt', { headerActions: 'ICONS_CLASS' });
                 fixture.detectChanges();
@@ -1154,7 +1163,7 @@ describe('Panel', () => {
             it('should apply PT object with attributes to title', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 fixture.componentRef.setInput('pt', {
                     title: {
                         class: 'TITLE_OBJECT_CLASS',
@@ -1189,7 +1198,7 @@ describe('Panel', () => {
             it('should apply mixed PT values to multiple sections', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 fixture.componentRef.setInput('pt', {
                     root: {
                         class: 'ROOT_MIXED_CLASS'
@@ -1235,7 +1244,7 @@ describe('Panel', () => {
             it('should apply PT with dynamic styles', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 fixture.componentRef.setInput('pt', {
                     title: {
                         style: { 'background-color': 'yellow' }
@@ -1250,7 +1259,7 @@ describe('Panel', () => {
             it('should update classes when state changes', async () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 panel.toggleable = true;
                 panel.collapsed = false;
                 fixture.componentRef.setInput('pt', {
@@ -1276,7 +1285,7 @@ describe('Panel', () => {
             it('should handle onclick event through PT on title section', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 let clicked = false;
 
                 fixture.componentRef.setInput('pt', {
@@ -1301,7 +1310,7 @@ describe('Panel', () => {
             it('should handle onclick event through PT on header section', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 let headerClicked = false;
 
                 fixture.componentRef.setInput('pt', {
@@ -1347,7 +1356,7 @@ describe('Panel', () => {
             it('should apply PT to multiple sections simultaneously', () => {
                 const fixture = TestBed.createComponent(Panel);
                 const panel = fixture.componentInstance;
-                panel._header = 'Test';
+                panel.header = 'Test';
                 panel.toggleable = true;
 
                 fixture.componentRef.setInput('pt', {
