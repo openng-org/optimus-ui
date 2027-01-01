@@ -944,7 +944,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
             if (this.both) {
                 setProp('height', items, (<number[]>this._itemSize())[0], contentPos.y);
-                setProp('width', this._columns() || items[1], (<number[]>this._itemSize())[1], contentPos.x);
+                setProp('width', this._columns() || items[0], (<number[]>this._itemSize())[1], contentPos.x);
             } else {
                 this.horizontal ? setProp('width', this._columns() || items, <number>this._itemSize(), contentPos.x) : setProp('height', items, <number>this._itemSize(), contentPos.y);
             }
