@@ -46,6 +46,7 @@ export class BadgeDirective extends BaseComponent {
      * When specified, disables the component.
      * @group Props
      */
+    // eslint-disable-next-line @angular-eslint/no-input-rename -- badgeDisabled is the public name shared with Badge; the directive keeps its internal disabled property
     @Input('badgeDisabled') public disabled: boolean;
     /**
      * Size of the badge, valid options are "large" and "xlarge".
