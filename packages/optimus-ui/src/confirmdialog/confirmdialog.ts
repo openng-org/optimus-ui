@@ -47,6 +47,7 @@ import { ConfirmDialogStyle } from './style/confirmdialogstyle';
             (visibleChange)="onVisibleChange($event)"
             [role]="'alertdialog'"
             [closable]="option('closable')"
+            [closeAriaLabel]="closeButtonLabel()"
             [styleClass]="cn(cx('root'), styleClass())"
             [modal]="option('modal')"
             [header]="option('header')"
@@ -591,6 +592,8 @@ export class ConfirmDialog extends BaseComponent<ConfirmDialogPassThrough> {
     }
 
     private readonly translation = toSignal(this.config.translationObserver, { initialValue: this.config.translation });
+
+    closeButtonLabel = computed<string>(() => this.closeAriaLabel() || this.option('closeButtonProps', 'ariaLabel') || this.translation()[TranslationKeys.ARIA]?.['close']);
 
     acceptButtonLabel = computed<string>(() => this.option('acceptLabel') || this.getAcceptButtonProps()?.label || this.translation()[TranslationKeys.ACCEPT]);
 
