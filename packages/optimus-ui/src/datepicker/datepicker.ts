@@ -2466,28 +2466,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             //home
-            case 36: {
-                cellContent.tabIndex = '-1';
-                const firstDayDate = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth(), day: 1 });
-                const firstDayDateKey = this.formatDateKey(firstDayDate);
-                const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}'][data-p-disabled='false']`);
-                if (firstDayCell) {
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                }
-                event.preventDefault();
-                break;
-            }
-
-            //end
+            case 36:
             case 35: {
-                cellContent.tabIndex = '-1';
-                const lastDayDate = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() + 1, day: 0 });
-                const lastDayDateKey = this.formatDateKey(lastDayDate);
-                const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}'][data-p-disabled='false']`);
-                if (lastDayCell) {
-                    lastDayCell.tabIndex = '0';
-                    lastDayCell.focus();
+                const days = find(cell.parentElement, 'span[data-date][data-p-disabled="false"]') as HTMLElement[];
+                const target = event.which === 36 ? days[0] : days[days.length - 1];
+                if (target) {
+                    cellContent.tabIndex = -1;
+                    target.tabIndex = 0;
+                    target.focus();
                 }
                 event.preventDefault();
                 break;
@@ -3449,7 +3435,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDateOfWeek() {
-        return this._firstDayOfWeek || this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
+        return this._firstDayOfWeek ?? this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
     }
 
     // Ported from jquery-ui datepicker formatDate
