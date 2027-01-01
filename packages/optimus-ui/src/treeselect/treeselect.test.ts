@@ -6,7 +6,6 @@ import { SharedModule, TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { TreeSelectNodeCollapseEvent, TreeSelectNodeExpandEvent } from '@openng/optimus-ui/types/treeselect';
 import { BehaviorSubject } from 'rxjs';
-import { Tree } from '../tree/tree';
 import { TreeSelect, TreeSelectModule } from './treeselect';
 
 const mockTreeNodes: TreeNode[] = [
@@ -1249,11 +1248,10 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
             await testFixture.whenStable();
 
-            // Verify togglerAriaLabel is passed to the internal Tree component
-            const treeComponent = testFixture.debugElement.query(By.directive(Tree));
-            expect(treeComponent).toBeTruthy();
-            const tree = treeComponent.componentInstance;
-            expect(tree.togglerAriaLabel).toBe('Expand node');
+            // Verify togglerAriaLabel reaches the rendered toggle button
+            const toggleButton = testFixture.debugElement.query(By.css('[role="treeitem"] .p-tree-node-toggle-button'));
+            expect(toggleButton).toBeTruthy();
+            expect(toggleButton.nativeElement.getAttribute('aria-label')).toBe('Expand node');
         });
 
         it('should handle keyboard navigation', async () => {
