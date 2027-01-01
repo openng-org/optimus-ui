@@ -160,6 +160,14 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         id: uuid('pn_id_') + '_tooltip'
     };
 
+    private readonly defaultOptions = { ...this._tooltipOptions };
+
+    private inputOptions: Record<string, any> = {};
+
+    private boundTooltipEvent: string | undefined;
+
+    private eventsBound = false;
+
     _disabled: boolean | undefined;
 
     container: any;
@@ -246,9 +254,15 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     onAfterViewInit() {
+        this.bindEvents();
+    }
+
+    bindEvents() {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
                 const tooltipEvent = this.getOption('tooltipEvent');
+                this.boundTooltipEvent = tooltipEvent;
+                this.eventsBound = true;
 
                 if (tooltipEvent === 'hover' || tooltipEvent === 'both') {
                     this.mouseEnterListener = this.onMouseEnter.bind(this);
@@ -364,7 +378,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         }
 
         if (simpleChange.tooltipOptions) {
-            this._tooltipOptions = { ...this._tooltipOptions, ...simpleChange.tooltipOptions.currentValue };
+            this._tooltipOptions = { ...this.defaultOptions, ...this.inputOptions, ...simpleChange.tooltipOptions.currentValue };
             this.deactivate();
 
             if (this.active) {
@@ -379,6 +393,12 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                     this.hide();
                 }
             }
+        }
+
+        if (this.eventsBound && this.boundTooltipEvent !== this.getOption('tooltipEvent')) {
+            this.deactivate();
+            this.unbindEvents();
+            this.bindEvents();
         }
     }
 
@@ -735,6 +755,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     setOption(option: any) {
+        this.inputOptions = { ...this.inputOptions, ...option };
         this._tooltipOptions = { ...this._tooltipOptions, ...option };
     }
 
@@ -815,7 +836,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     unbindEvents() {
-        const tooltipEvent = this.getOption('tooltipEvent');
+        const tooltipEvent = this.boundTooltipEvent;
+        this.boundTooltipEvent = undefined;
+        this.eventsBound = false;
 
         this.pointerInside = false;
 
