@@ -14,6 +14,7 @@ export const style = /*css*/ `
         font-size: 1rem;
         font-family: inherit;
         font-feature-settings: inherit;
+        text-decoration: none;
         transition:
             background dt('button.transition.duration'),
             color dt('button.transition.duration'),
