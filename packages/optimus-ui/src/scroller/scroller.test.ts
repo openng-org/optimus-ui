@@ -4996,6 +4996,25 @@ describe('Scroller range flag, options changes and destroy', () => {
         expect(spacer.style.height).toBe('8000px');
     });
 
+    it('should keep the spacer width when a new options object shrinks a lazy grid without columns to one row', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridHost.options = { lazy: true, itemSize: [50, 100], items: gridHost.items };
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+        const spacer = gridFixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        Object.assign(gridHost, { columns: undefined, options: { lazy: true, itemSize: [50, 100], items: [gridHost.items[0]] } });
+        gridFixture.changeDetectorRef.markForCheck();
+        gridFixture.detectChanges(false);
+        await gridFixture.whenStable();
+        await wait();
+
+        expect(spacer.style.height).toBe('50px');
+        expect(spacer.style.width).toBe('10000px');
+    });
+
     it('should not throw when a new options object empties a lazy grid without columns', async () => {
         const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
         const gridHost = gridFixture.componentInstance;
