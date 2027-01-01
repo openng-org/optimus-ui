@@ -126,7 +126,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                         }
                     </button>
 
-                    @if (tree.selectionMode == 'checkbox') {
+                    @if (tree.selectionMode === 'checkbox') {
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"
@@ -619,7 +619,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             if (nodeElement?.parentElement?.nextElementSibling) {
                 this.focusRowChange(nodeElement, nodeElement.parentElement.nextElementSibling);
             } else {
-                let nextSiblingAncestor = this.findNextSiblingOfAncestor(nodeElement?.parentElement!);
+                let nextSiblingAncestor = this.findNextSiblingOfAncestor(nodeElement?.parentElement);
 
                 if (nextSiblingAncestor) {
                     this.focusRowChange(nodeElement, nextSiblingAncestor);
@@ -653,7 +653,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             return;
         }
 
-        let parentNodeElement = this.getParentNodeElement(nodeElement?.parentElement!);
+        let parentNodeElement = this.getParentNodeElement(nodeElement?.parentElement);
 
         if (parentNodeElement) {
             this.focusRowChange(event.currentTarget, parentNodeElement);
@@ -725,8 +725,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
         }
     }
 
-    getParentNodeElement(nodeElement: HTMLElement | Element) {
-        const parentNodeElement = nodeElement.parentElement?.parentElement?.parentElement;
+    getParentNodeElement(nodeElement: HTMLElement | Element | null | undefined) {
+        const parentNodeElement = nodeElement?.parentElement?.parentElement?.parentElement;
 
         return parentNodeElement?.tagName === 'P-TREENODE' ? parentNodeElement : null;
     }
@@ -1892,6 +1892,9 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
         if (this.filterViewChild && this.filterViewChild.nativeElement) {
             this.filterViewChild.nativeElement.value = '';
         }
+
+        // the virtual scroller renders serializedValue, which still holds the filtered rows otherwise
+        this.updateSerializedValue();
     }
     /**
      * Scrolls to virtual index.

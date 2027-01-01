@@ -134,6 +134,8 @@ export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
             [attr.data-p]="inputMultipleDataP"
             [tabindex]="-1"
             role="listbox"
+            [attr.aria-label]="ariaLabelledBy ? undefined : ariaLabel || placeholder || listLabel"
+            [attr.aria-labelledby]="ariaLabelledBy"
             [attr.aria-orientation]="'horizontal'"
             [attr.aria-activedescendant]="focused ? focusedMultipleOptionId : undefined"
             (focus)="onMultipleContainerFocus($event)"
@@ -231,6 +233,8 @@ export const AUTOCOMPLETE_VALUE_ACCESSOR: any = {
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
             [options]="overlayOptions"
+            [autoZIndex]="autoZIndex ? undefined : false"
+            [baseZIndex]="baseZIndex"
             [target]="'@parent'"
             [appendTo]="$appendTo()"
             [unstyled]="unstyled()"
@@ -892,9 +896,7 @@ export class AutoComplete<T = any> extends BaseInput<AutoCompletePassThrough> {
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    visibleOptions = computed(() => {
-        return this.group ? this.flatOptions(this._suggestions()) : this._suggestions() || [];
-    });
+    visibleOptions = computed(() => (this.group ? this.flatOptions(this._suggestions()) : this._suggestions() || []));
 
     inputValue = computed(() => {
         const modelValue = this.modelValue();

@@ -1132,21 +1132,17 @@ describe('Dock', () => {
         it('Case 4: should use instance variables in PT functions', async () => {
             ptFixture.componentRef.setInput('position', 'top');
             ptFixture.componentRef.setInput('pt', {
-                list: ({ instance }: any) => {
-                    return {
-                        class: {
-                            HAS_MODEL: instance?.model?.length > 0,
-                            IS_TOP: instance?.position === 'top'
-                        }
-                    };
-                },
-                listContainer: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'background-color': instance?.position === 'top' ? 'yellow' : 'red'
-                        }
-                    };
-                }
+                list: ({ instance }: any) => ({
+                    class: {
+                        HAS_MODEL: instance?.model?.length > 0,
+                        IS_TOP: instance?.position === 'top'
+                    }
+                }),
+                listContainer: ({ instance }: any) => ({
+                    style: {
+                        'background-color': instance?.position === 'top' ? 'yellow' : 'red'
+                    }
+                })
             });
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();
@@ -1238,15 +1234,13 @@ describe('Dock', () => {
 
         it('should apply PT with context for dock items', async () => {
             ptFixture.componentRef.setInput('pt', {
-                item: ({ context }: any) => {
-                    return {
-                        class: {
-                            HAS_ITEM: !!context?.item,
-                            INDEX_ZERO: context?.index === 0,
-                            INDEX_ONE: context?.index === 1
-                        }
-                    };
-                }
+                item: ({ context }: any) => ({
+                    class: {
+                        HAS_ITEM: !!context?.item,
+                        INDEX_ZERO: context?.index === 0,
+                        INDEX_ONE: context?.index === 1
+                    }
+                })
             });
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();
@@ -1264,11 +1258,9 @@ describe('Dock', () => {
 
         it('should apply PT to itemIcon with context', async () => {
             ptFixture.componentRef.setInput('pt', {
-                itemIcon: ({ context }: any) => {
-                    return {
-                        class: 'ICON_PT_CLASS'
-                    };
-                }
+                itemIcon: ({ context }: any) => ({
+                    class: 'ICON_PT_CLASS'
+                })
             });
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();
@@ -1282,12 +1274,10 @@ describe('Dock', () => {
 
         it('should apply PT to itemLink with context', async () => {
             ptFixture.componentRef.setInput('pt', {
-                itemLink: ({ context }: any) => {
-                    return {
-                        class: 'LINK_PT_CLASS',
-                        'data-link-index': context?.index
-                    };
-                }
+                itemLink: ({ context }: any) => ({
+                    class: 'LINK_PT_CLASS',
+                    'data-link-index': context?.index
+                })
             });
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();
@@ -1299,11 +1289,9 @@ describe('Dock', () => {
 
         it('should apply PT to itemContent with context', async () => {
             ptFixture.componentRef.setInput('pt', {
-                itemContent: ({ context }: any) => {
-                    return {
-                        class: 'CONTENT_PT_CLASS'
-                    };
-                }
+                itemContent: ({ context }: any) => ({
+                    class: 'CONTENT_PT_CLASS'
+                })
             });
             ptFixture.changeDetectorRef.markForCheck();
             await ptFixture.whenStable();

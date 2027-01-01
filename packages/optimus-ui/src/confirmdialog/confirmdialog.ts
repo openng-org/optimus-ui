@@ -52,6 +52,7 @@ const CONFIRMDIALOG_INSTANCE = new InjectionToken<ConfirmDialog>('CONFIRMDIALOG_
             (visibleChange)="onVisibleChange($event)"
             [role]="'alertdialog'"
             [closable]="option('closable')"
+            [closeAriaLabel]="closeButtonLabel"
             [styleClass]="cn(cx('root'), styleClass)"
             [modal]="option('modal')"
             [header]="option('header')"
@@ -61,7 +62,7 @@ const CONFIRMDIALOG_INSTANCE = new InjectionToken<ConfirmDialog>('CONFIRMDIALOG_
             [position]="option('position')"
             [style]="style"
             [dismissableMask]="option('dismissableMask')"
-            [draggable]="draggable"
+            [draggable]="option('draggable') ?? draggable"
             [baseZIndex]="baseZIndex"
             [autoZIndex]="autoZIndex"
             [maskStyleClass]="cn(cx('mask'), maskStyleClass)"
@@ -654,6 +655,10 @@ export class ConfirmDialog extends BaseComponent<ConfirmDialogPassThrough> imple
             this.confirmation.acceptEvent?.unsubscribe();
             this.confirmation.rejectEvent?.unsubscribe();
         }
+    }
+
+    get closeButtonLabel(): string {
+        return this.closeAriaLabel || this.option('closeButtonProps', 'ariaLabel') || this.config.getTranslation(TranslationKeys.ARIA)['close'];
     }
 
     get acceptButtonLabel(): string {

@@ -13,7 +13,7 @@ import { TableModule } from '@openng/optimus-ui/table';
     template: ` <app-docsectiontext>
             <p>Enabling <i>showGridlines</i> displays borders between cells.</p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <p-table [value]="products" showGridlines [tableStyle]="{ 'min-width': '50rem' }">
                     <ng-template #header>

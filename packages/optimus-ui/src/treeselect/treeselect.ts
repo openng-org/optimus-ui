@@ -769,7 +769,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
             // the filter input is rendered by the child p-tree, not by this template
             this.filterInputAutoFocus && this.treeViewChild?.filterViewChild?.nativeElement.focus();
         } else {
-            let focusableElements = <any>getFocusableElements(this.panelEl?.nativeElement!);
+            let focusableElements = <any>getFocusableElements(this.panelEl?.nativeElement);
 
             if (focusableElements && focusableElements.length > 0) {
                 focusableElements[0].focus();
@@ -942,7 +942,6 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     resetFilter() {
         if (this.filter && !this.resetFilterOnHide) {
             this.filteredNodes = this.treeViewChild?.filteredNodes;
-            this.treeViewChild?.resetFilter();
         } else {
             this.filterValue = null;
             // the filter input and its results belong to the child p-tree, which stays rendered while the overlay is hidden

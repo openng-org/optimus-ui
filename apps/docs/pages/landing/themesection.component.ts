@@ -54,9 +54,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
                         </div>
                     </div>
                     <div class="lp-code" aria-label="Global configuration that switches every component to unstyled mode">
-                        <div>
-                            <span class="lp-tok-fn">provideOptimus</span><span class="lp-tok-punct">({{ '{' }}</span>
-                        </div>
+                        <div><span class="lp-tok-fn">provideOptimus</span><span class="lp-tok-punct">({{ '{' }}</span></div>
                         <div class="lp-code-indent">unstyled<span class="lp-tok-punct">: </span><span class="lp-tok-value">true</span></div>
                         <div>
                             <span class="lp-tok-punct">{{ '}' }})</span>

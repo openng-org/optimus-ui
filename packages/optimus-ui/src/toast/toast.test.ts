@@ -5,6 +5,9 @@ import { By } from '@angular/platform-browser';
 
 import { MessageService, PrimeTemplate, SharedModule, ToastMessageOptions } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { Dialog } from '@openng/optimus-ui/dialog';
+import { Drawer } from '@openng/optimus-ui/drawer';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Toast, ToastItem } from './toast';
 
 // Test Components for different scenarios
@@ -113,6 +116,20 @@ class TestPTemplateComponent {}
 })
 class TestPositionComponent {
     position: any = 'top-left';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Toast, Dialog, Drawer],
+    template: `
+        <p-toast />
+        <p-dialog [(visible)]="dialog">Dialog</p-dialog>
+        <p-drawer [(visible)]="drawer">Drawer</p-drawer>
+    `
+})
+class TestToastOverOverlayComponent {
+    dialog = false;
+    drawer = false;
 }
 
 describe('Toast', () => {
@@ -1038,14 +1055,12 @@ describe('Toast', () => {
         it('should apply pt based on instance position', async () => {
             component.position = 'bottom-left';
             component.pt = {
-                host: ({ instance }: any) => {
-                    return {
-                        class: {
-                            POSITION_BOTTOM_LEFT: instance?.position === 'bottom-left',
-                            POSITION_TOP_RIGHT: instance?.position === 'top-right'
-                        }
-                    };
-                }
+                host: ({ instance }: any) => ({
+                    class: {
+                        POSITION_BOTTOM_LEFT: instance?.position === 'bottom-left',
+                        POSITION_TOP_RIGHT: instance?.position === 'top-right'
+                    }
+                })
             };
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -1065,13 +1080,11 @@ describe('Toast', () => {
 
         it('should apply pt style based on instance life', async () => {
             component.pt = {
-                root: ({ instance }: any) => {
-                    return {
-                        style: {
-                            opacity: instance?.life > 2000 ? '1' : '0.5'
-                        }
-                    };
-                }
+                root: ({ instance }: any) => ({
+                    style: {
+                        opacity: instance?.life > 2000 ? '1' : '0.5'
+                    }
+                })
             };
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -1405,6 +1418,33 @@ describe('Toast', () => {
                 expect(callOrder.indexOf('onAfterContentInit')).toBeLessThan(callOrder.indexOf('onAfterViewInit'));
             }
         });
+    });
+
+    describe('Escape key', () => {
+        for (const overlay of ['dialog', 'drawer'] as const) {
+            it(`should let Escape close a ${overlay} below a sticky toast`, async () => {
+                const fixture = TestBed.createComponent(TestToastOverOverlayComponent);
+                const component = fixture.componentInstance;
+                component[overlay] = true;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBeGreaterThan(0));
+                const overlayZIndex = ZIndexUtils.getCurrent();
+
+                messageService.add({ severity: 'error', summary: 'Save failed', sticky: true });
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                const toast: HTMLElement = fixture.debugElement.query(By.directive(Toast)).nativeElement;
+                await vi.waitFor(() => expect(ZIndexUtils.get(toast)).toBeGreaterThan(overlayZIndex));
+
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                await fixture.whenStable();
+
+                expect(component[overlay]).toBe(false);
+                expect(toast.textContent).toContain('Save failed');
+                fixture.destroy();
+            });
+        }
     });
 });
 
@@ -1995,14 +2035,12 @@ describe('ToastItem', () => {
                 detail: 'Error message'
             };
             fixture.componentRef.setInput('pt', {
-                message: ({ instance }: any) => {
-                    return {
-                        class: {
-                            SEVERITY_ERROR: instance?.message?.severity === 'error',
-                            SEVERITY_SUCCESS: instance?.message?.severity === 'success'
-                        }
-                    };
-                }
+                message: ({ instance }: any) => ({
+                    class: {
+                        SEVERITY_ERROR: instance?.message?.severity === 'error',
+                        SEVERITY_SUCCESS: instance?.message?.severity === 'success'
+                    }
+                })
             } as any);
             fixture.detectChanges();
 
@@ -2018,13 +2056,11 @@ describe('ToastItem', () => {
                 detail: 'Test'
             };
             fixture.componentRef.setInput('pt', {
-                summary: ({ instance }: any) => {
-                    return {
-                        style: {
-                            'font-weight': instance?.message?.summary?.includes('Important') ? 'bold' : 'normal'
-                        }
-                    };
-                }
+                summary: ({ instance }: any) => ({
+                    style: {
+                        'font-weight': instance?.message?.summary?.includes('Important') ? 'bold' : 'normal'
+                    }
+                })
             } as any);
             fixture.detectChanges();
 
@@ -2053,13 +2089,11 @@ describe('ToastItem', () => {
             let clicked = false;
 
             fixture.componentRef.setInput('pt', {
-                message: () => {
-                    return {
-                        onclick: () => {
-                            clicked = true;
-                        }
-                    };
-                }
+                message: () => ({
+                    onclick: () => {
+                        clicked = true;
+                    }
+                })
             } as any);
             fixture.detectChanges();
 
@@ -2075,13 +2109,11 @@ describe('ToastItem', () => {
             let mouseEntered = false;
 
             fixture.componentRef.setInput('pt', {
-                message: () => {
-                    return {
-                        onmouseenter: () => {
-                            mouseEntered = true;
-                        }
-                    };
-                }
+                message: () => ({
+                    onmouseenter: () => {
+                        mouseEntered = true;
+                    }
+                })
             } as any);
             fixture.detectChanges();
 

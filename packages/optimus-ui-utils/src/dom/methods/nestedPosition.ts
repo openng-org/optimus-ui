@@ -17,7 +17,7 @@ export default function nestedPosition(element: HTMLElement, level: number): voi
         const itemOuterHeight = getOuterHeight(parentItem?.children?.[0] as HTMLElement);
 
         let left: string = '';
-        let top: string = '';
+        let top: string;
 
         if (parentLeft + itemOuterWidth + sublistWidth > viewport.width) {
             if (parentLeft < sublistWidth) {

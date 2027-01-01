@@ -1,9 +1,9 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, ContentChild, ContentChildren, ElementRef, inject, InjectionToken, Input, NgModule, numberAttribute, QueryList, TemplateRef, ViewEncapsulation } from '@angular/core';
-import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
+import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { BlockUIPassThrough } from '@openng/optimus-ui/types/blockui';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { BlockUiStyle } from './style/blockuistyle';
@@ -89,7 +89,13 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     _blocked: boolean = false;
 
-    animationEndListener: VoidFunction | null | undefined;
+    animationEndListener: VoidFunction | null = null;
+
+    private maskContainer: HTMLElement | null = null;
+
+    private bodyScrollBlocked = false;
+
+    private zIndexSet = false;
 
     _componentStyle = inject(BlockUiStyle);
 
@@ -125,20 +131,27 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
 
     block() {
         if (isPlatformBrowser(this.platformId)) {
+            if (this.maskContainer) {
+                this.destroyModal();
+            }
+
             this._blocked = true;
             (this.el as ElementRef).nativeElement.style.display = 'flex';
 
             if (this.target) {
+                this.maskContainer = this.target.getBlockableElement();
                 this.target.getBlockableElement().appendChild((this.el as ElementRef).nativeElement);
                 this.target.getBlockableElement().style.position = 'relative';
             } else {
+                this.maskContainer = this.document.body;
                 this.renderer.appendChild(this.document.body, (this.el as ElementRef).nativeElement);
-                //@ts-ignore
-                blockBodyScroll();
+                blockBodyScroll(this);
+                this.bodyScrollBlocked = true;
             }
 
             if (this.autoZIndex) {
                 ZIndexUtils.set('modal', (this.el as ElementRef).nativeElement, this.baseZIndex + this.config.zIndex.modal);
+                this.zIndexSet = true;
             }
 
             this.renderer.addClass(this.el.nativeElement, 'p-overlay-mask');
@@ -149,11 +162,29 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     unblock() {
         if (isPlatformBrowser(this.platformId) && this.el && this._blocked) {
             this._blocked = false;
-            if (!this.animationEndListener) {
-                this.animationEndListener = this.renderer.listen(this.el.nativeElement, 'animationend', this.destroyModal.bind(this));
+            const mask: HTMLElement = this.el.nativeElement;
+            const previousAnimations = new Set(mask.getAnimations?.());
+            this.renderer.removeClass(mask, 'p-overlay-mask-enter-active');
+            this.renderer.addClass(mask, 'p-overlay-mask-leave-active');
+
+            const leave = mask.getAnimations?.().filter((animation) => !previousAnimations.has(animation) && animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+            if (!leave?.length) {
+                this.destroyModal();
+                return;
             }
-            this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask-enter-active');
-            this.renderer.addClass(this.el.nativeElement, 'p-overlay-mask-leave-active');
+
+            const cleanup = () => {
+                if (this.animationEndListener === unbind) {
+                    this.destroyModal();
+                }
+            };
+            const unbind = this.renderer.listen(mask, 'animationend', (event: AnimationEvent) => {
+                if (event.target === mask && leave.every((animation) => animation.playState === 'finished' || animation.playState === 'idle')) {
+                    cleanup();
+                }
+            });
+            this.animationEndListener = unbind;
+            void Promise.allSettled(leave.map((animation) => animation.finished)).then(cleanup);
         }
     }
 
@@ -163,12 +194,18 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
             this.el.nativeElement.style.display = 'none';
             this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask');
             this.renderer.removeClass(this.el.nativeElement, 'p-overlay-mask-leave-active');
-            ZIndexUtils.clear(this.el.nativeElement);
+            if (this.zIndexSet) {
+                ZIndexUtils.clear(this.el.nativeElement);
+                this.zIndexSet = false;
+            }
 
-            if (!this.target) {
+            if (this.maskContainer === this.document.body) {
                 this.document.body.removeChild(this.el.nativeElement);
-                //@ts-ignore
-                unblockBodyScroll();
+                this.maskContainer = null;
+            }
+            if (this.bodyScrollBlocked) {
+                unblockBodyScroll(this);
+                this.bodyScrollBlocked = false;
             }
         }
         this.unbindAnimationEndListener();
@@ -183,18 +220,21 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
     }
 
     onDestroy() {
-        if (this._blocked) {
-            // Skip animation on destroy, just cleanup
-            this._blocked = false;
-            if (this.el && isPlatformBrowser(this.platformId)) {
+        this._blocked = false;
+        // Skip animation on destroy, just cleanup
+        if (this.maskContainer && this.el && isPlatformBrowser(this.platformId)) {
+            if (this.zIndexSet) {
                 ZIndexUtils.clear(this.el.nativeElement);
-                if (!this.target) {
-                    //@ts-ignore
-                    unblockBodyScroll();
-                }
+                this.zIndexSet = false;
             }
-            this.unbindAnimationEndListener();
+            if (this.bodyScrollBlocked) {
+                unblockBodyScroll(this);
+                this.bodyScrollBlocked = false;
+            }
+            this.renderer.removeChild(this.maskContainer, this.el.nativeElement);
+            this.maskContainer = null;
         }
+        this.unbindAnimationEndListener();
     }
 }
 

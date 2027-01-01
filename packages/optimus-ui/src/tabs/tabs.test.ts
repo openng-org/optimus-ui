@@ -538,6 +538,28 @@ describe('Tabs', () => {
             expect(component.value).toBe(2);
         });
 
+        it('should let keys it does not handle reach parent elements', () => {
+            const parentKeyDown = vi.fn();
+            fixture.nativeElement.addEventListener('keydown', parentKeyDown);
+
+            const escapeEvent = new KeyboardEvent('keydown', { code: 'Escape', bubbles: true, cancelable: true });
+            tabs[0].nativeElement.dispatchEvent(escapeEvent);
+
+            expect(parentKeyDown).toHaveBeenCalledExactlyOnceWith(escapeEvent);
+            expect(escapeEvent.defaultPrevented).toBe(false);
+        });
+
+        it.each(['ArrowRight', 'ArrowLeft', 'Home', 'End', 'PageDown', 'PageUp', 'Enter', 'NumpadEnter', 'Space'])('should not let the handled %s key reach parent elements', (code) => {
+            const parentKeyDown = vi.fn();
+            fixture.nativeElement.addEventListener('keydown', parentKeyDown);
+
+            const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true });
+            tabs[0].nativeElement.dispatchEvent(event);
+
+            expect(parentKeyDown).not.toHaveBeenCalled();
+            expect(event.defaultPrevented).toBe(true);
+        });
+
         it('should skip disabled tabs in navigation', async () => {
             component.tab3Disabled = true;
             fixture.changeDetectorRef.markForCheck();
@@ -1223,12 +1245,10 @@ describe('Tabs', () => {
 
         it('should use instance variables in PT functions', async () => {
             ptComponent.pt = {
-                root: ({ instance }) => {
-                    return {
-                        class: instance?.scrollable() ? 'SCROLLABLE' : 'NON_SCROLLABLE',
-                        'data-lazy': instance?.lazy()
-                    };
-                }
+                root: ({ instance }) => ({
+                    class: instance?.scrollable() ? 'SCROLLABLE' : 'NON_SCROLLABLE',
+                    'data-lazy': instance?.lazy()
+                })
             };
             ptFixture.detectChanges();
             await new Promise((resolve) => setTimeout(resolve, 100));

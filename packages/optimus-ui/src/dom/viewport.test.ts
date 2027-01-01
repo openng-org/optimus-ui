@@ -55,6 +55,51 @@ describe('Viewport and scrollbars', () => {
         expect(element.getBoundingClientRect().right).toBeLessThanOrEqual(clientWidth);
     });
 
+    it('relativePosition should align an RTL overlay to the right edge of its target when it fits', () => {
+        createTarget(clientWidth - 130, 120);
+        target.dir = 'rtl';
+        createElement(200, target);
+
+        relativePosition(element, target, false);
+
+        expect(element.getBoundingClientRect().right).toBe(target.getBoundingClientRect().right);
+    });
+
+    it('relativePosition should shift an RTL overlay right when it would cross the left edge', () => {
+        createTarget(10, 120);
+        target.dir = 'rtl';
+        createElement(200, target);
+
+        relativePosition(element, target, false);
+
+        expect(element.getBoundingClientRect().left).toBe(0);
+    });
+
+    it('relativePosition should align an oversized RTL overlay with the right edge of the viewport', () => {
+        createTarget(10, 120);
+        target.dir = 'rtl';
+        createElement(clientWidth + 20, target);
+
+        relativePosition(element, target, false);
+
+        expect(element.getBoundingClientRect().right).toBe(clientWidth);
+    });
+
+    it('relativePosition should keep an LTR overlay on screen after realigning during its enter animation', () => {
+        createTarget(clientWidth - 120, 120);
+        createElement(300, target);
+        relativePosition(element, target, false);
+
+        const animation = element.animate([{ transform: 'scale(0.93)' }, { transform: 'scale(1)' }], 1000);
+        animation.pause();
+        animation.currentTime = 500;
+
+        relativePosition(element, target, false);
+        animation.cancel();
+
+        expect(element.getBoundingClientRect().right).toBe(clientWidth);
+    });
+
     it('absolutePosition should flip an overlay whose right edge would fall under the vertical scrollbar', () => {
         // the overlay ends between clientWidth and innerWidth: visible area is exceeded, window is not
         createTarget(clientWidth - 190, 100);

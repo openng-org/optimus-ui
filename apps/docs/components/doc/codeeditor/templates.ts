@@ -1,4 +1,5 @@
 import { Code, ExtFile, RouteFile } from '@/domain/code';
+import packageJson from '@/package.json';
 import { services } from './services';
 
 export interface Props {
@@ -10,7 +11,7 @@ export interface Props {
     routeFiles?: RouteFile[];
     selector?: string;
 }
-const version = require('@/package.json').version;
+const version = packageJson.version;
 
 const dependencies = {
     '@angular/cdk': '^22.0.0',
@@ -46,12 +47,11 @@ const devDependencies = {
     vitest: '^4.0.8'
 };
 
-const getComponentName = (selector: string) => {
-    return selector
+const getComponentName = (selector: string) =>
+    selector
         .split('-')
         .map((el) => el.charAt(0).toUpperCase() + el.slice(1))
         .join('');
-};
 
 const getExternalFiles = (files: ExtFile[]) => {
     const extFiles = {};

@@ -22,7 +22,7 @@ import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
                 setting it to false.
             </p>
         </app-docsectiontext>
-        <p-deferred-demo (load)="loadDemoData()">
+        <p-deferred-demo (loaded)="loadDemoData()">
             <div class="card">
                 <div class="flex justify-center items-center mb-6 gap-2">
                     <p-toggleswitch [(ngModel)]="metaKey" inputId="input-metakey" />

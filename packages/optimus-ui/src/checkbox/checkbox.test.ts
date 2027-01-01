@@ -123,6 +123,18 @@ class TestReactiveFormCheckboxComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
+        <p-checkbox [formControl]="ctrl" value="a" inputId="shared-a"></p-checkbox>
+        <p-checkbox [formControl]="ctrl" value="b" inputId="shared-b"></p-checkbox>
+    `
+})
+class TestSharedFormControlCheckboxComponent {
+    ctrl = new FormControl<string[]>([]);
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
         @for (ingredient of ingredients; track ingredient; let i = $index) {
             <p-checkbox [(ngModel)]="selectedIngredients" [value]="ingredient.value" [inputId]="'ingredient-' + i" [name]="'pizza'" (onChange)="onSelectionChange($event)"> </p-checkbox>
         }
@@ -258,6 +270,7 @@ describe('Checkbox', () => {
             declarations: [
                 TestBasicCheckboxComponent,
                 TestReactiveFormCheckboxComponent,
+                TestSharedFormControlCheckboxComponent,
                 TestMultipleCheckboxComponent,
                 TestTemplateCheckboxComponent,
                 TestIndeterminateCheckboxComponent,
@@ -851,6 +864,73 @@ describe('Checkbox', () => {
 
             blurControl.setValue(true);
             expect(blurControl.value).toBe(true);
+        });
+
+        describe('with a [formControl] shared by several checkboxes', () => {
+            let sharedFixture: ComponentFixture<TestSharedFormControlCheckboxComponent>;
+            let ctrl: FormControl<string[] | null>;
+
+            const input = (id: string) => sharedFixture.debugElement.query(By.css(`#${id}`)).nativeElement as HTMLInputElement;
+
+            beforeEach(async () => {
+                sharedFixture = TestBed.createComponent(TestSharedFormControlCheckboxComponent);
+                ctrl = sharedFixture.componentInstance.ctrl;
+                await sharedFixture.whenStable();
+            });
+
+            it('should write the control once per click', async () => {
+                const values: (string[] | null)[] = [];
+                const statuses: string[] = [];
+                ctrl.valueChanges.subscribe((value) => values.push(value));
+                ctrl.statusChanges.subscribe((status) => statuses.push(status));
+
+                input('shared-a').click();
+                await sharedFixture.whenStable();
+
+                expect(values).toEqual([['a']]);
+                expect(statuses.length).toBe(1);
+
+                input('shared-a').click();
+                await sharedFixture.whenStable();
+
+                expect(values).toEqual([['a'], []]);
+                expect(statuses.length).toBe(2);
+            });
+
+            it('should keep the other checkboxes on the control in sync', async () => {
+                input('shared-a').click();
+                await sharedFixture.whenStable();
+
+                expect(input('shared-a').checked).toBe(true);
+                expect(input('shared-b').checked).toBe(false);
+
+                input('shared-b').click();
+                await sharedFixture.whenStable();
+
+                expect(ctrl.value).toEqual(['a', 'b']);
+                expect(input('shared-a').checked).toBe(true);
+                expect(input('shared-b').checked).toBe(true);
+
+                input('shared-a').click();
+                await sharedFixture.whenStable();
+
+                expect(ctrl.value).toEqual(['b']);
+                expect(input('shared-a').checked).toBe(false);
+                expect(input('shared-b').checked).toBe(true);
+            });
+
+            it('should mark the control dirty before it emits the new value', async () => {
+                const dirtyOnEmit: boolean[] = [];
+                ctrl.valueChanges.subscribe(() => dirtyOnEmit.push(ctrl.dirty));
+
+                expect(ctrl.pristine).toBe(true);
+
+                input('shared-a').click();
+                await sharedFixture.whenStable();
+
+                expect(dirtyOnEmit).toEqual([true]);
+                expect(ctrl.dirty).toBe(true);
+            });
         });
 
         it('should handle nested form validation', async () => {

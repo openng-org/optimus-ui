@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
     AfterContentInit,
     AfterViewChecked,
@@ -48,7 +48,7 @@ export const SELECTBUTTON_VALUE_ACCESSOR: any = {
     template: `
         @for (option of options; track getOptionLabel(option); let i = $index) {
             <p-togglebutton
-                [autofocus]="autofocus"
+                [tabindex]="tabindex"
                 [styleClass]="styleClass"
                 [ngModel]="isSelected(option)"
                 [ngModelOptions]="{ standalone: true }"
@@ -104,7 +104,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      */
     @Input() optionDisabled: string | undefined;
     /**
-     * Whether selection can be cleared.
+     * Whether selection can not be cleared.
      * @group Props
      */
     get unselectable(): boolean {
@@ -122,14 +122,14 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
+    @Input({ transform: (value: unknown) => numberAttribute(value, 0) }) tabindex: number = 0;
     /**
      * When specified, allows selecting multiple values.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) multiple: boolean | undefined;
     /**
-     * Whether selection can not be cleared.
+     * Whether selection can be cleared.
      * @group Props
      */
     @Input({ transform: booleanAttribute }) allowEmpty: boolean = true;
@@ -201,6 +201,16 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    onAfterViewInit(): void {
+        if (isPlatformBrowser(this.platformId) && this.autofocus) {
+            setTimeout(() => {
+                if (this.autofocus && !this.$disabled()) {
+                    this.el.nativeElement.querySelector(':scope > p-togglebutton:not([data-p-disabled="true"])')?.focus();
+                }
+            });
+        }
+    }
+
     onAfterViewChecked(): void {
         this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
     }
@@ -269,7 +279,11 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
         let firstTabableChild, index;
 
         for (let i = 0; i <= this.el.nativeElement.children.length - 1; i++) {
-            if (this.el.nativeElement.children[i].getAttribute('tabindex') === '0') firstTabableChild = { elem: this.el.nativeElement.children[i], index: i };
+            if (this.el.nativeElement.children[i].getAttribute('tabindex') === String(this.tabindex)) firstTabableChild = { elem: this.el.nativeElement.children[i], index: i };
+        }
+
+        if (!firstTabableChild) {
+            return;
         }
 
         if (direction === 'prev') {
@@ -293,7 +307,28 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
     }
 
     removeOption(option: any): void {
-        this.value = this.value.filter((val: any) => !equals(val, this.getOptionValue(option), this.dataKey));
+        const optionValue = this.getOptionValue(option);
+
+        if (this.multiple) {
+            const current = Array.isArray(this.value) ? this.value : [];
+            const filtered = current.filter((val: any) => !equals(val, optionValue, this.equalityKey || undefined));
+
+            if (filtered.length === current.length) {
+                return;
+            }
+
+            this.value = filtered;
+        } else {
+            if (this.value == null || !equals(this.value, optionValue, this.equalityKey || undefined)) {
+                return;
+            }
+
+            this.value = null;
+        }
+
+        this.writeModelValue(this.value);
+        this.onModelChange(this.value);
+        this.cd.markForCheck();
     }
 
     isSelected(option: any) {
@@ -303,7 +338,7 @@ export class SelectButton extends BaseEditableHolder<SelectButtonPassThrough> im
         if (this.multiple) {
             if (this.value && Array.isArray(this.value)) {
                 for (let val of this.value) {
-                    if (equals(val, optionValue, this.dataKey)) {
+                    if (equals(val, optionValue, this.equalityKey || undefined)) {
                         selected = true;
                         break;
                     }

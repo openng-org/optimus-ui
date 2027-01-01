@@ -761,7 +761,7 @@ export class PanelMenuList extends BaseComponent {
     searchItems(event, char) {
         this.searchValue = (this.searchValue || '') + char;
 
-        let matchedItem = null;
+        let matchedItem;
         let matched = false;
 
         if (isNotEmpty(this.focusedItem())) {
@@ -820,6 +820,7 @@ export class PanelMenuList extends BaseComponent {
     template: `
         @for (item of model; track item.id ?? item; let f = $first; let l = $last; let i = $index) {
             @if (isItemVisible(item)) {
+                @let itemGroup = isItemGroup(item);
                 <div [class]="cn(cx('panel'), getItemProp(item, 'headerClass'))" [ngStyle]="getItemProp(item, 'style')" [pBind]="ptm('panel')">
                     <div
                         [class]="cn(cx('header', { item }), getItemProp(item, 'styleClass'))"
@@ -830,11 +831,11 @@ export class PanelMenuList extends BaseComponent {
                         [tabindex]="0"
                         role="button"
                         [tooltipOptions]="getItemProp(item, 'tooltipOptions')"
-                        [attr.aria-expanded]="isItemActive(item)"
+                        [attr.aria-expanded]="itemGroup ? !!isItemActive(item) : undefined"
                         [attr.aria-label]="getItemProp(item, 'label')"
-                        [attr.aria-controls]="getContentId(item, i)"
+                        [attr.aria-controls]="itemGroup ? getContentId(item, i) : undefined"
                         [attr.aria-disabled]="isItemDisabled(item)"
-                        [attr.data-p-highlight]="isItemActive(item)"
+                        [attr.data-p-highlight]="itemGroup && !!isItemActive(item)"
                         [attr.data-p-disabled]="isItemDisabled(item)"
                         [pBind]="getPTOptions('header', item, i)"
                         (click)="onHeaderClick($event, item, i)"
@@ -853,7 +854,7 @@ export class PanelMenuList extends BaseComponent {
                                         [ngStyle]="getItemProp(item, 'linkStyle')"
                                         [pBind]="getPTOptions('headerLink', item, i)"
                                     >
-                                        @if (isItemGroup(item)) {
+                                        @if (itemGroup) {
                                             @if (!headerIconTemplate && !_headerIconTemplate) {
                                                 @if (isItemActive(item)) {
                                                     <svg data-p-icon="chevron-down" [class]="cx('submenuIcon')" [pBind]="getPTOptions('submenuIcon', item, i)" />
@@ -904,7 +905,7 @@ export class PanelMenuList extends BaseComponent {
                                     [state]="getItemProp(item, 'state')"
                                     [pBind]="getPTOptions('headerLink', item, i)"
                                 >
-                                    @if (isItemGroup(item)) {
+                                    @if (itemGroup) {
                                         @if (!headerIconTemplate && !_headerIconTemplate) {
                                             @if (isItemActive(item)) {
                                                 <svg data-p-icon="chevron-down" [class]="cx('submenuIcon')" [pBind]="getPTOptions('submenuIcon', item, i)" />
@@ -937,7 +938,7 @@ export class PanelMenuList extends BaseComponent {
                         [attr.aria-labelledby]="getHeaderId(item, i)"
                         [pBind]="ptm('contentContainer')"
                         pMotionName="p-collapsible"
-                        [pMotion]="isItemGroup(item) && isItemActive(item)"
+                        [pMotion]="itemGroup && isItemActive(item)"
                         [pMotionOptions]="computedMotionOptions()"
                     >
                         <div [class]="cx('contentWrapper')" [pBind]="ptm('contentWrapper')">
@@ -1003,12 +1004,10 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => {
-        return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
-        };
-    });
+    computedMotionOptions = computed<MotionOptions>(() => ({
+        ...this.ptm('motion'),
+        ...this.motionOptions()
+    }));
     /**
      * Current id state as a string.
      * @group Props
@@ -1137,7 +1136,7 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
     }
 
     isItemGroup(item) {
-        return isNotEmpty(item.items);
+        return isNotEmpty(item.items) && item.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     getPanelId(index, item?) {
@@ -1179,11 +1178,15 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
     }
 
     findFirstHeader() {
-        return this.containerViewChild?.nativeElement ? this.findNextHeader(this.containerViewChild.nativeElement.firstElementChild, true) : null;
+        const firstPanel = this.el.nativeElement.firstElementChild;
+
+        return firstPanel ? this.findNextHeader(firstPanel, true) : null;
     }
 
     findLastHeader() {
-        return this.containerViewChild?.nativeElement ? this.findPrevHeader(this.containerViewChild.nativeElement.lastElementChild, true) : null;
+        const lastPanel = this.el.nativeElement.lastElementChild;
+
+        return lastPanel ? this.findPrevHeader(lastPanel, true) : null;
     }
 
     onHeaderClick(event, item, index) {
@@ -1197,16 +1200,19 @@ export class PanelMenu extends BaseComponent<PanelMenuPassThrough> {
             item.command({ originalEvent: event, item });
         }
 
-        if (!this.multiple) {
-            for (let modelItem of this.model!) {
-                if (item !== modelItem && modelItem.expanded) {
-                    modelItem.expanded = false;
+        if (this.isItemGroup(item)) {
+            if (!this.multiple) {
+                for (let modelItem of this.model!) {
+                    if (item !== modelItem && modelItem.expanded) {
+                        modelItem.expanded = false;
+                    }
                 }
             }
+
+            item.expanded = !item.expanded;
+            this.changeActiveItem(event, item, index);
         }
 
-        item.expanded = !item.expanded;
-        this.changeActiveItem(event, item, index);
         focus(event.currentTarget as HTMLElement);
     }
 

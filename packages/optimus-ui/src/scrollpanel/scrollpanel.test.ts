@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { userEvent } from 'vitest/browser';
 
 import { ScrollPanel } from './scrollpanel';
 
@@ -83,6 +84,21 @@ class TestPTScrollPanelComponent {
     @Input() pt: any;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scrollpanel class="outer-panel" style="width: 400px; height: 200px;">
+            <div style="width: 800px; height: 600px;">
+                <p-scrollpanel class="inner-panel" style="width: 150px; height: 100px;">
+                    <div style="width: 300px; height: 300px;">Inner content</div>
+                </p-scrollpanel>
+            </div>
+        </p-scrollpanel>
+    `
+})
+class TestNestedScrollPanelComponent {}
+
 describe('ScrollPanel', () => {
     let fixture: ComponentFixture<TestScrollPanelComponent>;
     let component: TestScrollPanelComponent;
@@ -92,7 +108,7 @@ describe('ScrollPanel', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [ScrollPanel],
-            declarations: [TestScrollPanelComponent, TestTemplateScrollPanelComponent, TestContentTemplateScrollPanelComponent, TestNoScrollScrollPanelComponent, TestPTScrollPanelComponent],
+            declarations: [TestScrollPanelComponent, TestTemplateScrollPanelComponent, TestContentTemplateScrollPanelComponent, TestNoScrollScrollPanelComponent, TestPTScrollPanelComponent, TestNestedScrollPanelComponent],
             providers: [provideZonelessChangeDetection()]
         });
 
@@ -234,6 +250,26 @@ describe('ScrollPanel', () => {
             // Should calculate ratios without errors
             expect(noScrollPanel.scrollXRatio).toBeDefined();
             expect(noScrollPanel.scrollYRatio).toBeDefined();
+        });
+
+        it('should show only the hovered panel bars when panels are nested', async () => {
+            const nestedFixture = TestBed.createComponent(TestNestedScrollPanelComponent);
+            nestedFixture.detectChanges();
+            await nestedFixture.whenStable();
+
+            const outerPanel = nestedFixture.debugElement.query(By.css('.outer-panel')).nativeElement;
+            const outerBars = Array.from<HTMLElement>(outerPanel.querySelectorAll(':scope > .p-scrollpanel-bar'));
+            const innerBars = Array.from<HTMLElement>(nestedFixture.debugElement.query(By.css('.inner-panel')).nativeElement.querySelectorAll(':scope > .p-scrollpanel-bar'));
+            const opacities = (bars: HTMLElement[]) => bars.map((bar) => getComputedStyle(bar).opacity);
+
+            expect(opacities(outerBars)).toEqual(['0', '0']);
+
+            await userEvent.hover(outerPanel, { position: { x: 300, y: 150 } });
+
+            await expect.poll(() => opacities(outerBars)).toEqual(['1', '1']);
+            expect(opacities(innerBars)).toEqual(['0', '0']);
+
+            await userEvent.unhover(outerPanel);
         });
     });
 

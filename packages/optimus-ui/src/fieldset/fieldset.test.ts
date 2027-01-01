@@ -578,6 +578,26 @@ describe('Fieldset', () => {
             expect(ariaLabelledby).toBe(buttonId);
         });
 
+        it('should point aria-labelledby to the legend when the fieldset is not toggleable', async () => {
+            component.toggleable = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const legend: HTMLElement = fixture.debugElement.query(By.css('legend')).nativeElement;
+            const contentContainer: HTMLElement = fixture.debugElement.query(By.css('.p-fieldset-content-container')).nativeElement;
+            const labelledby = contentContainer.getAttribute('aria-labelledby')!;
+
+            expect(fixture.nativeElement.querySelector(`[id="${labelledby}"]`)).toBe(legend);
+        });
+
+        it('should give only the toggle button the header id when the fieldset is toggleable', () => {
+            const contentContainer: HTMLElement = fixture.debugElement.query(By.css('.p-fieldset-content-container')).nativeElement;
+            const labelled: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll(`[id="${contentContainer.getAttribute('aria-labelledby')}"]`);
+
+            expect(labelled.length).toBe(1);
+            expect(labelled[0].tagName).toBe('BUTTON');
+        });
+
         it('should update aria-label from legend', async () => {
             component.legend = 'Accessibility Test';
             fixture.changeDetectorRef.markForCheck();
@@ -909,11 +929,9 @@ describe('Fieldset', () => {
                 const ptFixture = TestBed.createComponent(Fieldset);
                 ptFixture.componentRef.setInput('toggleable', true);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.toggleable ? 'TOGGLEABLE_CLASS' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.toggleable ? 'TOGGLEABLE_CLASS' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -925,13 +943,11 @@ describe('Fieldset', () => {
                 const ptFixture = TestBed.createComponent(Fieldset);
                 ptFixture.componentRef.setInput('collapsed', true);
                 ptFixture.componentRef.setInput('pt', {
-                    content: ({ instance }) => {
-                        return {
-                            style: {
-                                'border-color': instance.collapsed ? 'yellow' : 'red'
-                            }
-                        };
-                    }
+                    content: ({ instance }) => ({
+                        style: {
+                            'border-color': instance.collapsed ? 'yellow' : 'red'
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -943,11 +959,9 @@ describe('Fieldset', () => {
                 const ptFixture = TestBed.createComponent(Fieldset);
                 ptFixture.componentRef.setInput('legend', 'Test Legend');
                 ptFixture.componentRef.setInput('pt', {
-                    legendLabel: ({ instance }) => {
-                        return {
-                            class: instance.legend ? 'HAS_LEGEND' : ''
-                        };
-                    }
+                    legendLabel: ({ instance }) => ({
+                        class: instance.legend ? 'HAS_LEGEND' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -960,11 +974,9 @@ describe('Fieldset', () => {
                 ptFixture.componentRef.setInput('toggleable', true);
                 ptFixture.componentRef.setInput('collapsed', false);
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            class: instance.toggleable && !instance.collapsed ? 'EXPANDED_TOGGLEABLE' : ''
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        class: instance.toggleable && !instance.collapsed ? 'EXPANDED_TOGGLEABLE' : ''
+                    })
                 });
                 ptFixture.detectChanges();
 
@@ -1013,13 +1025,11 @@ describe('Fieldset', () => {
                 let instanceLegend = '';
                 ptFixture.componentRef.setInput('legend', 'My Fieldset');
                 ptFixture.componentRef.setInput('pt', {
-                    root: ({ instance }) => {
-                        return {
-                            onclick: () => {
-                                instanceLegend = instance.legend || '';
-                            }
-                        };
-                    }
+                    root: ({ instance }) => ({
+                        onclick: () => {
+                            instanceLegend = instance.legend || '';
+                        }
+                    })
                 });
                 ptFixture.detectChanges();
 

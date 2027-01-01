@@ -30,7 +30,7 @@ import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { blockBodyScroll, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { FocusTrap } from '@openng/optimus-ui/focustrap';
 import { EyeIcon, RefreshIcon, SearchMinusIcon, SearchPlusIcon, TimesIcon, UndoIcon } from '@openng/optimus-ui/icons';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { Motion, MotionDirective, MotionModule } from '@openng/optimus-ui/motion';
 import { Nullable } from '@openng/optimus-ui/ts-helpers';
 import { ImageImageTemplateContext, ImagePassThrough, ImagePreviewTemplateContext } from '@openng/optimus-ui/types/image';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -66,7 +66,15 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
         <ng-container *ngTemplateOutlet="imageTemplate || _imageTemplate; context: { errorCallback: imageError.bind(this) }"></ng-container>
 
         @if (preview) {
-            <button [attr.aria-label]="zoomImageAriaLabel" type="button" [class]="cx('previewMask')" (click)="onImageClick()" #previewButton [ngStyle]="{ height: height + 'px', width: width + 'px' }" [pBind]="ptm('previewMask')">
+            <button
+                [attr.aria-label]="zoomImageAriaLabel"
+                type="button"
+                [class]="cx('previewMask')"
+                (click)="onImageClick()"
+                #previewButton
+                [ngStyle]="{ height: height ? height + 'px' : null, width: width ? width + 'px' : null }"
+                [pBind]="ptm('previewMask')"
+            >
                 @if (indicatorTemplate || _indicatorTemplate) {
                     <ng-container *ngTemplateOutlet="indicatorTemplate || _indicatorTemplate"></ng-container>
                 } @else {
@@ -89,7 +97,6 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                 [pMotionEnterActiveClass]="'p-overlay-mask-enter-active'"
                 [pMotionLeaveActiveClass]="'p-overlay-mask-leave-active'"
                 [pMotionOptions]="computedMaskMotionOptions()"
-                (pMotionOnAfterLeave)="onMaskAfterLeave()"
             >
                 <div [class]="cx('toolbar')" (click)="handleToolbarClick($event)" [pBind]="ptm('toolbar')">
                     <button [class]="cx('rotateRightButton')" (click)="rotateRight()" type="button" [attr.aria-label]="rightAriaLabel()" [pBind]="ptm('rotateRightButton')">
@@ -124,7 +131,7 @@ const IMAGE_INSTANCE = new InjectionToken<Image>('IMAGE_INSTANCE');
                     </button>
                 </div>
                 @if (renderPreview()) {
-                    <p-motion [visible]="previewVisible" name="p-image-original" [appear]="true" [options]="computedMotionOptions()" (onBeforeEnter)="onAnimationStart($event)" (onBeforeLeave)="onBeforeLeave()" (onAfterLeave)="onAnimationEnd($event)">
+                    <p-motion [visible]="previewVisible" name="p-image-original" [appear]="true" [options]="computedMotionOptions()" (onBeforeEnter)="onAnimationStart($event)">
                         @if (!previewTemplate && !_previewTemplate) {
                             <img
                                 [attr.src]="previewImageSrc ? previewImageSrc : src"
@@ -274,9 +281,13 @@ export class Image extends BaseComponent<ImagePassThrough> {
     maskMotionOptions = input<MotionOptions | undefined>(undefined);
 
     computedMaskMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('maskMotion'), ...this.maskMotionOptions() };
         return {
-            ...this.ptm('maskMotion'),
-            ...this.maskMotionOptions()
+            ...options,
+            onAfterLeave: (event) => {
+                this.onMaskAfterLeave();
+                options.onAfterLeave?.(event);
+            }
         };
     });
     /**
@@ -286,9 +297,17 @@ export class Image extends BaseComponent<ImagePassThrough> {
     motionOptions = input<MotionOptions | undefined>(undefined);
 
     computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
         return {
-            ...this.ptm('motion'),
-            ...this.motionOptions()
+            ...options,
+            onBeforeLeave: (event) => {
+                this.onBeforeLeave();
+                options.onBeforeLeave?.(event);
+            },
+            onAfterLeave: (event) => {
+                this.onAnimationEnd();
+                options.onAfterLeave?.(event);
+            }
         };
     });
     /**
@@ -380,6 +399,14 @@ export class Image extends BaseComponent<ImagePassThrough> {
 
     wrapper: Nullable<HTMLElement>;
 
+    private wrapperContainer: HTMLElement | null = null;
+
+    private bodyScrollBlocked = false;
+
+    private previewButtonFocusTimeout: ReturnType<typeof setTimeout> | undefined;
+
+    private closeButtonFocusTimeout: ReturnType<typeof setTimeout> | undefined;
+
     _componentStyle = inject(ImageStyle);
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
@@ -463,13 +490,19 @@ export class Image extends BaseComponent<ImagePassThrough> {
         });
     }
 
+    @ViewChild('mask', { read: MotionDirective }) private maskMotion?: MotionDirective;
+    @ViewChild(Motion) private previewMotion?: Motion;
+    private maskLeaveFinished = false;
+
     onImageClick() {
         if (this.preview) {
+            this.maskLeaveFinished = false;
             this.maskVisible = true;
             this.previewVisible = true;
             this.renderMask.set(true);
             this.renderPreview.set(true);
-            blockBodyScroll();
+            blockBodyScroll(this);
+            this.bodyScrollBlocked = true;
         }
     }
 
@@ -485,7 +518,7 @@ export class Image extends BaseComponent<ImagePassThrough> {
         switch (event.code) {
             case 'Escape':
                 this.onMaskClick();
-                setTimeout(() => {
+                this.previewButtonFocusTimeout = setTimeout(() => {
                     focus(this.previewButton?.nativeElement);
                 }, 25);
                 event.preventDefault();
@@ -528,29 +561,52 @@ export class Image extends BaseComponent<ImagePassThrough> {
         this.appendContainer();
         this.moveOnTop();
         this.onShow.emit({});
-        setTimeout(() => {
+        this.closeButtonFocusTimeout = setTimeout(() => {
             focus(this.closeButton?.nativeElement);
         }, 25);
     }
 
     onBeforeLeave() {
+        if (this.previewVisible) {
+            return;
+        }
+
         this.maskVisible = false;
+        this.cd.markForCheck();
+        if (!this.maskMotion || !this.maskMotion.isPhaseEnabled('leave')) {
+            this.onMaskAfterLeave();
+        }
     }
 
     onAnimationEnd() {
-        this.renderPreview.set(false);
+        if (!this.previewVisible) {
+            this.renderPreview.set(false);
+            this.finishClose();
+        }
     }
 
     onMaskAfterLeave() {
-        if (!this.renderPreview()) {
-            this.renderMask.set(false);
+        if (this.maskVisible) {
+            return;
         }
+        this.maskLeaveFinished = true;
+        this.finishClose();
+    }
+
+    private finishClose() {
+        if (!this.maskLeaveFinished || this.renderPreview() || (!this.renderMask() && !this.wrapper)) {
+            return;
+        }
+
+        this.renderMask.set(false);
         ZIndexUtils.clear(this.wrapper);
         this.container = null;
         this.wrapper = null;
+        this.wrapperContainer = null;
         this.rotate = 0;
         this.scale = this.zoomSettings.default;
-        unblockBodyScroll();
+        unblockBodyScroll(this);
+        this.bodyScrollBlocked = false;
         this.onHide.emit({});
         this.cd.markForCheck();
     }
@@ -563,8 +619,10 @@ export class Image extends BaseComponent<ImagePassThrough> {
         if (this.$appendTo() && this.$appendTo() !== 'self') {
             if (this.$appendTo() === 'body' && this.wrapper) {
                 this.document.body.appendChild(this.wrapper as HTMLElement);
+                this.wrapperContainer = this.document.body;
             } else if (this.wrapper) {
                 appendChild(this.$appendTo(), this.wrapper);
+                this.wrapperContainer = this.wrapper.parentElement;
             }
         }
     }
@@ -582,7 +640,15 @@ export class Image extends BaseComponent<ImagePassThrough> {
     }
 
     closePreview(): void {
+        if (!this.previewVisible) {
+            return;
+        }
+
         this.previewVisible = false;
+        if (!this.previewMotion || !this.previewMotion.isPhaseEnabled('leave')) {
+            this.onBeforeLeave();
+            this.onAnimationEnd();
+        }
     }
 
     imageError(event: Event) {
@@ -607,6 +673,26 @@ export class Image extends BaseComponent<ImagePassThrough> {
 
     closeAriaLabel() {
         return this.config.translation.aria ? this.config.translation.aria.close : undefined;
+    }
+
+    onDestroy() {
+        clearTimeout(this.previewButtonFocusTimeout);
+        clearTimeout(this.closeButtonFocusTimeout);
+
+        if (this.wrapper) {
+            ZIndexUtils.clear(this.wrapper);
+        }
+        if (this.wrapperContainer && this.wrapper) {
+            this.renderer.removeChild(this.wrapperContainer, this.wrapper);
+        }
+        this.wrapperContainer = null;
+        this.wrapper = null;
+        this.container = null;
+
+        if (this.bodyScrollBlocked) {
+            unblockBodyScroll(this);
+            this.bodyScrollBlocked = false;
+        }
     }
 
     @HostListener('document:keydown.escape') onKeydownHandler() {

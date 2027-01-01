@@ -4,6 +4,7 @@ import { FormControl, FormGroup, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsMo
 import { By } from '@angular/platform-browser';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { AutoCompleteCompleteEvent, AutoCompleteDropdownClickEvent, AutoCompleteSelectEvent, AutoCompleteUnselectEvent } from '@openng/optimus-ui/types/autocomplete';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { BehaviorSubject } from 'rxjs';
 import type { Mock } from 'vitest';
 import { AUTOCOMPLETE_VALUE_ACCESSOR, AutoComplete, AutoCompleteModule } from './autocomplete';
@@ -1456,6 +1457,45 @@ describe('AutoComplete', () => {
             }
         });
 
+        it('should provide an accessible name for the multiple listbox', async () => {
+            testComponent.multiple = true;
+            testComponent.ariaLabel = undefined as any;
+            testComponent.ariaLabelledBy = undefined as any;
+            testComponent.placeholder = 'Select tags';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const listElement = testFixture.debugElement.query(By.css('ul[role="listbox"]'));
+
+            expect(listElement.nativeElement.getAttribute('aria-label')).toBe('Select tags');
+            expect(listElement.nativeElement.getAttribute('aria-labelledby')).toBeNull();
+        });
+
+        it('should support labelledby for the multiple listbox', async () => {
+            testComponent.multiple = true;
+            testComponent.ariaLabelledBy = 'autocomplete-label';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const listElement = testFixture.debugElement.query(By.css('ul[role="listbox"]'));
+
+            expect(listElement.nativeElement.getAttribute('aria-labelledby')).toBe('autocomplete-label');
+            expect(listElement.nativeElement.getAttribute('aria-label')).toBeNull();
+        });
+
+        it('should provide a default accessible name for the multiple listbox', async () => {
+            testComponent.multiple = true;
+            testComponent.ariaLabel = undefined as any;
+            testComponent.ariaLabelledBy = undefined as any;
+            testComponent.placeholder = undefined as any;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const listElement = testFixture.debugElement.query(By.css('ul[role="listbox"]'));
+
+            expect(listElement.nativeElement.getAttribute('aria-label')).toBe('Option List');
+        });
+
         it('should support keyboard navigation', () => {
             const inputElement = testFixture.debugElement.query(By.css('input'));
 
@@ -2735,6 +2775,74 @@ describe('AutoComplete', () => {
                 expect(dropdownButton?.getAttribute('data-has-suggestions')).toBe('true');
             });
         });
+    });
+});
+
+describe('AutoComplete overlay z-index', () => {
+    let fixture: ComponentFixture<AutoComplete>;
+    let zIndexSetSpy: Mock;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [AutoCompleteModule],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(AutoComplete);
+        fixture.componentRef.setInput('suggestions', mockItems);
+        zIndexSetSpy = vi.spyOn(ZIndexUtils, 'set') as unknown as Mock;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+        vi.restoreAllMocks();
+    });
+
+    async function openOverlay() {
+        await fixture.whenStable();
+        const overlay = fixture.componentInstance.overlayViewChild;
+        const setZIndexSpy = vi.spyOn(overlay, 'setZIndex');
+        fixture.componentInstance.show();
+        await vi.waitFor(() => expect(setZIndexSpy).toHaveBeenCalled());
+        return overlay;
+    }
+
+    it('should set the overlay z-index by default', async () => {
+        const overlay = await openOverlay();
+
+        expect(zIndexSetSpy).toHaveBeenCalledWith('overlay', overlay.overlayEl, 1000);
+    });
+
+    it('should not set the overlay z-index when autoZIndex is false', async () => {
+        fixture.componentRef.setInput('autoZIndex', false);
+
+        await openOverlay();
+
+        expect(zIndexSetSpy).not.toHaveBeenCalled();
+    });
+
+    it('should add baseZIndex to the overlay z-index', async () => {
+        fixture.componentRef.setInput('baseZIndex', 500);
+
+        const overlay = await openOverlay();
+
+        expect(zIndexSetSpy).toHaveBeenCalledWith('overlay', overlay.overlayEl, 1500);
+    });
+
+    it('should keep using overlayOptions.autoZIndex when autoZIndex is not bound', async () => {
+        fixture.componentRef.setInput('overlayOptions', { autoZIndex: false });
+
+        await openOverlay();
+
+        expect(zIndexSetSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep using overlayOptions.baseZIndex when baseZIndex is not bound', async () => {
+        fixture.componentRef.setInput('overlayOptions', { baseZIndex: 300 });
+
+        const overlay = await openOverlay();
+
+        expect(zIndexSetSpy).toHaveBeenCalledWith('overlay', overlay.overlayEl, 1300);
     });
 });
 

@@ -4,7 +4,9 @@ import { By } from '@angular/platform-browser';
 
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
+import { Optimus } from '@openng/optimus-ui/config';
 import { Dialog } from '@openng/optimus-ui/dialog';
+import type { ConfirmDialogPassThrough } from '@openng/optimus-ui/types/confirmdialog';
 import { ConfirmDialog } from './confirmdialog';
 
 // Basic ConfirmDialog Component Test
@@ -847,6 +849,25 @@ describe('ConfirmDialog', () => {
             expect(confirmDialogInstance.option('closable')).toBe(true);
         });
 
+        it('should apply draggable from the confirmation and restore the input default afterwards', async () => {
+            await showConfirmation({ message: 'First', draggable: false });
+
+            expect(confirmDialogInstance.option('draggable')).toBe(false);
+            expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.draggable).toBe(false);
+
+            await closeConfirmation();
+            await showConfirmation({ message: 'Second' });
+
+            expect(confirmDialogInstance.option('draggable')).toBe(true);
+            expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.draggable).toBe(true);
+        });
+
+        it('should fall back to the draggable input when the confirmation sets it to undefined', async () => {
+            await showConfirmation({ message: 'First', draggable: undefined });
+
+            expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.draggable).toBe(true);
+        });
+
         it('should restore the position input default after a confirmation that changed it', async () => {
             await showConfirmation({ message: 'First', position: 'top' });
 
@@ -930,6 +951,52 @@ describe('ConfirmDialog', () => {
     });
 
     describe('Accessibility Tests', () => {
+        const closeButton = () => document.querySelector<HTMLButtonElement>('[role="alertdialog"] button.p-dialog-close-button')!;
+
+        it('should update the default close button label when the language changes', async () => {
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?' });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Close');
+
+            TestBed.inject(Optimus).setTranslation({ aria: { close: 'Fermer' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Fermer');
+        });
+
+        it('should keep an explicit close label when the language changes', async () => {
+            component.closeAriaLabel = 'Dismiss confirmation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?' });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+
+            TestBed.inject(Optimus).setTranslation({ aria: { close: 'Fermer' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+        });
+
+        it('should prefer the explicit close label over the button props', async () => {
+            component.closeAriaLabel = 'Dismiss confirmation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?', closeButtonProps: { ariaLabel: 'Dismiss request' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+        });
+
+        it('should use the close button label from the active confirmation', async () => {
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?', closeButtonProps: { ariaLabel: 'Dismiss request' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss request');
+        });
+
         it('should have proper ARIA attributes on dialog', async () => {
             const accessibilityFixture = TestBed.createComponent(TestAccessibilityConfirmDialogComponent);
             accessibilityFixture.changeDetectorRef.markForCheck();
@@ -1325,18 +1392,14 @@ describe('ConfirmDialog', () => {
             class TestPTCase4Component {
                 isVisible = false;
                 pt = {
-                    pcDialog: ({ instance }: any) => {
-                        return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
-                        };
-                    },
-                    message: ({ instance }: any) => {
-                        return {
-                            style: {
-                                color: instance?.visible ? 'black' : 'gray'
-                            }
-                        };
-                    }
+                    pcDialog: ({ instance }: any) => ({
+                        class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                    }),
+                    message: ({ instance }: any) => ({
+                        style: {
+                            color: instance?.visible ? 'black' : 'gray'
+                        }
+                    })
                 };
 
                 constructor(private confirmationService: ConfirmationService) {}
@@ -1648,5 +1711,56 @@ describe('ConfirmDialog', () => {
                 expect(component.onDestroyCalled).toBe(true);
             });
         });
+    });
+});
+
+describe('ConfirmDialog PassThrough sections', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [ConfirmDialog],
+        providers: [ConfirmationService],
+        template: `<p-confirmdialog [pt]="pt" />`
+    })
+    class TestPassThroughConfirmDialogComponent {
+        // Typed on purpose: every section, root included, takes a class string or an attributes object.
+        pt: ConfirmDialogPassThrough = {
+            root: 'ROOT_CLASS',
+            header: { class: 'HEADER_CLASS' },
+            content: 'CONTENT_CLASS'
+        };
+
+        constructor(public confirmationService: ConfirmationService) {}
+    }
+
+    let fixture: ComponentFixture<TestPassThroughConfirmDialogComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestPassThroughConfirmDialogComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestPassThroughConfirmDialogComponent);
+        fixture.detectChanges();
+
+        fixture.componentInstance.confirmationService.confirm({ header: 'Confirm', message: 'Are you sure?' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        fixture.detectChanges();
+    });
+
+    const section = (name: string) => document.querySelector(`.p-confirmdialog[data-pc-section="${name}"], .p-confirmdialog [data-pc-section="${name}"]`) as HTMLElement;
+
+    it('should apply a class given to the root section to the dialog element', () => {
+        const root = section('root');
+
+        expect(root.classList.contains('ROOT_CLASS')).toBe(true);
+        expect(root.hasAttribute('root')).toBe(false);
+    });
+
+    it('should apply the classes given to the header and content sections', () => {
+        expect(section('header').classList.contains('HEADER_CLASS')).toBe(true);
+        expect(section('content').classList.contains('CONTENT_CLASS')).toBe(true);
     });
 });

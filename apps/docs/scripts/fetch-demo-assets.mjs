@@ -30,7 +30,7 @@ const SCAN_DIRS = ['doc', 'pages', 'components', 'service', 'assets', 'public'];
 const SCAN_EXTENSIONS = new Set(['.ts', '.html', '.json', '.scss']);
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.angular', 'demo']);
 
-const ASSET_URL = /https?:\/\/(?:www\.)?primefaces\.org\/cdn\/(?:primeng|primevue)\/images\/([A-Za-z0-9._\/-]+\.(?:png|jpg|jpeg|svg|gif|webp))/g;
+const ASSET_URL = /https?:\/\/(?:www\.)?primefaces\.org\/cdn\/(?:primeng|primevue)\/images\/([A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|svg|gif|webp))/g;
 
 /**
  * Many demos build their image URL at runtime — `baseUrl + item.image` — so the
