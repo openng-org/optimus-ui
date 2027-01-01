@@ -26,6 +26,7 @@ const BLOCKUI_INSTANCE = new InjectionToken<BlockUI>('BLOCKUI_INSTANCE');
     encapsulation: ViewEncapsulation.None,
     providers: [BlockUiStyle, { provide: BLOCKUI_INSTANCE, useExisting: BlockUI }, { provide: PARENT_INSTANCE, useExisting: BlockUI }],
     host: {
+        style: 'display: none',
         '[attr.aria-busy]': 'blocked',
         '[class]': "cn(cx('root'), styleClass)"
     },
