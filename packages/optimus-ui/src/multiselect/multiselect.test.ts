@@ -4158,3 +4158,41 @@ describe('MultiSelect empty template fallback and label data-p', () => {
         expect(labelDataP().split(' ')).not.toContain('empty');
     });
 });
+
+describe('MultiSelect outside click during the enter animation', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect],
+        template: `<p-multiselect [options]="options" [motionOptions]="{ duration: 1000 }" />`
+    })
+    class TestMultiSelectEnterComponent {
+        options = ['A', 'B'];
+    }
+
+    it('should close on an outside click before the enter animation ends', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestMultiSelectEnterComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestMultiSelectEnterComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const multiselect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance as MultiSelect;
+        const wait = async (ms: number) => {
+            await new Promise((resolve) => setTimeout(resolve, ms));
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+
+        fixture.nativeElement.querySelector('p-multiselect').click();
+        await wait(100);
+        expect(multiselect.overlayVisible).toBe(true);
+
+        document.body.click();
+        await wait(0);
+
+        expect(multiselect.overlayVisible).toBe(false);
+        fixture.destroy();
+    });
+});

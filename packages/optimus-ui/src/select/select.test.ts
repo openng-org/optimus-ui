@@ -4603,3 +4603,72 @@ describe('Select placeholder with options that have no value', () => {
         expect(label).toBe('None');
     });
 });
+
+describe('Select outside click during the enter animation', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Select],
+        template: `
+            <p-select class="first" [options]="options" [motionOptions]="{ duration: 1000 }" />
+            <p-select class="second" [options]="options" [motionOptions]="{ duration: 1000 }" />
+        `
+    })
+    class TestTwoSelectsComponent {
+        options = ['A', 'B'];
+    }
+
+    let fixture: ComponentFixture<TestTwoSelectsComponent>;
+    let first: Select;
+    let second: Select;
+
+    const wait = async (ms: number) => {
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTwoSelectsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTwoSelectsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        first = fixture.debugElement.query(By.css('p-select.first')).componentInstance;
+        second = fixture.debugElement.query(By.css('p-select.second')).componentInstance;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    it('should stay open after the click that opened it', async () => {
+        fixture.nativeElement.querySelector('p-select.first').click();
+        await wait(100);
+
+        expect(first.overlayVisible).toBe(true);
+    });
+
+    it('should close on an outside click before the enter animation ends', async () => {
+        fixture.nativeElement.querySelector('p-select.first').click();
+        await wait(100);
+
+        document.body.click();
+        await wait(0);
+
+        expect(first.overlayVisible).toBe(false);
+    });
+
+    it('should leave only one panel open when another select is opened before the enter animation ends', async () => {
+        fixture.nativeElement.querySelector('p-select.first').click();
+        await wait(100);
+
+        fixture.nativeElement.querySelector('p-select.second').click();
+        await wait(0);
+
+        expect(first.overlayVisible).toBe(false);
+        expect(second.overlayVisible).toBe(true);
+    });
+});

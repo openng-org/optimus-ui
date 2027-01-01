@@ -581,6 +581,7 @@ export class Overlay extends BaseComponent {
     }
 
     onOverlayEnter(event: MotionEvent) {
+        this.bindDocumentClickListener();
         this.handleEvents('onEnter', event);
     }
 
