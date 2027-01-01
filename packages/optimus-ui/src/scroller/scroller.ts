@@ -635,8 +635,13 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             const isItemsChanged = this.lastSize?.itemsLength !== size.itemsLength;
             const isSizeChanged = !deepEquals(this.lastSize?.itemSize, size.itemSize) || this.lastSize?.scrollHeight !== size.scrollHeight || this.lastSize?.scrollWidth !== size.scrollWidth;
 
-            if (isSizeChanged || (!isLoadingChanged && isItemsChanged)) {
+            const isLazyOptionsItemsChanged = this._lazy && isItemsChanged && !simpleChanges.items;
+
+            if (isSizeChanged || (!isLoadingChanged && isItemsChanged && !isLazyOptionsItemsChanged)) {
                 this.init();
+            } else if (isLazyOptionsItemsChanged) {
+                this.setSpacerSize();
+                this.calculateOptions(false);
             }
         }
 
@@ -889,7 +894,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         return { numItemsInViewport, numToleratedItems };
     }
 
-    calculateOptions() {
+    calculateOptions(lazyLoad: boolean = true) {
         const { numItemsInViewport, numToleratedItems } = this.calculateNumItems();
         const calculateLast = (_first: number, _num: number, _numT: number, _isCols: boolean = false) => this.getLast(_first + _num + (_first < _numT ? 2 : 3) * _numT, _isCols);
         const first = this.first;
@@ -908,7 +913,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             this.loaderArr = this.both ? Array.from({ length: numItemsInViewport.rows }).map(() => Array.from({ length: numItemsInViewport.cols })) : Array.from({ length: numItemsInViewport });
         }
 
-        if (this._lazy) {
+        if (this._lazy && lazyLoad) {
             Promise.resolve().then(() => {
                 this.lazyLoadState = {
                     first: this._step ? (this.both ? { rows: 0, cols: first.cols } : 0) : first,
