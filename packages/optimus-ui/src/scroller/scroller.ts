@@ -521,9 +521,11 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
                     const hasLoading = !!currentOptions && typeof currentOptions === 'object' && 'loading' in currentOptions;
 
-                    if (this._lazy() && (hasLoading || previousOptions?.loading !== currentOptions?.loading) && currentOptions?.loading !== this.d_loading()) {
+                    const isOptionsLoadingChanged = previousOptions?.loading !== currentOptions?.loading;
+
+                    if (this._lazy() && (isOptionsLoadingChanged || (hasLoading && !changed('loading'))) && currentOptions?.loading !== this.d_loading()) {
                         this.d_loading.set(currentOptions?.loading as boolean);
-                        isLoadingChanged = previousOptions?.loading !== currentOptions?.loading;
+                        isLoadingChanged = isOptionsLoadingChanged;
                     }
 
                     if (previousOptions?.numToleratedItems !== currentOptions?.numToleratedItems && currentOptions?.numToleratedItems !== this.d_numToleratedItems()) {

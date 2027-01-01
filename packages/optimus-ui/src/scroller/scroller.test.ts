@@ -5246,6 +5246,14 @@ describe('Scroller range flag, options changes and destroy', () => {
         expect(scroller().last()).toBe(20);
     });
 
+    it('should let a changed loading input win over an unchanged loading value of a new options object in the same update', async () => {
+        await create({ options: { lazy: true, loading: false } });
+
+        await update({ loading: true, options: { lazy: true, loading: false } });
+
+        expect(scroller().d_loading()).toBe(true);
+    });
+
     it('should not run the pending init timer after destroy', async () => {
         fixture = TestBed.createComponent(TestScrollerOptionsHostComponent);
         fixture.detectChanges();
