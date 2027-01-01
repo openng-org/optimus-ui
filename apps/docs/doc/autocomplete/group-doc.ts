@@ -13,7 +13,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'group-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>Option grouping is enabled when <i>group</i> property is set to <i>true</i>. <i>group</i> template is available to customize the option groups. All templates get the option instance as the default local template variable.</p>

@@ -16,7 +16,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'rowexpansion-doc',
-    standalone: true,
     imports: [TableModule, ToastModule, ButtonModule, FormsModule, RippleModule, AppDocSectionText, AppCode, DeferredDemo, CommonModule, RatingModule, TagModule],
     template: ` <app-docsectiontext>
             <p>
@@ -155,7 +154,10 @@ export class RowExpansionDoc {
     }
 
     expandAll() {
-        this.expandedRows = this.products.reduce((acc, p) => (acc[p.id] = true) && acc, {});
+        this.expandedRows = this.products.reduce((acc, p) => {
+            acc[p.id] = true;
+            return acc;
+        }, {});
     }
 
     collapseAll() {

@@ -5,7 +5,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'colors-doc',
-    standalone: true,
     imports: [CommonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

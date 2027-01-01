@@ -11,7 +11,6 @@ import { InputIconModule } from '@openng/optimus-ui/inputicon';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ToolbarModule, ButtonModule, SplitButtonModule, InputTextModule, IconFieldModule, InputIconModule],
     template: `
         <app-docsectiontext>

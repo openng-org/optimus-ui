@@ -79,6 +79,7 @@ const mockTreeNodes: TreeNode[] = [
             [tabindex]="tabindex"
             [inputId]="inputId"
             [ariaLabel]="ariaLabel"
+            [togglerAriaLabel]="togglerAriaLabel"
             [ariaLabelledBy]="ariaLabelledBy"
             [panelClass]="panelClass"
             [panelStyle]="panelStyle"
@@ -212,6 +213,7 @@ class TestTreeSelectComponent {
     tabindex: number = 0;
     inputId: string | undefined;
     ariaLabel: string = 'Test tree select';
+    togglerAriaLabel: string | undefined;
     ariaLabelledBy: string | undefined;
 
     // Styling
@@ -1282,6 +1284,23 @@ describe('TreeSelect', () => {
             expect(hiddenInput.nativeElement.getAttribute('aria-haspopup')).toBe('tree');
         });
 
+        it('should handle togglerAriaLabel property', async () => {
+            testComponent.togglerAriaLabel = 'Expand node';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const dropdown = testFixture.debugElement.query(By.css('.p-treeselect-dropdown'));
+            dropdown.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+
+            // Verify togglerAriaLabel reaches the rendered toggle button
+            const toggleButton = testFixture.debugElement.query(By.css('[role="treeitem"] .p-tree-node-toggle-button'));
+            expect(toggleButton).toBeTruthy();
+            expect(toggleButton.nativeElement.getAttribute('aria-label')).toBe('Expand node');
+        });
+
         it('should handle keyboard navigation', async () => {
             const hiddenInput = testFixture.debugElement.query(By.css('input[type="text"]'));
 
@@ -1464,6 +1483,110 @@ describe('TreeSelect', () => {
             const filterInput = await openWithFilter(false);
 
             expect(document.activeElement).not.toBe(filterInput);
+        });
+    });
+
+    describe('Filter Reset On Hide', () => {
+        const openAndFilter = async (resetFilterOnHide: boolean) => {
+            testComponent.filter = true;
+            testComponent.resetFilterOnHide = resetFilterOnHide;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const treeSelectInstance: TreeSelect = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            // the filter input is rendered by the child p-tree
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild()?.filterViewChild()?.nativeElement;
+            expect(filterInput).toBeTruthy();
+            filterInput.value = 'Events';
+            filterInput.dispatchEvent(new Event('input'));
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            expect(
+                treeSelectInstance
+                    .treeViewChild()
+                    ?._filteredNodes()
+                    ?.map((node) => node.label)
+            ).toEqual(['Events']);
+
+            return { treeSelectInstance, filterInput };
+        };
+
+        const hideAndReopen = async (treeSelectInstance: TreeSelect) => {
+            treeSelectInstance.hide();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+            treeSelectInstance.show();
+            treeSelectInstance.cd.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+        };
+
+        it('should clear the tree filter text and results on hide when resetFilterOnHide is true', async () => {
+            const { treeSelectInstance } = await openAndFilter(true);
+
+            await hideAndReopen(treeSelectInstance);
+
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild()?.filterViewChild()?.nativeElement;
+            expect(filterInput.value).toBe('');
+            expect(treeSelectInstance.treeViewChild()?._filteredNodes()).toBeFalsy();
+            expect(treeSelectInstance.filterValue()).toBeNull();
+        });
+
+        it('should keep the filtered nodes on hide when resetFilterOnHide is false', async () => {
+            const { treeSelectInstance } = await openAndFilter(false);
+
+            await hideAndReopen(treeSelectInstance);
+
+            expect(treeSelectInstance.filteredNodes()?.map((node) => node.label)).toEqual(['Events']);
+            expect(
+                treeSelectInstance
+                    .treeViewChild()
+                    ?._filteredNodes()
+                    ?.map((node) => node.label)
+            ).toEqual(['Events']);
+        });
+
+        const renderedRows = (filterInput: HTMLInputElement) => Array.from(filterInput.closest('p-tree')!.querySelectorAll('[role="treeitem"]'), (row) => row.getAttribute('aria-label'));
+
+        it.each([1, 2])('should keep the virtual scroll filter text and rendered rows after %i quick reopen(s)', async (reopens) => {
+            // The virtual scroller needs a mounted element to measure the viewport.
+            document.body.appendChild(testFixture.nativeElement);
+            testComponent.virtualScroll = true;
+            testComponent.virtualScrollItemSize = 30;
+            const { treeSelectInstance, filterInput } = await openAndFilter(false);
+            const tree = treeSelectInstance.treeViewChild();
+
+            await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(['Events']));
+            for (let i = 0; i < reopens; i++) {
+                await hideAndReopen(treeSelectInstance);
+
+                expect(treeSelectInstance.treeViewChild()).toBe(tree);
+                await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(['Events']));
+                expect(filterInput.value).toBe('Events');
+            }
+        });
+
+        it('should show all rows again after a filtered virtual scroll overlay is hidden and reopened', async () => {
+            document.body.appendChild(testFixture.nativeElement);
+            testComponent.virtualScroll = true;
+            testComponent.virtualScrollItemSize = 30;
+            const { treeSelectInstance, filterInput } = await openAndFilter(true);
+            const tree = treeSelectInstance.treeViewChild()!;
+            expect(tree.serializedValue()?.map((row: any) => row.node.label)).toEqual(['Events']);
+            await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(['Events']));
+
+            await hideAndReopen(treeSelectInstance);
+
+            expect(treeSelectInstance.treeViewChild()).toBe(tree);
+            expect(filterInput.value).toBe('');
+            expect(tree.serializedValue()?.map((row: any) => row.node.label)).toEqual(mockTreeNodes.map((node) => node.label));
+            await vi.waitFor(() => expect(renderedRows(filterInput)).toEqual(mockTreeNodes.map((node) => node.label)));
         });
     });
 
@@ -1717,12 +1840,8 @@ const signalInputNodes = (): TreeNode[] => [
     template: `
         <p-treeselect [formControl]="control" [options]="options()" [filter]="filter()" [resetFilterOnHide]="resetFilterOnHide()" [containerStyleClass]="containerStyleClass()" [containerStyle]="containerStyle()">
             @if (withTemplates()) {
-                <ng-template pTemplate="value" let-value
-                    ><span data-testid="signal-value">{{ value?.label }}</span></ng-template
-                >
-                <ng-template pTemplate="leaf" let-node
-                    ><b data-testid="signal-leaf">{{ node.label }}</b></ng-template
-                >
+                <ng-template pTemplate="value" let-value><span data-testid="signal-value">{{ value?.label }}</span></ng-template>
+                <ng-template pTemplate="leaf" let-node><b data-testid="signal-leaf">{{ node.label }}</b></ng-template>
             }
         </p-treeselect>
     `
@@ -1992,9 +2111,7 @@ describe('TreeSelect server-side rendering', () => {
     imports: [TreeSelectModule, SharedModule, ReactiveFormsModule],
     template: `
         <p-treeselect [formControl]="control" [options]="options">
-            <ng-template pTemplate let-value
-                ><span data-testid="bare-value">{{ value?.label }}</span></ng-template
-            >
+            <ng-template pTemplate let-value><span data-testid="bare-value">{{ value?.label }}</span></ng-template>
         </p-treeselect>
     `
 })

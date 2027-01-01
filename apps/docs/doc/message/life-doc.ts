@@ -7,7 +7,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'life-doc',
-    standalone: true,
     imports: [MessageModule, ButtonModule, AppCodeModule, AppDocSectionText, CommonModule],
     template: `
         <app-docsectiontext>

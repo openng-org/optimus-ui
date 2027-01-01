@@ -100,7 +100,6 @@ class TestMultipleIconTemplatesComponent {}
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Tag],
     template: `<p-tag value="Class Tag" class="custom-tag-class"></p-tag>`
 })
@@ -1040,7 +1039,6 @@ describe('Tag', () => {
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Tag],
             template: `<p-tag [value]="value()" [icon]="icon()" [severity]="severity()" [rounded]="rounded()" [pt]="pt()"></p-tag>`
         })

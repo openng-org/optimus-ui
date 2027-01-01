@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [ButtonModule, OverlayModule, AppCode, AppDocSectionText],
     template: ` <app-docsectiontext>
             <p>Content can be customized with the <i>content</i> template.</p>

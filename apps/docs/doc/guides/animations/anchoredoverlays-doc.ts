@@ -11,7 +11,6 @@ interface City {
 
 @Component({
     selector: 'anchoredoverlays-doc',
-    standalone: true,
     imports: [AppDocSectionText, SelectModule, FormsModule, AppCode],
     template: `
         <app-docsectiontext>

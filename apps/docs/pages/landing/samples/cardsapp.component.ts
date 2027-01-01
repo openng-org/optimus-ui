@@ -27,7 +27,6 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 @Component({
     selector: 'cards-app',
-    standalone: true,
     imports: [
         CommonModule,
         RouterModule,

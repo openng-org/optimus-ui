@@ -16,7 +16,6 @@ interface Column {
 
 @Component({
     selector: 'selectionsingle-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TreeTableModule, ToggleSwitchModule, DeferredDemo, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

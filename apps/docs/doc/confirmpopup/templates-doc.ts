@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'templates-doc',
-    standalone: true,
     imports: [],
     template: `
         <div class="doc-tablewrapper">

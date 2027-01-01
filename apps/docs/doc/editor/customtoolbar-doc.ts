@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'customtoolbar-doc',
-    standalone: true,
     imports: [FormsModule, EditorModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

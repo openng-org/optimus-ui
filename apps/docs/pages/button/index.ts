@@ -21,7 +21,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 import { Component } from '@angular/core';
 import { PTComponent } from '@/doc/button/pt/PTComponent';
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: `
         <app-doc

@@ -14,7 +14,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, AutoCompleteModule, ButtonModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>AutoComplete offers multiple templates for customization through templating.</p>

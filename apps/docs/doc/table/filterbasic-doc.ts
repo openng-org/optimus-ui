@@ -16,7 +16,6 @@ import { DeferredDemo } from '@/components/demo/deferreddemo';
 
 @Component({
     selector: 'filterbasic-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, TagModule, IconFieldModule, InputIconModule, InputTextModule, MultiSelectModule, SelectModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>

@@ -12,7 +12,6 @@ interface UploadEvent {
 
 @Component({
     selector: 'advanced-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, FileUploadModule, ToastModule],
     template: `
         <app-docsectiontext>

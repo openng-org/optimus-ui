@@ -17,7 +17,6 @@ const MOTION_INSTANCE = new InjectionToken<Motion>('MOTION_INSTANCE');
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-motion',
-    standalone: true,
     imports: [BindModule],
     template: `
         @if (rendered()) {
@@ -34,12 +33,6 @@ export class Motion extends BaseComponent<MotionPassThrough> {
     $pcMotion: Motion | undefined = inject(MOTION_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
 
     bindDirectiveInstance = inject(Bind, { self: true });
-
-    onAfterViewChecked(): void {
-        const options = this.options() as any;
-        const optionsAttrs = options?.root || {};
-        this.bindDirectiveInstance.setAttrs({ ...this.ptms(['host', 'root']), ...optionsAttrs });
-    }
 
     _componentStyle = inject(MotionStyle);
 
@@ -263,6 +256,13 @@ export class Motion extends BaseComponent<MotionPassThrough> {
 
     constructor() {
         super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => {
+            const options = this.options() as any;
+            const optionsAttrs = options?.root || {};
+
+            return { ...this.ptms(['host', 'root']), ...optionsAttrs };
+        });
 
         effect(() => {
             const hideStrategy = this.hideStrategy();

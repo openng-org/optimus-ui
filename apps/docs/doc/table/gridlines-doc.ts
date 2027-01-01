@@ -8,7 +8,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'gridlines-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Enabling <i>showGridlines</i> displays borders between cells.</p>

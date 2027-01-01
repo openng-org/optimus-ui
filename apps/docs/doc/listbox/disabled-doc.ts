@@ -11,7 +11,6 @@ interface City {
 
 @Component({
     selector: 'disabled-doc',
-    standalone: true,
     imports: [FormsModule, ListboxModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

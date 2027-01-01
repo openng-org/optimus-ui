@@ -21,7 +21,6 @@ interface ExportColumn {
 
 @Component({
     selector: 'export-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, ButtonModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Table can export its data to CSV format.</p>

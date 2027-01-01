@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -119,6 +119,42 @@ class TestPTStepperComponent {
     @Input() pt: any;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-stepper linear [value]="1">
+            <p-step-list>
+                <p-step [value]="1">Step 1</p-step>
+                <p-step [value]="2" disabled>Step 2</p-step>
+            </p-step-list>
+            <p-step-panels>
+                <p-step-panel [value]="1">Content 1</p-step-panel>
+                <p-step-panel [value]="2">Content 2</p-step-panel>
+            </p-step-panels>
+        </p-stepper>
+    `
+})
+class TestStaticAttributeStepperComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-stepper linear="false" [value]="1">
+            <p-step-list>
+                <p-step [value]="1">Step 1</p-step>
+                <p-step [value]="2" disabled="false">Step 2</p-step>
+            </p-step-list>
+            <p-step-panels>
+                <p-step-panel [value]="1">Content 1</p-step-panel>
+                <p-step-panel [value]="2">Content 2</p-step-panel>
+            </p-step-panels>
+        </p-stepper>
+    `
+})
+class TestFalseStringAttributeStepperComponent {}
+
 describe('Stepper', () => {
     let fixture: ComponentFixture<TestStepperComponent>;
     let component: TestStepperComponent;
@@ -128,7 +164,7 @@ describe('Stepper', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [Stepper, StepList, StepPanels, StepPanel, StepItem, Step],
-            declarations: [TestStepperComponent, TestVerticalStepperComponent, TestTemplateStepperComponent, TestPTStepperComponent],
+            declarations: [TestStepperComponent, TestVerticalStepperComponent, TestTemplateStepperComponent, TestPTStepperComponent, TestStaticAttributeStepperComponent, TestFalseStringAttributeStepperComponent],
             providers: [provideZonelessChangeDetection()]
         });
 
@@ -791,6 +827,29 @@ describe('Stepper', () => {
             expect(stepperEl.nativeElement.className).toContain('SETINPUT_ROOT_CLASS');
         });
     });
+    describe('Boolean Attribute Coercion', () => {
+        it('should treat a valueless attribute as true', () => {
+            const staticFixture = TestBed.createComponent(TestStaticAttributeStepperComponent);
+            staticFixture.detectChanges();
+
+            const staticStepper: Stepper = staticFixture.debugElement.query(By.directive(Stepper)).componentInstance;
+            const steps = staticFixture.debugElement.queryAll(By.directive(Step));
+
+            expect(staticStepper.linear()).toBe(true);
+            expect((steps[1].componentInstance as Step).disabled()).toBe(true);
+        });
+
+        it('should treat the string "false" as false', () => {
+            const falseFixture = TestBed.createComponent(TestFalseStringAttributeStepperComponent);
+            falseFixture.detectChanges();
+
+            const falseStepper: Stepper = falseFixture.debugElement.query(By.directive(Stepper)).componentInstance;
+            const steps = falseFixture.debugElement.queryAll(By.directive(Step));
+
+            expect(falseStepper.linear()).toBe(false);
+            expect((steps[1].componentInstance as Step).disabled()).toBe(false);
+        });
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -798,7 +857,6 @@ describe('Stepper', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [StepperModule, SharedModule],
     template: `
         <p-stepper [value]="1">
@@ -815,7 +873,6 @@ describe('Stepper', () => {
 class StepperListQueryApiHostComponent {}
 
 @Component({
-    standalone: true,
     imports: [StepperModule, SharedModule],
     template: `
         <p-stepper [value]="1">
@@ -865,5 +922,105 @@ describe('Stepper Signal Query API', () => {
         const stepItem = fixture.debugElement.query(By.directive(StepItem)).componentInstance;
         expect(stepItem.step()).toBeDefined();
         expect(stepItem.stepPanel()).toBeDefined();
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [StepperModule],
+    template: `
+        <p-stepper [value]="value()" [pt]="{ root: { class: 'SSR_STEPPER', 'aria-label': 'SSR stepper' } }">
+            <p-step-list [pt]="{ root: 'SSR_STEPLIST' }">
+                <p-step [value]="1" [pt]="stepPt">Step 1</p-step>
+                <p-step [value]="2" [pt]="stepPt">Step 2</p-step>
+            </p-step-list>
+            <p-step-panels [pt]="{ root: 'SSR_STEPPANELS' }">
+                <p-step-panel [value]="1" [pt]="{ root: 'SSR_STEPPANEL' }">Panel 1</p-step-panel>
+                <p-step-panel [value]="2" [pt]="{ root: 'SSR_STEPPANEL' }">Panel 2</p-step-panel>
+            </p-step-panels>
+        </p-stepper>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestPTSourceStepperComponent {
+    value = signal(1);
+
+    unrelated = signal(0);
+
+    stepPt = { root: ({ instance }: any) => ({ class: instance?.active() ? 'PT_ACTIVE' : 'PT_INACTIVE' }) };
+}
+
+describe('Stepper root/host PassThrough source', () => {
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    it('should render the root/host PassThrough attributes of every part on the server', async () => {
+        (globalThis as any).ngServerMode = true;
+        await TestBed.configureTestingModule({ imports: [TestPTSourceStepperComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceStepperComponent);
+        fixture.detectChanges();
+
+        const stepperEl: HTMLElement = fixture.debugElement.query(By.css('p-stepper')).nativeElement;
+        const stepListEl: HTMLElement = fixture.debugElement.query(By.css('p-step-list')).nativeElement;
+        const stepEls = fixture.debugElement.queryAll(By.css('p-step')).map((d) => d.nativeElement as HTMLElement);
+        const stepPanelsEl: HTMLElement = fixture.debugElement.query(By.css('p-step-panels')).nativeElement;
+        const stepPanelEl: HTMLElement = fixture.debugElement.query(By.css('p-step-panel')).nativeElement;
+
+        expect(stepperEl.getAttribute('data-pc-name')).toBe('stepper');
+        expect(stepperEl.getAttribute('data-pc-section')).toBe('root');
+        expect(stepperEl.classList.contains('SSR_STEPPER')).toBe(true);
+        expect(stepperEl.getAttribute('aria-label')).toBe('SSR stepper');
+        expect(stepListEl.classList.contains('SSR_STEPLIST')).toBe(true);
+        expect(stepEls[0].getAttribute('data-pc-name')).toBe('step');
+        expect(stepEls[0].classList.contains('PT_ACTIVE')).toBe(true);
+        expect(stepPanelsEl.classList.contains('SSR_STEPPANELS')).toBe(true);
+        expect(stepPanelEl.classList.contains('SSR_STEPPANEL')).toBe(true);
+    });
+
+    it('should re-evaluate a PassThrough function when a signal it reads changes', async () => {
+        await TestBed.configureTestingModule({ imports: [TestPTSourceStepperComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceStepperComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const stepEls = fixture.debugElement.queryAll(By.css('p-step')).map((d) => d.nativeElement as HTMLElement);
+
+        expect(stepEls[0].classList.contains('PT_ACTIVE')).toBe(true);
+        expect(stepEls[1].classList.contains('PT_INACTIVE')).toBe(true);
+
+        fixture.componentInstance.value.set(2);
+        await fixture.whenStable();
+
+        expect(stepEls[0].classList.contains('PT_INACTIVE')).toBe(true);
+        expect(stepEls[1].classList.contains('PT_ACTIVE')).toBe(true);
+    });
+
+    it('should not re-evaluate the root PassThrough when the host re-renders and no signal it reads changed', async () => {
+        await TestBed.configureTestingModule({ imports: [TestPTSourceStepperComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestPTSourceStepperComponent);
+        let calls = 0;
+        fixture.componentInstance.stepPt = {
+            root: () => {
+                calls++;
+                return { class: 'COUNTED' };
+            }
+        };
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
     });
 });

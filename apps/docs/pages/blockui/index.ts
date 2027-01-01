@@ -7,7 +7,6 @@ import { PTComponent } from '@/doc/blockui/pt/PTComponent';
 import { Component } from '@angular/core';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: ` <app-doc
         docTitle="Angular BlockUI Component - Optimus UI"

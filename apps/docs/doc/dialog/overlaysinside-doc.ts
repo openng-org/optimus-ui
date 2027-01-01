@@ -13,7 +13,6 @@ interface City {
 
 @Component({
     selector: 'overlaysinside-doc',
-    standalone: true,
     imports: [FormsModule, DialogModule, ButtonModule, SelectModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

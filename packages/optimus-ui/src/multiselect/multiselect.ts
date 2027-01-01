@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -12,7 +11,6 @@ import {
     input,
     linkedSignal,
     NgModule,
-    NgZone,
     numberAttribute,
     signal,
     TemplateRef,
@@ -484,7 +482,6 @@ export class MultiSelectItem extends BaseComponent {
     }
 })
 export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
-    private zone = inject(NgZone);
     filterService = inject(FilterService);
     overlayService = inject(OverlayService);
 
@@ -923,8 +920,6 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     public focus = signal<boolean | undefined>(undefined);
 
-    public filtered = signal<boolean | undefined>(undefined);
-
     /**
      * Custom item template.
      * @group Templates
@@ -1109,6 +1104,8 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
     preventModelTouched = signal<boolean | undefined>(undefined);
 
+    private preventScrollOnFocus: boolean = false;
+
     focused = signal<boolean>(false);
 
     itemsWrapper = signal<any>(undefined);
@@ -1244,17 +1241,6 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         });
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
-
-        afterEveryRender(() => {
-            if (this.filtered()) {
-                this.zone.runOutsideAngular(() => {
-                    setTimeout(() => {
-                        this.overlayViewChild().alignOverlay();
-                    }, 1);
-                });
-                this.filtered.set(false);
-            }
-        });
     }
 
     onInit() {
@@ -1761,8 +1747,9 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             return;
         }
 
-        const overlayViewChild = this.overlayViewChild();
-        if (!overlayViewChild.el.nativeElement.contains(event.target)) {
+        const clickedInOverlay = this.overlayViewChild().el.nativeElement.contains(event.target);
+
+        if (!clickedInOverlay) {
             if (this.clickInProgress()) {
                 return;
             }
@@ -1775,7 +1762,11 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
 
             this._overlayVisible() ? this.hide(true) : this.show(true);
         }
+
+        // Focusing the input scrolls to the focused option, which would move the list under the pointer
+        this.preventScrollOnFocus = clickedInOverlay;
         focusInputViewChild.nativeElement.focus({ preventScroll: true });
+        this.preventScrollOnFocus = false;
         this.onClick.emit(event);
         this.cd.detectChanges();
     }
@@ -1791,7 +1782,7 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
         this.focused.set(true);
         const focusedOptionIndex = this.focusedOptionIndex() !== -1 ? this.focusedOptionIndex() : this._overlayVisible() && this.autoOptionFocus() ? this.findFirstFocusedOptionIndex() : -1;
         this.focusedOptionIndex.set(focusedOptionIndex);
-        this._overlayVisible() && this.scrollInView(this.focusedOptionIndex());
+        this._overlayVisible() && !this.preventScrollOnFocus && this.scrollInView(this.focusedOptionIndex());
         this.onFocus.emit({ originalEvent: event });
     }
 

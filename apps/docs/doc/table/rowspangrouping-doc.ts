@@ -10,7 +10,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'rowspangrouping-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, TagModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>When <i>rowGroupMode</i> is configured to be <i>rowspan</i>, the grouping column spans multiple rows.</p>

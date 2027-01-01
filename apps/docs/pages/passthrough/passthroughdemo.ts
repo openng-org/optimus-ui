@@ -9,7 +9,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'passthrough',
-    standalone: true,
     imports: [AppDoc],
     template: ` <app-doc docTitle="Optimus UI - Pass Through - Optimus UI" header="Pass Through" description="The Pass Through attributes is an API to customize the internal DOM Structure of the components." [docs]="docs" docType="page"></app-doc> `
 })

@@ -11,7 +11,6 @@ import { UsageDoc } from '@/doc/dynamicdialog/usage-doc';
 import { Component } from '@angular/core';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: `
         <app-doc

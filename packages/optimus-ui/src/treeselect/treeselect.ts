@@ -176,6 +176,7 @@ export const TREESELECT_VALUE_ACCESSOR: any = {
                             [_templateMap]="templateMap()"
                             [loading]="loading()"
                             [filterInputAutoFocus]="filterInputAutoFocus()"
+                            [togglerAriaLabel]="togglerAriaLabel()"
                             [loadingMode]="loadingMode()"
                             [pt]="ptm('pcTree')"
                             [unstyled]="unstyled()"
@@ -301,6 +302,11 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
      * @group Props
      */
     ariaLabelledBy = input<string | undefined>(undefined);
+    /**
+     * Defines a string that labels the toggler icon for accessibility.
+     * @group Props
+     */
+    togglerAriaLabel = input<string | undefined>(undefined);
     /**
      * Label to display when there are no selections.
      * @group Props
@@ -893,9 +899,10 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
         if (this.filter() && !this.resetFilterOnHide()) {
             const treeViewChild = this.treeViewChild();
             this.filteredNodes.set(treeViewChild?._filteredNodes());
-            treeViewChild?.resetFilter();
         } else {
             this.filterValue.set(null);
+            // the filter input and its results belong to the child p-tree, which stays rendered while the overlay is hidden
+            this.treeViewChild()?.resetFilter();
         }
     }
 

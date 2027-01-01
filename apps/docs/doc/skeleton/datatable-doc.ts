@@ -7,7 +7,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'datatable-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, SkeletonModule, TableModule, CommonModule],
     template: `
         <app-docsectiontext>

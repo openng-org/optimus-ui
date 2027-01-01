@@ -19,7 +19,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'filter-advanced-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, ButtonModule, TagModule, IconFieldModule, InputIconModule, InputTextModule, MultiSelectModule, SelectModule, SliderModule, ProgressBarModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Filters are displayed in an overlay.</p>

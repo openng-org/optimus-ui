@@ -4,7 +4,6 @@ import { AppDocSectionNav } from './app.docsection-nav';
 
 @Component({
     selector: 'app-docptsection',
-    standalone: true,
     imports: [CommonModule, AppDocSectionNav],
     template: `
         <div class="doc-main">

@@ -6,7 +6,6 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 @Component({
     selector: 'tooltip-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ButtonModule, TooltipModule],
     template: `
         <app-docptviewer [docs]="docs">

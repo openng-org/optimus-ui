@@ -8,7 +8,6 @@ import { OrderListModule } from '@openng/optimus-ui/orderlist';
 
 @Component({
     selector: 'filter-doc',
-    standalone: true,
     imports: [CommonModule, OrderListModule, AppCodeModule, AppDocSectionText],
     providers: [ProductService],
     template: `

@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'selectdata-doc',
-    standalone: true,
     imports: [CommonModule, PopoverModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

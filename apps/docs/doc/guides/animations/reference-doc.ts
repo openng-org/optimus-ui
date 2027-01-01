@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'reference-doc',
-    standalone: true,
     imports: [AppDocSectionText],
     template: `
         <app-docsectiontext>

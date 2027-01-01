@@ -10,7 +10,6 @@ interface City {
 
 @Component({
     selector: 'architecture-doc',
-    standalone: true,
     imports: [AppDocSectionText, SelectModule, FormsModule],
     template: `
         <app-docsectiontext>

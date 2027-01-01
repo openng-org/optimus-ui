@@ -5,7 +5,6 @@ import { ImageModule } from '@openng/optimus-ui/image';
 
 @Component({
     selector: 'image-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ImageModule],
     template: `
         <app-docptviewer [docs]="docs">

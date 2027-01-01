@@ -5,7 +5,6 @@ import { MessageModule } from '@openng/optimus-ui/message';
 
 @Component({
     selector: 'message-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, MessageModule],
     template: `
         <app-docptviewer [docs]="docs">

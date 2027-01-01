@@ -5,7 +5,6 @@ import { SplitterModule } from '@openng/optimus-ui/splitter';
 
 @Component({
     selector: 'splitter-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, SplitterModule],
     template: `
         <app-docptviewer [docs]="docs">

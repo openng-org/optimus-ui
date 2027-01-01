@@ -65,7 +65,8 @@ const classes = {
     day: ({ instance, date }) => {
         let selectedDayClass = '';
 
-        if (instance.isRangeSelection() && instance.isSelected(date) && date.selectable) {
+        // Other-month days show the range even when `selectOtherMonths` is off, unless they are disabled for another reason.
+        if (instance.isRangeSelection() && instance.isSelected(date) && (date.selectable || (date.otherMonth && instance.isSelectable(date.day, date.month, date.year, false, true)))) {
             const startDate = instance.value()[0];
             const endDate = instance.value()[1];
 
@@ -87,7 +88,7 @@ const classes = {
         'p-datepicker-month',
         {
             'p-datepicker-month-selected': instance.isMonthSelected(index),
-            'p-disabled': instance.isMonthDisabled(index)
+            'p-disabled': instance.$disabled() || instance.isMonthDisabled(index)
         }
     ],
     yearView: 'p-datepicker-year-view',
@@ -95,7 +96,7 @@ const classes = {
         'p-datepicker-year',
         {
             'p-datepicker-year-selected': instance.isYearSelected(year),
-            'p-disabled': instance.isYearDisabled(year)
+            'p-disabled': instance.$disabled() || instance.isYearDisabled(year)
         }
     ],
     timePicker: 'p-datepicker-time-picker',

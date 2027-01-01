@@ -8,7 +8,6 @@ import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 
 @Component({
     selector: 'iftalabel-doc',
-    standalone: true,
     imports: [FormsModule, RouterModule, DatePickerModule, IftaLabelModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

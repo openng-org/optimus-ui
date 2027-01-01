@@ -6,7 +6,6 @@ import { ListboxModule } from '@openng/optimus-ui/listbox';
 
 @Component({
     selector: 'dragdrop-doc',
-    standalone: true,
     imports: [FormsModule, ListboxModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

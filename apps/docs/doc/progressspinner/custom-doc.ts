@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'custom-doc',
-    standalone: true,
     imports: [ProgressSpinnerModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

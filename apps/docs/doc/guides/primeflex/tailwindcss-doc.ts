@@ -4,7 +4,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'tailwindcss-doc',
-    standalone: true,
     imports: [AppDocSectionText, RouterModule],
     template: `
         <app-docsectiontext>

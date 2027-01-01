@@ -6,7 +6,6 @@ import { CardModule } from '@openng/optimus-ui/card';
 
 @Component({
     selector: 'card-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, CardModule, ButtonModule],
     template: `
         <app-docptviewer [docs]="docs">

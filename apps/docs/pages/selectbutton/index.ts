@@ -23,7 +23,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="selectbutton"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class SelectButtonDemo {

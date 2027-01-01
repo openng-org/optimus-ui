@@ -8,7 +8,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'group-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, FormsModule, SelectModule],
     template: `
         <app-docsectiontext>

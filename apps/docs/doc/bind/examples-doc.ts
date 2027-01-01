@@ -7,7 +7,6 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 @Component({
     selector: 'examples-doc',
-    standalone: true,
     imports: [AppCode, BindModule, TooltipModule, CommonModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

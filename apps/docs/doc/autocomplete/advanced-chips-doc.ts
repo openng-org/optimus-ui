@@ -10,7 +10,6 @@ import { ChipModule } from '@openng/optimus-ui/chip';
 
 @Component({
     selector: 'advanced-chips-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, AutoCompleteModule, ChipModule, AppDocSectionText, AppCode],
     providers: [ProductService],
     template: ` <app-docsectiontext>

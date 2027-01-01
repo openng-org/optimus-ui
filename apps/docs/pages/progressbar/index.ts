@@ -18,7 +18,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [apiDocs]="['ProgressBar']"
         themeDocs="progressbar"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ProgressBarDemo {

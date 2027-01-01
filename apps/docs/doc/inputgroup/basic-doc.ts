@@ -14,7 +14,6 @@ interface City {
 }
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, FormsModule, InputGroupModule, InputGroupAddonModule, InputTextModule, InputNumberModule, SelectModule],
     template: `
         <app-docsectiontext>

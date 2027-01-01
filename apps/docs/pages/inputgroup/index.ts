@@ -19,7 +19,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="inputgroup"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class InputGroupDemo {

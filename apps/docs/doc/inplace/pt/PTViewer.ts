@@ -5,7 +5,6 @@ import { InplaceModule } from '@openng/optimus-ui/inplace';
 
 @Component({
     selector: 'inplace-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, InplaceModule],
     template: `
         <app-docptviewer [docs]="docs">

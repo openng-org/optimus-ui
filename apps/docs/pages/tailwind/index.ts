@@ -12,7 +12,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
     template: `<app-doc docTitle="Tailwind CSS - Optimus UI" header="Tailwind CSS" description="Integration between Optimus UI and Tailwind CSS." [docs]="docs" docType="page"></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class TailwindDemo {

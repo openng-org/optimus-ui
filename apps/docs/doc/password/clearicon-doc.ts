@@ -6,7 +6,6 @@ import { PasswordModule } from '@openng/optimus-ui/password';
 
 @Component({
     selector: 'clearicon-doc',
-    standalone: true,
     imports: [FormsModule, PasswordModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

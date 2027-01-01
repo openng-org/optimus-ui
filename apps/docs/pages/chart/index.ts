@@ -17,7 +17,6 @@ import { Component } from '@angular/core';
 import { AppDoc } from '@/components/doc/app.doc';
 import { PTComponent } from '@/doc/chart/pt/PTComponent';
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: `
         <app-doc

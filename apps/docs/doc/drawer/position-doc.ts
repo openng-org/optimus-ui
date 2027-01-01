@@ -7,7 +7,6 @@ import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'position-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, DrawerModule, ButtonModule, FormsModule],
     template: `
         <app-docsectiontext>

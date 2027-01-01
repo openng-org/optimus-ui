@@ -5,7 +5,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'pill-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, TagModule],
     template: `
         <app-docsectiontext>

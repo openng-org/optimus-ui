@@ -5,7 +5,6 @@ import { ContextMenuModule } from '@openng/optimus-ui/contextmenu';
 
 @Component({
     selector: 'contextmenu-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ContextMenuModule],
     template: `
         <app-docptviewer [docs]="docs">

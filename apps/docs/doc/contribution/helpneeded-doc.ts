@@ -4,7 +4,6 @@ import { DISCORD_URL } from '@/utils/constants';
 
 @Component({
     selector: 'helpneeded-doc',
-    standalone: true,
     imports: [AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -8,7 +8,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'outlined-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, SplitButtonModule, ToastModule, RouterModule],
     template: `
         <app-docsectiontext>

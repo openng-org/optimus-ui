@@ -1192,6 +1192,11 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         super();
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+
+        effect(() => {
+            this._first();
+            untracked(() => this.anchorRowIndex.set(null));
+        });
     }
 
     onInit() {
@@ -1245,7 +1250,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 else if (this.sortMode() == 'multiple' && (this._multiSortMeta() || this.groupRowsBy())) this.sortMultiple();
                 else if (this.hasFilter())
                     //sort already filters
-                    this._filter();
+                    this._filter(false);
             }
 
             this.tableService.onValueChange(simpleChange.value.currentValue);
@@ -1509,7 +1514,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 }
 
                 if (this.hasFilter()) {
-                    this._filter();
+                    this._filter(false);
                 }
             }
 
@@ -1547,7 +1552,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 }
 
                 if (this.hasFilter()) {
-                    this._filter();
+                    this._filter(false);
                 }
             }
 
@@ -1846,18 +1851,24 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         let rangeRowsData: RowData[] = [];
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
             let rangeRowData = this.filteredValue() ? this.filteredValue()![i] : this._value()[i];
+            if (rangeRowData == null) {
+                continue;
+            }
+
             if (!this.isSelected(rangeRowData) && !isMetaKeySelection) {
-                if (!this.isRowSelectable(rangeRowData, rowIndex)) {
+                if ((!this.dataKey() && rangeRowsData.some((row) => this.equals(rangeRowData, row))) || !this.isRowSelectable(rangeRowData, this.lazy() && this.paginator() ? i + <number>this._first() : i)) {
                     continue;
                 }
 
                 rangeRowsData.push(rangeRowData);
-                this._selection.set([...this._selection(), rangeRowData]);
                 let dataKeyValue = this.dataKey() ? String(ObjectUtils.resolveFieldData(rangeRowData, this.dataKey())) : null;
                 if (dataKeyValue) {
                     this.selectionKeys()[dataKeyValue] = 1;
                 }
             }
+        }
+        if (rangeRowsData.length) {
+            this._selection.set([...this._selection(), ...rangeRowsData]);
         }
         this.selectionChange.emit(this._selection());
         this.onRowSelect.emit({
@@ -1883,9 +1894,22 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
             rangeEnd = this.rangeRowIndex();
         }
 
+        if (this.lazy() && this.paginator()) {
+            (rangeStart as number) -= <number>this._first();
+            (rangeEnd as number) -= <number>this._first();
+        }
+
         for (let i = <number>rangeStart; i <= <number>rangeEnd; i++) {
-            let rangeRowData = this._value()[i];
+            let rangeRowData = this.filteredValue() ? this.filteredValue()![i] : this._value()[i];
+            if (rangeRowData == null) {
+                continue;
+            }
+
             let selectionIndex = this.findIndexInSelection(rangeRowData);
+            if (selectionIndex < 0) {
+                continue;
+            }
+
             this._selection.set(this._selection().filter((val: any, i: number) => i != selectionIndex));
             let dataKeyValue = this.dataKey() ? String(ObjectUtils.resolveFieldData(rangeRowData, this.dataKey())) : null;
             if (dataKeyValue) {
@@ -2083,7 +2107,12 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
         return true;
     }
 
-    _filter() {
+    _filter(resetSelectionRange: boolean = true) {
+        if (resetSelectionRange) {
+            this.anchorRowIndex.set(null);
+            this.rangeRowIndex.set(undefined);
+        }
+
         if (!this.restoringFilter()) {
             this._first.set(0);
             this.firstChange.emit(<number | undefined>this._first());
@@ -3163,7 +3192,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
                 @if (!(dataTable.groupHeaderTemplate() && dataTable._groupHeaderTemplate())) {
                     <ng-container
                         *ngTemplateOutlet="
-                            template();
+                            rowData ? template() : dataTable.loadingBodyTemplate() || dataTable._loadingBodyTemplate();
                             context: {
                                 $implicit: rowData,
                                 rowIndex: getRowIndex(rowIndex),
@@ -3723,6 +3752,7 @@ export class SortIcon extends BaseComponent {
         '[class]': "cx('selectableRow')",
         '[tabindex]': 'setRowTabIndex()',
         '[attr.data-p-selectable-row]': 'true',
+        '[attr.data-p-disabled]': '!isEnabled()',
         '(click)': 'onClick($event)',
         '(touchend)': 'onTouchEnd($event)',
         '(keydown)': 'onKeyDown($event)'
@@ -3754,8 +3784,50 @@ export class SelectableRow extends BaseComponent {
 
     setRowTabIndex() {
         if (this.dataTable.selectionMode() === 'single' || this.dataTable.selectionMode() === 'multiple') {
-            return !this.dataTable._selection() ? 0 : this.dataTable.anchorRowIndex() === this.index() ? 0 : -1;
+            if (!this.dataTable._selection()) {
+                return 0;
+            }
+
+            const anchorRowIndex = this.dataTable.anchorRowIndex();
+
+            if (anchorRowIndex == null || !this.isRenderedRowIndex(anchorRowIndex)) {
+                return this.getPageRowIndex() === null || this.isFirstEnabledRow() ? 0 : -1;
+            }
+
+            return anchorRowIndex === this.index() ? 0 : -1;
         }
+    }
+
+    isRenderedRowIndex(rowIndex: number) {
+        const pageRowIndex = rowIndex - this.getPageOffset();
+        const data = this.dataTable.processedData;
+        let length = data?.length ?? 0;
+
+        if (data && this.dataTable.paginator()) {
+            const first = this.dataTable.lazy() ? 0 : <number>this.dataTable._first();
+
+            length = Math.max(0, Math.min(length - first, <number>this.dataTable._rows()));
+        }
+
+        return pageRowIndex >= 0 && pageRowIndex < length;
+    }
+
+    isFirstEnabledRow() {
+        if (!this.isEnabled()) {
+            return false;
+        }
+
+        let row = this.el.nativeElement.previousElementSibling;
+
+        while (row) {
+            if (getAttribute(row, 'data-p-selectable-row') === true && getAttribute(row, 'data-p-disabled') === false) {
+                return false;
+            }
+
+            row = row.previousElementSibling;
+        }
+
+        return this.isEnabled();
     }
 
     onInit() {
@@ -3861,69 +3933,114 @@ export class SelectableRow extends BaseComponent {
     }
 
     onEndKey(event: KeyboardEvent) {
+        if (this.isInputElement(event.target)) {
+            return;
+        }
+
         const lastRow = this.findLastSelectableRow();
-        lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
+        const rowIndex = this.getPageRowIndex();
 
-        if (event.ctrlKey && event.shiftKey) {
-            const data = this.dataTable.dataToRender(this.dataTable._rows());
-            const lastSelectableRowIndex = DomHandler.getAttribute(lastRow, 'index');
+        if (event.ctrlKey && event.shiftKey && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
+            const data = this.dataTable.dataToRender(this.dataTable.processedData);
 
-            this.dataTable.anchorRowIndex.set(lastSelectableRowIndex);
-            this.dataTable._selection.set(data.slice(this.index() || 0, data.length));
-            this.dataTable.selectRange(event, this.index() || 0);
+            this.selectRowRange(event, rowIndex, data.length - 1);
+            lastRow && DomHandler.focus(lastRow);
+        } else {
+            lastRow && this.focusRowChange(this.el.nativeElement, lastRow);
         }
         event.preventDefault();
     }
 
     onHomeKey(event: KeyboardEvent) {
+        if (this.isInputElement(event.target)) {
+            return;
+        }
+
         const firstRow = this.findFirstSelectableRow();
+        const rowIndex = this.getPageRowIndex();
 
-        firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
-
-        if (event.ctrlKey && event.shiftKey) {
-            const data = this.dataTable.dataToRender(this.dataTable._rows());
-            const firstSelectableRowIndex = DomHandler.getAttribute(firstRow, 'index');
-
-            this.dataTable.anchorRowIndex.set(this.dataTable.anchorRowIndex() || firstSelectableRowIndex || 0);
-            this.dataTable._selection.set(data.slice(0, (this.index() || 0) + 1));
-            this.dataTable.selectRange(event, this.index() || 0);
+        if (event.ctrlKey && event.shiftKey && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode()) {
+            this.selectRowRange(event, rowIndex, 0);
+            firstRow && DomHandler.focus(firstRow);
+        } else {
+            firstRow && this.focusRowChange(this.el.nativeElement, firstRow);
         }
         event.preventDefault();
     }
 
     onSpaceKey(event) {
-        const isInput = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement;
-        if (isInput) {
+        if (this.isInputElement(event.target)) {
             return;
-        } else {
-            this.onEnterKey(event);
+        }
 
-            if (event.shiftKey && this.dataTable._selection() !== null) {
-                const data = this.dataTable.dataToRender(this.dataTable._rows());
-                let index;
+        const rowIndex = this.getPageRowIndex();
 
-                if (ObjectUtils.isNotEmpty(this.dataTable._selection()) && this.dataTable._selection().length > 0) {
-                    let firstSelectedRowIndex, lastSelectedRowIndex;
-                    firstSelectedRowIndex = ObjectUtils.findIndexInList(this.dataTable._selection()[0], data);
-                    lastSelectedRowIndex = ObjectUtils.findIndexInList(this.dataTable._selection()[this.dataTable._selection().length - 1], data);
+        if (event.shiftKey && this.dataTable.anchorRowIndex() == null && rowIndex !== null && this.isEnabled() && this.dataTable.isMultipleSelectionMode() && ObjectUtils.isNotEmpty(this.dataTable._selection())) {
+            const data = this.dataTable.dataToRender(this.dataTable.processedData);
+            const index = this.findNearestSelectedRowIndex(data, rowIndex);
 
-                    index = (this.index() || 0) <= firstSelectedRowIndex ? lastSelectedRowIndex : firstSelectedRowIndex;
-                } else {
-                    index = ObjectUtils.findIndexInList(this.dataTable._selection(), data);
-                }
-
-                this.dataTable.anchorRowIndex.set(index || 0);
-                this.dataTable._selection.set(index !== this.index() ? data.slice(Math.min(index || 0, this.index() || 0), Math.max(index || 0, this.index() || 0) + 1) : [this.data()]);
-                this.dataTable.selectRange(event, this.index() || 0);
+            if (index > -1) {
+                this.dataTable.anchorRowIndex.set(this.getPageOffset() + index);
+                this.dataTable.rangeRowIndex.set(undefined);
             }
+        }
 
-            event.preventDefault();
+        if (rowIndex === null) {
+            this.dataTable.anchorRowIndex.set(null);
+        }
+
+        this.onEnterKey(event);
+
+        event.preventDefault();
+    }
+
+    isInputElement(target: EventTarget | null) {
+        return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
+    }
+
+    findNearestSelectedRowIndex(data: any[], rowIndex: number) {
+        const pageIndexes = new Map<any, number>();
+
+        data.forEach((rowData: any, index: number) => !pageIndexes.has(rowData) && pageIndexes.set(rowData, index));
+
+        return this.dataTable
+            ._selection()
+            .map((rowData: any) => pageIndexes.get(rowData) ?? this.findRowIndex(data, rowData))
+            .reduce((nearest: number, index: number) => (index > -1 && (nearest < 0 || Math.abs(index - rowIndex) < Math.abs(nearest - rowIndex)) ? index : nearest), -1);
+    }
+
+    findRowIndex(data: any[], rowData: any) {
+        const index = data.indexOf(rowData);
+
+        return index > -1 ? index : data.findIndex((row: any) => this.dataTable.equals(row, rowData));
+    }
+
+    getPageOffset() {
+        return this.dataTable.paginator() ? <number>this.dataTable._first() : 0;
+    }
+
+    getPageRowIndex() {
+        const index = this.index();
+
+        return index == null ? null : index - this.getPageOffset();
+    }
+
+    selectRowRange(event: KeyboardEvent, anchorIndex: number, rowIndex: number) {
+        const pageOffset = this.getPageOffset();
+
+        this.dataTable._selection.set([]);
+        this.dataTable.selectionKeys.set({});
+        this.dataTable.anchorRowIndex.set(pageOffset + anchorIndex);
+        this.dataTable.rangeRowIndex.set(pageOffset + rowIndex);
+        this.dataTable.selectRange(event, pageOffset + rowIndex);
+        this.dataTable.tableService.onSelectionChange();
+
+        if (this.dataTable.isStateful()) {
+            this.dataTable.saveState();
         }
     }
 
     focusRowChange(firstFocusableRow, currentFocusedRow) {
-        firstFocusableRow.tabIndex = '-1';
-        currentFocusedRow.tabIndex = '0';
         DomHandler.focus(currentFocusedRow);
     }
 
@@ -5054,8 +5171,10 @@ export class ReorderableRowHandle extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('reorderableRowHandle'));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('reorderableRowHandle'));
     }
 
     _componentStyle = inject(TableStyle);
@@ -5081,8 +5200,10 @@ export class ReorderableRow extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('reorderableRow'));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('reorderableRow'));
     }
 
     index = input<number | undefined>(undefined, { alias: 'pReorderableRow' });

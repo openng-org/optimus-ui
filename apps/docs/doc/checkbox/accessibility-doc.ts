@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'accessibility-doc',
-    standalone: true,
     imports: [AppDocSectionText],
     template: ` <div>
         <app-docsectiontext>

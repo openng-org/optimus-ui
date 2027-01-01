@@ -10,7 +10,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [CommonModule, DataViewModule, ButtonModule, TagModule, AppCode, AppDocSectionText],
     providers: [ProductService],
     template: `

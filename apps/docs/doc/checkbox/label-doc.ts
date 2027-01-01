@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'label-doc',
-    standalone: true,
     imports: [FormsModule, CheckboxModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

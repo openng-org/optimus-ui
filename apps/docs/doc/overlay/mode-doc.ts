@@ -4,7 +4,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'mode-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText],
     template: ` <app-docsectiontext>
             <p>

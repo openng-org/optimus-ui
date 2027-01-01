@@ -11,7 +11,6 @@ interface City {
 
 @Component({
     selector: 'sizes-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, FormsModule, SelectModule],
     template: `
         <app-docsectiontext>

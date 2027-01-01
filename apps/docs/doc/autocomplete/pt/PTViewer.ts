@@ -6,7 +6,6 @@ import { AutoCompleteModule } from '@openng/optimus-ui/autocomplete';
 
 @Component({
     selector: 'autocomplete-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, AutoCompleteModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

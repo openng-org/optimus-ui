@@ -7,7 +7,6 @@ interface VersionCompatibilityEntry {
 
 @Component({
     selector: 'app-version-compatibility',
-    standalone: true,
     template: `
         <table class="doc-table">
             <thead>

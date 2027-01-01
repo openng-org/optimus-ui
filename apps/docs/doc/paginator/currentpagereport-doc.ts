@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'currentpagereport-doc',
-    standalone: true,
     imports: [PaginatorModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

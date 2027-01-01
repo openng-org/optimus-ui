@@ -6,7 +6,6 @@ import { TimesIcon } from '@openng/optimus-ui/icons';
 
 @Component({
     selector: 'drawer-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, DrawerModule, TimesIcon],
     template: `
         <app-docptviewer [docs]="docs" class="!justify-start" #docref>

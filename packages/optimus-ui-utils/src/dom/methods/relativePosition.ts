@@ -1,6 +1,7 @@
 import getCSSVariableByRegex from './getCSSVariableByRegex';
 import getHiddenElementDimensions from './getHiddenElementDimensions';
 import getViewport from './getViewport';
+import isRTL from './isRTL';
 
 export default function relativePosition(element: HTMLElement, target: HTMLElement, gutter: boolean = true, fixedOrigin: 'top' | 'bottom' | undefined = undefined): void {
     if (element) {
@@ -9,7 +10,6 @@ export default function relativePosition(element: HTMLElement, target: HTMLEleme
         const targetOffset = target.getBoundingClientRect();
         const viewport = getViewport();
         let top,
-            left,
             origin = fixedOrigin ?? 'top';
 
         if (!fixedOrigin && targetOffset.top + targetHeight + elementDimensions.height > viewport.height) {
@@ -23,19 +23,11 @@ export default function relativePosition(element: HTMLElement, target: HTMLEleme
             top = targetHeight;
         }
 
-        if (elementDimensions.width > viewport.width) {
-            // element wider then viewport and cannot fit on screen (align at left side of viewport)
-            left = targetOffset.left * -1;
-        } else if (targetOffset.left + elementDimensions.width > viewport.width) {
-            // element wider then viewport but can be fit on screen (align at right side of viewport)
-            left = (targetOffset.left + elementDimensions.width - viewport.width) * -1;
-        } else {
-            // element fits on screen (align with target)
-            left = 0;
-        }
+        const start = isRTL(element) ? viewport.width - targetOffset.right : targetOffset.left;
+        const inset = Math.max(0, Math.min(start, viewport.width - elementDimensions.width)) - start;
 
         element.style.top = top + 'px';
-        element.style.insetInlineStart = left + 'px';
+        element.style.insetInlineStart = inset + 'px';
         element.style.transformOrigin = origin;
 
         if (gutter) {

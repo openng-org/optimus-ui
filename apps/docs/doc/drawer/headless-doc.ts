@@ -11,7 +11,6 @@ import { StyleClassModule } from '@openng/optimus-ui/styleclass';
 
 @Component({
     selector: 'headless-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, DrawerModule, ButtonModule, FormsModule, AvatarModule, RippleModule, StyleClassModule],
     template: `
         <app-docsectiontext>

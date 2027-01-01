@@ -27,7 +27,6 @@ import { AppTopBarComponent } from './topbar/app.topbar.component';
             <app-footer />
         </div>
     `,
-    standalone: true,
     imports: [RouterOutlet, AppFooterComponent, CommonModule, AppMenuComponent, AppTopBarComponent]
 })
 export class AppMainComponent {

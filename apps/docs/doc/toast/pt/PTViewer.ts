@@ -4,7 +4,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'toast-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer],
     template: `
         <app-docptviewer [docs]="docs">

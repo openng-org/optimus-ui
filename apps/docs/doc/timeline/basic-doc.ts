@@ -5,7 +5,6 @@ import { TimelineModule } from '@openng/optimus-ui/timeline';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, TimelineModule, AppCode],
     template: `
         <app-docsectiontext>

@@ -6,7 +6,6 @@ import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 
 @Component({
     selector: 'checkbox-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, CheckboxModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

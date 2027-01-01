@@ -2,7 +2,6 @@ import { CommonModule, Location } from '@angular/common';
 import { Component, ElementRef, Input, numberAttribute } from '@angular/core';
 @Component({
     selector: 'app-docsectiontext',
-    standalone: true,
     imports: [CommonModule],
     template: `
         <h2 class="doc-section-label" *ngIf="level === 2">
@@ -38,7 +37,7 @@ export class AppDocSectionText {
     ) {}
 
     navigate(event) {
-        if (typeof window !== undefined) {
+        if (typeof window !== 'undefined') {
             const hash = window.location.hash.substring(1);
             const parentElement = event.currentTarget.parentElement;
             this.location.go(this.location.path().split('#')[0] + '#' + this.id);

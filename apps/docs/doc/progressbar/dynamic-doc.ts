@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'dynamic-doc',
-    standalone: true,
     imports: [ProgressBarModule, ToastModule, AppCode, AppDocSectionText],
     providers: [MessageService],
     template: `

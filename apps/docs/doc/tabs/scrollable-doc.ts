@@ -6,7 +6,6 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
     selector: 'scrollable-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, TabsModule],
     template: `
         <app-docsectiontext>

@@ -22,7 +22,6 @@ import { AppDocService } from '@/components/doc/app.doc.service';
         [ptDocs]="ptComponent"
         themeDocs="radiobutton"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class RadioButtonDemo {

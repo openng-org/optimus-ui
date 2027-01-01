@@ -19,7 +19,6 @@ import { Component } from '@angular/core';
         themeDocs="stepper"
         [ptDocs]="ptComponent"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class StepperDemo {

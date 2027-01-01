@@ -13,7 +13,6 @@ import { Component } from '@angular/core';
 import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: ` <app-doc
         docTitle="Angular Avatar Component - Optimus UI"

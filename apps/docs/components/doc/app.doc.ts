@@ -15,7 +15,6 @@ import { AppDocIssuesSection } from './app.docissuessection';
 
 @Component({
     selector: 'app-doc',
-    standalone: true,
     imports: [CommonModule, AppDocFeaturesSection, AppDocApiSection, AppDocThemingSection, AppDocPtSection, Tag, AppDocIssuesSection],
     providers: [AppDocService],
     template: ` <div class="doc-component">

@@ -7,7 +7,6 @@ import { TreeSelectModule } from '@openng/optimus-ui/treeselect';
 
 @Component({
     selector: 'virtualscroll-doc',
-    standalone: true,
     imports: [FormsModule, TreeSelectModule, AppCode, AppDocSectionText],
     template: ` <app-docsectiontext>
             <p>

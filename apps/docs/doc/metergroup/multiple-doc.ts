@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'multiple-doc',
-    standalone: true,
     imports: [MeterGroupModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

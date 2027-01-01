@@ -11,7 +11,6 @@ import { ToggleButtonModule } from '@openng/optimus-ui/togglebutton';
 
 @Component({
     selector: 'templatedrivenforms-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, ToggleButtonModule, ToastModule, MessageModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext> </app-docsectiontext>

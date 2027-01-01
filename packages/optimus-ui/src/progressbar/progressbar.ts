@@ -16,7 +16,7 @@ import { ProgressBarStyle } from './style/progressbarstyle';
     imports: [CommonModule, SharedModule, Bind],
     template: `
         @if (mode() === 'determinate') {
-            <div [class]="cn(cx('value'), valueStyleClass())" [pBind]="ptm('value')" [style.width]="value() + '%'" [style.display]="'flex'" [style.background]="color()" [attr.data-p]="dataP()">
+            <div [class]="cn(cx('value'), valueStyleClass())" [pBind]="ptm('value')" [style.width]="value() != null ? value() + '%' : null" [style.display]="'flex'" [style.background]="color()" [attr.data-p]="dataP()">
                 <div [class]="cx('label')" [pBind]="ptm('label')" [attr.data-p]="dataP()">
                     @if (showValue() && !contentTemplate() && !_contentTemplate()) {
                         <div [style.display]="value() != null && value() !== 0 ? 'flex' : 'none'">{{ value() }}{{ unit() }}</div>
@@ -37,7 +37,7 @@ import { ProgressBarStyle } from './style/progressbarstyle';
         '[attr.aria-valuemin]': '0',
         '[attr.aria-valuenow]': 'value()',
         '[attr.aria-valuemax]': '100',
-        '[attr.aria-level]': 'value() + unit()',
+        '[attr.aria-valuetext]': "ariaValuetext() ?? (value() != null ? value() + (unit() ?? '') : null)",
         '[class]': "cx('root')",
         '[attr.data-p]': 'dataP()'
     },
@@ -79,6 +79,11 @@ export class ProgressBar extends BaseComponent<ProgressBarPassThrough> {
      * @group Props
      */
     readonly color = input<string | undefined>(undefined);
+    /**
+     * Text that describes the value to screen readers. Defaults to the value followed by the unit.
+     * @group Props
+     */
+    readonly ariaValuetext = input<string | undefined>(undefined, { alias: 'aria-valuetext' });
     /**
      * Template of the content.
      * @param {ProgressBarContentTemplateContext} context - content context.

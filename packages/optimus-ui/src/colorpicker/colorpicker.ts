@@ -8,11 +8,10 @@ import { PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BaseEditableHolder } from '@openng/optimus-ui/baseeditableholder';
 import { Bind } from '@openng/optimus-ui/bind';
 import { MotionModule } from '@openng/optimus-ui/motion';
-import { OverlayModule } from '@openng/optimus-ui/overlay';
+import { Overlay, OverlayModule } from '@openng/optimus-ui/overlay';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import type { ColorPickerChangeEvent } from '@openng/optimus-ui/types/colorpicker';
 import { ColorPickerPassThrough } from '@openng/optimus-ui/types/colorpicker';
-import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { ColorPickerStyle } from './style/colorpickerstyle';
 
 export const COLORPICKER_VALUE_ACCESSOR: any = {
@@ -20,6 +19,8 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
     useExisting: forwardRef(() => ColorPicker),
     multi: true
 };
+
+const clampChannel = (channel: unknown, max: number, fallback: number) => (typeof channel === 'number' && !Number.isNaN(channel) ? Math.min(max, Math.max(0, channel)) : fallback);
 
 /**
  * ColorPicker groups a collection of contents in tabs.
@@ -54,6 +55,7 @@ export const COLORPICKER_VALUE_ACCESSOR: any = {
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
             [options]="overlayOptions()"
+            [autoZIndex]="autoZIndex() ? undefined : false"
             [target]="'@parent'"
             [inline]="inline()"
             [appendTo]="$appendTo()"
@@ -164,7 +166,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
      */
     readonly onHide = output<any>();
 
-    readonly overlayViewChild = viewChild.required<ElementRef<HTMLDivElement>>('overlay');
+    readonly overlayViewChild = viewChild.required<Overlay>('overlay');
 
     readonly $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
@@ -228,6 +230,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     pickHue(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.hueViewChild()) {
+            return;
+        }
+
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let top: number = this.hueViewChild()?.nativeElement.getBoundingClientRect().top + ((this.document as any).defaultView.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
         this.value.set(
@@ -277,6 +283,10 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     pickColor(event: MouseEvent | TouchEvent, position?: any) {
+        if (!this.colorSelectorViewChild()) {
+            return;
+        }
+
         let pageX = position ? position.pageX : (event as MouseEvent).pageX;
         let pageY = position ? position.pageY : (event as MouseEvent).pageY;
         let rect = this.colorSelectorViewChild()?.nativeElement.getBoundingClientRect();
@@ -309,7 +319,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
                 break;
 
             case 'hsb':
-                val = this.value();
+                val = { ...this.value() };
                 break;
         }
 
@@ -368,6 +378,7 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
     }
 
     hide() {
+        this.onDragEnd();
         this.overlayVisible.set(false);
     }
 
@@ -449,9 +460,17 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
     validateHSB(hsb: { h: number; s: number; b: number }) {
         return {
-            h: Math.min(360, Math.max(0, hsb.h)),
-            s: Math.min(100, Math.max(0, hsb.s)),
-            b: Math.min(100, Math.max(0, hsb.b))
+            h: clampChannel(hsb.h, 360, 0),
+            s: clampChannel(hsb.s, 100, 100),
+            b: clampChannel(hsb.b, 100, 100)
+        };
+    }
+
+    validateRGB(rgb: { r: number; g: number; b: number }) {
+        return {
+            r: clampChannel(rgb.r, 255, 0),
+            g: clampChannel(rgb.g, 255, 0),
+            b: clampChannel(rgb.b, 255, 0)
         };
     }
 
@@ -574,6 +593,11 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
         }
     }
 
+    onDestroy() {
+        this.unbindDocumentMousemoveListener();
+        this.unbindDocumentMouseupListener();
+    }
+
     /**
      * @override
      *
@@ -588,11 +612,11 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
                     break;
 
                 case 'rgb':
-                    this.value.set(this.RGBtoHSB(value));
+                    this.value.set(this.RGBtoHSB(this.validateRGB(value)));
                     break;
 
                 case 'hsb':
-                    this.value.set(value);
+                    this.value.set(this.validateHSB(value));
                     break;
             }
         } else {
@@ -601,12 +625,6 @@ export class ColorPicker extends BaseEditableHolder<ColorPickerPassThrough> {
 
         this.updateColorSelector();
         this.updateUI();
-    }
-
-    onDestroy() {
-        if (this.autoZIndex()) {
-            ZIndexUtils.clear(this.overlayViewChild().nativeElement);
-        }
     }
 }
 

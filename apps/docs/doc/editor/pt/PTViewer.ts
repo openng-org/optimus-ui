@@ -6,7 +6,6 @@ import { EditorModule } from '@openng/optimus-ui/editor';
 
 @Component({
     selector: 'editor-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, EditorModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -8,7 +8,6 @@ import { ContextMenu, ContextMenuModule } from '@openng/optimus-ui/contextmenu';
 import { Ripple } from '@openng/optimus-ui/ripple';
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [CommonModule, ContextMenuModule, BadgeModule, Ripple, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -108,3 +108,6 @@
 
 - **Changed**: the host pass-through attributes are applied by the `Bind` host directive from a signal-tracked source registered with `setAttrsSource()` instead of `onAfterViewChecked()`, which was removed from the class.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
+- **Fixed**: `[autoZIndex]="false"` now turns off the z-index management of the panel; before, the input had no effect. `overlayOptions.autoZIndex` still works. `overlayViewChild` is now typed as the `Overlay` it always returned, not as an `ElementRef`.
+- **Changed**: with `format="hsb"`, the component keeps its own copy of the bound object, and every emitted value is a new object. Changing the bound object in place (`model.h = 120`) no longer changes the picker; write a value through the form or the binding instead.

@@ -16,7 +16,6 @@ interface Member {
 
 @Component({
     selector: 'popover-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, PopoverModule, ButtonModule, InputTextModule, InputGroupModule, InputGroupAddonModule],
     template: `
         <app-docptviewer [docs]="docs">

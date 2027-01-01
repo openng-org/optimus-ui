@@ -4,7 +4,6 @@ import { AppCode } from '@/components/doc/app.code';
 
 @Component({
     selector: 'import-doc',
-    standalone: true,
     imports: [AppCode],
     template: `<app-code [code]="code" [hideToggleCode]="true"></app-code>`
 })

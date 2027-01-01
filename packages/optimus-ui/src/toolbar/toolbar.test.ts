@@ -905,7 +905,6 @@ describe('Toolbar', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Toolbar, PrimeTemplate],
     template: `
         <p-toolbar>

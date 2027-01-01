@@ -18,7 +18,6 @@ const TABLIST_INSTANCE = new InjectionToken<TabList>('TABLIST_INSTANCE');
  */
 @Component({
     selector: 'p-tablist',
-    standalone: true,
     imports: [CommonModule, ChevronLeftIcon, ChevronRightIcon, RippleModule, SharedModule, BindModule],
     template: `
         @if (showNavigators() && isPrevButtonEnabled()) {
@@ -80,9 +79,6 @@ export class TabList extends BaseComponent<TabListPassThrough> {
     $pcTabList: TabList | undefined = inject(TABLIST_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
 
     bindDirectiveInstance = inject(Bind, { self: true });
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
 
     /**
      * A template reference variable that represents the previous icon in a UI component.
@@ -129,6 +125,9 @@ export class TabList extends BaseComponent<TabListPassThrough> {
 
     constructor() {
         super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+
         effect(() => {
             this.pcTabs.value();
             if (isPlatformBrowser(this.platformId)) {

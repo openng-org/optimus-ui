@@ -32,7 +32,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         componentName="Galleria"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     styleUrl: './galleriademo.scss'
 })

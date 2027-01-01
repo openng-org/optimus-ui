@@ -6,7 +6,6 @@ import { InfoDemo } from './infodemo';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TableModule } from '@openng/optimus-ui/table';
 @Component({
-    standalone: true,
     imports: [ButtonModule, TableModule],
     template: ` <div class="flex justify-end mt-1 mb-4">
             <p-button icon="pi pi-external-link" label="Nested Dialog" [outlined]="true" severity="success" (click)="showInfo()" />

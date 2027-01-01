@@ -11,7 +11,6 @@ interface AutoCompleteCompleteEvent {
 
 @Component({
     selector: 'filled-doc',
-    standalone: true,
     imports: [FormsModule, AutoCompleteModule, AppDocSectionText, AppCode],
     template: ` <app-docsectiontext>
             <p>Specify the <i>variant</i> property as <i>filled</i> to display the component with a higher visual emphasis than the default <i>outlined</i> style.</p>

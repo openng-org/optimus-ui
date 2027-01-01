@@ -13,7 +13,6 @@ const TABS_INSTANCE = new InjectionToken<Tabs>('TABS_INSTANCE');
  */
 @Component({
     selector: 'p-tabs',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,8 +31,10 @@ export class Tabs extends BaseComponent<TabsPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     /**

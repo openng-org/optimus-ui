@@ -14,7 +14,6 @@ interface Column {
 
 @Component({
     selector: 'virtualscroll-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>

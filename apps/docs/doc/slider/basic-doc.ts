@@ -6,7 +6,6 @@ import { AppCode } from '@/components/doc/app.code';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [FormsModule, SliderModule, AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, TemplateRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, TemplateRef, ViewEncapsulation } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { SharedModule } from '@openng/optimus-ui/api';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Image, ImageModule } from './image';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -139,6 +140,32 @@ class TestPTemplateImageComponent {
     alt: string = 'PTemplate Test Image';
     width: string = '250';
     previewImageSrc: string = mockPreviewImageSrc;
+}
+
+@Component({
+    template: `
+        <div class="target" #target></div>
+        @if (show()) {
+            <p-image [src]="src" [preview]="true" [appendTo]="target" (onHide)="hideCount.set(hideCount() + 1)" />
+        }
+    `,
+    styles: `
+        @keyframes test-mask-leave {
+            to {
+                opacity: 0;
+            }
+        }
+        .p-overlay-mask-leave-active {
+            animation: test-mask-leave 200ms;
+        }
+    `,
+    encapsulation: ViewEncapsulation.None,
+    imports: [ImageModule]
+})
+class TestDestroyedImageComponent {
+    show = signal(true);
+    src = mockImageSrc;
+    hideCount = signal(0);
 }
 
 describe('Image', () => {
@@ -539,6 +566,157 @@ describe('Image', () => {
             imageInstance.appendContainer();
 
             expect(imageInstance.appendContainer).toBeDefined();
+        });
+    });
+
+    describe('Preview Button Size', () => {
+        it('should not set a size on the preview button when width and height are unset', () => {
+            const testFixture = TestBed.createComponent(Image);
+            testFixture.componentRef.setInput('src', mockImageSrc);
+            testFixture.componentRef.setInput('preview', true);
+            testFixture.componentRef.setInput('width', '250');
+            testFixture.componentRef.setInput('height', '200');
+            testFixture.detectChanges();
+
+            const previewButton = testFixture.nativeElement.querySelector('button') as HTMLButtonElement;
+            expect(previewButton.style.width).toBe('250px');
+            expect(previewButton.style.height).toBe('200px');
+
+            testFixture.componentRef.setInput('width', undefined);
+            testFixture.componentRef.setInput('height', undefined);
+            testFixture.detectChanges();
+
+            expect(previewButton.style.width).toBe('');
+            expect(previewButton.style.height).toBe('');
+        });
+
+        it('should keep a size of 0 on the preview button', () => {
+            const testFixture = TestBed.createComponent(Image);
+            testFixture.componentRef.setInput('src', mockImageSrc);
+            testFixture.componentRef.setInput('preview', true);
+            testFixture.componentRef.setInput('width', 0);
+            testFixture.componentRef.setInput('height', 0);
+            testFixture.detectChanges();
+
+            const previewButton = testFixture.nativeElement.querySelector('button') as HTMLButtonElement;
+            expect(previewButton.style.width).toBe('0px');
+            expect(previewButton.style.height).toBe('0px');
+        });
+    });
+
+    describe('Destroy', () => {
+        let testFixture: ComponentFixture<Image>;
+        let imageInstance: Image;
+
+        beforeEach(() => {
+            testFixture = TestBed.createComponent(Image);
+            imageInstance = testFixture.componentInstance;
+            testFixture.componentRef.setInput('src', mockImageSrc);
+            testFixture.componentRef.setInput('preview', true);
+            testFixture.componentRef.setInput('appendTo', 'body');
+            testFixture.detectChanges();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+            document.body.classList.remove('p-overflow-hidden');
+        });
+
+        async function openPreview() {
+            (testFixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+            testFixture.detectChanges();
+            await vi.waitFor(() => expect(imageInstance.wrapper()).toBeTruthy());
+        }
+
+        it('should remove the mask moved to the body, its z-index and the scroll lock when destroyed with the preview open', async () => {
+            const zIndexBefore = ZIndexUtils.getCurrent();
+
+            await openPreview();
+
+            const wrapper = imageInstance.wrapper() as HTMLElement;
+            expect(wrapper.parentElement).toBe(document.body);
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+            testFixture.destroy();
+
+            expect(wrapper.isConnected).toBe(false);
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+        });
+
+        it('should not unblock the body scroll it did not block', () => {
+            document.body.classList.add('p-overflow-hidden');
+
+            testFixture.destroy();
+
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+        });
+
+        it('should clear the pending focus timeouts when destroyed', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            await openPreview();
+            imageInstance.onMaskKeydown(new KeyboardEvent('keydown', { code: 'Escape' }));
+
+            const closeButton = imageInstance.closeButton()?.nativeElement as HTMLElement;
+            const previewButton = imageInstance.previewButton()?.nativeElement as HTMLElement;
+            const closeFocus = vi.spyOn(closeButton, 'focus');
+            const previewFocus = vi.spyOn(previewButton, 'focus');
+
+            testFixture.destroy();
+            vi.advanceTimersByTime(25);
+
+            expect(closeFocus).not.toHaveBeenCalled();
+            expect(previewFocus).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Destroy by a parent @if', () => {
+        let hostFixture: ComponentFixture<TestDestroyedImageComponent>;
+        let host: TestDestroyedImageComponent;
+        let target: HTMLElement;
+        let zIndexBefore: number;
+
+        beforeEach(async () => {
+            hostFixture = TestBed.createComponent(TestDestroyedImageComponent);
+            host = hostFixture.componentInstance;
+            hostFixture.detectChanges();
+            target = hostFixture.nativeElement.querySelector('.target');
+            zIndexBefore = ZIndexUtils.getCurrent();
+
+            (hostFixture.nativeElement.querySelector('p-image button') as HTMLButtonElement).click();
+            hostFixture.detectChanges();
+            await vi.waitFor(() => expect(target.querySelector('.p-image-mask')).toBeTruthy());
+        });
+
+        afterEach(() => document.body.classList.remove('p-overflow-hidden'));
+
+        const expectReleasedWithoutHide = () => {
+            expect(target.children.length).toBe(0);
+            expect(ZIndexUtils.getCurrent()).toBe(zIndexBefore);
+            expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+            expect(host.hideCount()).toBe(0);
+        };
+
+        it('should remove the open preview from a custom appendTo without emitting onHide', () => {
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(zIndexBefore);
+
+            host.show.set(false);
+            hostFixture.detectChanges();
+
+            expectReleasedWithoutHide();
+        });
+
+        it('should not emit onHide when destroyed while the close animation runs', async () => {
+            (target.querySelector('.p-image-close-button') as HTMLButtonElement).click();
+            await vi.waitFor(() => expect(target.querySelector('.p-overlay-mask-leave-active')).toBeTruthy());
+
+            host.show.set(false);
+            hostFixture.detectChanges();
+            expectReleasedWithoutHide();
+
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            expectReleasedWithoutHide();
         });
     });
 

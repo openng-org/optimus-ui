@@ -21,7 +21,6 @@ interface Product {
 
 @Component({
     selector: 'dataview-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, DataViewModule, TagModule, ButtonModule],
     template: `
         <app-docptviewer [docs]="docs">

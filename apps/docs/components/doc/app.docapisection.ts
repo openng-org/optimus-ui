@@ -9,7 +9,6 @@ import { AppDocSectionNav } from './app.docsection-nav';
 
 @Component({
     selector: 'app-docapisection',
-    standalone: true,
     imports: [AppDocSection, AppDocSectionNav],
     template: ` <div class="doc-main">
             <div class="doc-intro">

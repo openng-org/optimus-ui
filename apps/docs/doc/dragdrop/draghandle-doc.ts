@@ -6,7 +6,6 @@ import { PanelModule } from '@openng/optimus-ui/panel';
 
 @Component({
     selector: 'draghandle-doc',
-    standalone: true,
     imports: [DragDropModule, PanelModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

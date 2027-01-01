@@ -12,7 +12,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'expandablerowgroup-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, ButtonModule, RippleModule, TagModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>When <i>expandableRowGroups</i> is present in subheader based row grouping, groups can be expanded and collapsed. State of the expansions are controlled using the <i>expandedRows</i> and <i>onRowToggle</i> properties.</p>

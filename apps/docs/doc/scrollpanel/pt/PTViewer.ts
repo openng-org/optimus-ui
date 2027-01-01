@@ -5,7 +5,6 @@ import { ScrollPanelModule } from '@openng/optimus-ui/scrollpanel';
 
 @Component({
     selector: 'scrollpanel-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ScrollPanelModule],
     template: `
         <app-docptviewer [docs]="docs">

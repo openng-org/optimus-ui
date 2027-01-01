@@ -14,7 +14,6 @@ import { ClassNamesModule } from './classnames';
         <div [pClass]="nullClass" data-testid="null"></div>
         <div class="p-2 border border-surface-700" [ngClass]="ngClassExample" [pClass]="[combinedExample, 'string_class']" data-testid="combined"></div>
     `,
-    standalone: true,
     imports: [ClassNamesModule, NgClass]
 })
 class TestComponent {
@@ -112,7 +111,6 @@ describe('PClass Directive', () => {
         <div [pClass]="conditionalClasses()" data-testid="conditional"></div>
         <div [pClass]="comboClasses()" data-testid="combo"></div>
     `,
-    standalone: true,
     imports: [ClassNamesModule]
 })
 class SignalTestComponent {

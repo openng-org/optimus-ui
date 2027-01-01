@@ -8,7 +8,6 @@ import { GalleriaModule } from '@openng/optimus-ui/galleria';
 
 @Component({
     selector: 'without-thumbnails-doc',
-    standalone: true,
     imports: [CommonModule, GalleriaModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

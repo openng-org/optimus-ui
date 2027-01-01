@@ -97,3 +97,5 @@
 
 - **Removed**: the `onAfterContentInit()` and `onAfterViewChecked()` hooks. The first only filled the `pTemplate` fields; the second set the host pass-through attributes, which are now registered once through `Bind.setAttrsSource()`.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
+
+- **Fixed**: a custom `decade` template now receives the years of the shown decade as `$implicit`. Before, it received the `yearPickerValues` method, which threw when called from the template. `DatePickerDecadeTemplateContext.$implicit` is now typed `number[]` instead of `() => number[]`.

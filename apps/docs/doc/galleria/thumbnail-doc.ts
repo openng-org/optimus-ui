@@ -9,7 +9,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'thumbnail-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, GalleriaModule, RadioButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

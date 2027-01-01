@@ -7,7 +7,6 @@ import { ChartModule } from '@openng/optimus-ui/chart';
 
 @Component({
     selector: 'chart-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, FormsModule, ChartModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -16,7 +16,6 @@ interface City {
 
 @Component({
     selector: 'templatedrivenforms-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, FormsModule, SelectModule, ToastModule, MessageModule, ButtonModule, CommonModule],
     template: `
         <app-docsectiontext> </app-docsectiontext>

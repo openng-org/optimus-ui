@@ -27,7 +27,6 @@ import { Component } from '@angular/core';
         themeDocs="listbox"
         [ptDocs]="ptComponent"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ListboxDemo {

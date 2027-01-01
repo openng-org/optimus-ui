@@ -6,7 +6,6 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 @Component({
     selector: 'delay-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, ButtonModule, TooltipModule],
     template: `
         <app-docsectiontext>

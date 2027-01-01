@@ -12,7 +12,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'stateful-doc',
-    standalone: true,
     imports: [TableModule, InputTextModule, TagModule, IconFieldModule, InputIconModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Stateful table allows keeping the state such as page, sort and filtering either at local storage or session storage so that when the page is visited again, table would render the data using the last settings.</p>

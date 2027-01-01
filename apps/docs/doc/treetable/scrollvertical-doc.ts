@@ -14,7 +14,6 @@ interface Column {
 
 @Component({
     selector: 'scrollvertical-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, DeferredDemo, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

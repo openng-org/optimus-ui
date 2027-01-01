@@ -6,7 +6,6 @@ import { ScrollerModule } from '@openng/optimus-ui/scroller';
 
 @Component({
     selector: 'scroller-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ClassNamesModule, ScrollerModule],
     template: `
         <app-docptviewer [docs]="docs">

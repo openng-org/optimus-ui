@@ -30,7 +30,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         themeDocs="inputnumber"
         [ptDocs]="ptComponent"
     ></app-doc> `,
-    standalone: true,
     imports: [AppDoc]
 })
 export class InputNumberDemo {

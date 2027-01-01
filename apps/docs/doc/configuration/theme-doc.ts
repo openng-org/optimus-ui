@@ -6,7 +6,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'theme-doc',
-    standalone: true,
     imports: [RouterModule, AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>

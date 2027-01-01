@@ -6,7 +6,6 @@ import { SelectModule } from '@openng/optimus-ui/select';
 
 @Component({
     selector: 'lazyvirtualscroll-doc',
-    standalone: true,
     imports: [AppCode, FormsModule, SelectModule],
     template: `
         <div class="card flex justify-center">

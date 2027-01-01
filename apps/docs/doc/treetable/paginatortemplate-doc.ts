@@ -15,7 +15,6 @@ interface Column {
 
 @Component({
     selector: 'paginatortemplate-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, ButtonModule, RouterModule, DeferredDemo, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

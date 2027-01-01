@@ -10,7 +10,6 @@ import { VerticalDoc } from '@/doc/divider/vertical-doc';
 import { Component } from '@angular/core';
 
 @Component({
-    standalone: true,
     imports: [AppDoc],
     template: ` <app-doc docTitle="Angular Divider Component - Optimus UI" header="Divider" description="Divider is used to separate contents." [docs]="docs" [apiDocs]="['Divider']" themeDocs="divider" [ptDocs]="ptComponent"></app-doc> `
 })

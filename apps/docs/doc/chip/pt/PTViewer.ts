@@ -5,7 +5,6 @@ import { ChipModule } from '@openng/optimus-ui/chip';
 
 @Component({
     selector: 'chip-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ChipModule],
     template: `
         <app-docptviewer [docs]="docs">

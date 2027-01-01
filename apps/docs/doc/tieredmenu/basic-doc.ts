@@ -6,7 +6,6 @@ import { TieredMenuModule } from '@openng/optimus-ui/tieredmenu';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, TieredMenuModule],
     template: `
         <app-docsectiontext>

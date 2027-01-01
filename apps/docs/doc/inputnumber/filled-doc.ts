@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'filled-doc',
-    standalone: true,
     imports: [FormsModule, InputNumberModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

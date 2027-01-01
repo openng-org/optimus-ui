@@ -5,7 +5,6 @@ import { PanelMenuModule } from '@openng/optimus-ui/panelmenu';
 
 @Component({
     selector: 'panelmenu-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, PanelMenuModule],
     template: `
         <app-docptviewer [docs]="docs">
