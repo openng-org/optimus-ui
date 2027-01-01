@@ -5,6 +5,7 @@ import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
 import type { DatePickerMonthChangeEvent, DatePickerYearChangeEvent, Month } from '@openng/optimus-ui/types/datepicker';
+import type { MotionOptions } from '@openng/optimus-ui-motion';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { DatePicker } from './datepicker';
 @Component({
@@ -2774,5 +2775,103 @@ describe('DatePicker decade template', () => {
         await fixture.whenStable();
 
         expect(decade()).toBe('2030 - 2039 (10)');
+    });
+});
+
+describe('DatePicker touchUI mask cleanup', () => {
+    let fixture: ComponentFixture<DatePicker>;
+    let datePicker: DatePicker;
+
+    const masks = () => document.querySelectorAll('.p-datepicker-mask').length;
+    const scrollLocked = () => document.body.classList.contains('p-overflow-hidden');
+
+    const closeWith: Record<string, () => void> = {
+        hideOverlay: () => datePicker.hideOverlay(),
+        Escape: () => datePicker.onInputKeydown({ keyCode: 27, preventDefault: () => {} }),
+        'a mask click': () => datePicker.mask!.click()
+    };
+
+    const setup = async (motionOptions?: MotionOptions) => {
+        fixture = TestBed.createComponent(DatePicker);
+        datePicker = fixture.componentInstance;
+        fixture.componentRef.setInput('touchUI', true);
+        fixture.componentRef.setInput('motionOptions', motionOptions);
+        await fixture.whenStable();
+    };
+
+    const open = async () => {
+        datePicker.showOverlay();
+        datePicker.cd.markForCheck();
+        await expect.poll(masks).toBe(1);
+        expect(scrollLocked()).toBe(true);
+    };
+
+    const expectCleanedUp = async () => {
+        await expect.poll(masks).toBe(0);
+        expect(scrollLocked()).toBe(false);
+        expect(datePicker.overlay).toBeNull();
+    };
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [DatePicker],
+            providers: [provideZonelessChangeDetection()]
+        });
+    });
+
+    it('should remove the mask and unlock the scroll with the default motion', async () => {
+        await setup();
+        await open();
+        datePicker.hideOverlay();
+        await expectCleanedUp();
+    });
+
+    it.each(Object.keys(closeWith))('should remove the mask and unlock the scroll when leave is disabled and it is closed with %s', async (trigger) => {
+        await setup({ duration: 0, leave: false });
+        const onClose = vi.fn();
+        datePicker.onClose.subscribe(onClose);
+
+        for (let cycle = 1; cycle <= 2; cycle++) {
+            await open();
+            closeWith[trigger]();
+            await expectCleanedUp();
+            expect(onClose).toHaveBeenCalledTimes(cycle);
+        }
+    });
+
+    it('should stay open when it is reopened before a disabled leave is rendered', async () => {
+        await setup({ duration: 0, leave: false });
+        await open();
+        datePicker.hideOverlay();
+        datePicker.showOverlay();
+        await fixture.whenStable();
+
+        expect(datePicker.overlay).toBeTruthy();
+        expect(masks()).toBe(1);
+
+        datePicker.hideOverlay();
+        await expectCleanedUp();
+    });
+
+    it('should run a custom onAfterLeave, remove the mask and unlock the scroll', async () => {
+        const onAfterLeave = vi.fn();
+        await setup({ duration: 0, onAfterLeave });
+        await open();
+        datePicker.onInputKeydown({ keyCode: 27, preventDefault: () => {} });
+        await expect.poll(() => onAfterLeave.mock.calls.length).toBe(1);
+
+        expect(onAfterLeave).toHaveBeenCalledWith({ element: expect.any(HTMLElement) });
+        await expectCleanedUp();
+    });
+
+    it('should tolerate the after-leave cleanup running twice', async () => {
+        await setup();
+        await open();
+        const element = datePicker.overlay!;
+        datePicker.hideOverlay();
+        await expectCleanedUp();
+
+        expect(() => datePicker.onOverlayAfterLeave({ element })).not.toThrow();
+        await expectCleanedUp();
     });
 });
