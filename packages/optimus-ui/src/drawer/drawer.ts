@@ -39,7 +39,6 @@ import { DrawerStyle } from './style/drawerstyle';
                 [class]="cn(cx('root'), styleClass())"
                 [style]="style()"
                 role="complementary"
-                (keydown)="onKeyDown($event)"
                 pFocusTrap
                 [attr.data-p]="dataP()"
                 [attr.data-p-open]="visible()"
@@ -298,17 +297,19 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             .at(-1)?.template;
     }
 
-    onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape') {
-            this.hide(false);
-        }
-    }
+    private zIndexForLayering: Nullable<number>;
+
+    private zIndexRegistered = false;
 
     show() {
         this.container()?.setAttribute(this.$attrSelector, '');
+        this.releaseZIndex();
 
         if (this.autoZIndex()) {
             ZIndexUtils.set('modal', this.container(), this.baseZIndex() || this.config.zIndex.modal);
+            this.zIndexRegistered = true;
+        } else {
+            this.zIndexForLayering = ZIndexUtils.generateZIndex('modal', this.baseZIndex() || this.config.zIndex.modal);
         }
 
         if (this.modal()) {
@@ -408,10 +409,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         this.container.set(event.element as HTMLDivElement);
         this.appendContainer();
         this.show();
-
-        if (this.closeOnEscape()) {
-            this.bindDocumentEscapeListener();
-        }
+        this.bindDocumentEscapeListener();
     }
 
     onAfterLeave() {
@@ -420,7 +418,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         }
 
         this.hide(false);
-        ZIndexUtils.clear(this.container());
+        this.releaseZIndex();
         this.unbindGlobalListeners();
         this.modalVisible.set(false);
         this.container.set(null);
@@ -439,15 +437,34 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     bindDocumentEscapeListener() {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
+        this.unbindDocumentEscapeListener();
         this.documentEscapeListener.set(
             this.renderer.listen(documentTarget, 'keydown', (event) => {
-                if (event.which == 27) {
-                    if (parseInt((this.container() as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container())) {
+                if (event.key === 'Escape' && this.container() && this.closeOnEscape() && this.visible()) {
+                    // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
+                    const currentZIndex = ZIndexUtils.getCurrent();
+                    if (ZIndexUtils.get(this.container()) === currentZIndex || this.zIndexForLayering === currentZIndex) {
                         this.close(event);
                     }
                 }
             })
         );
+    }
+
+    private releaseZIndex() {
+        if (this.zIndexRegistered) {
+            ZIndexUtils.clear(this.container());
+            this.zIndexRegistered = false;
+        }
+
+        this.releaseLayering();
+    }
+
+    private releaseLayering() {
+        if (this.zIndexForLayering) {
+            ZIndexUtils.revertZIndex(this.zIndexForLayering);
+            this.zIndexForLayering = null;
+        }
     }
 
     unbindDocumentEscapeListener() {
@@ -486,10 +503,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.appendChild(this.el.nativeElement, this.container());
         }
 
-        if (this.container() && this.autoZIndex()) {
-            ZIndexUtils.clear(this.container());
-        }
-
+        this.releaseZIndex();
         this.container.set(null);
         this.unbindGlobalListeners();
         this.unbindAnimationEndListener();
