@@ -1867,6 +1867,9 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
         if (filterViewChild && filterViewChild.nativeElement) {
             filterViewChild.nativeElement.value = '';
         }
+
+        // the virtual scroller renders serializedValue, which still holds the filtered rows otherwise
+        this.updateSerializedValue();
     }
     /**
      * Scrolls to virtual index.

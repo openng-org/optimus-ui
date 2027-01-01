@@ -893,7 +893,6 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
         if (this.filter() && !this.resetFilterOnHide()) {
             const treeViewChild = this.treeViewChild();
             this.filteredNodes.set(treeViewChild?._filteredNodes());
-            treeViewChild?.resetFilter();
         } else {
             this.filterValue.set(null);
             // the filter input and its results belong to the child p-tree, which stays rendered while the overlay is hidden
