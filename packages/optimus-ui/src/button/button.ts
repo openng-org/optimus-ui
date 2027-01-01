@@ -732,7 +732,7 @@ export class ButtonDirective extends BaseComponent {
             @if (loading || buttonProps?.loading) {
                 @if (!loadingIconTemplate && !_loadingIconTemplate) {
                     @if (loadingIcon || buttonProps?.loadingIcon) {
-                        <span [class]="cn(cx('loadingIcon'), 'pi-spin', loadingIcon || buttonProps?.loadingIcon)" [pBind]="ptm('loadingIcon')" [attr.aria-hidden]="true"></span>
+                        <span [class]="cn(cx('loadingIcon'), cx('spinnerIcon'), 'pi-spin', loadingIcon || buttonProps?.loadingIcon)" [pBind]="ptm('loadingIcon')" [attr.aria-hidden]="true"></span>
                     }
                     @if (!(loadingIcon || buttonProps?.loadingIcon)) {
                         <svg data-p-icon="spinner" [class]="cn(cx('loadingIcon'), cx('spinnerIcon'))" [pBind]="ptm('loadingIcon')" [spin]="true" [attr.aria-hidden]="true" />

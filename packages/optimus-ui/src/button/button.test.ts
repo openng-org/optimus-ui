@@ -1588,12 +1588,13 @@ describe('ButtonDirective', () => {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [Button],
-    template: `<p-button [icon]="icon" [iconPos]="iconPos" [loading]="loading" [buttonProps]="buttonProps" />`
+    template: `<p-button [icon]="icon" [iconPos]="iconPos" [loading]="loading" [loadingIcon]="loadingIcon" [buttonProps]="buttonProps" />`
 })
 class TestButtonPropsComponent {
     icon: string | undefined = 'pi pi-check';
     iconPos: 'left' | 'right' | 'top' | 'bottom' = 'left';
     loading = false;
+    loadingIcon: string | undefined;
     buttonProps: any = { label: 'Save' };
 }
 
@@ -1643,6 +1644,25 @@ describe('Button buttonProps', () => {
         expect(spinner.classList.contains('p-button-icon-left')).toBe(true);
         expect(spinner.classList.contains('0')).toBe(false);
         expect(spinner.classList.contains('pi-check')).toBe(false);
+    });
+
+    it('should give a custom loadingIcon the icon position class', async () => {
+        const loadingIcon = () => button().querySelector('[data-pc-section="loadingicon"]') as HTMLElement;
+
+        component.iconPos = 'right';
+        component.loading = true;
+        component.loadingIcon = 'pi pi-cog';
+        await render();
+
+        expect(loadingIcon().classList.contains('pi-cog')).toBe(true);
+        expect(loadingIcon().classList.contains('p-button-icon-right')).toBe(true);
+
+        component.buttonProps = {};
+        await render();
+
+        expect(loadingIcon().classList.contains('pi-cog')).toBe(true);
+        expect(loadingIcon().classList.contains('p-button-icon-right')).toBe(false);
+        expect(loadingIcon().classList.contains('p-button-icon-left')).toBe(false);
     });
 
     it('should disable the button while buttonProps.loading is set', async () => {
