@@ -521,6 +521,49 @@ describe('CascadeSelect', () => {
             expect(selectedValues).toEqual(['20']);
         });
 
+        it('should close without another onChange when the type-ahead selection is clicked', async () => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', ['10', '20', '30']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+
+            const selectedValues: unknown[] = [];
+            fixture.componentInstance.onChange.subscribe(({ value }) => selectedValues.push(value));
+            const onHide = vi.fn();
+            fixture.componentInstance.onHide.subscribe(onHide);
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true }));
+            await fixture.whenStable();
+            fixture.debugElement.queryAll(By.css('.p-cascadeselect-option-content'))[1].nativeElement.click();
+
+            await vi.waitFor(() => expect(onHide).toHaveBeenCalledOnce());
+            expect(selectedValues).toEqual(['20']);
+        });
+
+        it('should emit onChange once when the type-ahead selection is hovered', async () => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', ['10', '20', '30']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('breakpoint', '1px'); // hover only opens groups on desktop
+            await fixture.whenStable();
+
+            const selectedValues: unknown[] = [];
+            fixture.componentInstance.onChange.subscribe(({ value }) => selectedValues.push(value));
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true }));
+            await fixture.whenStable();
+            fixture.debugElement.queryAll(By.css('.p-cascadeselect-option-content'))[1].nativeElement.dispatchEvent(new MouseEvent('mouseenter'));
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit0', key: '0', bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+
+            expect(selectedValues).toEqual(['20']);
+        });
+
         it('should select a focused option when type-ahead matches its label', async () => {
             const fixture = TestBed.createComponent(CascadeSelect);
             fixture.componentRef.setInput('options', ['10', '20', '30']);

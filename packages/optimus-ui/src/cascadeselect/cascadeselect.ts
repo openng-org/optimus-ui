@@ -1523,12 +1523,14 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const { originalEvent, processedOption, isFocus, isHide, preventSelection } = event;
         const { index, key, level, parentKey } = processedOption;
         const grouped = this.isProccessedOptionGroup(processedOption);
-        const selected = this.isSelected(processedOption);
+        // Hovering removes a leaf from the active path, so with selectOnFocus also compare its value
+        const selected = this.isSelected(processedOption) || (this.selectOnFocus && !grouped && equals(this.modelValue(), this.getOptionValue(processedOption.option), this.equalityKey()));
 
         if (selected) {
             const activeOptionPath = this.activeOptionPath().filter((p) => key !== p.key && key.startsWith(p.key));
             this.activeOptionPath.set([...activeOptionPath]);
             this.focusedOptionInfo.set({ index, level, parentKey });
+            isFocus && !grouped && this.hide(event, true);
         } else {
             if (grouped) {
                 this.onOptionChange(event);
