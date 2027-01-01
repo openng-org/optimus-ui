@@ -550,33 +550,21 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
     handleAndroidInput(e: Event) {
         const curVal = this.inputElement.value;
         const pos = this.caret() as Caret;
-        if (this.oldVal() && this.oldVal()!.length && this.oldVal()!.length > curVal.length) {
-            // a deletion or backspace happened
-            this.checkVal(true);
+        const oldVal = this.oldVal();
+        const isDeletion = oldVal && oldVal.length > curVal.length;
+
+        this.checkVal(true);
+
+        if (isDeletion) {
             while (pos.begin > 0 && !this.tests()[pos.begin - 1]) pos.begin--;
             if (pos.begin === 0) {
                 while (pos.begin < (this.firstNonMaskPos() as number) && !this.tests()[pos.begin]) pos.begin++;
             }
-
-            setTimeout(() => {
-                this.caret(pos.begin, pos.begin);
-                this.onUnmaskedChange.emit(this.getUnmaskedValue());
-                if (this.isCompleted()) {
-                    this.onCompleteEvent.emit();
-                }
-            }, 0);
         } else {
-            this.checkVal(true);
             while (pos.begin < (this.len() as number) && !this.tests()[pos.begin]) pos.begin++;
-
-            setTimeout(() => {
-                this.caret(pos.begin, pos.begin);
-                this.onUnmaskedChange.emit(this.getUnmaskedValue());
-                if (this.isCompleted()) {
-                    this.onCompleteEvent.emit();
-                }
-            }, 0);
         }
+
+        setTimeout(() => this.finishMasking(curVal, pos.begin, e), 0);
     }
 
     handleInputChange(event: Event) {
@@ -584,24 +572,26 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
-        const inputType = this.inputTypeOf(event);
-
         setTimeout(() => {
-            const valueBeforeMasking = this.inputElement.value;
+            const rawValue = this.inputElement.value;
             const pos = this.checkVal(true);
-            this.caret(pos);
-
-            // The native input event carried the unmasked text, so listeners such as DatePicker need the masked one
-            if (this.inputElement.value !== valueBeforeMasking) {
-                this.dispatchInputEvent(inputType);
-            } else {
-                this.onUnmaskedChange.emit(this.getUnmaskedValue());
-            }
-
-            if (this.isCompleted()) {
-                this.onCompleteEvent.emit();
-            }
+            this.finishMasking(rawValue, pos, event);
         }, 0);
+    }
+
+    private finishMasking(rawValue: string, caretPos: number, event: Event) {
+        this.caret(caretPos);
+
+        // The native input event carried the unmasked text, so listeners such as DatePicker need the masked one
+        if (this.inputElement.value !== rawValue) {
+            this.dispatchInputEvent(this.inputTypeOf(event));
+        } else {
+            this.onUnmaskedChange.emit(this.getUnmaskedValue());
+        }
+
+        if (this.isCompleted()) {
+            this.onCompleteEvent.emit();
+        }
     }
 
     private inputTypeOf(event: Event): string {

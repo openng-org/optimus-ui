@@ -2137,7 +2137,10 @@ class DirectiveDatePickerTestComponent {
     control = new FormControl<Date | null>(null);
 }
 
-describe('InputMaskDirective on DatePicker', () => {
+describe.each([
+    { platform: 'desktop', androidChrome: false },
+    { platform: 'Android Chrome', androidChrome: true }
+])('InputMaskDirective on DatePicker ($platform)', ({ androidChrome }) => {
     const MASK_FOCUS_AND_FORMAT_DELAY_MS = 50;
 
     let fixture: ComponentFixture<DirectiveDatePickerTestComponent>;
@@ -2154,6 +2157,7 @@ describe('InputMaskDirective on DatePicker', () => {
         await fixture.whenStable();
 
         dateInput = fixture.nativeElement.querySelector('p-datepicker input');
+        fixture.debugElement.query(By.directive(InputMaskDirective)).injector.get(InputMaskDirective).androidChrome.set(androidChrome);
     });
 
     async function settle() {
