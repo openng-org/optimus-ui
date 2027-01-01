@@ -2071,12 +2071,17 @@ describe('Tree', () => {
         });
 
         it('should handle togglerAriaLabel property', async () => {
+            component.nodes = [{ label: 'Root', key: 'root', expanded: true, children: [{ label: 'Child 1', key: 'child1' }] }];
             component.togglerAriaLabel = 'Toggle node';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
             expect(tree.togglerAriaLabel()).toBe('Toggle node');
+
+            // Verify togglerAriaLabel reaches the toggle buttons of the root and the nested node
+            const toggleButtons = fixture.debugElement.queryAll(By.css('[role="treeitem"] .p-tree-node-toggle-button'));
+            expect(toggleButtons.map((button) => button.nativeElement.getAttribute('aria-label'))).toEqual(['Toggle node', 'Toggle node']);
         });
 
         it('should handle ariaLabelledBy property', async () => {
