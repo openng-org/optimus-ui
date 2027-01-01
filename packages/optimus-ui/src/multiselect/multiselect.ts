@@ -2064,7 +2064,12 @@ export class MultiSelect extends BaseEditableHolder<MultiSelectPassThrough> {
             if (this.virtualScroll) {
                 const selectedIndex = this.modelValue() ? this.focusedOptionIndex() : -1;
                 if (selectedIndex !== -1) {
-                    this.scroller?.scrollToIndex(selectedIndex);
+                    setTimeout(() => {
+                        // filtering or keyboard navigation may have moved the focus in the meantime
+                        if (this.focusedOptionIndex() === selectedIndex) {
+                            this.scroller?.scrollToIndex(selectedIndex);
+                        }
+                    }, 10);
                 }
             } else {
                 let selectedListItem = findSingle(this.itemsWrapper, '[data-pc-section="option"][data-p-selected="true"]');
