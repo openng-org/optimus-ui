@@ -40,6 +40,7 @@ const PANELMENUSUB_INSTANCE = new InjectionToken<PanelMenuSub>('PANELMENUSUB_INS
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'ul[pPanelMenuSub]',
     imports: [CommonModule, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     standalone: true,
@@ -356,6 +357,7 @@ export class PanelMenuSub extends BaseComponent {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'ul[pPanelMenuList]',
     imports: [CommonModule, PanelMenuSub, RouterModule, TooltipModule, SharedModule],
     standalone: true,

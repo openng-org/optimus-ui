@@ -2398,6 +2398,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: '[pTreeTableBody]',
     standalone: false,
     template: `
@@ -2480,6 +2481,7 @@ export class TTBody extends BaseComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: '[ttScrollableView]',
     standalone: false,
     template: `
@@ -3482,6 +3484,7 @@ export class TTCheckbox extends BaseComponent {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-treeTableHeaderCheckbox',
     standalone: false,
     template: `

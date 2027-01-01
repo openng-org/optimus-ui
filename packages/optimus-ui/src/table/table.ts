@@ -3292,6 +3292,7 @@ export class Table<RowData = any> extends BaseComponent<TablePassThrough> implem
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: '[pTableBody]',
     standalone: false,
     template: `
@@ -3847,6 +3848,7 @@ export class SortableColumn extends BaseComponent {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-sortIcon',
     standalone: false,
     template: `
@@ -5106,6 +5108,7 @@ export class CancelEditableRow extends BaseComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-cellEditor',
     standalone: false,
     template: `
@@ -5159,6 +5162,7 @@ export class CellEditor extends BaseComponent {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-tableRadioButton',
     standalone: false,
     template: `<p-radioButton
@@ -5243,6 +5247,7 @@ export class TableRadioButton extends BaseComponent {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-tableCheckbox',
     standalone: false,
     template: `
@@ -5331,6 +5336,7 @@ export class TableCheckbox extends BaseComponent {
 }
 
 @Component({
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-tableHeaderCheckbox',
     standalone: false,
     template: `
@@ -6612,6 +6618,7 @@ export class ColumnFilter extends BaseComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
+    // eslint-disable-next-line @angular-eslint/component-selector -- the selector is a public name that apps can use, so renaming it is a breaking change; kept until the next major
     selector: 'p-columnFilterFormElement',
     standalone: false,
     template: `

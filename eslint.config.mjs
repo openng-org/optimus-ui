@@ -113,6 +113,18 @@ export default defineConfig([
         }
     },
     {
+        // Icon components use attribute selectors such as
+        // `[data-p-icon="check"]` on purpose, so that they can be placed on an
+        // `<svg>` (the issue's allowed alternative to changing them).
+        files: ['packages/optimus-ui/src/icons/**/*.ts'],
+        rules: {
+            '@angular-eslint/component-selector': [
+                'error',
+                { type: 'attribute', prefix: 'data-p-icon', style: 'kebab-case' }
+            ]
+        }
+    },
+    {
         // A style class and an interface of the same name are merged on purpose:
         // the class carries the implementation and the interface is the exported
         // public type that consumers import (and can augment). Renaming either
