@@ -4734,6 +4734,18 @@ class TestScrollerOptionsHostComponent {
     count = 0;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-scroller [items]="items" [options]="options" [scrollHeight]="'200px'" [scrollWidth]="'200px'" [orientation]="'both'" [columns]="columns" (onLazyLoad)="lazyLoads = lazyLoads + 1"> </p-scroller> `
+})
+class TestScrollerGridOptionsHostComponent {
+    items = Array.from({ length: 100 }, (_, i) => Array.from({ length: 100 }, (_, j) => `Item ${i}-${j}`));
+    columns = Array.from({ length: 100 }, (_, j) => `Col ${j}`);
+    options: any = { lazy: true, itemSize: [50, 100] };
+    lazyLoads = 0;
+}
+
 describe('Scroller range flag, options changes and destroy', () => {
     let fixture: ComponentFixture<TestScrollerOptionsHostComponent>;
     let host: TestScrollerOptionsHostComponent;
@@ -4763,7 +4775,7 @@ describe('Scroller range flag, options changes and destroy', () => {
         await TestBed.configureTestingModule({
             imports: [Scroller],
             providers: [provideZonelessChangeDetection()],
-            declarations: [TestScrollerOptionsHostComponent]
+            declarations: [TestScrollerOptionsHostComponent, TestScrollerGridOptionsHostComponent]
         }).compileComponents();
     });
 
@@ -4901,6 +4913,25 @@ describe('Scroller range flag, options changes and destroy', () => {
         await update({ options: options(initial.items) });
 
         expect(init).toHaveBeenCalled();
+    });
+
+    it('should not re-initialize when a new options object holds an equal itemSize array', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+        const init = vi.spyOn(gridFixture.debugElement.query(By.directive(Scroller)).componentInstance as Scroller, 'init');
+        gridHost.lazyLoads = 0;
+
+        gridHost.options = { lazy: true, itemSize: [50, 100] };
+        gridFixture.changeDetectorRef.markForCheck();
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+
+        expect(init).not.toHaveBeenCalled();
+        expect(gridHost.lazyLoads).toBe(0);
     });
 
     it('should not run the pending init timer after destroy', async () => {

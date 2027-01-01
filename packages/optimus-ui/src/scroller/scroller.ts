@@ -19,7 +19,7 @@ import {
     ViewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { findSingle, getHeight, getWidth, isTouchDevice, isVisible } from '@openng/optimus-ui-utils';
+import { deepEquals, findSingle, getHeight, getWidth, isTouchDevice, isVisible } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, ScrollerOptions, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
@@ -633,7 +633,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
         if (this.initialized) {
             const isItemsChanged = this.lastSize?.itemsLength !== size.itemsLength;
-            const isSizeChanged = this.lastSize?.itemSize !== size.itemSize || this.lastSize?.scrollHeight !== size.scrollHeight || this.lastSize?.scrollWidth !== size.scrollWidth;
+            const isSizeChanged = !deepEquals(this.lastSize?.itemSize, size.itemSize) || this.lastSize?.scrollHeight !== size.scrollHeight || this.lastSize?.scrollWidth !== size.scrollWidth;
 
             if (isSizeChanged || (!isLoadingChanged && isItemsChanged)) {
                 this.init();
