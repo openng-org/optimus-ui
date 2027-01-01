@@ -1733,11 +1733,6 @@
       "count": 9
     }
   },
-  "packages/optimus-ui/src/editor/editor.ts": {
-    "@angular-eslint/no-output-rename": {
-      "count": 1
-    }
-  },
   "packages/optimus-ui/src/fileupload/fileupload.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -2104,9 +2099,6 @@
     }
   },
   "packages/optimus-ui/src/inputmask/inputmask.ts": {
-    "@angular-eslint/no-output-rename": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
