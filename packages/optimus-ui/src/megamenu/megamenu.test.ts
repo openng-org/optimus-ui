@@ -1732,7 +1732,7 @@ describe('MegaMenu', () => {
                 fixture.detectChanges();
 
                 if (contextStates) {
-                    expect(contextStates.hasOwnProperty('active') || contextStates.hasOwnProperty('focused') || contextStates.hasOwnProperty('disabled')).toBe(true);
+                    expect(Object.prototype.hasOwnProperty.call(contextStates, 'active') || Object.prototype.hasOwnProperty.call(contextStates, 'focused') || Object.prototype.hasOwnProperty.call(contextStates, 'disabled')).toBe(true);
                 }
             });
         });

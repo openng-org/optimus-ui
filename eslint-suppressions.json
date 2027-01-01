@@ -1480,11 +1480,6 @@
       "count": 1
     }
   },
-  "packages/optimus-ui-styled/src/utils/sharedUtils.ts": {
-    "no-prototype-builtins": {
-      "count": 2
-    }
-  },
   "packages/optimus-ui/src/animateonscroll/animateonscroll.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -1537,11 +1532,6 @@
   "packages/optimus-ui/src/badge/badge.ts": {
     "@angular-eslint/no-input-rename": {
       "count": 1
-    }
-  },
-  "packages/optimus-ui/src/basecomponent/basecomponent.ts": {
-    "no-prototype-builtins": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/bind/bind.ts": {
@@ -1693,9 +1683,6 @@
   },
   "packages/optimus-ui/src/dom/domhandler.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-prototype-builtins": {
       "count": 1
     }
   },
@@ -2065,9 +2052,6 @@
   "packages/optimus-ui/src/imagecompare/imagecompare.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    },
-    "no-prototype-builtins": {
-      "count": 1
     }
   },
   "packages/optimus-ui/src/inplace/inplace.test.ts": {
@@ -2157,9 +2141,6 @@
   "packages/optimus-ui/src/megamenu/megamenu.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-prototype-builtins": {
-      "count": 3
     }
   },
   "packages/optimus-ui/src/megamenu/megamenu.ts": {
@@ -2414,9 +2395,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    },
-    "no-prototype-builtins": {
-      "count": 2
     }
   },
   "packages/optimus-ui/src/tabs/tabs.test.ts": {
@@ -2507,9 +2485,6 @@
   "packages/optimus-ui/src/treetable/treetable.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-prototype-builtins": {
-      "count": 25
     }
   },
   "packages/optimus-ui/src/treetable/treetable.ts": {
@@ -2532,9 +2507,6 @@
       "count": 16
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    },
-    "no-prototype-builtins": {
       "count": 3
     }
   },
