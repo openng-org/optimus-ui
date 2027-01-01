@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+    booleanAttribute,
     ChangeDetectionStrategy,
     Component,
     computed,
@@ -27,7 +28,6 @@ import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent
 import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import { MotionModule } from '@openng/optimus-ui/motion';
 import { StepItemPassThrough, StepListPassThrough, StepPanelPassThrough, StepPanelsPassThrough, StepPassThrough, StepperPassThrough, StepperSeparatorPassThrough } from '@openng/optimus-ui/types/stepper';
-import { transformToBoolean } from '@openng/optimus-ui/utils';
 import { StepItemStyle } from './style/stepitemstyle';
 import { StepListStyle } from './style/stepliststyle';
 import { StepPanelsStyle } from './style/steppanelsstyle';
@@ -71,7 +71,6 @@ export interface StepPanelContentTemplateContext {
 
 @Component({
     selector: 'p-step-list',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,15 +86,17 @@ export class StepList extends BaseComponent<StepListPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+    }
+
     componentName = 'StepList';
 
     steps = contentChildren(forwardRef(() => Step));
 
     _componentStyle = inject(StepListStyle);
-
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
 }
 /**
  * StepperSeparator is a helper component for Stepper component used in vertical orientation.
@@ -103,7 +104,6 @@ export class StepList extends BaseComponent<StepListPassThrough> {
  */
 @Component({
     selector: 'p-stepper-separator',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,11 +119,13 @@ export class StepperSeparator extends BaseComponent<StepperSeparatorPassThrough>
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    componentName = 'StepperSeparator';
+    constructor() {
+        super();
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
+
+    componentName = 'StepperSeparator';
 
     _componentStyle = inject(StepperStyle);
 }
@@ -134,7 +136,6 @@ export class StepperSeparator extends BaseComponent<StepperSeparatorPassThrough>
  */
 @Component({
     selector: 'p-step-item',
-    standalone: true,
     imports: [BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -155,10 +156,6 @@ export class StepItem extends BaseComponent<StepItemPassThrough> {
 
     _componentStyle = inject(StepItemStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
-
     pcStepper = inject(forwardRef(() => Stepper));
     /**
      * Value of step.
@@ -176,6 +173,9 @@ export class StepItem extends BaseComponent<StepItemPassThrough> {
 
     constructor() {
         super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+
         effect(() => {
             this.step().value.set(this.value());
         });
@@ -192,7 +192,6 @@ export class StepItem extends BaseComponent<StepItemPassThrough> {
  */
 @Component({
     selector: 'p-step',
-    standalone: true,
     imports: [CommonModule, StepperSeparator, SharedModule, BindModule],
     template: `
         @if (!content() && !_contentTemplate) {
@@ -239,13 +238,15 @@ export class Step extends BaseComponent<StepPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+    }
+
     componentName = 'Step';
 
     pcStepper = inject(forwardRef(() => Stepper));
-
-    onAfterViewChecked() {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
 
     /**
      * Active value of stepper.
@@ -260,9 +261,7 @@ export class Step extends BaseComponent<StepPassThrough> {
      * @defaultValue false
      * @group Props
      */
-    disabled: InputSignalWithTransform<any, boolean> = input(false, {
-        transform: (v: any | boolean) => transformToBoolean(v)
-    });
+    disabled: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     active = computed(() => this.pcStepper.isStepActive(this.value()));
 
@@ -316,7 +315,6 @@ export class Step extends BaseComponent<StepPassThrough> {
  */
 @Component({
     selector: 'p-step-panel',
-    standalone: true,
     imports: [CommonModule, StepperSeparator, SharedModule, BindModule, MotionModule],
     template: `
         <p-motion [visible]="active()" name="p-collapsible" [disabled]="!isVertical()" [options]="computedMotionOptions()">
@@ -348,13 +346,15 @@ export class StepPanel extends BaseComponent<StepPanelPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+    }
+
     componentName = 'StepPanel';
 
     pcStepper = inject(forwardRef(() => Stepper));
-
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
 
     /**
      * Active value of stepper.
@@ -420,7 +420,6 @@ export class StepPanel extends BaseComponent<StepPanelPassThrough> {
 
 @Component({
     selector: 'p-step-panels',
-    standalone: true,
     imports: [SharedModule, BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -436,13 +435,15 @@ export class StepPanels extends BaseComponent<StepPanelsPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+    }
+
     componentName = 'StepPanels';
 
     _componentStyle = inject(StepPanelsStyle);
-
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
 }
 
 /**
@@ -451,7 +452,6 @@ export class StepPanels extends BaseComponent<StepPanelsPassThrough> {
  */
 @Component({
     selector: 'p-stepper',
-    standalone: true,
     imports: [SharedModule, BindModule],
     template: ` <ng-content></ng-content>`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -471,11 +471,14 @@ export class Stepper extends BaseComponent<StepperPassThrough> {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+    }
+
     _componentStyle = inject(StepperStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
     /**
      * A model that can hold a numeric value or be undefined.
      * @defaultValue undefined
@@ -486,12 +489,9 @@ export class Stepper extends BaseComponent<StepperPassThrough> {
     /**
      * A boolean variable that captures user input.
      * @defaultValue false
-     * @type {InputSignalWithTransform<any, boolean >}
      * @group Props
      */
-    linear: InputSignalWithTransform<any, boolean> = input(false, {
-        transform: (v: any | boolean) => transformToBoolean(v)
-    });
+    linear: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /**
      * Transition options of the animation.
      * @defaultValue 400ms cubic-bezier(0.86, 0, 0.07, 1)

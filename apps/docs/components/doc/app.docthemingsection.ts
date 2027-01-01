@@ -8,7 +8,6 @@ import { AppDocThemingTable } from './app.docthemingtable';
 
 @Component({
     selector: 'app-docthemingsection',
-    standalone: true,
     imports: [CommonModule, AppDocThemingTable, AppDocStyledPreset, AppDocSectionNav],
     template: `
         <div class="doc-main">

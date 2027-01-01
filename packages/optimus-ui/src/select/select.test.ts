@@ -4831,3 +4831,202 @@ describe('Select server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('Select placeholder with options that have no value', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Select, FormsModule],
+        template: `<p-select [options]="options()" [(ngModel)]="value" [group]="group()" [optionValue]="optionValue()" placeholder="Pick one"></p-select>`
+    })
+    class TestValuelessOptionsSelectComponent {
+        options = signal<any[]>([]);
+        group = signal(true);
+        optionValue = signal<string | undefined>('id');
+        value: any;
+    }
+
+    const setup = async (config: { options: any[]; group?: boolean; optionValue?: string; value?: any }) => {
+        TestBed.configureTestingModule({
+            imports: [TestValuelessOptionsSelectComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        const fixture = TestBed.createComponent(TestValuelessOptionsSelectComponent);
+        fixture.componentInstance.options.set(config.options);
+        fixture.componentInstance.group.set(config.group ?? true);
+        fixture.componentInstance.optionValue.set('optionValue' in config ? config.optionValue : 'id');
+        fixture.componentInstance.value = config.value;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        return (fixture.nativeElement.querySelector('.p-select-label') as HTMLElement).textContent?.trim();
+    };
+
+    it('should show the placeholder for an unset model when the grouped options lack the optionValue field', async () => {
+        const label = await setup({ options: [{ label: 'Group', items: [{ key: 1, name: 'First' }] }] });
+
+        expect(label).toBe('Pick one');
+    });
+
+    it('should show the placeholder for an unset model when optionValue points inside the value of the options', async () => {
+        const label = await setup({ options: [{ label: 'Group', items: [{ label: 'First', value: { id: 1 } }] }] });
+
+        expect(label).toBe('Pick one');
+    });
+
+    it('should show the placeholder for an unset model when plain options lack the optionValue field', async () => {
+        const label = await setup({ group: false, options: [{ key: 1, name: 'First' }] });
+
+        expect(label).toBe('Pick one');
+    });
+
+    describe('selecting an option', () => {
+        const createSelect = async (value: any) => {
+            TestBed.configureTestingModule({
+                imports: [TestValuelessOptionsSelectComponent],
+                providers: [provideZonelessChangeDetection()]
+            });
+
+            const fixture = TestBed.createComponent(TestValuelessOptionsSelectComponent);
+            fixture.componentInstance.group.set(false);
+            fixture.componentInstance.options.set([{ label: 'Valueless' }, { label: 'First', id: 1 }]);
+            fixture.componentInstance.value = value;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const select = fixture.debugElement.query(By.directive(Select)).componentInstance as Select;
+            const onChange = vi.fn();
+            select.onChange.subscribe(onChange);
+
+            return { select, onChange, options: fixture.componentInstance.options() };
+        };
+
+        it('should not emit a change when an option without a value is selected and the model is unset', async () => {
+            const { select, onChange, options } = await createSelect(undefined);
+
+            select.onOptionSelect(new Event('click'), options[0]);
+            select.onOptionSelect(new Event('click'), options[0]);
+
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
+        it('should emit a change when an option without a value replaces a set model', async () => {
+            const { select, onChange, options } = await createSelect(1);
+
+            select.onOptionSelect(new Event('click'), options[0]);
+
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(onChange.mock.calls[0][0].value).toBeUndefined();
+        });
+
+        it('should emit a change when an option with a value is selected', async () => {
+            const { select, onChange, options } = await createSelect(undefined);
+
+            select.onOptionSelect(new Event('click'), options[1]);
+
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(onChange.mock.calls[0][0].value).toBe(1);
+        });
+    });
+
+    it('should still show the label of the option matching the model', async () => {
+        const label = await setup({
+            value: 2,
+            options: [
+                {
+                    label: 'Group',
+                    items: [
+                        { label: 'First', id: 1 },
+                        { label: 'Second', id: 2 }
+                    ]
+                }
+            ]
+        });
+
+        expect(label).toBe('Second');
+    });
+
+    it('should still show the label of an option whose value is null when the model is null', async () => {
+        const label = await setup({
+            group: false,
+            optionValue: undefined,
+            value: null,
+            options: [
+                { label: 'None', value: null },
+                { label: 'First', value: 1 }
+            ]
+        });
+
+        expect(label).toBe('None');
+    });
+});
+
+describe('Select outside click during the enter animation', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Select],
+        template: `
+            <p-select class="first" [options]="options" [motionOptions]="{ duration: 1000 }" />
+            <p-select class="second" [options]="options" [motionOptions]="{ duration: 1000 }" />
+        `
+    })
+    class TestTwoSelectsComponent {
+        options = ['A', 'B'];
+    }
+
+    let fixture: ComponentFixture<TestTwoSelectsComponent>;
+    let first: Select;
+    let second: Select;
+
+    const wait = async (ms: number) => {
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestTwoSelectsComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestTwoSelectsComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        first = fixture.debugElement.query(By.css('p-select.first')).componentInstance;
+        second = fixture.debugElement.query(By.css('p-select.second')).componentInstance;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    it('should stay open after the click that opened it', async () => {
+        fixture.nativeElement.querySelector('p-select.first').click();
+        await wait(100);
+
+        expect(first.overlayVisible()).toBe(true);
+    });
+
+    it('should close on an outside click before the enter animation ends', async () => {
+        fixture.nativeElement.querySelector('p-select.first').click();
+        await wait(100);
+
+        document.body.click();
+        await wait(0);
+
+        expect(first.overlayVisible()).toBe(false);
+    });
+
+    it('should leave only one panel open when another select is opened before the enter animation ends', async () => {
+        fixture.nativeElement.querySelector('p-select.first').click();
+        await wait(100);
+
+        fixture.nativeElement.querySelector('p-select.second').click();
+        await wait(0);
+
+        expect(first.overlayVisible()).toBe(false);
+        expect(second.overlayVisible()).toBe(true);
+    });
+});

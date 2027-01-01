@@ -8,7 +8,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'mask-doc',
-    standalone: true,
     imports: [FormsModule, InputMaskModule, InputText, FluidModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

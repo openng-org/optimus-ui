@@ -13,7 +13,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
     template: `<app-doc docTitle="Angular Rating Component - Optimus UI" header="Rating" description="Rating component is a star based selection input." [docs]="docs" [apiDocs]="['Rating']" [ptDocs]="ptComponent" themeDocs="rating"></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class RatingDemo {

@@ -7,7 +7,6 @@ import { PTViewer } from './PTViewer';
 
 @Component({
     selector: 'dynamic-dialog-pt-component',
-    standalone: true,
     imports: [CommonModule, AppDocSection],
     template: `<div class="doc-main">
         <div class="doc-intro">

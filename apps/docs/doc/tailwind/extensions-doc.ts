@@ -3,7 +3,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'extensions-doc',
-    standalone: true,
     imports: [AppDocSectionText],
     template: `
         <app-docsectiontext>

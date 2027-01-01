@@ -1141,6 +1141,24 @@ describe('TieredMenu', () => {
             expect(tieredMenu.focused()).toBe(true);
         });
 
+        it('should not take the focus when an inline menu is rendered', async () => {
+            const input = document.createElement('input');
+            document.body.appendChild(input);
+
+            try {
+                input.focus();
+                const inlineFixture = TestBed.createComponent(TestBasicTieredMenuComponent);
+                inlineFixture.detectChanges();
+                await inlineFixture.whenStable();
+                await new Promise((resolve) => setTimeout(resolve, 100));
+
+                expect(document.activeElement).toBe(input);
+                inlineFixture.destroy();
+            } finally {
+                input.remove();
+            }
+        });
+
         it('should handle blur management', async () => {
             const blurSpy = vi.spyOn(tieredMenu, 'onMenuBlur');
             const menu = fixture.debugElement.query(By.css('ul[role="menu"]'));
@@ -1353,6 +1371,74 @@ describe('TieredMenu', () => {
             const unbindSpy = vi.spyOn(tieredMenu, 'unbindMatchMediaListener').mockImplementation(() => {});
             tieredMenu.ngOnDestroy();
             expect(unbindSpy).toHaveBeenCalled();
+        });
+
+        it('should remove the document listeners of an inline menu with an open submenu on destroy', async () => {
+            Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => 0 });
+
+            try {
+                const fileItem = fixture.nativeElement.querySelector('li[role="menuitem"] > .p-tieredmenu-item-content') as HTMLElement;
+                fileItem.click();
+                await fixture.whenStable();
+                expect(tieredMenu.activeItemPath().length).toBe(1);
+
+                fixture.destroy();
+                const hideSpy = vi.spyOn(tieredMenu, 'hide');
+
+                document.body.click();
+                window.dispatchEvent(new Event('resize'));
+
+                expect(hideSpy).not.toHaveBeenCalled();
+            } finally {
+                delete (navigator as any).maxTouchPoints;
+            }
+        });
+
+        it('should clear the search timer on destroy', () => {
+            tieredMenu.searchItems(new KeyboardEvent('keydown', { key: 'f' }), 'f');
+            const searchTimeout = tieredMenu.searchTimeout();
+            expect(searchTimeout).toBeTruthy();
+            const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
+
+            fixture.destroy();
+
+            expect(clearTimeoutSpy).toHaveBeenCalledWith(searchTimeout);
+            expect(tieredMenu.searchTimeout()).toBeNull();
+        });
+    });
+
+    describe('Popup events', () => {
+        let popupFixture: ComponentFixture<TestPopupTieredMenuComponent>;
+        let popupTieredMenu: TieredMenu;
+
+        // waits for the 0.3s enter/leave animation of the overlay
+        const settle = async () => {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            await popupFixture.whenStable();
+        };
+
+        beforeEach(async () => {
+            popupFixture = TestBed.createComponent(TestPopupTieredMenuComponent);
+            popupFixture.detectChanges();
+            await popupFixture.whenStable();
+            popupTieredMenu = popupFixture.componentInstance.menu();
+        });
+
+        afterEach(() => {
+            popupFixture.destroy();
+        });
+
+        it('should emit onHide once per close', async () => {
+            const hideSpy = vi.spyOn(popupTieredMenu.onHide, 'emit');
+            popupTieredMenu.show({ currentTarget: popupFixture.componentInstance.toggleButton().nativeElement });
+            await settle();
+            expect(popupTieredMenu.visible()).toBe(true);
+
+            popupTieredMenu.hide();
+            await settle();
+
+            expect(popupTieredMenu.visible()).toBe(false);
+            expect(hideSpy).toHaveBeenCalledTimes(1);
         });
     });
 

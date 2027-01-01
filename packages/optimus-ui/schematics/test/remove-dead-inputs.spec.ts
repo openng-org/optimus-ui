@@ -67,7 +67,7 @@ describe('remove-dead-inputs', () => {
 
     it('keeps autofocus/inputId on other selectors and does not report their programmatic usages', async () => {
         const runner = createMigrationRunner();
-        const html = `<p-checkbox autofocus inputId="check"></p-checkbox>\n`;
+        const html = `<p-radiobutton autofocus inputId="radio"></p-radiobutton>\n`;
         const ts = `import { Component } from '@angular/core';
 
 @Component({ selector: 'app-x', template: '' })
@@ -326,6 +326,46 @@ export class XComponent {
         const tree = createAppTree({ '/src/app/app.component.ts': `const max = this.meterGroup.max;\nthis.slider.min = 0;\n` });
         await runner.runSchematic('remove-dead-inputs', {}, tree);
         expect(warnings.join('\n')).toBe('');
+    });
+
+    it('removes autofocus from p-checkbox and its aliases, but not from other selectors', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-checkbox autofocus [binary]="true"></p-checkbox>\n<p-checkBox [autofocus]="focus"></p-checkBox>\n<p-check-box autofocus></p-check-box>\n<p-radiobutton autofocus></p-radiobutton>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-checkbox [binary]="true"></p-checkbox>\n<p-checkBox></p-checkBox>\n<p-check-box></p-check-box>\n<p-radiobutton autofocus></p-radiobutton>\n`);
+    });
+
+    it('removes a bind-autofocus binding from p-checkbox', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-checkbox bind-autofocus="focus" [binary]="true"></p-checkbox>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-checkbox [binary]="true"></p-checkbox>\n`);
+    });
+
+    it('removes trackBy from p-dataview and its aliases, but not from other selectors', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dataview [value]="products" [trackBy]="trackById"></p-dataview>\n<p-dataView trackBy="id" layout="grid"></p-dataView>\n<p-data-view bind-trackBy="trackById"></p-data-view>\n<p-tree [value]="nodes" [trackBy]="trackById"></p-tree>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dataview [value]="products"></p-dataview>\n<p-dataView layout="grid"></p-dataView>\n<p-data-view></p-data-view>\n<p-tree [value]="nodes" [trackBy]="trackById"></p-tree>\n`);
+    });
+
+    it('does not report trackBy as a leftover, since it is still live on other components', async () => {
+        const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const tree = createAppTree({ '/src/app/app.component.ts': `const trackBy = this.dataView.trackBy;\nthis.tree.trackBy = (index: number, node: any) => node.key;\n` });
+        await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(warnings).toEqual([]);
     });
 
     it('does not report transitionOptions as a leftover, since it is still live on other components', async () => {

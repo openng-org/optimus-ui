@@ -19,7 +19,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [apiDocs]="['IconField', 'InputIcon']"
         themeDocs="iconfield"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class IconFieldDemo {

@@ -6,7 +6,6 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
     selector: 'dynamic-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, TabsModule],
     template: `
         <app-docsectiontext>

@@ -8,7 +8,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'singlecolumnsort-doc',
-    standalone: true,
     imports: [TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: `
         <app-docsectiontext>

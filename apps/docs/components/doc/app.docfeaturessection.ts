@@ -5,7 +5,6 @@ import { AppDocCopyMarkdown } from './app.doccopymarkdown';
 
 @Component({
     selector: 'app-docfeaturessection',
-    standalone: true,
     imports: [AppDocSection, AppDocSectionNav, AppDocCopyMarkdown],
     template: ` <div class="doc-main">
             <div class="doc-intro">

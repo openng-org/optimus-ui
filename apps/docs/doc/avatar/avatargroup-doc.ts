@@ -6,7 +6,6 @@ import { AvatarGroupModule } from '@openng/optimus-ui/avatargroup';
 
 @Component({
     selector: 'avatargroup-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, AvatarModule, AvatarGroupModule],
     template: `
         <app-docsectiontext>

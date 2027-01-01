@@ -10,7 +10,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'templatedrivenforms-doc',
-    standalone: true,
     imports: [FormsModule, KnobModule, ButtonModule, ToastModule, MessageModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext> </app-docsectiontext>

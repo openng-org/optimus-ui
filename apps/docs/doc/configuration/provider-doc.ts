@@ -5,7 +5,6 @@ import { AppCode } from '@/components/doc/app.code';
 
 @Component({
     selector: 'provider-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>

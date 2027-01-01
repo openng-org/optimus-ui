@@ -5,7 +5,6 @@ import { SplitterModule } from '@openng/optimus-ui/splitter';
 
 @Component({
     selector: 'vertical-doc',
-    standalone: true,
     imports: [AppDocSectionText, SplitterModule, AppCode],
     template: `
         <app-docsectiontext>

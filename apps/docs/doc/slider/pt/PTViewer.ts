@@ -7,7 +7,6 @@ import { SliderModule } from '@openng/optimus-ui/slider';
 
 @Component({
     selector: 'slider-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, SliderModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -15,7 +15,6 @@ interface Users {
 
 @Component({
     selector: 'command-doc',
-    standalone: true,
     imports: [CommonModule, ContextMenuModule, ToastModule, Tag, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

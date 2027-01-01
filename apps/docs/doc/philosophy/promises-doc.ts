@@ -3,7 +3,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'philosophy-promises-doc',
-    standalone: true,
     imports: [AppDocSectionText],
     template: `
         <app-docsectiontext>

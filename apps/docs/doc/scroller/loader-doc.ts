@@ -7,7 +7,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'loader-doc',
-    standalone: true,
     imports: [ScrollerModule, Skeleton, AppCode, AppDocSectionText, CommonModule],
     template: `
         <app-docsectiontext>

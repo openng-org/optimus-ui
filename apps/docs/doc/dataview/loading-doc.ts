@@ -12,7 +12,6 @@ import { SkeletonModule } from '@openng/optimus-ui/skeleton';
 
 @Component({
     selector: 'loading-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, RouterModule, DataViewModule, SkeletonModule, SelectButtonModule, AppCode, AppDocSectionText],
     providers: [ProductService],
     template: `

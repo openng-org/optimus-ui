@@ -10,7 +10,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'checkboxselection-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Multiple selection can also be handled using checkboxes by enabling the <i>selectionMode</i> property of column as <i>multiple</i>.</p>

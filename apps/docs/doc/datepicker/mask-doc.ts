@@ -7,7 +7,6 @@ import { InputMaskModule } from '@openng/optimus-ui/inputmask';
 
 @Component({
     selector: 'mask-doc',
-    standalone: true,
     imports: [FormsModule, DatePickerModule, InputMaskModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

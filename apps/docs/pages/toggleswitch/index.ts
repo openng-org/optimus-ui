@@ -5,6 +5,7 @@ import { ImportDoc } from '@/doc/toggleswitch/import-doc';
 import { InvalidDoc } from '@/doc/toggleswitch/invalid-doc';
 import { PreselectionDoc } from '@/doc/toggleswitch/preselection-doc';
 import { ReactiveFormsDoc } from '@/doc/toggleswitch/reactiveforms-doc';
+import { SizesDoc } from '@/doc/toggleswitch/sizes-doc';
 import { TemplateDoc } from '@/doc/toggleswitch/template-doc';
 import { TemplateDrivenFormsDoc } from '@/doc/toggleswitch/templatedrivenforms-doc';
 import { PTComponent } from '@/doc/toggleswitch/pt/PTComponent';
@@ -21,7 +22,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [ptDocs]="ptComponent"
         themeDocs="toggleswitch"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class ToggleSwitchDemo {
@@ -46,6 +46,11 @@ export class ToggleSwitchDemo {
             id: 'template',
             label: 'Template',
             component: TemplateDoc
+        },
+        {
+            id: 'sizes',
+            label: 'Sizes',
+            component: SizesDoc
         },
         {
             id: 'disabled',

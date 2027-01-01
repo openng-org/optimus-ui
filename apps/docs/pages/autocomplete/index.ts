@@ -34,7 +34,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="AutoComplete"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc],
     changeDetection: ChangeDetectionStrategy.OnPush
 })

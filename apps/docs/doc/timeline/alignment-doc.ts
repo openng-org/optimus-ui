@@ -13,7 +13,6 @@ interface EventItem {
 
 @Component({
     selector: 'alignment-doc',
-    standalone: true,
     imports: [AppDocSectionText, TimelineModule, AppCode],
     template: `
         <app-docsectiontext>

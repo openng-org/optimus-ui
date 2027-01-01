@@ -99,7 +99,7 @@ import { TreeStyle } from './style/treestyle';
                     [draggable]="tree.draggableNodes()"
                     [pBind]="getPTOptions('nodeContent')"
                 >
-                    <button type="button" [class]="cx('nodeToggleButton')" (click)="toggle($event)" pRipple tabindex="-1" [pBind]="getPTOptions('nodeToggleButton')">
+                    <button type="button" [attr.aria-label]="togglerAriaLabel()" [class]="cx('nodeToggleButton')" (click)="toggle($event)" pRipple tabindex="-1" [pBind]="getPTOptions('nodeToggleButton')">
                         @if (!tree.togglerIconTemplate() && !tree._togglerIconTemplate()) {
                             @if (!node().loading) {
                                 @if (!node().expanded) {
@@ -124,7 +124,7 @@ import { TreeStyle } from './style/treestyle';
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"
-                            [styleClass]="cx('nodeCheckbox')"
+                            [class]="cx('nodeCheckbox')"
                             [binary]="true"
                             [indeterminate]="node().partialSelected"
                             [disabled]="node().selectable === false"
@@ -181,6 +181,7 @@ import { TreeStyle } from './style/treestyle';
                                 [itemSize]="itemSize()"
                                 [level]="level() + 1"
                                 [loadingMode]="loadingMode()"
+                                [togglerAriaLabel]="togglerAriaLabel()"
                                 [pt]="pt"
                                 [unstyled]="unstyled()"
                             ></p-treeNode>
@@ -217,6 +218,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     itemSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
     loadingMode = input<string>(undefined as any);
+
+    togglerAriaLabel = input<string | undefined>(undefined);
 
     tree: Tree = inject(forwardRef(() => Tree));
 
@@ -546,7 +549,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     onKeyDown(event: KeyboardEvent) {
-        if (!this.isSameNode(event) || (this.tree.contextMenu() && this.tree.contextMenu().containerViewChild?.nativeElement.style.display === 'block')) {
+        if (!this.isSameNode(event) || this.tree.contextMenu()?.visible?.()) {
             return;
         }
 
@@ -848,6 +851,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                                         [itemSize]="scrollerOptions.itemSize"
                                         [indentation]="indentation()"
                                         [loadingMode]="loadingMode()"
+                                        [togglerAriaLabel]="togglerAriaLabel()"
                                         [pt]="pt"
                                         [unstyled]="unstyled()"
                                     ></p-treeNode>
@@ -867,7 +871,17 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                     @if (getRootNode()) {
                         <ul #content [class]="cx('rootChildren')" role="tree" [attr.aria-label]="ariaLabel()" [attr.aria-labelledby]="ariaLabelledBy()" [pBind]="ptm('rootChildren')">
                             @for (node of getRootNode(); track trackBy().bind(this)(index, node); let firstChild = $first; let lastChild = $last; let index = $index) {
-                                <p-treeNode [node]="node" [firstChild]="firstChild" [lastChild]="lastChild" [index]="index" [level]="0" [loadingMode]="loadingMode()" [pt]="pt" [unstyled]="unstyled()"></p-treeNode>
+                                <p-treeNode
+                                    [node]="node"
+                                    [firstChild]="firstChild"
+                                    [lastChild]="lastChild"
+                                    [index]="index"
+                                    [level]="0"
+                                    [loadingMode]="loadingMode()"
+                                    [togglerAriaLabel]="togglerAriaLabel()"
+                                    [pt]="pt"
+                                    [unstyled]="unstyled()"
+                                ></p-treeNode>
                             }
                         </ul>
                     }
@@ -1867,6 +1881,9 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
         if (filterViewChild && filterViewChild.nativeElement) {
             filterViewChild.nativeElement.value = '';
         }
+
+        // the virtual scroller renders serializedValue, which still holds the filtered rows otherwise
+        this.updateSerializedValue();
     }
     /**
      * Scrolls to virtual index.

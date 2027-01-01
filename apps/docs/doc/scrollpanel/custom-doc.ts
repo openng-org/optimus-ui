@@ -5,7 +5,6 @@ import { ScrollPanelModule } from '@openng/optimus-ui/scrollpanel';
 
 @Component({
     selector: 'custom-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ScrollPanelModule],
     template: `
         <app-docsectiontext>

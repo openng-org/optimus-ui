@@ -5,6 +5,7 @@ import { By } from '@angular/platform-browser';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { Scroller } from '@openng/optimus-ui/scroller';
 import { AutoCompleteCompleteEvent, AutoCompleteDropdownClickEvent, AutoCompleteSelectEvent, AutoCompleteUnselectEvent } from '@openng/optimus-ui/types/autocomplete';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { BehaviorSubject } from 'rxjs';
 import type { Mock } from 'vitest';
 import { AUTOCOMPLETE_VALUE_ACCESSOR, AutoComplete, AutoCompleteModule } from './autocomplete';
@@ -2891,6 +2892,74 @@ describe('AutoComplete Signal Query API', () => {
         expect(instance.removeIconTemplate()).toBeDefined();
         expect(instance.itemsViewChild()).toBeUndefined();
         expect(instance.scroller()).toBeUndefined();
+    });
+});
+
+describe('AutoComplete overlay z-index', () => {
+    let fixture: ComponentFixture<AutoComplete>;
+    let zIndexSetSpy: Mock;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [AutoCompleteModule],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(AutoComplete);
+        fixture.componentRef.setInput('suggestions', mockItems);
+        zIndexSetSpy = vi.spyOn(ZIndexUtils, 'set') as unknown as Mock;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+        vi.restoreAllMocks();
+    });
+
+    async function openOverlay() {
+        await fixture.whenStable();
+        const overlay = fixture.componentInstance.overlayViewChild();
+        const setZIndexSpy = vi.spyOn(overlay, 'setZIndex');
+        fixture.componentInstance.show();
+        await vi.waitFor(() => expect(setZIndexSpy).toHaveBeenCalled());
+        return overlay;
+    }
+
+    it('should set the overlay z-index by default', async () => {
+        const overlay = await openOverlay();
+
+        expect(zIndexSetSpy).toHaveBeenCalledWith('overlay', overlay.overlayEl(), 1000);
+    });
+
+    it('should not set the overlay z-index when autoZIndex is false', async () => {
+        fixture.componentRef.setInput('autoZIndex', false);
+
+        await openOverlay();
+
+        expect(zIndexSetSpy).not.toHaveBeenCalled();
+    });
+
+    it('should add baseZIndex to the overlay z-index', async () => {
+        fixture.componentRef.setInput('baseZIndex', 500);
+
+        const overlay = await openOverlay();
+
+        expect(zIndexSetSpy).toHaveBeenCalledWith('overlay', overlay.overlayEl(), 1500);
+    });
+
+    it('should keep using overlayOptions.autoZIndex when autoZIndex is not bound', async () => {
+        fixture.componentRef.setInput('overlayOptions', { autoZIndex: false });
+
+        await openOverlay();
+
+        expect(zIndexSetSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep using overlayOptions.baseZIndex when baseZIndex is not bound', async () => {
+        fixture.componentRef.setInput('overlayOptions', { baseZIndex: 300 });
+
+        const overlay = await openOverlay();
+
+        expect(zIndexSetSpy).toHaveBeenCalledWith('overlay', overlay.overlayEl(), 1300);
     });
 });
 

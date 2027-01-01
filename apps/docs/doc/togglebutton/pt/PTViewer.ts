@@ -7,7 +7,6 @@ import { ToggleButtonModule } from '@openng/optimus-ui/togglebutton';
 
 @Component({
     selector: 'togglebutton-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ToggleButtonModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

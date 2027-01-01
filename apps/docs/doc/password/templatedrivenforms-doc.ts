@@ -10,7 +10,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'templatedrivenforms-doc',
-    standalone: true,
     imports: [FormsModule, PasswordModule, ButtonModule, ToastModule, MessageModule, AppCode, AppDocSectionText],
     providers: [MessageService],
     template: `

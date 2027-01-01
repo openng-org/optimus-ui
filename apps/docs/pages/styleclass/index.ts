@@ -13,7 +13,6 @@ import { AppDoc } from '@/components/doc/app.doc';
         [docs]="docs"
         [apiDocs]="['StyleClass']"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class StyleClassDemo {

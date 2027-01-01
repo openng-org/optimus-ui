@@ -7,7 +7,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'nested-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, SplitButtonModule, ToastModule],
     template: `
         <app-docsectiontext>

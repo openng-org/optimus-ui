@@ -4,7 +4,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'extend-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -6,7 +6,6 @@ import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 @Component({
     selector: 'invalid-doc',
-    standalone: true,
     imports: [FormsModule, AppCode, AppDocSectionText, TextareaModule],
     template: `
         <app-docsectiontext>

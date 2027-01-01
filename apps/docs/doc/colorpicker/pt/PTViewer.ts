@@ -6,7 +6,6 @@ import { ColorPickerModule } from '@openng/optimus-ui/colorpicker';
 
 @Component({
     selector: 'colorpicker-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ColorPickerModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

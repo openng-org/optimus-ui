@@ -13,7 +13,6 @@ interface Column {
 
 @Component({
     selector: 'paginatorbasic-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, DeferredDemo, AppCode, AppDocSectionText],
     template: ` <app-docsectiontext>
             <p>Pagination is enabled by adding <i>paginator</i> property and defining <i>rows</i> per page.</p>

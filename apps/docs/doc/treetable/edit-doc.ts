@@ -16,7 +16,6 @@ interface Column {
 
 @Component({
     selector: 'edit-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TreeTableModule, InputTextModule, AppCodeComponent, AppDocSectionTextComponent, DeferredDemo],
     template: `
         <app-docsectiontext>

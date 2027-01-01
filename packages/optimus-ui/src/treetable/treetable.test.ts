@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { SharedModule, TreeNode } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { calculateScrollbarWidth } from '@openng/optimus-ui-utils';
 import { of } from 'rxjs';
 import { TreeTable, TreeTableModule, TreeTableService, TreeTableToggler, TTEditableColumn, TTScrollableView } from './treetable';
 
@@ -4326,9 +4327,7 @@ describe('TreeTableCellEditor templates', () => {
                         <td ttEditableColumn [ttEditableColumnField]="'name'">
                             <p-treeTableCellEditor>
                                 <ng-template #input><input class="editor-input" type="text" [value]="rowData.name" /></ng-template>
-                                <ng-template #output
-                                    ><span class="editor-output">{{ rowData.name }}</span></ng-template
-                                >
+                                <ng-template #output><span class="editor-output">{{ rowData.name }}</span></ng-template>
                             </p-treeTableCellEditor>
                         </td>
                     </tr>
@@ -4350,9 +4349,7 @@ describe('TreeTableCellEditor templates', () => {
                         <td ttEditableColumn [ttEditableColumnField]="'name'">
                             <p-treeTableCellEditor>
                                 <ng-template pTemplate="input"><input class="editor-input" type="text" [value]="rowData.name" /></ng-template>
-                                <ng-template pTemplate="output"
-                                    ><span class="editor-output">{{ rowData.name }}</span></ng-template
-                                >
+                                <ng-template pTemplate="output"><span class="editor-output">{{ rowData.name }}</span></ng-template>
                             </p-treeTableCellEditor>
                         </td>
                     </tr>
@@ -4409,6 +4406,105 @@ describe('TreeTableCellEditor templates', () => {
 
         expect(fixture.nativeElement.querySelector('.editor-input')).toBeTruthy();
         expect(fixture.nativeElement.querySelector('.editor-output')).toBeNull();
+    });
+});
+
+describe('TreeTable scrollable layout', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes" [scrollable]="true" [scrollHeight]="scrollHeight()" [frozenColumns]="frozen() ? frozenColumns : undefined" [unstyled]="unstyled()">
+                <ng-template #body let-rowData="rowData">
+                    <tr>
+                        <td>{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #footer>
+                    <tr>
+                        <td>Footer</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class ScrollableTreeTableComponent {
+        readonly scrollHeight = input('120px');
+        readonly frozen = input(false);
+        readonly unstyled = input(false);
+        readonly nodes = Array.from({ length: 20 }, (_, index) => ({ data: { name: 'Row ' + index } }));
+        readonly frozenColumns = [{ field: 'name' }];
+    }
+
+    describe.each([false, true])('with unstyled=%s', (unstyled) => {
+        it.each([
+            { scrollHeight: '120px', frozen: false },
+            { scrollHeight: '120px', frozen: true },
+            { scrollHeight: 'flex', frozen: false },
+            { scrollHeight: 'flex', frozen: true }
+        ])('respects scroll styles with scrollHeight=$scrollHeight and frozen columns=$frozen', ({ scrollHeight, frozen }) => {
+            const fixture = TestBed.createComponent(ScrollableTreeTableComponent);
+            fixture.componentRef.setInput('scrollHeight', scrollHeight);
+            fixture.componentRef.setInput('frozen', frozen);
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.detectChanges();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const bodies = host.querySelectorAll<HTMLElement>('[data-pc-section="scrollablebody"]');
+            const headers = host.querySelectorAll<HTMLElement>('[data-pc-section="scrollableheaderbox"]');
+            const footers = host.querySelectorAll<HTMLElement>('[data-pc-section="scrollablefooterbox"]');
+            const regularIndex = frozen ? 1 : 0;
+            const regularBody = bodies[regularIndex];
+            const expectedMaxHeight = scrollHeight === 'flex' ? '' : scrollHeight;
+            const expectedPadding = unstyled ? '' : calculateScrollbarWidth() + 'px';
+
+            expect(bodies).toHaveLength(regularIndex + 1);
+            expect.soft(regularBody.style.overflowY).toBe(unstyled ? '' : 'scroll');
+            expect.soft(regularBody.style.maxHeight).toBe(expectedMaxHeight);
+            expect.soft(headers[regularIndex].style.paddingRight).toBe(expectedPadding);
+            expect.soft(footers[regularIndex].style.paddingRight).toBe(expectedPadding);
+
+            if (frozen) {
+                const frozenBody = bodies[0];
+                expect.soft(frozenBody.style.overflowY).toBe('');
+                expect.soft(frozenBody.style.maxHeight).toBe(expectedMaxHeight);
+                expect.soft(headers[0].style.paddingRight).toBe('');
+                expect.soft(footers[0].style.paddingRight).toBe('');
+
+                // Give both panes a scrollable area independently of the theme or viewport height.
+                frozenBody.style.height = regularBody.style.height = '60px';
+                frozenBody.style.overflowY = 'hidden';
+                regularBody.style.overflowY = 'auto';
+                regularBody.scrollTop = 30;
+                regularBody.dispatchEvent(new Event('scroll'));
+
+                expect(regularBody.scrollTop).toBe(30);
+                expect(frozenBody.scrollTop).toBe(30);
+            }
+        });
+    });
+
+    it('updates inline scroll styles when switching between styled and unstyled', () => {
+        const fixture = TestBed.createComponent(ScrollableTreeTableComponent);
+        fixture.detectChanges();
+
+        const host: HTMLElement = fixture.nativeElement;
+        const body = host.querySelector<HTMLElement>('[data-pc-section="scrollablebody"]')!;
+        const header = host.querySelector<HTMLElement>('[data-pc-section="scrollableheaderbox"]')!;
+        const footer = host.querySelector<HTMLElement>('[data-pc-section="scrollablefooterbox"]')!;
+        const scrollbarPadding = calculateScrollbarWidth() + 'px';
+
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.detectChanges();
+        expect.soft(body.style.overflowY).toBe('');
+        expect.soft(header.style.paddingRight).toBe('');
+        expect.soft(footer.style.paddingRight).toBe('');
+
+        fixture.componentRef.setInput('unstyled', false);
+        fixture.detectChanges();
+        expect(body.style.overflowY).toBe('scroll');
+        expect(header.style.paddingRight).toBe(scrollbarPadding);
+        expect(footer.style.paddingRight).toBe(scrollbarPadding);
     });
 });
 
@@ -4783,9 +4879,7 @@ class TreeTableSignalInputsHostComponent {
                     <td [ttEditableColumn]="rowData" ttEditableColumnField="name">
                         <p-treetable-cell-editor>
                             <ng-template pTemplate="input"><input class="cell-input" /></ng-template>
-                            <ng-template pTemplate="output"
-                                ><span class="cell-output">{{ rowData.name }}</span></ng-template
-                            >
+                            <ng-template pTemplate="output"><span class="cell-output">{{ rowData.name }}</span></ng-template>
                         </p-treetable-cell-editor>
                     </td>
                 </tr>
@@ -6036,5 +6130,226 @@ describe('TreeTable server-side rendering', () => {
         expect(host.classList.contains('SSR_PT_CLASS')).toBe(true);
         expect(host.getAttribute('aria-label')).toBe('SSR label');
         expect(fixture.nativeElement.querySelector('p-treetabletoggler')?.getAttribute('data-ssr')).toBe('toggler');
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [value]="nodes" [dataKey]="dataKey()" [selectionMode]="selectionMode()" [selection]="selection()" (selectionChange)="onSelectionChange($event)" [scrollable]="scrollable()">
+            <ng-template #body let-rowNode let-rowData="rowData">
+                <tr [ttRow]="rowNode" [ttSelectableRow]="rowNode">
+                    <td><p-treetable-toggler [rowNode]="rowNode" /><p-treetable-checkbox [value]="rowNode" />{{ rowData.name }}</td>
+                </tr>
+            </ng-template>
+        </p-treetable>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestRowPTSourceComponent {
+    nodes: TreeNode[] = [{ data: { name: 'a' }, children: [{ data: { name: 'a1' } }, { data: { name: 'a2' } }] }, { data: { name: 'b' } }];
+    dataKey = signal<string | undefined>(undefined);
+    selectionMode = signal<string | undefined>('multiple');
+    selection = signal<any>(undefined);
+    scrollable = signal(false);
+    unrelated = signal(0);
+    treeTable = viewChild.required(TreeTable);
+    onSelectionChange: (selection: any) => void = (selection) => this.selection.set(selection);
+}
+
+describe('TTRow PassThrough source', () => {
+    const label = signal<string | undefined>('one');
+    let calls = 0;
+
+    beforeEach(() => {
+        label.set('one');
+        calls = 0;
+    });
+
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    function create(configure?: (host: TestRowPTSourceComponent) => void) {
+        TestBed.configureTestingModule({
+            imports: [TestRowPTSourceComponent],
+            providers: [
+                provideZonelessChangeDetection(),
+                provideOptimus({
+                    pt: {
+                        treeTable: {
+                            row: ({ context }: any) => {
+                                calls++;
+
+                                return {
+                                    'data-selected': String(!!context.selected),
+                                    'data-scrollable': String(!!context.scrollable),
+                                    'data-selectable': String(!!context.selectable),
+                                    'data-expanded': String(!!context.rowNode?.node.expanded),
+                                    ...(label() ? { 'data-label': label() } : {})
+                                };
+                            }
+                        }
+                    }
+                })
+            ]
+        });
+
+        const fixture = TestBed.createComponent(TestRowPTSourceComponent);
+        configure?.(fixture.componentInstance);
+        fixture.detectChanges();
+
+        return fixture;
+    }
+
+    const rowsOf = (fixture: ComponentFixture<unknown>) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody tr'));
+    const selectedOf = (fixture: ComponentFixture<unknown>) => rowsOf(fixture).map((row) => row.getAttribute('data-selected'));
+
+    it('should render the attributes on the server', () => {
+        (globalThis as any).ngServerMode = true;
+        const row = rowsOf(create())[0];
+
+        expect(row.getAttribute('data-pc-section')).toBe('row');
+        expect(row.getAttribute('data-selected')).toBe('false');
+        expect(row.getAttribute('data-label')).toBe('one');
+    });
+
+    for (const dataKey of [undefined, 'name']) {
+        for (const selectionMode of ['single', 'multiple']) {
+            it(`should follow selecting and deselecting a node without replacing the row (${selectionMode}, ${dataKey ? 'with' : 'without'} dataKey)`, async () => {
+                const fixture = create((host) => {
+                    host.dataKey.set(dataKey);
+                    host.selectionMode.set(selectionMode);
+                });
+                await fixture.whenStable();
+                const row = rowsOf(fixture)[1];
+                expect(selectedOf(fixture)).toEqual(['false', 'false']);
+
+                row.querySelector('td')!.click();
+                await fixture.whenStable();
+                expect(selectedOf(fixture)).toEqual(['false', 'true']);
+
+                row.querySelector('td')!.click();
+                await fixture.whenStable();
+                expect(selectedOf(fixture)).toEqual(['false', 'false']);
+                expect(rowsOf(fixture)[1]).toBe(row);
+            });
+        }
+    }
+
+    it('should follow a selection written by the host', async () => {
+        const fixture = create((host) => host.dataKey.set('name'));
+        await fixture.whenStable();
+
+        fixture.componentInstance.selection.set([fixture.componentInstance.nodes[1]]);
+        await fixture.whenStable();
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+
+        fixture.componentInstance.selection.set([]);
+        await fixture.whenStable();
+        expect(selectedOf(fixture)).toEqual(['false', 'false']);
+    });
+
+    it('should follow the checked state of a node when the selection array stays the same', async () => {
+        const fixture = create((host) => {
+            host.dataKey.set('name');
+            host.selection.set([]);
+            host.nodes[1]['checked'] = true;
+        });
+        await fixture.whenStable();
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+
+        const treeTable = fixture.componentInstance.treeTable();
+        const selection = treeTable._selection();
+
+        treeTable.toggleNodeWithCheckbox({ originalEvent: new Event('click'), rowNode: treeTable.serializedValue()![1] });
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(treeTable._selection()).toBe(selection);
+        expect(selectedOf(fixture)).toEqual(['false', 'false']);
+    });
+
+    it('should follow a selection key written after a selectionChange handler ran change detection', async () => {
+        const fixture = create((host) => host.dataKey.set('name'));
+        fixture.componentInstance.onSelectionChange = (selection) => {
+            fixture.componentInstance.selection.set(selection);
+            fixture.detectChanges();
+        };
+        await fixture.whenStable();
+
+        rowsOf(fixture)[1].querySelector('td')!.click();
+        await fixture.whenStable();
+
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+    });
+
+    it('should follow a joint context menu selection after a selectionChange handler ran change detection', async () => {
+        const fixture = create((host) => host.dataKey.set('name'));
+        const host = fixture.componentInstance;
+        host.onSelectionChange = (selection) => {
+            host.selection.set(selection);
+            fixture.detectChanges();
+        };
+        await fixture.whenStable();
+
+        const treeTable = host.treeTable();
+        vi.spyOn(treeTable, 'contextMenu').mockReturnValue({ show: vi.fn() });
+        vi.spyOn(treeTable, 'contextMenuSelectionMode').mockReturnValue('joint');
+        treeTable.handleRowRightClick({ originalEvent: new Event('contextmenu'), rowNode: treeTable.serializedValue()![1] });
+        await fixture.whenStable();
+
+        expect(selectedOf(fixture)).toEqual(['false', 'true']);
+    });
+
+    it('should follow the expanded node and the scrollable and selectable context', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const attribute = (name: string) => rowsOf(fixture)[0].getAttribute(name);
+
+        expect([attribute('data-expanded'), attribute('data-scrollable'), attribute('data-selectable')]).toEqual(['false', 'false', 'false']);
+
+        (rowsOf(fixture)[0].querySelector('button') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(rowsOf(fixture).length).toBe(4);
+        expect(attribute('data-expanded')).toBe('true');
+
+        (rowsOf(fixture)[0].querySelector('button') as HTMLElement).click();
+        await fixture.whenStable();
+        expect(rowsOf(fixture).length).toBe(2);
+        expect(attribute('data-expanded')).toBe('false');
+
+        fixture.componentInstance.selectionMode.set('row');
+        fixture.componentInstance.scrollable.set(true);
+        await fixture.whenStable();
+        expect([attribute('data-scrollable'), attribute('data-selectable')]).toEqual(['true', 'true']);
+    });
+
+    it('should follow the signals the PassThrough function reads and remove a dropped attribute', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const row = rowsOf(fixture)[0];
+
+        for (const value of ['one', 'two', undefined]) {
+            label.set(value);
+            await fixture.whenStable();
+            expect(row.getAttribute('data-label')).toBe(value ?? null);
+        }
+    });
+
+    it('should not re-evaluate the PassThrough function on an unrelated view check', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
     });
 });

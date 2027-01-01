@@ -180,7 +180,6 @@ class TestCommandDockComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     template: '<div>Target Page</div>'
 })
 class TestTargetComponent {}
@@ -1235,7 +1234,6 @@ describe('Dock', () => {
         describe('Case 7: Test from OptimusConfig', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Dock],
                 template: `
                     <p-dock [model]="model"></p-dock>
@@ -1295,7 +1293,6 @@ describe('Dock', () => {
             it('should merge local PT with global PT', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Dock],
                     template: `<p-dock [model]="model" [pt]="{ root: { class: 'LOCAL_CLASS' } }"></p-dock>`
                 })
@@ -1352,7 +1349,6 @@ describe('Dock', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Dock, SharedModule],
     template: ` <p-dock [model]="model"> </p-dock> `
 })

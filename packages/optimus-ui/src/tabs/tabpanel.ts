@@ -15,7 +15,6 @@ const TABPANEL_INSTANCE = new InjectionToken<TabPanel>('TABPANEL_INSTANCE');
  */
 @Component({
     selector: 'p-tabpanel',
-    standalone: true,
     imports: [NgTemplateOutlet, BindModule],
     template: `
         <ng-template #defaultContent>
@@ -48,8 +47,10 @@ export class TabPanel extends BaseComponent<TabPanelPassThrough> {
 
     pcTabs = inject<Tabs>(forwardRef(() => Tabs));
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
     }
 
     /**

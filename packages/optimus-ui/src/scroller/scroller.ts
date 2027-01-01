@@ -454,6 +454,8 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     constructor() {
         super();
 
+        this.bindDirectiveInstance.setAttrsSource(() => this.ptm('host'));
+
         // What `ngOnChanges` did: one pass per change detection over the inputs that changed. The previous values are
         // kept here, and nothing but the bound inputs is tracked.
         let previous: {
@@ -585,11 +587,6 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         this.setInitialState();
     }
 
-    onAfterViewChecked() {
-        // Not in `afterEveryRender`: render hooks never run on the server, and the host attributes belong in the SSR markup
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-    }
-
     onAfterViewInit() {
         Promise.resolve().then(() => {
             this.viewInit();
@@ -675,8 +672,14 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
         const valid = this.both ? (index as number[]).every((i) => i > -1) : (index as number) > -1;
 
         if (valid) {
+            const element = this.elementViewChild()?.nativeElement;
+
+            if (!element) {
+                return;
+            }
+
             const first = this.first();
-            const { scrollTop = 0, scrollLeft = 0 } = this.elementViewChild()?.nativeElement;
+            const { scrollTop = 0, scrollLeft = 0 } = element;
             const { numToleratedItems } = this.calculateNumItems();
             const contentPos = this.getContentPosition();
             const itemSize = this._itemSize();
@@ -843,9 +846,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                     contentEl.style.position = 'relative';
                     (<ElementRef>this.elementViewChild()).nativeElement.style.contain = 'none';
 
-                    const [contentWidth, contentHeight] = [getWidth(this.contentEl()), getHeight(this.contentEl())];
-                    contentWidth !== this.defaultContentWidth() && ((<ElementRef>this.elementViewChild()).nativeElement.style.width = '');
-                    contentHeight !== this.defaultContentHeight() && ((<ElementRef>this.elementViewChild()).nativeElement.style.height = '');
+                    // Drop the size of the scrolled axis so that the element is measured at the size of its content.
+                    (this.both || this.horizontal) && ((<ElementRef>this.elementViewChild()).nativeElement.style.width = '');
+                    (this.both || this.vertical) && ((<ElementRef>this.elementViewChild()).nativeElement.style.height = '');
 
                     const [width, height] = [getWidth((<ElementRef>this.elementViewChild()).nativeElement), getHeight((<ElementRef>this.elementViewChild()).nativeElement)];
                     (this.both || this.horizontal) && ((<ElementRef>this.elementViewChild()).nativeElement.style.width = width < <number>this.defaultWidth() ? width + 'px' : this._scrollWidth() || this.defaultWidth() + 'px');
@@ -1069,8 +1072,6 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
                 if (changed) {
                     this.d_loading.set(true);
-
-                    this.cd.detectChanges();
                 }
             }
 

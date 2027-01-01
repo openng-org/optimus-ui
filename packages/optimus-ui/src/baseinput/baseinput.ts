@@ -25,7 +25,7 @@ function toNumericBound(bound: unknown): number | null | undefined {
     return Number.isNaN(numericBound) ? undefined : numericBound;
 }
 
-@Directive({ standalone: true })
+@Directive()
 export class BaseInput<PT = any> extends BaseEditableHolder<PT> {
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 

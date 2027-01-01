@@ -7,7 +7,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'filter-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText, AppCode, FormsModule, SelectModule],
     template: `
         <app-docsectiontext>

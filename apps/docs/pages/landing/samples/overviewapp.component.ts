@@ -21,7 +21,6 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 @Component({
     selector: 'overview-app',
-    standalone: true,
     imports: [
         CommonModule,
         RouterModule,

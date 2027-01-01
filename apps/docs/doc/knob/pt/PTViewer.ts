@@ -6,7 +6,6 @@ import { KnobModule } from '@openng/optimus-ui/knob';
 
 @Component({
     selector: 'knob-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, KnobModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

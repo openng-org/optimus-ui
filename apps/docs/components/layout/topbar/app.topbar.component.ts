@@ -13,7 +13,6 @@ import { SelectModule } from '@openng/optimus-ui/select';
 
 @Component({
     selector: 'app-topbar',
-    standalone: true,
     imports: [CommonModule, FormsModule, StyleClass, RouterModule, AppConfiguratorComponent, SelectModule, NgOptimizedImage],
     template: `<div class="layout-topbar">
         <div class="layout-topbar-inner">

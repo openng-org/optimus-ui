@@ -20,7 +20,6 @@ import { Component } from '@angular/core';
         themeDocs="panelmenu"
         [ptDocs]="ptComponent"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class PanelMenuDemo {

@@ -9,7 +9,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'controlled-doc',
-    standalone: true,
     imports: [TreeTableModule, ButtonModule, AppCode, AppDocSectionText, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>Expansion state is controlled with <i>expandedKeys</i> property.</p>

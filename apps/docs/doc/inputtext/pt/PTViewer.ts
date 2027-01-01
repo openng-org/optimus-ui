@@ -6,7 +6,6 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
 @Component({
     selector: 'inputtext-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, InputTextModule, FormsModule],
     template: `
         <app-docptviewer [docs]="docs">

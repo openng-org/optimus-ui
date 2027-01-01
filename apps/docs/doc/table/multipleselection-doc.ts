@@ -11,7 +11,6 @@ import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 
 @Component({
     selector: 'multipleselection-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, ToggleSwitchModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>

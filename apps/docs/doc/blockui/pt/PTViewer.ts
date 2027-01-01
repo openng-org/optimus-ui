@@ -7,7 +7,6 @@ import { PanelModule } from '@openng/optimus-ui/panel';
 
 @Component({
     selector: 'blockui-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, BlockUIModule, ButtonModule, PanelModule],
     template: `
         <app-docptviewer [docs]="docs">

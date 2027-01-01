@@ -15,7 +15,6 @@ import { ThemeSectionComponent } from './themesection.component';
 
 @Component({
     selector: 'landing',
-    standalone: true,
     templateUrl: './landing.component.html',
     imports: [CommonModule, AppTopBarComponent, AppMenuComponent, ButtonModule, HeroSectionComponent, FeaturesSectionComponent, ThemeSectionComponent, TemplateSectionComponent, FooterSectionComponent]
 })

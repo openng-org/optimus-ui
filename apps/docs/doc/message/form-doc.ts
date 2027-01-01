@@ -9,7 +9,6 @@ import { MessageModule } from '@openng/optimus-ui/message';
 
 @Component({
     selector: 'form-doc',
-    standalone: true,
     imports: [FormsModule, MessageModule, InputTextModule, InputMaskModule, AppCodeModule, AppDocSectionText, CommonModule],
     template: `
         <app-docsectiontext>

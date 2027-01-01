@@ -3,7 +3,6 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 
 @Component({
-    standalone: true,
     imports: [CommonModule],
     template: ` <div class="doc">
         <div class="doc-main">

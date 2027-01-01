@@ -848,7 +848,6 @@ describe('Timeline', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Timeline, PrimeTemplate],
     template: `
         <p-timeline [value]="events">

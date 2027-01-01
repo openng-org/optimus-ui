@@ -7,7 +7,6 @@ import { PTViewer } from './PTViewer';
 
 @Component({
     selector: 'radiobutton-pt-component',
-    standalone: true,
     imports: [CommonModule, AppDocSection],
     template: `
         <div class="doc-main">

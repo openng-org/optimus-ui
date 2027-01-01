@@ -9,7 +9,6 @@ import { AppDoc } from '@/components/doc/app.doc';
 
 @Component({
     selector: 'llms-demo',
-    standalone: true,
     imports: [AppDoc],
     template: ` <app-doc docTitle="LLMs.txt - Optimus UI" header="LLMs.txt" description="LLM-optimized documentation endpoints for Optimus UI components." [docs]="docs" docType="page"></app-doc> `
 })

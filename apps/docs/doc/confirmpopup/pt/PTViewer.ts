@@ -7,7 +7,6 @@ import { ConfirmPopupModule } from '@openng/optimus-ui/confirmpopup';
 
 @Component({
     selector: 'confirmpopup-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, ConfirmPopupModule, ButtonModule],
     providers: [ConfirmationService],
     template: `

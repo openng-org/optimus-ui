@@ -7,7 +7,6 @@ import { BadgeModule } from '@openng/optimus-ui/badge';
 
 @Component({
     selector: 'customtemplate-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, TabsModule, AvatarModule, BadgeModule],
     template: `
         <app-docsectiontext>

@@ -13,7 +13,6 @@ interface UploadEvent {
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [FileUploadModule, ToastModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

@@ -6,7 +6,6 @@ import { AnimateOnScrollModule } from '@openng/optimus-ui/animateonscroll';
 
 @Component({
     selector: 'template-section',
-    standalone: true,
     imports: [CommonModule, AnimateOnScrollModule],
     template: `
         <section class="landing-template py-20">

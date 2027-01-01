@@ -6,7 +6,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'grid-doc',
-    standalone: true,
     imports: [ScrollerModule, AppCode, AppDocSectionText, CommonModule],
     template: `
         <app-docsectiontext>

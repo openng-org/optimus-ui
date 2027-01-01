@@ -7,7 +7,6 @@ import { DatePickerModule } from '@openng/optimus-ui/datepicker';
 
 @Component({
     selector: 'buttonbar-doc',
-    standalone: true,
     imports: [FormsModule, DatePickerModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

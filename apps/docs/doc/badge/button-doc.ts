@@ -5,7 +5,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'button-doc',
-    standalone: true,
     imports: [ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

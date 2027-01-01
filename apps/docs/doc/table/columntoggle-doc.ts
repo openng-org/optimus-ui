@@ -16,7 +16,6 @@ interface Column {
 
 @Component({
     selector: 'columntoggle-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, MultiSelectModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>This demo uses a multiselect component to implement toggleable columns.</p>

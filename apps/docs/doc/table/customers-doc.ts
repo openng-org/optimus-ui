@@ -19,7 +19,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'customers-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, ButtonModule, IconFieldModule, InputIconModule, InputTextModule, MultiSelectModule, SelectModule, TagModule, SliderModule, ProgressBarModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>DataTable with selection, pagination, filtering, sorting and templating.</p>

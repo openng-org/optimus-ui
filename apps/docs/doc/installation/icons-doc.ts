@@ -6,7 +6,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'installation-icons-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, RouterModule],
     template: `
         <app-docsectiontext>

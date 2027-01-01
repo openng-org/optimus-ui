@@ -4,7 +4,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'accessibility-doc',
-    standalone: true,
     imports: [RouterModule, AppDocSectionText],
     template: ` <div>
         <app-docsectiontext>

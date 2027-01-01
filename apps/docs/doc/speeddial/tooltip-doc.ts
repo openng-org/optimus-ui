@@ -9,7 +9,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'tooltip-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, SpeedDialModule, ToastModule, RouterModule],
     template: `
         <app-docsectiontext>

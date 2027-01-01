@@ -6,7 +6,6 @@ import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 @Component({
     selector: 'keyfilter-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, KeyFilterModule, TextareaModule],
     template: `
         <app-docsectiontext>

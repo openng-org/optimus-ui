@@ -8,7 +8,6 @@ import { TextareaModule } from '@openng/optimus-ui/textarea';
 
 @Component({
     selector: 'floatlabel-doc',
-    standalone: true,
     imports: [FormsModule, RouterModule, AppCode, AppDocSectionText, FloatLabelModule, TextareaModule],
     template: `
         <app-docsectiontext>

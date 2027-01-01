@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'keyfilter-doc',
-    standalone: true,
     imports: [FormsModule, InputTextModule, KeyFilterModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

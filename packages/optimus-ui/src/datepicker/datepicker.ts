@@ -140,7 +140,7 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                 </ng-container>
             </button>
             <ng-container *ngIf="iconDisplay() === 'input' && showIcon()">
-                <span [class]="cx('inputIconContainer')" [pBind]="ptm('inputIconContainer')" [attr.data-p]="inputIconDataP">
+                <span [class]="cx('inputIconContainer')" [pBind]="ptm('inputIconContainer')">
                     <svg data-p-icon="calendar" (click)="onButtonClick($event)" *ngIf="!inputIconTemplate() && !_inputIconTemplate()" [class]="cx('inputIcon')" [pBind]="ptm('inputIcon')" />
 
                     <ng-container *ngTemplateOutlet="inputIconTemplate() || _inputIconTemplate(); context: { clickCallBack: onButtonClick.bind(this) }"></ng-container>
@@ -224,7 +224,7 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                                     </button>
                                     <span [class]="cx('decade')" *ngIf="currentView() === 'year'" [pBind]="ptm('decade')">
                                         <ng-container *ngIf="!decadeTemplate() && !_decadeTemplate()">{{ yearPickerValues()[0] }} - {{ yearPickerValues()[yearPickerValues().length - 1] }}</ng-container>
-                                        <ng-container *ngTemplateOutlet="decadeTemplate() || _decadeTemplate(); context: { $implicit: yearPickerValues }"></ng-container>
+                                        <ng-container *ngTemplateOutlet="decadeTemplate() || _decadeTemplate(); context: { $implicit: yearPickerValues() }"></ng-container>
                                     </span>
                                 </div>
                                 <p-button
@@ -265,13 +265,15 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                                                 {{ month.weekNumbers[j] }}
                                             </span>
                                         </td>
-                                        <td *ngFor="let date of week" [attr.aria-label]="date.day" [class]="cx('dayCell', { date })" [pBind]="ptm('dayCell')">
+                                        <td *ngFor="let date of week" [attr.aria-label]="date.day" [attr.data-p-today]="date.today" [class]="cx('dayCell', { date })" [pBind]="ptm('dayCell')">
                                             <ng-container *ngIf="date.otherMonth ? showOtherMonths() : true">
                                                 <span
                                                     [ngClass]="dayClass(date)"
                                                     (click)="onDateSelect($event, date)"
                                                     draggable="false"
                                                     [attr.data-date]="formatDateKey(formatDateMetaToDate(date))"
+                                                    [attr.data-p-other-month]="!!date.otherMonth"
+                                                    [attr.data-p-disabled]="$disabled() || !date.selectable"
                                                     (keydown)="onDateCellKeydown($event, date, i)"
                                                     pRipple
                                                     [pBind]="ptm('day')"
@@ -295,7 +297,16 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                         </div>
                     </div>
                     <div [class]="cx('monthView')" *ngIf="currentView() === 'month'" [pBind]="ptm('monthView')">
-                        <span *ngFor="let m of monthPickerValues(); let i = index" (click)="onMonthSelect($event, i)" (keydown)="onMonthCellKeydown($event, i)" [class]="cx('month', { month: m, index: i })" pRipple [pBind]="ptm('month')">
+                        <span
+                            *ngFor="let m of monthPickerValues(); let i = index"
+                            (click)="onMonthSelect($event, i)"
+                            (keydown)="onMonthCellKeydown($event, i)"
+                            [class]="cx('month', { month: m, index: i })"
+                            [attr.data-p-selected]="isMonthSelected(i)"
+                            [attr.data-p-disabled]="$disabled() || isMonthDisabled(i)"
+                            pRipple
+                            [pBind]="ptm('month')"
+                        >
                             {{ m }}
                             <div *ngIf="isMonthSelected(i)" class="p-hidden-accessible" aria-live="polite">
                                 {{ m }}
@@ -303,7 +314,16 @@ export const DATEPICKER_VALUE_ACCESSOR: any = {
                         </span>
                     </div>
                     <div [class]="cx('yearView')" *ngIf="currentView() === 'year'" [pBind]="ptm('yearView')">
-                        <span *ngFor="let y of yearPickerValues()" (click)="onYearSelect($event, y)" (keydown)="onYearCellKeydown($event, y)" [class]="cx('year', { year: y })" pRipple [pBind]="ptm('year')">
+                        <span
+                            *ngFor="let y of yearPickerValues()"
+                            (click)="onYearSelect($event, y)"
+                            (keydown)="onYearCellKeydown($event, y)"
+                            [class]="cx('year', { year: y })"
+                            [attr.data-p-selected]="isYearSelected(y)"
+                            [attr.data-p-disabled]="$disabled() || isYearDisabled(y)"
+                            pRipple
+                            [pBind]="ptm('year')"
+                        >
                             {{ y }}
                             <div *ngIf="isYearSelected(y)" class="p-hidden-accessible" aria-live="polite">
                                 {{ y }}
@@ -1085,6 +1105,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     documentResizeListener = signal<VoidListener>(undefined);
 
+    overlayResizeObserver: ResizeObserver | null = null;
+
     navigationState = signal<Nullable<NavigationState>>(null);
 
     isMonthNavigate = signal<Nullable<boolean>>(undefined);
@@ -1370,16 +1392,21 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getWeekNumber(date: Date) {
-        let checkDate = new Date(date.getTime());
+        return this.getWeekNumberOfDay(date.getDate(), date.getMonth(), date.getFullYear());
+    }
+
+    private getWeekNumberOfDay(day: number, month: number, year: number) {
+        let checkDate = new Date(0);
+        checkDate.setUTCFullYear(year, month, day);
         if (this.startWeekFromFirstDayOfYear()) {
             let firstDayOfWeek: number = +this.getFirstDateOfWeek();
-            checkDate.setDate(checkDate.getDate() + 6 + firstDayOfWeek - checkDate.getDay());
+            checkDate.setUTCDate(checkDate.getUTCDate() + 6 + firstDayOfWeek - checkDate.getUTCDay());
         } else {
-            checkDate.setDate(checkDate.getDate() + 4 - (checkDate.getDay() || 7));
+            checkDate.setUTCDate(checkDate.getUTCDate() + 4 - (checkDate.getUTCDay() || 7));
         }
         let time = checkDate.getTime();
-        checkDate.setMonth(0);
-        checkDate.setDate(1);
+        checkDate.setUTCMonth(0);
+        checkDate.setUTCDate(1);
         return Math.floor(Math.round((time - checkDate.getTime()) / 86400000) / 7) + 1;
     }
 
@@ -1447,7 +1474,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             }
 
             if (this.showWeek()) {
-                weekNumbers.push(this.getWeekNumber(new Date(week[0].year, week[0].month, week[0].day)));
+                weekNumbers.push(this.getWeekNumberOfDay(week[0].day, week[0].month, week[0].year));
             }
 
             dates.push(week);
@@ -1593,26 +1620,27 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         event.preventDefault();
     }
 
-    onDateSelect(event: Event, dateMeta: DatePickerDay) {
+    onDateSelect(event: Event, dateMeta: DatePickerDay, view: DatePickerTypeView = 'date') {
         if (this.$disabled() || !dateMeta.selectable) {
             event.preventDefault();
             return;
         }
 
-        if (this.isMultipleSelection() && this.isSelected(dateMeta)) {
-            this.value.set(
-                this.value().filter((date: Date, i: number) => {
-                    return !this.isDateEquals(date, dateMeta);
-                })
-            );
-            if (this.value().length === 0) {
-                this.value.set(null);
-            }
-            this.updateModel(this.value());
-        } else {
-            if (this.shouldSelectDate()) {
-                this.selectDate(dateMeta);
-            }
+        const value = this.value();
+        const remaining =
+            this.isMultipleSelection() && Array.isArray(value)
+                ? value.filter((date) => {
+                      if (view === 'date') {
+                          return !this.isDateEquals(date, dateMeta);
+                      }
+                      return !isDate(date) || date.getFullYear() !== dateMeta.year || (view === 'month' && date.getMonth() !== dateMeta.month);
+                  })
+                : undefined;
+
+        if (remaining && remaining.length < value.length) {
+            this.updateModel(remaining.length ? remaining : null);
+        } else if (this.shouldSelectDate()) {
+            this.selectDate(dateMeta);
         }
 
         if (this.hideOnDateTimeSelect() && (this.isSingleSelection() || (this.isRangeSelection() && this.value()[1]))) {
@@ -1638,8 +1666,15 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onMonthSelect(event: Event, index: number) {
+        const year = this.currentYear();
+        const day = this.$disabled() ? undefined : this.findSelectableDay(index, year);
+        if (day === undefined) {
+            event.preventDefault();
+            return;
+        }
+
         if (this.view() === 'month') {
-            this.onDateSelect(event, { year: this.currentYear(), month: index, day: 1, selectable: true });
+            this.onDateSelect(event, { year, month: index, day, selectable: true }, 'month');
         } else {
             this.currentMonth.set(index);
             this.createMonths(this.currentMonth(), this.currentYear());
@@ -1649,8 +1684,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onYearSelect(event: Event, year: number) {
+        const firstDate = this.$disabled() ? undefined : this.findSelectableDateInYear(year);
+        if (!firstDate) {
+            event.preventDefault();
+            return;
+        }
+
         if (this.view() === 'year') {
-            this.onDateSelect(event, { year: year, month: 0, day: 1, selectable: true });
+            this.onDateSelect(event, firstDate, 'year');
         } else {
             this.currentYear.set(year);
             this.setCurrentView('month');
@@ -1717,8 +1758,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return formattedValue;
     }
 
-    formatDateMetaToDate(dateMeta: DatePickerDay): Date {
-        return new Date(dateMeta.year, dateMeta.month, dateMeta.day);
+    formatDateMetaToDate(dateMeta: Pick<DatePickerDay, 'year' | 'month' | 'day'>): Date {
+        const date = new Date(0);
+        date.setHours(0, 0, 0, 0);
+        date.setFullYear(dateMeta.year, dateMeta.month, dateMeta.day);
+        return date;
     }
 
     formatDateKey(date: Date): string {
@@ -1826,17 +1870,18 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDayOfMonthIndex(month: number, year: number) {
-        let day = new Date();
-        day.setDate(1);
-        day.setMonth(month);
-        day.setFullYear(year);
+        // The grid only depends on the calendar, so use UTC to stay independent of the local time zone
+        let day = new Date(0);
+        day.setUTCFullYear(year, month, 1);
 
-        let dayIndex = day.getDay() + this.getSundayIndex();
+        let dayIndex = day.getUTCDay() + this.getSundayIndex();
         return dayIndex >= 7 ? dayIndex - 7 : dayIndex;
     }
 
     getDaysCountInMonth(month: number, year: number) {
-        return 32 - this.daylightSavingAdjust(new Date(year, month, 32)).getDate();
+        const lastDay = new Date(0);
+        lastDay.setUTCFullYear(year, month + 1, 0);
+        return lastDay.getUTCDate();
     }
 
     getDaysCountInPrevMonth(month: number, year: number) {
@@ -1926,30 +1971,51 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     isMonthDisabled(month: number, year?: number) {
-        const yearToCheck = year ?? this.currentYear();
-
-        for (let day = 1; day < this.getDaysCountInMonth(month, yearToCheck) + 1; day++) {
-            if (this.isSelectable(day, month, yearToCheck, false)) {
-                return false;
-            }
-        }
-        return true;
+        return this.findSelectableDay(month, year ?? this.currentYear()) === undefined;
     }
 
     isYearDisabled(year: number) {
-        return Array(12)
-            .fill(0)
-            .every((v, month) => this.isMonthDisabled(month, year));
+        return this.findSelectableDateInYear(year) === undefined;
+    }
+
+    private findSelectableDay(month: number, year: number): number | undefined {
+        const daysInMonth = this.getDaysCountInMonth(month, year);
+        for (let day = 1; day <= daysInMonth; day++) {
+            if (this.isSelectable(day, month, year, false, true)) {
+                return day;
+            }
+        }
+        return undefined;
+    }
+
+    private findSelectableDateInYear(year: number): DatePickerDay | undefined {
+        for (let month = 0; month < 12; month++) {
+            const day = this.findSelectableDay(month, year);
+            if (day !== undefined) {
+                return { year, month, day, selectable: true };
+            }
+        }
+        return undefined;
     }
 
     isYearSelected(year: number): boolean {
-        if (!this.isComparable() || this.isMultipleSelection()) {
+        const value = this.value();
+        const matchesYear = (date: unknown) => isDate(date) && date.getFullYear() === year;
+
+        if (this.isSingleSelection()) {
+            return matchesYear(value);
+        }
+
+        if (!Array.isArray(value)) {
             return false;
         }
 
-        const value = this.isRangeSelection() ? this.value()?.[0] : this.value();
+        if (this.isMultipleSelection()) {
+            return value.some(matchesYear);
+        }
 
-        return value instanceof Date && !Number.isNaN(value.getTime()) && value.getFullYear() === year;
+        const [start, end] = value;
+        return matchesYear(start) || (isDate(start) && isDate(end) && start.getFullYear() <= year && year <= end.getFullYear());
     }
 
     isDateEquals(value: any, dateMeta: DatePickerDay) {
@@ -1985,10 +2051,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     /**
      * Whether a day can be picked. In the year view a `minDate` in the same year only bounds the year, unless
-     * `dayCell` is set: the day grid can be rebuilt while the year view shows (a `minDate` and `view` change in
-     * the same pass) and is reused when the date view comes back, so its cells always use the day-level bounds.
+     * `checkDayBounds` is set. Both option availability and the day grid need to use the exact date bounds.
      */
-    isSelectable(day: any, month: any, year: any, otherMonth: any, dayCell = false): boolean {
+    isSelectable(day: any, month: any, year: any, otherMonth: any, checkDayBounds = false): boolean {
         const minDate = this.minDate();
         const maxDate = this.maxDate();
 
@@ -2004,7 +2069,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (minDate) {
             if (minDate.getFullYear() > year) {
                 validMin = false;
-            } else if (minDate.getFullYear() === year && (dayCell || this.currentView() != 'year')) {
+            } else if (minDate.getFullYear() === year && (checkDayBounds || this.currentView() != 'year')) {
                 if (minDate.getMonth() > month) {
                     validMin = false;
                 } else if (minDate.getMonth() === month) {
@@ -2037,7 +2102,12 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             validDay = !this.isDayDisabled(day, month, year);
         }
 
-        return validMin && validMax && validDate && validDay;
+        if (!validMin || !validMax || !validDate || !validDay) {
+            return false;
+        }
+
+        const localDate = this.formatDateMetaToDate({ year, month, day });
+        return localDate.getFullYear() === year && localDate.getMonth() === month && localDate.getDate() === day;
     }
 
     isDateDisabled(day: number, month: number, year: number): boolean {
@@ -2058,9 +2128,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         const disabledDays = this.disabledDays();
 
         if (disabledDays) {
-            let weekday = new Date(year, month, day);
-            let weekdayNumber = weekday.getDay();
-            return disabledDays.indexOf(weekdayNumber) !== -1;
+            const date = new Date(0);
+            date.setUTCFullYear(year, month, day);
+            return disabledDays.includes(date.getUTCDay());
         }
         return false;
     }
@@ -2251,13 +2321,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (prevCell) {
                     let focusCell = prevCell.children[0];
                     if (hasClass(focusCell, 'p-disabled') || hasClass(focusCell.parentElement, 'p-datepicker-weeknumber')) {
-                        this.navigateToMonth(true, groupIndex);
+                        this.navigateToMonth(true, groupIndex, undefined, cellContent);
                     } else {
                         focusCell.tabIndex = '0';
                         focusCell.focus();
                     }
                 } else {
-                    this.navigateToMonth(true, groupIndex);
+                    this.navigateToMonth(true, groupIndex, undefined, cellContent);
                 }
                 event.preventDefault();
                 break;
@@ -2270,13 +2340,13 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 if (nextCell) {
                     let focusCell = nextCell.children[0];
                     if (hasClass(focusCell, 'p-disabled')) {
-                        this.navigateToMonth(false, groupIndex);
+                        this.navigateToMonth(false, groupIndex, undefined, cellContent);
                     } else {
                         focusCell.tabIndex = '0';
                         focusCell.focus();
                     }
                 } else {
-                    this.navigateToMonth(false, groupIndex);
+                    this.navigateToMonth(false, groupIndex, undefined, cellContent);
                 }
                 event.preventDefault();
                 break;
@@ -2310,9 +2380,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             // page up
             case 33: {
                 cellContent.tabIndex = '-1';
-                const dateToFocus = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, currentDate.getDate());
+                const dateToFocus = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() - 1, day: currentDate.getDate() });
                 const focusKey = this.formatDateKey(dateToFocus);
-                this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
+                this.navigateToMonth(true, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent);
                 event.preventDefault();
                 break;
             }
@@ -2320,20 +2390,20 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             // page down
             case 34: {
                 cellContent.tabIndex = '-1';
-                const dateToFocus = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, currentDate.getDate());
+                const dateToFocus = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() + 1, day: currentDate.getDate() });
                 const focusKey = this.formatDateKey(dateToFocus);
-                this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`);
+                this.navigateToMonth(false, groupIndex, `span[data-date='${focusKey}'][data-p-disabled='false']`, cellContent);
                 event.preventDefault();
                 break;
             }
 
             //home
             case 36:
-                cellContent.tabIndex = '-1';
-                const firstDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const firstDayDate = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth(), day: 1 });
                 const firstDayDateKey = this.formatDateKey(firstDayDate);
-                const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}']:not(.p-disabled):not(.p-ink)`);
+                const firstDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${firstDayDateKey}'][data-p-disabled='false']`);
                 if (firstDayCell) {
+                    cellContent.tabIndex = '-1';
                     firstDayCell.tabIndex = '0';
                     firstDayCell.focus();
                 }
@@ -2342,11 +2412,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
             //end
             case 35:
-                cellContent.tabIndex = '-1';
-                const lastDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                const lastDayDate = this.formatDateMetaToDate({ year: currentDate.getFullYear(), month: currentDate.getMonth() + 1, day: 0 });
                 const lastDayDateKey = this.formatDateKey(lastDayDate);
-                const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}']:not(.p-disabled):not(.p-ink)`);
-                if (lastDayDate) {
+                const lastDayCell = <any>findSingle(cellContent.offsetParent, `span[data-date='${lastDayDateKey}'][data-p-disabled='false']`);
+                if (lastDayCell) {
+                    cellContent.tabIndex = '-1';
                     lastDayCell.tabIndex = '0';
                     lastDayCell.focus();
                 }
@@ -2520,43 +2590,46 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
-    navigateToMonth(prev: boolean, groupIndex: number, focusKey?: string) {
-        if (prev) {
-            if (this.numberOfMonths() === 1 || groupIndex === 0) {
-                this.navigationState.set({ backward: true });
-                this._focusKey.set(focusKey);
+    navigateToMonth(prev: boolean, groupIndex: number, focusKey?: string, sourceDay?: HTMLElement) {
+        const adjacentIndex = groupIndex + (prev ? -1 : 1);
+        if (adjacentIndex < 0 || adjacentIndex >= this.numberOfMonths()) {
+            this.navigationState.set({ backward: prev });
+            this._focusKey.set(focusKey);
+            if (prev) {
                 this.navBackward(event);
             } else {
-                let prevMonthContainer = this.contentViewChild()!.nativeElement.children[groupIndex - 1];
-                if (focusKey) {
-                    const firstDayCell = <any>findSingle(prevMonthContainer, focusKey);
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                } else {
-                    let cells = <any>find(prevMonthContainer, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-                    let focusCell = cells[cells.length - 1];
-                    focusCell.tabIndex = '0';
-                    focusCell.focus();
-                }
-            }
-        } else {
-            if (this.numberOfMonths() === 1 || groupIndex === this.numberOfMonths() - 1) {
-                this.navigationState.set({ backward: false });
-                this._focusKey.set(focusKey);
                 this.navForward(event);
-            } else {
-                let nextMonthContainer = this.contentViewChild()!.nativeElement.children[groupIndex + 1];
-                if (focusKey) {
-                    const firstDayCell = <any>findSingle(nextMonthContainer, focusKey);
-                    firstDayCell.tabIndex = '0';
-                    firstDayCell.focus();
-                } else {
-                    let focusCell = <any>findSingle(nextMonthContainer, '.p-datepicker-calendar td span:not(.p-disabled):not(.p-ink)');
-                    focusCell.tabIndex = '0';
-                    focusCell.focus();
-                }
             }
+            return;
         }
+
+        const content: HTMLElement | undefined = this.contentViewChild()?.nativeElement;
+        const calendars = content?.querySelectorAll<HTMLElement>('[data-pc-section="calendar"]');
+        const calendar = calendars?.[adjacentIndex];
+        const requestedDay = focusKey ? calendar?.querySelector<HTMLElement>(focusKey) : null;
+        const sourceDate = sourceDay?.getAttribute('data-date');
+        const matchingDay = !focusKey && sourceDate ? calendar?.querySelector<HTMLElement>(`[data-pc-section="day"][data-p-other-month="false"][data-date="${CSS.escape(sourceDate)}"]`) : null;
+        let day = requestedDay ?? this.getEnabledDayInCalendar(calendar, prev, matchingDay);
+        if (!day && sourceDay && !focusKey) {
+            day = this.getEnabledDayInCalendar(calendars?.[groupIndex], prev, sourceDay);
+        }
+
+        day ??= sourceDay;
+        if (day) {
+            day.tabIndex = 0;
+            day.focus();
+        }
+    }
+
+    private getEnabledDayInCalendar(calendar: HTMLElement | undefined, previous: boolean, referenceDay?: HTMLElement | null): HTMLElement | undefined {
+        const eligibleDays = Array.from(calendar?.querySelectorAll<HTMLElement>('[data-pc-section="day"][data-p-disabled="false"][data-p-other-month="false"]') ?? []);
+        const orderedDays = previous ? eligibleDays.reverse() : eligibleDays;
+        if (!referenceDay) {
+            return orderedDays[0];
+        }
+
+        const direction = previous ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+        return orderedDays.find((day) => (referenceDay.compareDocumentPosition(day) & direction) !== 0);
     }
 
     updateFocus() {
@@ -2757,22 +2830,27 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             minHoursExceeds12 = minDate!.getHours() >= 12;
         }
 
+        /* eslint-disable no-duplicate-case -- the repeated cases are reached only by falling through from the case above them */
         switch (
             true // intentional fall through
         ) {
             case isMinDate && minHoursExceeds12 && minDate!.getHours() === 12 && minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMinDate && !minHoursExceeds12 && minDate!.getHours() - 1 === convertedHour && minDate!.getHours() > convertedHour:
                 this.setCurrentHourPM(minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
@@ -2780,26 +2858,35 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             case isMinDate && minHoursExceeds12 && minDate!.getHours() > convertedHour && convertedHour !== 12:
                 this.setCurrentHourPM(minDate!.getHours());
                 returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMinDate && minDate!.getHours() > convertedHour:
-                returnTimeTriple[0] = minDate!.getHours();
+                this.setCurrentHourPM(minDate!.getHours());
+                returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() > minute:
                 returnTimeTriple[1] = minDate!.getMinutes();
+            // falls through
             case isMinDate && minDate!.getHours() === convertedHour && minDate!.getMinutes() === minute && minDate!.getSeconds() > second:
                 returnTimeTriple[2] = minDate!.getSeconds();
                 break;
             case isMaxDate && maxDate!.getHours() < convertedHour:
-                returnTimeTriple[0] = maxDate!.getHours();
+                this.setCurrentHourPM(maxDate!.getHours());
+                returnTimeTriple[0] = this.currentHour() || 0;
+            // falls through
             case isMaxDate && maxDate!.getHours() === convertedHour && maxDate!.getMinutes() < minute:
                 returnTimeTriple[1] = maxDate!.getMinutes();
+            // falls through
             case isMaxDate && maxDate!.getHours() === convertedHour && maxDate!.getMinutes() === minute && maxDate!.getSeconds() < second:
                 returnTimeTriple[2] = maxDate!.getSeconds();
                 break;
         }
+        /* eslint-enable no-duplicate-case */
 
         return returnTimeTriple;
     }
@@ -3232,9 +3319,42 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
     }
 
+    /**
+     * Keeps the overlay aligned with the input when its size changes while it is open, e.g. when navigating to a
+     * month that takes a different number of weeks. Otherwise an overlay opened upward overlaps the input or drifts
+     * away from it.
+     */
+    bindOverlayResizeObserver() {
+        const overlay = this.overlay();
+
+        if (!overlay || this.touchUI() || this.overlayResizeObserver || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        let lastHeight = overlay.offsetHeight;
+        let lastWidth = overlay.offsetWidth;
+
+        this.overlayResizeObserver = new ResizeObserver(() => {
+            const { offsetHeight, offsetWidth } = overlay;
+
+            if (offsetHeight !== lastHeight || offsetWidth !== lastWidth) {
+                lastHeight = offsetHeight;
+                lastWidth = offsetWidth;
+                this.alignOverlay();
+            }
+        });
+        this.overlayResizeObserver.observe(overlay);
+    }
+
+    unbindOverlayResizeObserver() {
+        this.overlayResizeObserver?.disconnect();
+        this.overlayResizeObserver = null;
+    }
+
     bindListeners() {
         this.bindDocumentClickListener();
         this.bindDocumentResizeListener();
+        this.bindOverlayResizeObserver();
         this.bindScrollListener();
     }
 
@@ -3605,14 +3725,14 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         if (doy > -1) {
             month = 1;
             day = doy;
-            do {
-                dim = this.getDaysCountInMonth(year, month - 1);
+            while (true) {
+                dim = this.getDaysCountInMonth(month - 1, year);
                 if (day <= dim) {
                     break;
                 }
                 month++;
                 day -= dim;
-            } while (true);
+            }
         }
 
         if (this.view() === 'year') {
@@ -3807,6 +3927,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         this.unbindDocumentClickListener();
         this.unbindDocumentResizeListener();
         this.unbindScrollListener();
+        this.unbindOverlayResizeObserver();
         this.overlay.set(null);
     }
 
@@ -3834,6 +3955,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     onDestroy() {
+        this.unbindOverlayResizeObserver();
+
         if (this.scrollHandler()) {
             this.scrollHandler()!.destroy();
             this.scrollHandler.set(null);

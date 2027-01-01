@@ -11,7 +11,6 @@ import { ToggleButtonModule } from '@openng/optimus-ui/togglebutton';
 
 @Component({
     selector: 'reactiveforms-doc',
-    standalone: true,
     imports: [CommonModule, ReactiveFormsModule, ToggleButtonModule, ToastModule, MessageModule, ButtonModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

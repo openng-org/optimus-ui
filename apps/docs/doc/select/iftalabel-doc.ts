@@ -13,7 +13,6 @@ interface City {
 
 @Component({
     selector: 'iftalabel-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, FormsModule, SelectModule, IftaLabelModule, RouterModule],
     template: `
         <app-docsectiontext>

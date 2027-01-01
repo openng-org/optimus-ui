@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'vertical-doc',
-    standalone: true,
     imports: [MegaMenuModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

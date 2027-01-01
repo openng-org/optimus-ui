@@ -7,7 +7,6 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [FormsModule, InputMaskModule, InputText, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

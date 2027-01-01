@@ -5,7 +5,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'semantichtml-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule],
     template: `
         <app-docsectiontext>

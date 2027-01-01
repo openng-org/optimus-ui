@@ -11,7 +11,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'size-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, TableModule, SelectButtonModule, AppDocSectionText, AppCode, DeferredDemo],
     template: ` <app-docsectiontext>
             <p>In addition to a regular table, alternatives with alternative sizes are available.</p>

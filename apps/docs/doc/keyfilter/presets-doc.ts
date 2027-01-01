@@ -6,7 +6,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'presets-doc',
-    standalone: true,
     imports: [InputTextModule, KeyFilterModule, AppCodeModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

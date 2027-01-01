@@ -13,7 +13,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'sorting-doc',
-    standalone: true,
     imports: [CommonModule, FormsModule, DataViewModule, ButtonModule, TagModule, SelectModule, AppCode, AppDocSectionText],
     providers: [ProductService],
     template: `

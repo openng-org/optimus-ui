@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, Tem
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { userEvent } from 'vitest/browser';
 
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -129,6 +130,15 @@ class TestReadonlyComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
+    template: ` <p-editor [(ngModel)]="text" readonly> </p-editor> `
+})
+class TestReadonlyAttributeComponent {
+    text: string = '<div>Readonly editor content</div>';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     template: ` <p-editor [(ngModel)]="text" [modules]="customModules" [formats]="customFormats"> </p-editor> `
 })
 class TestCustomConfigurationComponent {
@@ -189,7 +199,7 @@ describe('Editor', () => {
 
         await TestBed.configureTestingModule({
             imports: [CommonModule, Editor, SharedModule, PrimeTemplate, FormsModule],
-            declarations: [TestBasicEditorComponent, TestCustomToolbarComponent, TestPTemplateComponent, TestReadonlyComponent, TestCustomConfigurationComponent],
+            declarations: [TestBasicEditorComponent, TestCustomToolbarComponent, TestPTemplateComponent, TestReadonlyComponent, TestReadonlyAttributeComponent, TestCustomConfigurationComponent],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -388,6 +398,27 @@ describe('Editor', () => {
         });
     });
 
+    describe('Color Picker', () => {
+        it.each([
+            ['color', 'rgb(0, 0, 0)'],
+            ['background', 'rgb(255, 255, 255)']
+        ])('should keep the default %s swatch unchanged on hover', async (picker, expected) => {
+            const fixture = TestBed.createComponent(TestBasicEditorComponent);
+            await fixture.whenStable();
+
+            const element: HTMLElement = fixture.nativeElement;
+            const label = await vi.waitFor(() => element.querySelector(`.ql-${picker} .ql-picker-label`) ?? Promise.reject(new Error('Quill is not ready')));
+            await userEvent.click(label);
+
+            // The default color is the only swatch without a value and an inline background.
+            const swatch = element.querySelector(`.ql-${picker} .ql-picker-item:not([data-value])`)!;
+            await userEvent.hover(swatch);
+
+            expect(swatch.matches(':hover')).toBe(true);
+            expect(getComputedStyle(swatch).backgroundColor).toBe(expected);
+        });
+    });
+
     describe('Template Content Projection - #header approach', () => {
         let fixture: ComponentFixture<TestCustomToolbarComponent>;
         let component: TestCustomToolbarComponent;
@@ -507,6 +538,21 @@ describe('Editor', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
+            expect(editorInstance.readonly()).toBe(true);
+        });
+    });
+
+    describe('Readonly Attribute', () => {
+        it('should create a read-only Quill editor when readonly is set as a bare attribute', async () => {
+            const fixture = TestBed.createComponent(TestReadonlyAttributeComponent);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const editorInstance = fixture.debugElement.query(By.css('p-editor')).componentInstance as Editor;
+            await vi.waitFor(() => expect(editorInstance.quill()).toBeTruthy());
+
+            expect(editorInstance.quill().isEnabled()).toBe(false);
+            expect(fixture.nativeElement.querySelector('.ql-editor').getAttribute('contenteditable')).toBe('false');
             expect(editorInstance.readonly()).toBe(true);
         });
     });

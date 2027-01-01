@@ -7,7 +7,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'treetable-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TreeTableModule],
     template: `
         <app-docptviewer [docs]="docs">

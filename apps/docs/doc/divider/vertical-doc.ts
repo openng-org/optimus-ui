@@ -5,7 +5,6 @@ import { DividerModule } from '@openng/optimus-ui/divider';
 
 @Component({
     selector: 'vertical-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, DividerModule],
     template: `
         <app-docsectiontext>

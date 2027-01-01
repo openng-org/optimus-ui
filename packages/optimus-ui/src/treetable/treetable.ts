@@ -107,7 +107,15 @@ export class TreeTableService {
         this.sortSource.next(sortMeta);
     }
 
+    /**
+     * Changes with every `onSelectionChange()`. `TreeTable.isSelected()` also reads plain state (`node.checked` and the
+     * keys written into `selectedKeys()`), so a reactive reader has to read this as well to see every change.
+     * @internal
+     */
+    readonly selectionVersion = signal(0);
+
     onSelectionChange() {
+        this.selectionVersion.update((version) => version + 1);
         this.selectionSource.next(null);
     }
 
@@ -223,7 +231,7 @@ const UNBOUND_VALUE = Object.freeze([]) as unknown as TreeNode<any>[];
             <div [pBind]="ptm('scrollableWrapper')" [class]="cx('scrollableWrapper')">
                 @if (frozenColumns() || frozenBodyTemplate() || _frozenBodyTemplate()) {
                     <div
-                        [ngClass]="[cx('scrollableView'), cx('frozenView')]"
+                        [class]="cn(cx('scrollableView'), cx('frozenView'))"
                         #scrollableFrozenView
                         [ttScrollableView]="frozenColumns()"
                         [unstyled]="unstyled()"
@@ -1807,7 +1815,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
 
                     if (dataKeyValue) {
-                        this.selectedKeys()[dataKeyValue] = 1;
+                        this.selectedKeys.set({ ...this.selectedKeys(), [dataKeyValue]: 1 });
                     }
                 }
 
@@ -2425,7 +2433,7 @@ export class TTBody extends BaseComponent {
     standalone: false,
     template: `
         <div #scrollHeader [class]="cx('scrollableHeader')" [pBind]="ptm('scrollableHeader')">
-            <div #scrollHeaderBox [class]="cx('scrollableHeaderBox')" [pBind]="ptm('scrollableHeaderBox')">
+            <div #scrollHeaderBox [class]="cx('scrollableHeaderBox')" [pBind]="ptm('scrollableHeaderBox')" [style.padding-right.px]="scrollbarWidth()">
                 <table [class]="cn(cx('scrollableHeaderTable'), tt.tableStyleClass())" [pBind]="ptm('scrollableHeaderTable')" [ngStyle]="tt.tableStyle()">
                     <ng-container
                         *ngTemplateOutlet="frozen() ? tt.frozenColGroupTemplate() || tt._frozenColGroupTemplate() || tt.colGroupTemplate() || tt._colGroupTemplate() : tt.colGroupTemplate() || tt._colGroupTemplate(); context: { $implicit: columns() }"
@@ -2469,7 +2477,7 @@ export class TTBody extends BaseComponent {
                 [pBind]="ptm('scrollableBody')"
                 [ngStyle]="{
                     'max-height': tt.scrollHeight() !== 'flex' ? scrollHeight() : undefined,
-                    'overflow-y': !frozen() && tt.scrollHeight() ? 'scroll' : undefined
+                    'overflow-y': !frozen() && tt.scrollHeight() && !$unstyled() ? 'scroll' : undefined
                 }"
             >
                 <ng-container *ngTemplateOutlet="buildInItems; context: { $implicit: tt.serializedValue(), options: {} }"></ng-container>
@@ -2500,7 +2508,7 @@ export class TTBody extends BaseComponent {
 
         @if (tt.footerTemplate() || tt._footerTemplate()) {
             <div #scrollFooter [class]="cx('scrollableFooter')" [pBind]="ptm('scrollableFooter')">
-                <div #scrollFooterBox [class]="cx('scrollableFooterBox')" [pBind]="ptm('scrollableFooterBox')">
+                <div #scrollFooterBox [class]="cx('scrollableFooterBox')" [pBind]="ptm('scrollableFooterBox')" [style.padding-right.px]="scrollbarWidth()">
                     <table [class]="cx('scrollableFooterTable')" [ngClass]="tt.tableStyleClass()" [ngStyle]="tt.tableStyle()" [pBind]="ptm('scrollableFooterTable')">
                         <ng-container
                             *ngTemplateOutlet="
@@ -2559,6 +2567,8 @@ export class TTScrollableView extends BaseComponent {
 
     scrollHeight = input<string | undefined | null>(undefined);
 
+    protected readonly scrollbarWidth = computed<number | undefined>(() => (!this.frozen() && this.scrollHeight() && !this.$unstyled() && isPlatformBrowser(this.platformId) ? calculateScrollbarWidth() : undefined));
+
     /**
      * The options of this view's scroller. The frozen scroller follows the unfrozen one and loads no rows, so its
      * copy drops the callbacks: the scroller calls a callback of its options instead of emitting its output, and
@@ -2587,10 +2597,6 @@ export class TTScrollableView extends BaseComponent {
 
             untracked(() => {
                 if (!this.frozen()) {
-                    if (this.scrollHeight()) {
-                        footerBox.style.paddingRight = calculateScrollbarWidth() + 'px';
-                    }
-
                     footerBox.style.marginLeft = -1 * (this.getScrollBody()?.scrollLeft ?? 0) + 'px';
                 }
 
@@ -2616,11 +2622,6 @@ export class TTScrollableView extends BaseComponent {
         if (isPlatformBrowser(this.platformId)) {
             if (!this.frozen()) {
                 this.findFrozenSiblingBody();
-
-                if (this.scrollHeight()) {
-                    let scrollBarWidth = calculateScrollbarWidth();
-                    this.scrollHeaderBoxViewChild().nativeElement.style.paddingRight = scrollBarWidth + 'px';
-                }
             } else {
                 const scrollableAlignerViewChild = this.scrollableAlignerViewChild();
                 if (scrollableAlignerViewChild && scrollableAlignerViewChild.nativeElement) {
@@ -3355,7 +3356,7 @@ export class TTContextMenuRow extends BaseComponent {
             [binary]="true"
             [disabled]="disabled()"
             [indeterminate]="partialChecked()"
-            [styleClass]="cx('pcNodeCheckbox')"
+            [class]="cx('pcNodeCheckbox')"
             [tabIndex]="-1"
             [unstyled]="unstyled()"
         >
@@ -3776,8 +3777,14 @@ export class TTRow extends BaseComponent {
 
     treeTable = inject(TreeTable);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
+    constructor() {
+        super();
+
+        this.bindDirectiveInstance.setAttrsSource(() => {
+            this.tt.tableService.selectionVersion();
+
+            return this.ptm('row', this.ptmOptions());
+        });
     }
 
     get level() {

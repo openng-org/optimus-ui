@@ -6,7 +6,6 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 @Component({
     selector: 'autohide-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, InputTextModule, TooltipModule],
     template: `
         <app-docsectiontext>

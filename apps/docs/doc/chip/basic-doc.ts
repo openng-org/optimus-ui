@@ -5,7 +5,6 @@ import { ChipModule } from '@openng/optimus-ui/chip';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, ChipModule],
     template: `
         <app-docsectiontext>

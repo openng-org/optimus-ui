@@ -7,7 +7,6 @@ import { ChartModule } from '@openng/optimus-ui/chart';
 
 @Component({
     selector: 'basic-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText, ChartModule],
     template: `
         <app-docsectiontext>

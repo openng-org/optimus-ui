@@ -5,7 +5,6 @@ import { MeterGroupModule } from '@openng/optimus-ui/metergroup';
 
 @Component({
     selector: 'metergroup-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, MeterGroupModule],
     template: `
         <app-docptviewer [docs]="docs">

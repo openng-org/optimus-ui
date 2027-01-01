@@ -24,7 +24,6 @@ They go stale silently when:
 Also:
 
 - pass-through functions are called far less often, so code that relies on a call per change detection (counting, logging) behaves differently;
-- components that are not migrated to Signals yet still re-evaluate their root/host pass-through after every change detection, so the behaviour differs between migrated and unmigrated components until the migration is complete;
 - once a component has registered a source, `bindDirectiveInstance.setAttrs(...)` no longer changes its root/host attributes or event handlers. Precedence: registered source > `setAttrs()` > the `pBind` input; nothing is merged.
 
 Pass-through functions must read signals to stay reactive, and the `pt` object must be replaced instead of mutated.

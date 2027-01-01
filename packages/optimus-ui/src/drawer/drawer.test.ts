@@ -880,6 +880,29 @@ describe('Drawer', () => {
                 expect(testComponent.visible).toBe(true);
             }
         });
+
+        it('should remove the mask when destroyed before its leave animation ends', async () => {
+            const maskFixture = TestBed.createComponent(TestDrawerBasicComponent);
+            const drawer = maskFixture.debugElement.query(By.directive(Drawer)).componentInstance as Drawer;
+
+            maskFixture.componentInstance.blockScroll = true;
+            maskFixture.componentInstance.visible = true;
+            maskFixture.changeDetectorRef.markForCheck();
+            await maskFixture.whenStable();
+            await vi.waitFor(() => expect(drawer.mask()).toBeTruthy());
+            const mask = drawer.mask() as HTMLElement;
+
+            maskFixture.componentInstance.visible = false;
+            maskFixture.changeDetectorRef.markForCheck();
+            await maskFixture.whenStable();
+            await vi.waitFor(() => expect(mask.classList).toContain('p-overlay-mask-leave-active'));
+            expect(mask.isConnected).toBe(true);
+
+            maskFixture.destroy();
+
+            expect(mask.isConnected).toBe(false);
+            expect(document.body.classList).not.toContain('p-overflow-hidden');
+        });
     });
 
     describe('Accessibility', () => {

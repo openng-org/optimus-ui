@@ -4,7 +4,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'surfaces-doc',
-    standalone: true,
     imports: [CommonModule, AppDocSectionText],
     template: `
         <app-docsectiontext>

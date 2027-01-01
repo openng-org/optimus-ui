@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { FormControl, FormGroup, FormsModule, NgModel, ReactiveFormsModule } from '@angular/forms';
 import { TreeDragDropService, TreeNode } from '@openng/optimus-ui/api';
+import { ContextMenu } from '@openng/optimus-ui/contextmenu';
 import { Tree, UITreeNode } from './tree';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -2070,12 +2071,17 @@ describe('Tree', () => {
         });
 
         it('should handle togglerAriaLabel property', async () => {
+            component.nodes = [{ label: 'Root', key: 'root', expanded: true, children: [{ label: 'Child 1', key: 'child1' }] }];
             component.togglerAriaLabel = 'Toggle node';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
             expect(tree.togglerAriaLabel()).toBe('Toggle node');
+
+            // Verify togglerAriaLabel reaches the toggle buttons of the root and the nested node
+            const toggleButtons = fixture.debugElement.queryAll(By.css('[role="treeitem"] .p-tree-node-toggle-button'));
+            expect(toggleButtons.map((button) => button.nativeElement.getAttribute('aria-label'))).toEqual(['Toggle node', 'Toggle node']);
         });
 
         it('should handle ariaLabelledBy property', async () => {
@@ -2924,6 +2930,32 @@ describe('Tree', () => {
             // contextMenuSelection should remain null when contextMenu is removed
             expect(tree.contextMenuSelection()).toBeNull();
         });
+
+        it('ignores tree keyboard navigation while the attached context menu is open', async () => {
+            const contextMenu = TestBed.createComponent(ContextMenu).componentInstance;
+            component.contextMenu = contextMenu;
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            document.body.appendChild(fixture.nativeElement);
+            try {
+                const [first, second] = fixture.debugElement.queryAll(By.css('[role="treeitem"]')).map((node) => node.nativeElement as HTMLElement);
+                first.focus();
+
+                contextMenu.visible.set(true);
+                first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(document.activeElement).toBe(first);
+
+                contextMenu.visible.set(false);
+                first.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(document.activeElement).toBe(second);
+            } finally {
+                fixture.nativeElement.remove();
+            }
+        });
     });
 });
 
@@ -3134,14 +3166,10 @@ describe('Tree Signal Query API', () => {
         >
             @if (withTemplates()) {
                 <ng-template pTemplate="header"><span data-testid="signal-header">Header</span></ng-template>
-                <ng-template pTemplate="folder" let-node
-                    ><b data-testid="signal-folder">{{ node.label }}</b></ng-template
-                >
+                <ng-template pTemplate="folder" let-node><b data-testid="signal-folder">{{ node.label }}</b></ng-template>
             }
         </p-tree>
-        <ng-template #external let-node
-            ><i data-testid="signal-external">{{ node.label }}</i></ng-template
-        >
+        <ng-template #external let-node><i data-testid="signal-external">{{ node.label }}</i></ng-template>
     `
 })
 class TreeSignalInputsHostComponent {
@@ -3435,9 +3463,7 @@ describe('Tree server-side rendering', () => {
     imports: [Tree, SharedModule],
     template: `
         <p-tree [value]="nodes">
-            <ng-template pTemplate="url" let-node
-                ><a data-testid="url-node" [href]="node.data">{{ node.label }}</a></ng-template
-            >
+            <ng-template pTemplate="url" let-node><a data-testid="url-node" [href]="node.data">{{ node.label }}</a></ng-template>
         </p-tree>
     `
 })
@@ -3464,9 +3490,7 @@ describe('Tree named pTemplate', () => {
     imports: [Tree, SharedModule],
     template: `
         <p-tree [value]="nodes">
-            <ng-template pTemplate let-node
-                ><span data-testid="bare-node">{{ node.label }}</span></ng-template
-            >
+            <ng-template pTemplate let-node><span data-testid="bare-node">{{ node.label }}</span></ng-template>
         </p-tree>
     `
 })

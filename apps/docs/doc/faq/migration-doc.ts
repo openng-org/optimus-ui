@@ -4,7 +4,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'faq-migration-doc',
-    standalone: true,
     imports: [AppDocSectionText, RouterModule],
     template: `
         <app-docsectiontext>

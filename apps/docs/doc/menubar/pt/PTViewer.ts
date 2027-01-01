@@ -6,7 +6,6 @@ import { MenubarModule } from '@openng/optimus-ui/menubar';
 
 @Component({
     selector: 'menubar-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, MenubarModule],
     template: `
         <app-docptviewer [docs]="docs">

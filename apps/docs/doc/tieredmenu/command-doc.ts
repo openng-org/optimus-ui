@@ -7,7 +7,6 @@ import { ToastModule } from '@openng/optimus-ui/toast';
 
 @Component({
     selector: 'command-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, TieredMenuModule, ToastModule],
     providers: [MessageService],
     template: `

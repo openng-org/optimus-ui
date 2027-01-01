@@ -2170,7 +2170,6 @@ describe('SpeedDial', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [SpeedDial, SharedModule],
     template: ` <p-speeddial [model]="model"> </p-speeddial> `
 })

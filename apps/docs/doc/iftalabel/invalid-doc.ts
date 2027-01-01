@@ -7,7 +7,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'invalid-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, FormsModule, IftaLabelModule, InputTextModule],
     template: `
         <app-docsectiontext>

@@ -8,7 +8,6 @@ import { ProgressBar } from '@openng/optimus-ui/progressbar';
 
 @Component({
     selector: 'headless-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, ToastModule, ButtonModule, ProgressBar],
     template: `
         <app-docsectiontext>

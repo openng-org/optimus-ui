@@ -5,7 +5,6 @@ import { TimelineModule } from '@openng/optimus-ui/timeline';
 
 @Component({
     selector: 'timeline-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TimelineModule],
     template: `
         <app-docptviewer [docs]="docs">

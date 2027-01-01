@@ -15,7 +15,6 @@ interface Column {
 
 @Component({
     selector: 'template-doc',
-    standalone: true,
     imports: [CommonModule, TreeTableModule, ButtonModule, DeferredDemo, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

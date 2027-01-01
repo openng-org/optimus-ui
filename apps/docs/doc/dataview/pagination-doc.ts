@@ -11,7 +11,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 
 @Component({
     selector: 'pagination-doc',
-    standalone: true,
     imports: [CommonModule, RouterModule, DataViewModule, ButtonModule, TagModule, AppCode, AppDocSectionText],
     providers: [ProductService],
     template: `

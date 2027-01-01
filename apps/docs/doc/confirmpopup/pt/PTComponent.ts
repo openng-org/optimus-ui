@@ -7,7 +7,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'confirmpopup-pt-component',
-    standalone: true,
     imports: [CommonModule, AppDocSection],
     template: `<div class="doc-main">
         <div class="doc-intro">

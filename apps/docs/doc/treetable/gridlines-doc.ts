@@ -8,7 +8,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'gridlines-doc',
-    standalone: true,
     imports: [TreeTableModule, AppCode, AppDocSectionText, DeferredDemo],
     template: ` <section class="py-6">
         <app-docsectiontext>

@@ -38,9 +38,11 @@ import { CarouselStyle } from './style/carouselstyle';
     selector: 'p-carousel',
     imports: [CommonModule, ChevronRightIcon, ButtonModule, ChevronLeftIcon, ChevronDownIcon, ChevronUpIcon, SharedModule, BindModule],
     template: `
-        <div [class]="cx('header')" *ngIf="headerFacet() || headerTemplate()" [pBind]="ptm('header')">
+        @let resolvedHeaderTemplate = headerTemplate() || _headerTemplate();
+        @let resolvedFooterTemplate = footerTemplate() || _footerTemplate();
+        <div [class]="cx('header')" *ngIf="headerFacet() || resolvedHeaderTemplate" [pBind]="ptm('header')">
             <ng-content select="p-header"></ng-content>
-            <ng-container *ngTemplateOutlet="headerTemplate()"></ng-container>
+            <ng-container *ngTemplateOutlet="resolvedHeaderTemplate"></ng-container>
         </div>
         <div [class]="contentClass()" [ngClass]="cx('contentContainer')" [pBind]="ptm('contentContainer')">
             <div [class]="cx('content')" [attr.aria-live]="allowAutoplay() ? 'polite' : 'off'" [pBind]="ptm('content')">
@@ -144,9 +146,9 @@ import { CarouselStyle } from './style/carouselstyle';
                 </li>
             </ul>
         </div>
-        <div [class]="cx('footer')" *ngIf="footerFacet() || footerTemplate() || _footerTemplate()" [pBind]="ptm('footer')">
+        <div [class]="cx('footer')" *ngIf="footerFacet() || resolvedFooterTemplate" [pBind]="ptm('footer')">
             <ng-content select="p-footer"></ng-content>
-            <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate()"></ng-container>
+            <ng-container *ngTemplateOutlet="resolvedFooterTemplate"></ng-container>
         </div>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

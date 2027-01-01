@@ -4,7 +4,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'app-footer',
-    standalone: true,
     imports: [RouterModule],
     template: `
         <div class="layout-footer">
@@ -29,6 +28,5 @@ export class AppFooterComponent {
 
     readonly licenseUrl = `${GITHUB_REPO_URL}/blob/main/LICENSE.md`;
 
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     readonly version = require('@/package.json').version;
 }

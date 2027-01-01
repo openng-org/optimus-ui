@@ -8,7 +8,6 @@ import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
 
 @Component({
     selector: 'floatlabel-doc',
-    standalone: true,
     imports: [FormsModule, RouterModule, DatePickerModule, FloatLabelModule, AppCode, AppDocSectionText],
     template: `
         <app-docsectiontext>

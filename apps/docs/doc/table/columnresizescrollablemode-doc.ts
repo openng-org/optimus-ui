@@ -8,7 +8,6 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 @Component({
     selector: 'columnresizescrollablemode-doc',
-    standalone: true,
     imports: [CommonModule, TableModule, AppCode, DeferredDemo],
     template: ` <p-deferred-demo (load)="loadDemoData()">
             <div class="card">

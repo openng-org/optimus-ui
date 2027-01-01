@@ -5,7 +5,6 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
     selector: 'tabs-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TabsModule],
     template: `
         <app-docptviewer [docs]="docs">

@@ -5,7 +5,6 @@ import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'faq-support-doc',
-    standalone: true,
     imports: [AppDocSectionText, RouterModule],
     template: `
         <app-docsectiontext>

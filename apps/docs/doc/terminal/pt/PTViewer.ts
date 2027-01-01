@@ -5,16 +5,12 @@ import { TerminalModule, TerminalService } from '@openng/optimus-ui/terminal';
 
 @Component({
     selector: 'terminal-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, TerminalModule],
     providers: [TerminalService],
     template: `
         <app-docptviewer [docs]="docs">
             <div>
-                <p>
-                    Enter "<strong>date</strong>" to display the current date, "<strong>greet {{ '{0}' }}</strong
-                    >" for a message and "<strong>random</strong>" to get a random number.
-                </p>
+                <p>Enter "<strong>date</strong>" to display the current date, "<strong>greet {{ '{0}' }}</strong>" for a message and "<strong>random</strong>" to get a random number.</p>
                 <p-terminal welcomeMessage="Welcome to Optimus UI" prompt="optimus $" aria-label="Optimus UI Terminal Service"></p-terminal>
             </div>
         </app-docptviewer>

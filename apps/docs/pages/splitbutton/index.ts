@@ -26,7 +26,6 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="splitbutton"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class SplitButtonDemo {

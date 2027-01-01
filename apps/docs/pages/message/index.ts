@@ -24,8 +24,7 @@ import { Component } from '@angular/core';
         [ptDocs]="ptComponent"
         themeDocs="message"
     ></app-doc>`,
-    imports: [AppDoc],
-    standalone: true
+    imports: [AppDoc]
 })
 export class MessageDemo {
     ptComponent = PTComponent;

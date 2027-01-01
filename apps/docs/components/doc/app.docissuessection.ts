@@ -2,13 +2,10 @@ import { ChangeDetectionStrategy, Component, Input, ViewEncapsulation } from '@a
 
 @Component({
     selector: 'app-docissuessection',
-    standalone: true,
     template: ` <div class="doc-main">
         <div class="doc-intro">
             <h1 class="m-0">Known Issues</h1>
-            <p>
-                There are currently <strong>{{ count }}</strong> open issues related to the <strong>{{ componentName }}</strong> component.
-            </p>
+            <p>There are currently <strong>{{ count }}</strong> open issues related to the <strong>{{ componentName }}</strong> component.</p>
         </div>
 
         <div class="doc-notification">

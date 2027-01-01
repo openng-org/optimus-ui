@@ -6,7 +6,6 @@ import { Button } from '@openng/optimus-ui/button';
 
 @Component({
     selector: 'verify-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, Button],
     template: `
         <app-docsectiontext>

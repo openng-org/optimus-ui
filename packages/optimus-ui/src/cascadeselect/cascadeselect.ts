@@ -67,6 +67,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                 [id]="getOptionId(processedOption)"
                 [attr.aria-label]="getOptionLabelToRender(processedOption)"
                 [attr.aria-selected]="isOptionGroup(processedOption) ? undefined : isOptionSelected(processedOption)"
+                [attr.data-p-selected-path]="isOnSelectedPath(processedOption)"
                 [attr.aria-posinset]="i + 1"
             >
                 <div
@@ -232,7 +233,11 @@ export class CascadeSelectSub extends BaseComponent {
     }
 
     isOptionSelected(processedOption) {
-        return equals(this.cascadeselect?.modelValue(), processedOption?.option);
+        return !this.isOptionGroup(processedOption) && this.isOnSelectedPath(processedOption);
+    }
+
+    isOnSelectedPath(processedOption) {
+        return this.cascadeselect.isOptionOnSelectedPath(processedOption.key);
     }
 
     isOptionActive(processedOption) {
@@ -316,7 +321,7 @@ export class CascadeSelectSub extends BaseComponent {
                         <span [class]="cn(cx('loadingIcon'), loadingIcon() + ' pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
                     }
                     @if (!loadingIcon()) {
-                        <span [class]="cn(cx('loadingIcon'), loadingIcon() + ' pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
+                        <span [class]="cn(cx('loadingIcon'), 'pi pi-spinner pi-spin')" aria-hidden="true" [pBind]="ptm('loadingIcon')"></span>
                     }
                 }
             } @else {
@@ -345,7 +350,7 @@ export class CascadeSelectSub extends BaseComponent {
             [motionOptions]="motionOptions()"
             (onAfterLeave)="onOverlayAfterLeave()"
             (onBeforeShow)="onBeforeShow.emit($event)"
-            (onShow)="show($event)"
+            (onShow)="onShow.emit($event)"
             (onBeforeHide)="onBeforeHide.emit($event)"
             (onHide)="hide($event)"
         >
@@ -467,10 +472,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     readonly autoOptionFocus = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
-     * An array of selectitems to display as the available options.
+     * The available options, including primitive values and nested option objects.
      * @group Props
      */
-    readonly options = input<string[] | string | undefined>(undefined);
+    readonly options = input<readonly unknown[] | null | undefined>(undefined);
     /**
      * Property name or getter function to use as the label of an option.
      * @group Props
@@ -497,10 +502,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     readonly placeholder = input<string | undefined>(undefined);
     /**
-     * Selected value of the component.
+     * The selected option or its configured option value.
      * @group Props
      */
-    readonly value = input<string | undefined | null>(undefined);
+    readonly value = input<unknown>(undefined);
     /**
      * A property to uniquely identify an option.
      * @group Props
@@ -728,7 +733,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     private generatedId = uuid('pn_id_');
 
     // follows the `value` input and is overwritten by every model update
-    _value = linkedSignal<string | undefined | null>(() => this.value());
+    _value = linkedSignal<unknown>(() => this.value());
 
     focused = signal<boolean>(false);
 
@@ -746,9 +751,17 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     activeOptionPath = signal<any>([]);
 
-    // built from `options` when the array is replaced, as `ngOnChanges` did; the other option inputs are not tracked
+    private readonly selectedPathRevision = signal(0);
+
+    private readonly selectedOptionKeys = computed(() => {
+        this.selectedPathRevision();
+        return new Set<string>(this.findOptionPathByValue(this.modelValue())?.map((option) => option.key));
+    });
+
+    // built from `options` and `optionGroupChildren` when either is replaced, as `ngOnChanges` did
     processedOptions = linkedSignal<any>(() => {
         const options = this.options();
+        this.optionGroupChildren();
 
         return untracked(() => this.createProcessedOptions(options || []));
     });
@@ -1160,7 +1173,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.focusedOptionInfo.set({ ...focusedOptionInfo, index });
             this.scrollInView();
 
-            if (this.focusOnHover()) {
+            if (this.focusOnHover() || (this.selectOnFocus() && preventSelection === false)) {
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
@@ -1207,7 +1220,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     isOptionMatched(processedOption) {
-        return this.isValidOption(processedOption) && this.getProccessedOptionLabel(processedOption).toLocaleLowerCase(this.searchLocale()).startsWith(this.searchValue()?.toLocaleLowerCase(this.searchLocale()));
+        return (
+            this.isValidOption(processedOption) &&
+            String(this.getProccessedOptionLabel(processedOption) ?? '')
+                .toLocaleLowerCase(this.searchLocale())
+                .startsWith(this.searchValue()?.toLocaleLowerCase(this.searchLocale()) ?? '')
+        );
     }
 
     isOptionDisabled(option) {
@@ -1226,27 +1244,85 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
     }
 
+    /** @internal */
+    isOptionOnSelectedPath(key: string): boolean {
+        return this.selectedOptionKeys().has(key);
+    }
+
     findOptionPathByValue(value, processedOptions?, level = 0) {
         processedOptions = processedOptions || (level === 0 && this.processedOptions());
 
         if (!processedOptions) return null;
         if (isEmpty(value)) return [];
 
-        for (let i = 0; i < processedOptions.length; i++) {
-            const processedOption = processedOptions[i];
+        const matches = (processedOption) => equals(value, this.getOptionValue(processedOption.option), this.equalityKey());
 
-            if (equals(value, this.getOptionValue(processedOption.option), this.equalityKey())) {
-                return [processedOption];
-            }
+        return (
+            this.findProcessedOptionPath(processedOptions, (processedOption) => !this.isProccessedOptionGroup(processedOption) && matches(processedOption)) ??
+            this.findProcessedOptionPath(processedOptions, (processedOption) => this.isProccessedOptionGroup(processedOption) && matches(processedOption))
+        );
+    }
 
-            const matchedOptions = this.findOptionPathByValue(value, processedOption.children, level + 1);
+    private findProcessedOptionPath(processedOptions: any, matches: (processedOption: any) => boolean): any {
+        for (const processedOption of processedOptions) {
+            if (matches(processedOption)) return [processedOption];
 
-            if (matchedOptions) {
-                matchedOptions.unshift(processedOption);
+            const path = this.findProcessedOptionPath(processedOption.children, matches);
 
-                return matchedOptions;
-            }
+            if (path) return [processedOption, ...path];
         }
+
+        return undefined;
+    }
+
+    private isLeafValue(value): boolean {
+        const processedOption = this.findOptionPathByValue(value)?.at(-1);
+
+        return !!processedOption && !this.isProccessedOptionGroup(processedOption);
+    }
+
+    private previousProcessedOptions: any = [];
+
+    private findRebuiltOption(processedOption) {
+        const root = processedOption.parentKey === '';
+        const previousSiblings: any[] = root ? this.previousProcessedOptions : processedOption.parent.children;
+        const siblings: any[] = (root ? this.processedOptions() : this.findRebuiltOption(processedOption.parent)?.children) ?? [];
+        const sameOption = siblings.find((sibling) => sibling.option === processedOption.option);
+
+        if (sameOption) return sameOption;
+
+        if (!this.isProccessedOptionGroup(processedOption)) {
+            const value = this.getOptionValue(processedOption.option);
+
+            return siblings.find((sibling) => !this.isProccessedOptionGroup(sibling) && equals(value, this.getOptionValue(sibling.option), this.equalityKey()));
+        }
+
+        const label = this.getProccessedOptionLabel(processedOption);
+        const withSameLabel = (options: any[]) => options.filter((option) => this.isProccessedOptionGroup(option) && this.getProccessedOptionLabel(option) === label);
+        const matches = withSameLabel(siblings);
+
+        return isNotEmpty(label) && matches.length === 1 && withSameLabel(previousSiblings).length === 1 ? matches[0] : undefined;
+    }
+
+    private syncNavigationState() {
+        const selectedOptionPath = this.findOptionPathByValue(this.modelValue());
+        const { index, level, parentKey } = this.focusedOptionInfo();
+        const focusedParent = this.activeOptionPath().find((p) => p.key === parentKey);
+        const rebuiltFocusedParent = focusedParent && this.findRebuiltOption(focusedParent);
+        const focusedOption = (focusedParent?.children ?? this.previousProcessedOptions)[index];
+        const rebuiltFocusedOption = focusedOption && this.findRebuiltOption(focusedOption);
+        const activeOptionPath = this.activeOptionPath()
+            .map((processedOption) => this.findRebuiltOption(processedOption))
+            .filter((processedOption) => this.isProccessedOptionGroup(processedOption) || selectedOptionPath?.includes(processedOption));
+
+        this.activeOptionPath.set(activeOptionPath);
+        this.previousProcessedOptions = this.processedOptions();
+
+        const parentActive = isEmpty(parentKey) || activeOptionPath.includes(rebuiltFocusedParent);
+
+        const focusedIndex = this.isValidOption(rebuiltFocusedOption) ? rebuiltFocusedOption.index : -1;
+
+        this.focusedOptionInfo.set(parentActive ? { index: focusedIndex, level, parentKey: rebuiltFocusedParent?.key ?? '' } : { index: -1, level: 0, parentKey: '' });
     }
 
     findFirstOptionIndex() {
@@ -1320,7 +1396,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex);
+            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus());
         }
 
         if (this.searchTimeout()) {
@@ -1355,7 +1431,6 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     show(event?, isFocus = false) {
-        this.onShow.emit(event);
         this.overlayVisible.set(true);
         const activeOptionPath = this.hasSelectedOption() ? this.findOptionPathByValue(this.modelValue()) : this.activeOptionPath();
         this.activeOptionPath.set(activeOptionPath);
@@ -1462,6 +1537,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const blurred = this.blurredWhileResetPending;
         this.blurredWhileResetPending = false;
 
+        const valueInOptions = this.isLeafValue(this.modelValue());
+
+        if (!this.hasSelectedOption() || valueInOptions) {
+            return;
+        }
+
         const onModelTouched = this.onModelTouched;
         this.applyModel(null, undefined, !this.controlDetached);
 
@@ -1544,14 +1625,19 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
     }
 
-    // A new `options` array resets the model. The change hook only notes it, because it is the one place that runs
-    // before a form directive on the same element connects a control: a value written by such a control afterwards
+    // A new `options` array or `optionGroupChildren` value resets the model when its value is gone. The change hook
+    // only notes it, because it is the one place that runs before a form directive on the same element connects a
+    // control: a value written by such a control afterwards
     // cancels the reset (see `writeControlValue()`), otherwise the effect in the constructor applies it. The effect
     // applies it in a microtask, so that a changed `ngModel` binding, which `NgModel` writes in a microtask, cancels it too.
     onChanges(changes: SimpleChanges): void {
         // a control connected earlier in the same update, e.g. by a replaced parent `[formGroup]`, keeps its value as well
-        if (changes.options && !this.controlConnected) {
-            this.optionsResetPending.set(true);
+        if (changes.options || changes.optionGroupChildren) {
+            if (!this.controlConnected) {
+                this.optionsResetPending.set(true);
+            }
+
+            this.syncNavigationState();
         }
     }
 
@@ -1564,7 +1650,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         // the first `options` value is reset here, ahead of the automatic selection; nothing listens to the model yet
         if (this.optionsResetPending()) {
             this.optionsResetPending.set(false);
-            this.updateModel(null);
+
+            if (!this.isLeafValue(this.modelValue())) {
+                this.updateModel(null);
+            }
         }
 
         this.autoUpdateModel();
@@ -1605,6 +1694,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onOverlayAfterLeave() {
         this.dirty.set(false);
+    }
+
+    override writeModelValue(value: unknown): void {
+        super.writeModelValue(value);
+        // A form can write the same option object again after mutating it.
+        this.selectedPathRevision.update((revision) => revision + 1);
     }
 
     /**

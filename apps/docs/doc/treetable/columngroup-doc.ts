@@ -6,7 +6,6 @@ import { TreeTableModule } from '@openng/optimus-ui/treetable';
 
 @Component({
     selector: 'columngroup-doc',
-    standalone: true,
     imports: [TreeTableModule, DeferredDemo, AppCode],
     template: `
         <div class="card">

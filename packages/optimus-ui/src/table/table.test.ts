@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { SharedModule, SortMeta } from '@openng/optimus-ui/api';
-import { Optimus } from '@openng/optimus-ui/config';
+import { Optimus, provideOptimus } from '@openng/optimus-ui/config';
 import { InputNumber } from '@openng/optimus-ui/inputnumber';
 import { Select } from '@openng/optimus-ui/select';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
@@ -3324,5 +3324,942 @@ describe('Table empty message with frozen rows', () => {
 
         expect(count('.body-row')).toBe(1);
         expect(count('.empty-row')).toBe(0);
+    });
+});
+
+describe('Table loading rows with row expansion', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="products" dataKey="id" [expandedRowKeys]="{ '1': true }">
+                <ng-template #body let-product>
+                    <tr class="body-row">
+                        <td>{{ product?.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #expandedrow let-product>
+                    <tr class="expanded-row">
+                        <td>{{ product.name }} details</td>
+                    </tr>
+                </ng-template>
+                <ng-template #loadingbody>
+                    <tr class="loading-row">
+                        <td>Loading</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestLoadingRowsWithExpansionComponent {
+        // A lazy table holds undefined for the rows that have not arrived yet.
+        products = [{ id: '1', name: 'Loaded' }, undefined];
+    }
+
+    it('should use the loadingbody template for the rows that are not loaded yet', async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestLoadingRowsWithExpansionComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(TestLoadingRowsWithExpansionComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const rows = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody > tr'));
+
+        expect(rows.map((row) => row.className)).toEqual(['body-row', 'expanded-row', 'loading-row']);
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [TableModule],
+    template: `
+        <p-table [value]="value">
+            <ng-template #body let-row let-rowIndex="rowIndex">
+                <tr [pReorderableRow]="rowIndex">
+                    <td><span pReorderableRowHandle></span>{{ row.name }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+        <span class="unrelated">{{ unrelated() }}</span>
+    `
+})
+class TestReorderableRowPTSourceComponent {
+    value = [{ name: 'a' }, { name: 'b' }, { name: 'c' }];
+    unrelated = signal(0);
+    table = viewChild.required(Table);
+}
+
+describe('ReorderableRow and ReorderableRowHandle PassThrough source', () => {
+    const label = signal<string | undefined>('one');
+    let calls = 0;
+
+    beforeEach(() => {
+        label.set('one');
+        calls = 0;
+    });
+
+    afterEach(() => {
+        delete (globalThis as any).ngServerMode;
+    });
+
+    function create() {
+        const attrs = (key: string) => (label() ? { [key]: label() } : {});
+
+        TestBed.configureTestingModule({
+            imports: [TestReorderableRowPTSourceComponent],
+            providers: [
+                provideZonelessChangeDetection(),
+                provideOptimus({
+                    pt: {
+                        table: {
+                            reorderableRow: ({ instance }: any) => {
+                                calls++;
+
+                                return { 'data-row': instance.index(), ...attrs('data-row-label') };
+                            },
+                            reorderableRowHandle: () => {
+                                calls++;
+
+                                return { 'data-handle': 'handle', ...attrs('data-handle-label') };
+                            }
+                        }
+                    }
+                })
+            ]
+        });
+
+        const fixture = TestBed.createComponent(TestReorderableRowPTSourceComponent);
+        fixture.detectChanges();
+
+        return fixture;
+    }
+
+    const rowsOf = (fixture: ComponentFixture<unknown>) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody tr'));
+    const handleOf = (row: HTMLElement) => row.querySelector('[pReorderableRowHandle]') as HTMLElement;
+
+    function expectOwnAttributes(rows: HTMLElement[]) {
+        expect(rows.map((row) => row.getAttribute('data-row'))).toEqual(['0', '1', '2']);
+
+        for (const row of rows) {
+            expect(row.getAttribute('data-pc-section')).toBe('reorderablerow');
+            expect(row.hasAttribute('data-handle')).toBe(false);
+            expect(handleOf(row).getAttribute('data-pc-section')).toBe('reorderablerowhandle');
+            expect(handleOf(row).getAttribute('data-handle')).toBe('handle');
+            expect(handleOf(row).hasAttribute('data-row')).toBe(false);
+        }
+    }
+
+    it('should render the attributes on the server', () => {
+        (globalThis as any).ngServerMode = true;
+
+        expectOwnAttributes(rowsOf(create()));
+    });
+
+    it('should keep each attribute on its element after the rows are reordered', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+
+        const before = rowsOf(fixture);
+        expectOwnAttributes(before);
+
+        const table = fixture.componentInstance.table();
+        table.draggedRowIndex.set(0);
+        table.droppedRowIndex.set(3);
+        table.onRowDrop(new Event('drop'), before[2]);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const after = rowsOf(fixture);
+        expect(after.map((row) => row.textContent?.trim())).toEqual(['b', 'c', 'a']);
+        expect(after[2]).toBe(before[0]);
+        expectOwnAttributes(after);
+    });
+
+    it('should follow the signals the PassThrough functions read and remove a dropped attribute', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const row = rowsOf(fixture)[0];
+
+        for (const value of ['one', 'two', undefined]) {
+            label.set(value);
+            await fixture.whenStable();
+            expect(row.getAttribute('data-row-label')).toBe(value ?? null);
+            expect(handleOf(row).getAttribute('data-handle-label')).toBe(value ?? null);
+        }
+
+        expectOwnAttributes(rowsOf(fixture));
+    });
+
+    it('should not re-evaluate the PassThrough functions on an unrelated view check', async () => {
+        const fixture = create();
+        await fixture.whenStable();
+        const callsAfterInit = calls;
+
+        for (let i = 1; i <= 3; i++) {
+            fixture.componentInstance.unrelated.set(i);
+            await fixture.whenStable();
+        }
+
+        expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
+        expect(callsAfterInit).toBeGreaterThan(0);
+        expect(calls).toBe(callsAfterInit);
+    });
+});
+
+describe('Table keyboard range selection with a paginator', () => {
+    type Product = { id: number };
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table
+                [value]="products()"
+                [paginator]="paginator()"
+                [rows]="4"
+                [first]="first()"
+                [lazy]="lazy()"
+                [totalRecords]="6"
+                [selectionMode]="selectionMode()"
+                [dataKey]="dataKey()"
+                [compareSelectionBy]="compareSelectionBy()"
+                [rowSelectable]="rowSelectable()"
+                [stateKey]="stateKey()"
+                [filterDelay]="0"
+            >
+                <ng-template #body let-product let-rowIndex="rowIndex">
+                    <tr [pSelectableRow]="product" [pSelectableRowIndex]="rowIndexBound() ? rowIndex : undefined" [pSelectableRowDisabled]="product?.id === disabledId() || disabledIds().includes(product?.id)">
+                        <td>{{ product?.id }}</td>
+                        @if (withInput()) {
+                            <td><input /></td>
+                        }
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestPaginatedKeyboardSelectionComponent {
+        products = signal<(Product | undefined)[]>([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }]);
+        paginator = signal(true);
+        first = signal(0);
+        lazy = signal(false);
+        selectionMode = signal<'single' | 'multiple'>('multiple');
+        dataKey = signal<string | undefined>(undefined);
+        compareSelectionBy = signal<'equals' | 'deepEquals'>('deepEquals');
+        rowSelectable = signal<((row: { data: Product; index: number }) => boolean) | undefined>(undefined);
+        disabledId = signal<number | undefined>(undefined);
+        disabledIds = signal<number[]>([]);
+        rowIndexBound = signal(true);
+        stateKey = signal<string | undefined>(undefined);
+        withInput = signal(false);
+    }
+
+    let fixture: ComponentFixture<TestPaginatedKeyboardSelectionComponent>;
+    let table: Table;
+    let errors: unknown[];
+
+    const onError = (event: ErrorEvent) => {
+        errors.push(event.error);
+        event.preventDefault();
+    };
+
+    const render = async (setup?: (host: TestPaginatedKeyboardSelectionComponent) => void) => {
+        fixture = TestBed.createComponent(TestPaginatedKeyboardSelectionComponent);
+        setup?.(fixture.componentInstance);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        table = fixture.debugElement.query(By.directive(Table)).componentInstance;
+    };
+
+    const rows = (): HTMLTableRowElement[] => Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+
+    const row = (id: number) => rows().find((tr) => tr.textContent?.trim() === String(id))!;
+
+    const pressKey = (target: HTMLElement, init: KeyboardEventInit) => {
+        target.focus();
+        target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+    };
+
+    const selectedIds = () => table._selection().map((product: Product | undefined) => product?.id);
+
+    const highlightedIds = () => {
+        fixture.detectChanges();
+
+        return rows()
+            .filter((tr) => tr.classList.contains('p-datatable-row-selected'))
+            .map((tr) => Number(tr.textContent?.trim()));
+    };
+
+    beforeEach(async () => {
+        errors = [];
+        window.addEventListener('error', onError);
+
+        await TestBed.configureTestingModule({
+            imports: [TestPaginatedKeyboardSelectionComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+    });
+
+    afterEach(() => {
+        window.removeEventListener('error', onError);
+        sessionStorage.removeItem('table-keyboard-range-state');
+        expect(errors).toEqual([]);
+    });
+
+    it('should select from the focused row to the last row of the page on Ctrl+Shift+End', async () => {
+        await render();
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('should select rows with equal content once on Shift+click', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.products.set([{ id: 1 }, { id: 2 }, { id: 1 }]);
+        });
+
+        rows()[0].click();
+        rows()[2].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2]);
+
+        rows()[0].click();
+
+        expect(selectedIds()).toEqual([2]);
+    });
+
+    it('should select rows with equal content once on Ctrl+Shift+End', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.products.set([{ id: 1 }, { id: 2 }, { id: 1 }]);
+        });
+
+        pressKey(rows()[0], { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2]);
+    });
+
+    it('should select copies with equal content but the same row once on Ctrl+Shift+End when compareSelectionBy is equals', async () => {
+        const product = { id: 1 };
+        await render((host) => {
+            host.paginator.set(false);
+            host.compareSelectionBy.set('equals');
+            host.products.set([product, { id: 2 }, { id: 1 }, product]);
+        });
+
+        pressKey(rows()[0], { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2, 1]);
+        expect(table._selection()[0]).toBe(product);
+    });
+
+    it('should not select the rows above the focused row on Ctrl+Shift+End', async () => {
+        await render();
+
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([3, 4]);
+    });
+
+    it('should select from the first row of the page to the focused row on Ctrl+Shift+Home', async () => {
+        await render();
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 2, 3]);
+    });
+
+    it('should select from the selected row to the focused row on Shift+Space', async () => {
+        await render();
+
+        row(2).click();
+        pressKey(row(4), { code: 'Space', shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([2, 3, 4]);
+    });
+
+    it('should select only rows of the second page on Ctrl+Shift+End', async () => {
+        await render((host) => host.first.set(4));
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 6]);
+    });
+
+    it('should select only rows of the second page on Ctrl+Shift+Home', async () => {
+        await render((host) => host.first.set(4));
+
+        pressKey(row(6), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 6]);
+    });
+
+    it('should select only rows of the second page on Shift+Space', async () => {
+        await render((host) => host.first.set(4));
+
+        row(5).click();
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 6]);
+    });
+
+    it('should select only rows of the loaded page of a lazy table on Ctrl+Shift+End', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.first.set(4);
+            host.products.set([{ id: 5 }, { id: 6 }]);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 6]);
+    });
+
+    it('should skip rows rejected by rowSelectable', async () => {
+        await render((host) => host.rowSelectable.set(({ data }) => data.id !== 2));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 3]);
+    });
+
+    it('should pass the index of each row to rowSelectable', async () => {
+        await render((host) => host.rowSelectable.set(({ index }) => index !== 1));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 3]);
+    });
+
+    it('should pass the index of each row to rowSelectable on the second page', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowSelectable.set(({ index }) => index !== 4);
+        });
+
+        pressKey(row(6), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([6]);
+    });
+
+    it('should pass the index of each row to rowSelectable in a lazy table', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.first.set(4);
+            host.products.set([{ id: 5 }, { id: 6 }]);
+            host.rowSelectable.set(({ index }) => index !== 5);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([5]);
+    });
+
+    it('should clear the keyboard range of a lazy table on Shift+click', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.first.set(4);
+            host.products.set([{ id: 5 }, { id: 6 }]);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+        row(5).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([5]);
+    });
+
+    it('should start a new range on Shift+click after first and the lazy page change from code', async () => {
+        await render((host) => {
+            host.lazy.set(true);
+            host.products.set([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]);
+        });
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+
+        fixture.componentInstance.first.set(4);
+        fixture.componentInstance.products.set([{ id: 5 }, { id: 6 }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(6).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4, 6]);
+    });
+
+    it('should save the keyboard range to the table state', async () => {
+        await render((host) => host.stateKey.set('table-keyboard-range-state'));
+
+        pressKey(row(2), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        const state = JSON.parse(sessionStorage.getItem('table-keyboard-range-state') ?? '{}');
+        expect(state.selection?.map((product: Product) => product.id)).toEqual([2, 3, 4]);
+    });
+
+    it('should not select a range on Ctrl+Shift+End when the row index is not bound', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowIndexBound.set(false);
+        });
+
+        pressKey(row(5), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(document.activeElement).toBe(row(6));
+        expect(table._selection()).toBeFalsy();
+    });
+
+    it('should not select a range on Ctrl+Shift+Home when the row index is not bound', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowIndexBound.set(false);
+        });
+
+        pressKey(row(6), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(document.activeElement).toBe(row(5));
+        expect(table._selection()).toBeFalsy();
+    });
+
+    it('should only toggle the focused row on Shift+Space when the row index is not bound', async () => {
+        await render((host) => {
+            host.first.set(4);
+            host.rowIndexBound.set(false);
+        });
+
+        row(5).click();
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 6]);
+    });
+
+    it('should pass the index of each row to rowSelectable on Shift+click', async () => {
+        await render((host) => host.rowSelectable.set(({ index }) => index !== 1));
+
+        row(1).click();
+        row(3).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 3]);
+    });
+
+    it('should not add duplicates when the table has a dataKey', async () => {
+        await render((host) => host.dataKey.set('id'));
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('should mark the selected rows when selection is not bound', async () => {
+        await render();
+
+        pressKey(row(2), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(highlightedIds()).toEqual([2, 3, 4]);
+    });
+
+    it('should not select a range in single selection mode', async () => {
+        await render((host) => host.selectionMode.set('single'));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(table._selection()).toBeFalsy();
+    });
+
+    it('should not select a range from a disabled row on Ctrl+Shift+Home', async () => {
+        await render((host) => host.disabledId.set(3));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(table._selection()).toBeFalsy();
+    });
+
+    it('should not select a range from a disabled row on Shift+Space', async () => {
+        await render((host) => host.disabledId.set(3));
+
+        row(1).click();
+        pressKey(row(3), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([1]);
+    });
+
+    it('should move focus without selecting on Home and End', async () => {
+        await render();
+
+        pressKey(row(2), { code: 'End' });
+        expect(document.activeElement).toBe(row(4));
+
+        pressKey(row(4), { code: 'Home' });
+        expect(document.activeElement).toBe(row(1));
+        expect(table._selection()).toBeFalsy();
+    });
+
+    it('should clear the keyboard range of a filtered table on Shift+click', async () => {
+        await render();
+
+        table.filter([2, 4, 6], 'id', 'in');
+        await new Promise((resolve) => setTimeout(resolve));
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        pressKey(row(2), { code: 'End', ctrlKey: true, shiftKey: true });
+        expect(selectedIds()).toEqual([2, 4, 6]);
+
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([2]);
+    });
+
+    it('should skip unloaded rows of a lazy table without a paginator on Ctrl+Shift+End', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.lazy.set(true);
+            host.products.set([{ id: 1 }, { id: 2 }, undefined, undefined, undefined, undefined]);
+        });
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2]);
+    });
+
+    it('should find a selected copy of a row on Shift+Space when the table has a dataKey', async () => {
+        await render((host) => host.dataKey.set('id'));
+
+        table._selection.set([{ id: 2 }]);
+        table.updateSelectionKeys();
+        pressKey(row(4), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([2, 3, 4]);
+    });
+
+    it('should only emit onRowUnselect for selected rows of the range on Shift+click', async () => {
+        await render((host) => host.rowSelectable.set(({ data }) => data.id !== 2));
+        const unselected: (Product | undefined)[] = [];
+        table.onRowUnselect.subscribe((event) => unselected.push(event.data));
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+        row(3).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(unselected.map((product) => product?.id)).toEqual([1, 3]);
+        expect(selectedIds()).toEqual([3]);
+    });
+
+    it('should skip unloaded rows of a lazy table without a paginator when clearing the range on Shift+click', async () => {
+        await render((host) => {
+            host.paginator.set(false);
+            host.lazy.set(true);
+            host.products.set([{ id: 1 }, { id: 2 }, undefined, undefined, undefined, undefined]);
+        });
+        const unselected: (Product | undefined)[] = [];
+        table.onRowUnselect.subscribe((event) => unselected.push(event.data));
+
+        pressKey(row(1), { code: 'End', ctrlKey: true, shiftKey: true });
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(unselected.map((product) => product?.id)).toEqual([1, 2]);
+        expect(selectedIds()).toEqual([1, 2]);
+    });
+
+    it('should replace an existing selection on Ctrl+Shift+End when the table has a dataKey', async () => {
+        await render((host) => host.dataKey.set('id'));
+
+        row(1).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(highlightedIds()).toEqual([1]);
+
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(highlightedIds()).toEqual([3, 4]);
+    });
+
+    it('should keep the rows selected outside the range on Shift+Space', async () => {
+        await render((host) => host.paginator.set(false));
+
+        row(1).click();
+        row(5).click();
+        pressKey(row(3), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 3, 4, 5]);
+    });
+
+    it('should keep the rows selected on other pages on Shift+Space', async () => {
+        await render((host) => host.first.set(4));
+
+        row(5).click();
+        table.onPageChange({ first: 0, rows: 4 });
+        fixture.detectChanges();
+        row(1).click();
+        table.onPageChange({ first: 4, rows: 4 });
+        fixture.detectChanges();
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([5, 1, 6]);
+    });
+
+    it('should emit selectionChange and onRowSelect once on Shift+Space', async () => {
+        await render();
+        row(2).click();
+        const selectionChanges: unknown[] = [];
+        const rowSelects: unknown[] = [];
+        table.selectionChange.subscribe((selection) => selectionChanges.push(selection));
+        table.onRowSelect.subscribe((event) => rowSelects.push(event.data));
+
+        pressKey(row(4), { code: 'Space', shiftKey: true });
+
+        expect(selectionChanges.length).toBe(1);
+        expect(rowSelects.length).toBe(1);
+        expect(selectedIds()).toEqual([2, 3, 4]);
+    });
+
+    it('should start the range at the selected row when rows look alike on Shift+Space', async () => {
+        const products = [{ id: 1 }, { id: 2 }, { id: 1 }, { id: 3 }];
+        await render((host) => host.products.set(products));
+
+        table._selection.set([products[2]]);
+        pressKey(rows()[3], { code: 'Space', shiftKey: true });
+
+        expect(table._selection().length).toBe(2);
+        expect(table._selection()[0]).toBe(products[2]);
+        expect(table._selection()[1]).toBe(products[3]);
+    });
+
+    it('should not change the selection on Ctrl+Shift+End or Ctrl+Shift+Home in a row input', async () => {
+        await render((host) => host.withInput.set(true));
+        row(2).click();
+        row(3).click();
+        const input = row(4).querySelector('input')!;
+
+        const endNotPrevented = input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'End', ctrlKey: true, shiftKey: true }));
+        const homeNotPrevented = input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'Home', ctrlKey: true, shiftKey: true }));
+
+        expect(endNotPrevented).toBe(true);
+        expect(homeNotPrevented).toBe(true);
+        expect(selectedIds()).toEqual([2, 3]);
+    });
+
+    it('should start a new range on Shift+click after the table is filtered directly', async () => {
+        await render();
+        row(1).click();
+        row(3).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        expect(selectedIds()).toEqual([1, 2, 3]);
+
+        table._filters()['id'] = { value: [2, 4, 6], matchMode: 'in' };
+        table._filter();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(4).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    const tabIndexes = () => {
+        fixture.detectChanges();
+
+        return rows().map((tr) => tr.getAttribute('tabindex'));
+    };
+
+    it('should keep the start row reachable with Tab after Ctrl+Shift+End', async () => {
+        await render();
+
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([3, 4]);
+        expect(document.activeElement).toBe(row(4));
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1']);
+    });
+
+    it('should keep the start row reachable with Tab after Ctrl+Shift+Home', async () => {
+        await render();
+
+        pressKey(row(3), { code: 'Home', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 2, 3]);
+        expect(document.activeElement).toBe(row(1));
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1']);
+    });
+
+    it('should keep the first row reachable with Tab after a filter clears the anchor', async () => {
+        await render();
+
+        row(2).click();
+        table._filters()['id'] = { value: [2, 4, 6], matchMode: 'in' };
+        table._filter();
+
+        expect(tabIndexes()).toEqual(['0', '-1', '-1']);
+    });
+
+    it('should keep the Shift+click anchor when the value of a filtered table is refreshed', async () => {
+        await render();
+        table._filters()['id'] = { value: [1, 2, 3, 4], matchMode: 'in' };
+        table._filter();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(1).click();
+        fixture.componentInstance.products.set([...fixture.componentInstance.products()]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(4).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('should start a new range on Shift+click when a new value returns a filtered table to page 1', async () => {
+        await render();
+        table._filters()['id'] = { value: [1, 2, 3, 4, 5], matchMode: 'in' };
+        table._filter();
+        table.onPageChange({ first: 4, rows: 4 });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(5).click();
+        fixture.componentInstance.products.set([...fixture.componentInstance.products()]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([5, 2]);
+    });
+
+    it('should start a new range on Shift+click after clear() returns the table to page 1', async () => {
+        await render();
+        table.onPageChange({ first: 4, rows: 4 });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        row(5).click();
+        table.clear();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        row(2).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(selectedIds()).toEqual([5, 2]);
+    });
+
+    it('should start the range at the nearest selected row on the page on Shift+Space whatever the selection order', async () => {
+        for (const order of [
+            [0, 4],
+            [4, 0]
+        ]) {
+            await render((host) => {
+                host.products.set([1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id })));
+                host.first.set(4);
+            });
+            const products = fixture.componentInstance.products();
+            table._selection.set(order.map((index) => products[index]));
+
+            pressKey(row(8), { code: 'Space', shiftKey: true });
+
+            expect([...selectedIds()].sort((a, b) => <number>a - <number>b)).toEqual([1, 5, 6, 7, 8]);
+            fixture.destroy();
+        }
+    });
+
+    it('should start the range at the nearer end of the selection on Shift+Space', async () => {
+        await render((host) => host.paginator.set(false));
+        const products = fixture.componentInstance.products();
+        table._selection.set([products[0], products[3]]);
+
+        pressKey(row(6), { code: 'Space', shiftKey: true });
+
+        expect(selectedIds()).toEqual([1, 4, 5, 6]);
+    });
+
+    it('should toggle the focused row on Shift+Space when its row index is not bound after an indexed click', async () => {
+        await render();
+
+        row(1).click();
+        fixture.componentInstance.rowIndexBound.set(false);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        pressKey(row(3), { code: 'Space', shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 3]);
+    });
+
+    it('should keep every row reachable with Tab after a click when the row index is not bound', async () => {
+        for (const mode of ['single', 'multiple'] as const) {
+            await render((host) => {
+                host.selectionMode.set(mode);
+                host.rowIndexBound.set(false);
+            });
+
+            row(2).click();
+
+            expect(tabIndexes()).toEqual(['0', '0', '0', '0']);
+            fixture.destroy();
+        }
+    });
+
+    it('should keep the start row reachable with Tab after End, ArrowUp and Ctrl+Shift+End', async () => {
+        await render((host) => host.paginator.set(false));
+
+        pressKey(row(3), { code: 'End' });
+        pressKey(row(6), { code: 'ArrowUp' });
+        pressKey(row(5), { code: 'ArrowUp' });
+        pressKey(row(4), { code: 'ArrowUp' });
+        expect(document.activeElement).toBe(row(3));
+        pressKey(row(3), { code: 'End', ctrlKey: true, shiftKey: true });
+
+        expect(selectedIds()).toEqual([3, 4, 5, 6]);
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1', '-1', '-1']);
+    });
+
+    it('should keep the first enabled row reachable with Tab after a filter clears the anchor', async () => {
+        await render((host) => host.disabledId.set(1));
+
+        row(2).click();
+        table._filters()['id'] = { value: [1, 2, 3, 4], matchMode: 'in' };
+        table._filter();
+
+        expect(tabIndexes()).toEqual(['-1', '0', '-1', '-1']);
+        pressKey(row(2), { code: 'ArrowDown' });
+        expect(document.activeElement).toBe(row(3));
+    });
+
+    it('should keep the first enabled row reachable with Tab after several disabled rows when a filter clears the anchor', async () => {
+        await render((host) => host.disabledIds.set([1, 2]));
+
+        row(3).click();
+        table.filters['id'] = { value: [1, 2, 3, 4], matchMode: 'in' };
+        table._filter();
+
+        expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1']);
+    });
+
+    it('should keep the first row reachable with Tab when the anchor row is removed', async () => {
+        await render((host) => host.paginator.set(false));
+
+        row(1).click();
+        row(6).click();
+        const products = fixture.componentInstance.products();
+        fixture.componentInstance.products.set(products.slice(0, 5));
+        table._selection.set([products[0]]);
+
+        expect(tabIndexes()).toEqual(['0', '-1', '-1', '-1', '-1']);
+    });
+
+    it('should start a range on Shift+Space in a lazy table whose data has unloaded slots', async () => {
+        const products: (Product | undefined)[] = new Array(6);
+        products[0] = { id: 1 };
+        products[1] = { id: 2 };
+        await render((host) => {
+            host.lazy.set(true);
+            host.paginator.set(false);
+            host.products.set(products);
+        });
+        table._selection.set([products[0]]);
+
+        pressKey(row(2), { code: 'Space', shiftKey: true });
+
+        expect(errors).toEqual([]);
+        expect(selectedIds()).toEqual([1, 2]);
     });
 });

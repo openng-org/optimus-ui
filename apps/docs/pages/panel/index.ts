@@ -16,7 +16,6 @@ import { Component } from '@angular/core';
         themeDocs="panel"
         [ptDocs]="ptComponent"
     ></app-doc>`,
-    standalone: true,
     imports: [AppDoc]
 })
 export class PanelDemo {

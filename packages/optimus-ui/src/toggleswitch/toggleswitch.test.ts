@@ -5,6 +5,10 @@ import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } 
 import { By } from '@angular/platform-browser';
 
 import { CommonModule } from '@angular/common';
+import Aura from '@openng/optimus-ui-themes/aura';
+import Lara from '@openng/optimus-ui-themes/lara';
+import Material from '@openng/optimus-ui-themes/material';
+import Nora from '@openng/optimus-ui-themes/nora';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -57,9 +61,40 @@ describe('ToggleSwitch', () => {
             expect(component.tabindex()).toBe(5);
         });
 
-        it('should handle size input', () => {
-            expect(component.size).toBeDefined();
-            expect(typeof component.size).toBe('function');
+        it('should apply only the classes for the current size', async () => {
+            const host = fixture.nativeElement as HTMLElement;
+
+            const expectSizeClasses = (small: boolean, large: boolean) => {
+                expect(host.classList.contains('p-toggleswitch-sm')).toBe(small);
+                expect(host.classList.contains('p-inputfield-sm')).toBe(small);
+                expect(host.classList.contains('p-toggleswitch-lg')).toBe(large);
+                expect(host.classList.contains('p-inputfield-lg')).toBe(large);
+
+                for (const element of [host, ...host.querySelectorAll('.p-toggleswitch-slider, .p-toggleswitch-handle')]) {
+                    const dataP = element.getAttribute('data-p')?.split(' ') ?? [];
+                    expect(dataP.includes('small')).toBe(small);
+                    expect(dataP.includes('large')).toBe(large);
+                }
+            };
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(false, false);
+
+            fixture.componentRef.setInput('size', 'small');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(true, false);
+
+            fixture.componentRef.setInput('size', 'large');
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(false, true);
+
+            fixture.componentRef.setInput('size', undefined);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expectSizeClasses(false, false);
         });
     });
 
@@ -847,7 +882,6 @@ class TestNamedToggleSwitchComponent {
 // ToggleSwitch pTemplate component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [ToggleSwitch, FormsModule, SharedModule],
     template: `
         <p-toggleswitch [(ngModel)]="checked">
@@ -868,7 +902,6 @@ class TestToggleSwitchPTemplateComponent {
 // ToggleSwitch #template reference component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [ToggleSwitch, FormsModule, SharedModule],
     template: `
         <p-toggleswitch [(ngModel)]="checked">
@@ -885,6 +918,72 @@ class TestToggleSwitchPTemplateComponent {
 class TestToggleSwitchRefTemplateComponent {
     checked: boolean = false;
 }
+
+describe('ToggleSwitch size geometry', () => {
+    it.each([
+        { name: 'Aura', preset: Aura },
+        { name: 'Lara', preset: Lara },
+        { name: 'Material', preset: Material },
+        { name: 'Nora', preset: Nora }
+    ])('should render distinct sizes and correctly positioned handles in $name', async ({ name, preset }) => {
+        await TestBed.configureTestingModule({
+            imports: [ToggleSwitch],
+            providers: [provideZonelessChangeDetection(), provideOptimus({ theme: { preset } })]
+        }).compileComponents();
+
+        const measure = async (size: 'small' | 'large' | undefined, checked: boolean) => {
+            const fixture = TestBed.createComponent(ToggleSwitch);
+            fixture.componentRef.setInput('size', size);
+            fixture.componentInstance.writeModelValue(checked);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const root = fixture.nativeElement as HTMLElement;
+            const handle = root.querySelector<HTMLElement>('.p-toggleswitch-handle')!;
+            const rootRect = root.getBoundingClientRect();
+            const handleRect = handle.getBoundingClientRect();
+
+            return {
+                width: rootRect.width,
+                height: rootRect.height,
+                handleWidth: handleRect.width,
+                handleHeight: handleRect.height,
+                startGap: handleRect.left - rootRect.left,
+                endGap: rootRect.right - handleRect.right,
+                centerOffset: handleRect.top + handleRect.height / 2 - (rootRect.top + rootRect.height / 2)
+            };
+        };
+
+        const small = await measure('small', false);
+        const normal = await measure(undefined, false);
+        const large = await measure('large', false);
+
+        for (const dimension of ['width', 'height', 'handleWidth', 'handleHeight'] as const) {
+            expect(small[dimension]).toBeGreaterThan(0);
+            expect(small[dimension]).toBeLessThan(normal[dimension]);
+            expect(normal[dimension]).toBeLessThan(large[dimension]);
+        }
+
+        for (const [size, unchecked] of [
+            ['small', small],
+            [undefined, normal],
+            ['large', large]
+        ] as const) {
+            const checked = await measure(size, true);
+
+            expect(unchecked.centerOffset).toBeCloseTo(0);
+            expect(checked.centerOffset).toBeCloseTo(0);
+            expect(checked.endGap).toBeCloseTo(unchecked.startGap);
+            expect(checked.startGap).toBeGreaterThan(unchecked.startGap);
+
+            if (name === 'Material') {
+                expect(unchecked.handleHeight).toBeGreaterThan(unchecked.height);
+            } else {
+                expect(unchecked.handleHeight).toBeLessThan(unchecked.height);
+            }
+        }
+    });
+});
 
 describe('ToggleSwitch pTemplate Tests', () => {
     let component: TestToggleSwitchPTemplateComponent;
@@ -1082,7 +1181,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 1: Simple string classes', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1122,7 +1220,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 2: Objects with class, style, and attributes', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1189,7 +1286,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 3: Mixed object and string values', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1242,7 +1338,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 4: Use variables from instance', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [disabled]="disabled" [pt]="pt"></p-toggleswitch>`
         })
@@ -1301,7 +1396,6 @@ describe('PassThrough (PT) Tests', () => {
     describe('Case 5: Event binding', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [ToggleSwitch, FormsModule],
             template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
         })
@@ -1345,7 +1439,6 @@ describe('PassThrough (PT) Tests', () => {
         it('should apply inline string PT', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked" [pt]="{ root: 'INLINE_ROOT_CLASS' }"></p-toggleswitch>`
             })
@@ -1370,7 +1463,6 @@ describe('PassThrough (PT) Tests', () => {
         it('should apply inline object PT', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked" [pt]="{ root: { class: 'INLINE_OBJECT_CLASS', style: { border: '2px solid red' } } }"></p-toggleswitch>`
             })
@@ -1398,7 +1490,6 @@ describe('PassThrough (PT) Tests', () => {
         it('should apply global PT configuration', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked1"></p-toggleswitch><p-toggleswitch [(ngModel)]="checked2"></p-toggleswitch>`
             })
@@ -1459,7 +1550,6 @@ describe('PassThrough (PT) Tests', () => {
 
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ToggleSwitch, FormsModule],
                 template: `<p-toggleswitch [(ngModel)]="checked" [pt]="pt"></p-toggleswitch>`
             })
@@ -1543,7 +1633,6 @@ describe('PassThrough (PT) Tests', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [ToggleSwitch, PrimeTemplate],
     template: `
         <p-toggleswitch>

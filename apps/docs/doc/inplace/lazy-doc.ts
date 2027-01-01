@@ -8,7 +8,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'lazy-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCodeModule, InplaceModule, TableModule],
     template: `
         <app-docsectiontext>

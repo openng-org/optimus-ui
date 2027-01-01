@@ -5,7 +5,6 @@ import { AccordionModule } from '@openng/optimus-ui/accordion';
 
 @Component({
     selector: 'accordion-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, AccordionModule],
     template: `
         <app-docptviewer [docs]="docs">

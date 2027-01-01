@@ -4,7 +4,6 @@ import { AppDocSectionText } from '@/components/doc/app.docsectiontext';
 
 @Component({
     selector: 'responsive-doc',
-    standalone: true,
     imports: [AppCode, AppDocSectionText],
     template: ` <app-docsectiontext>
             <p>It is the option used to determine in which mode it should appear according to the given <i>media</i> or <i>breakpoint</i>.</p>

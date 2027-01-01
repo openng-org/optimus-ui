@@ -6,7 +6,6 @@ import { GalleriaModule } from '@openng/optimus-ui/galleria';
 
 @Component({
     selector: 'galleria-pt-viewer',
-    standalone: true,
     imports: [CommonModule, AppDocPtViewer, GalleriaModule],
     template: `
         <app-docptviewer [docs]="docs">

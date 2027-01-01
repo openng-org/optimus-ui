@@ -21,7 +21,6 @@ class StyleTestStyle extends BaseStyle {
 
 @Component({
     selector: 'p-styletest',
-    standalone: true,
     template: '<ng-content />',
     providers: [StyleTestStyle, { provide: PARENT_INSTANCE, useExisting: StyleTest }],
     host: {
@@ -36,7 +35,6 @@ class StyleTest extends BaseComponent {
 
 @Component({
     selector: 'p-styletest-part',
-    standalone: true,
     template: ''
 })
 class StyleTestPart extends BaseComponent {
@@ -44,7 +42,6 @@ class StyleTestPart extends BaseComponent {
 }
 
 @Component({
-    standalone: true,
     imports: [StyleTest, StyleTestPart],
     template: `
         <p-styletest>
@@ -59,7 +56,6 @@ const otherDocument = document.implementation.createHTMLDocument();
 // Renders the component into another document, like another application in the same realm (e.g. SSR). Only the
 // component's own style uses the provided `UseStyle`; the base styles come from root services and stay in `document`.
 @Component({
-    standalone: true,
     imports: [StyleTest],
     template: '<p-styletest />',
     providers: [{ provide: DOCUMENT, useValue: otherDocument }, UseStyle]

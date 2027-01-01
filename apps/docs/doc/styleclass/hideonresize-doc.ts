@@ -6,7 +6,6 @@ import { StyleClassModule } from '@openng/optimus-ui/styleclass';
 
 @Component({
     selector: 'hideonresize-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode, StyleClassModule, ButtonModule],
     template: `
         <app-docsectiontext>

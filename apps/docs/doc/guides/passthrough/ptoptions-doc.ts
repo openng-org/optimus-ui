@@ -5,7 +5,6 @@ import { Component } from '@angular/core';
 
 @Component({
     selector: 'ptoptions-doc',
-    standalone: true,
     imports: [AppDocSectionText, AppCode],
     template: `
         <app-docsectiontext>
@@ -64,7 +63,6 @@ import { Panel, PanelModule, PanelPassThrough } from '@openng/optimus-ui/panel';
             Content
         </p-panel>
     \`,
-    standalone: true,
     imports: [PanelModule]
 })
 export class PanelPtDemo {
@@ -92,7 +90,6 @@ import { Panel, PanelModule, PanelPassThrough } from '@openng/optimus-ui/panel';
             Content
         </p-panel>
     \`,
-    standalone: true,
     imports: [PanelModule]
 })
 export class PanelPtDemo {
@@ -120,7 +117,6 @@ import { Panel, PanelModule, PanelPassThrough } from '@openng/optimus-ui/panel';
             Content
         </p-panel>
     \`,
-    standalone: true,
     imports: [PanelModule]
 })
 export class PanelPtDemo {
@@ -146,7 +142,6 @@ import { Panel, PanelModule, PanelPassThrough } from '@openng/optimus-ui/panel';
             Content
         </p-panel>
     \`,
-    standalone: true,
     imports: [PanelModule]
 })
 export class PanelPtDemo {
