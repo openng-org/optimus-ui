@@ -2601,6 +2601,74 @@ describe('InputMaskDirective', () => {
             expect(fixture.componentInstance.value).toBe('12/34');
         });
 
+        it.each([
+            ['99/99?/99', '12/34', 'blur'],
+            ['99/99', null, 'blur'],
+            ['99/99?/99', '12/34', 'Enter'],
+            ['99/99', null, 'Enter']
+        ] as const)('should keep the model of mask %s (%s) with keepBuffer when slotChar changes after %s', async (mask, value, leave) => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = mask;
+            fixture.componentInstance.value = value;
+            fixture.componentInstance.keepBuffer = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            if (leave === 'blur') {
+                inputEl.blur();
+            } else {
+                directive.onInputKeydown(new KeyboardEvent('keydown', { keyCode: 13 }));
+            }
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.value).toBe(value);
+        });
+
+        it('should keep an untouched partial value when characterPattern changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99/99';
+            fixture.componentInstance.value = '12/__';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            expect(inputEl.value).toBe('12/__');
+
+            fixture.componentInstance.characterPattern = '[A-Z]';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/__');
+            expect(fixture.componentInstance.value).toBe('12/__');
+        });
+
+        it('should rewrite the placeholders of an untouched partial value when slotChar changes', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99/99';
+            fixture.componentInstance.value = '12/__';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##');
+            expect(fixture.componentInstance.value).toBe('12/##');
+            expect(directive.getUnmaskedValue()).toBe('12');
+        });
+
         it('should not write placeholders into the model when slotChar changes after the model is set on a focused input', async () => {
             const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
             fixture.componentInstance.mask = '99/99?/99';

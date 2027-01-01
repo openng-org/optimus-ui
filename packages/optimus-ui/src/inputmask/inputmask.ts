@@ -331,7 +331,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             if (this.tests()[i]) {
                 const placeholder = i < valueBefore.length && c === previousDefaultBuffer?.charAt(i);
                 hadPlaceholders ||= placeholder;
-                const typed = i < valueBefore.length && !(mayHavePlaceholders && placeholder);
+                const typed = i < valueBefore.length && !(placeholder && (mayHavePlaceholders || !this.tests()[i].test(c)));
                 if (typed && this.tests()[i].test(c)) {
                     buffer[i] = c;
                     lastMatch = i;
@@ -349,7 +349,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
 
         if (this.keepBuffer()) {
             this.inputElement.value = buffer.join('').substring(0, valueBefore.length);
-        } else if (!focused && !completed && (this.autoClear() || buffer.join('') === this.defaultBuffer())) {
+        } else if (!focused && !completed && dropped && (this.autoClear() || buffer.join('') === this.defaultBuffer())) {
             this.inputElement.value = '';
             this.clearBuffer(0, this.len() as number);
         } else {
@@ -364,7 +364,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         if (this.inputElement.value !== valueBefore) {
-            if (focused && !dropped && (!hadPlaceholders || valueBefore === this.undispatchedText)) {
+            if (!dropped && (valueBefore === this.undispatchedText || (focused && !hadPlaceholders))) {
                 this.undispatchedText = this.inputElement.value;
             } else {
                 this.dispatchInputEvent();
@@ -409,10 +409,10 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         this.focused.set(false);
-        this.undispatchedText = null;
 
         // Validate/finalize value on blur (clear incomplete if autoClear)
         if (!this.keepBuffer()) {
+            this.undispatchedText = null;
             const valueBefore = this.inputElement.value;
             this.checkVal();
 
