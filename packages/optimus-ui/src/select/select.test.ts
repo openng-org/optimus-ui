@@ -4672,3 +4672,89 @@ describe('Select outside click during the enter animation', () => {
         expect(second.overlayVisible).toBe(true);
     });
 });
+
+describe('Select editable typing', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Select, FormsModule],
+        template: `<p-select [editable]="true" [options]="options" [(ngModel)]="value" />`
+    })
+    class TestEditableSelectComponent {
+        options = ['New York', 'Rome', 'London'];
+        value: string | null = null;
+    }
+
+    let fixture: ComponentFixture<TestEditableSelectComponent>;
+    let select: Select;
+    let input: HTMLInputElement;
+
+    const settle = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const type = async (text: string) => {
+        for (const char of text) {
+            input.value += char;
+            input.dispatchEvent(new InputEvent('input', { bubbles: true, data: char }));
+            await settle();
+        }
+    };
+
+    const press = async (code: string) => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+        await settle();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestEditableSelectComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestEditableSelectComponent);
+        await settle();
+        select = fixture.debugElement.query(By.directive(Select)).componentInstance;
+        input = fixture.nativeElement.querySelector('input');
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    // The first option used to get the focus at every other letter, so both an odd and an even number of letters matter.
+    it.each([
+        { key: 'Tab', text: 'Z' },
+        { key: 'Tab', text: 'Ze' },
+        { key: 'Tab', text: 'Zet' },
+        { key: 'Tab', text: 'NewDown' },
+        { key: 'Enter', text: 'Z' },
+        { key: 'Enter', text: 'Ze' },
+        { key: 'Enter', text: 'Zet' },
+        { key: 'Enter', text: 'NewDown' }
+    ])('should keep "$text" on $key when no option begins with it', async ({ key, text }) => {
+        await type(text);
+        expect(select.overlayVisible).toBe(true);
+        expect(select.focusedOptionIndex()).toBe(-1);
+
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBe(text);
+        expect(input.value).toBe(text);
+    });
+
+    it('should still focus the option that begins with the typed text', async () => {
+        await type('Lo');
+
+        expect(select.focusedOptionIndex()).toBe(2);
+    });
+
+    it('should still select an option that was focused with the arrow keys', async () => {
+        await type('Z');
+        await press('ArrowDown');
+        await press('Enter');
+
+        expect(fixture.componentInstance.value).toBe('New York');
+    });
+});

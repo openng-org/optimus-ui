@@ -1915,7 +1915,8 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
             matched = true;
         }
 
-        if (optionIndex === -1 && this.focusedOptionIndex() === -1) {
+        // Tab and Enter select the focused option, which would replace a typed text that matches no option.
+        if (!this.editable && optionIndex === -1 && this.focusedOptionIndex() === -1) {
             optionIndex = this.findFirstFocusedOptionIndex();
         }
 
