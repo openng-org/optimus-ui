@@ -1832,6 +1832,26 @@ describe('ContextMenu runtime trigger changes', () => {
     });
 });
 
+describe('ContextMenu created dynamically', () => {
+    it('should bind the trigger listener when the target is first set after init', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideZonelessChangeDetection()]
+        });
+
+        const fixture = TestBed.createComponent(ContextMenu);
+        await fixture.whenStable();
+        const show = vi.spyOn(fixture.componentInstance, 'show').mockImplementation(() => {});
+        const target = document.createElement('div');
+
+        fixture.componentRef.setInput('target', target);
+        await fixture.whenStable();
+        target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+
+        expect(show).toHaveBeenCalledTimes(1);
+        fixture.destroy();
+    });
+});
+
 describe('ContextMenu timers on destroy', () => {
     let fixture: ComponentFixture<TestTriggerChangeContextMenuComponent>;
     let contextMenu: ContextMenu;

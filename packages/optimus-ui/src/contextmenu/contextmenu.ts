@@ -639,6 +639,8 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     hideCallback: any;
 
+    initialized: boolean | undefined;
+
     private matchMediaListener: (() => void) | null;
 
     private query: MediaQueryList;
@@ -682,12 +684,11 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.id = this.id || uuid('pn_id_');
         this.bindMatchMediaListener();
         this.bindTriggerEventListener();
+        this.initialized = true;
     }
 
     onChanges(changes: SimpleChanges) {
-        const triggerChanges = [changes.target, changes.global, changes.triggerEvent].filter(Boolean);
-
-        if (triggerChanges.some((change) => !change.firstChange)) {
+        if (this.initialized && (changes.target || changes.global || changes.triggerEvent)) {
             this.unbindTriggerEventListener();
             this.bindTriggerEventListener();
         }
