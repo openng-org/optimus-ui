@@ -776,6 +776,39 @@ describe('Tooltip', () => {
 
             expect(activate).toHaveBeenCalledTimes(1);
         });
+
+        it('should remove a tooltip appended to an element when new options leave appendTo out', async () => {
+            const host = document.createElement('div');
+            document.body.appendChild(host);
+
+            try {
+                await update({ options: { tooltipLabel: 'All products', appendTo: host } });
+                tooltipDirective.show();
+
+                expect(host.querySelector('.p-tooltip')).toBeTruthy();
+
+                await update({ options: { tooltipLabel: 'Orders' } });
+
+                expect(host.querySelector('.p-tooltip')).toBeNull();
+                expect(tooltipDirective.container).toBeFalsy();
+            } finally {
+                host.remove();
+            }
+        });
+
+        it('should fall back to the input event when new options set tooltipEvent to undefined', async () => {
+            await update({ event: 'focus', options: { tooltipLabel: 'Orders', tooltipEvent: undefined } });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).not.toHaveBeenCalled();
+
+            button.dispatchEvent(new FocusEvent('focus'));
+
+            expect(tooltipDirective.getOption('tooltipEvent')).toBe('focus');
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('Edge Cases and Cleanup', () => {

@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { booleanAttribute, computed, Directive, effect, ElementRef, inject, InjectionToken, input, Input, NgModule, NgZone, numberAttribute, SimpleChanges, TemplateRef, ViewContainerRef } from '@angular/core';
-import { appendChild, createElement, fadeIn, findSingle, getOuterHeight, getOuterWidth, getViewport, getWindowScrollLeft, getWindowScrollTop, hasClass, removeChild, uuid } from '@openng/optimus-ui-utils';
+import { appendChild, createElement, fadeIn, findSingle, getOuterHeight, getOuterWidth, getViewport, getWindowScrollLeft, getWindowScrollTop, hasClass, uuid } from '@openng/optimus-ui-utils';
 import { TooltipOptions } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BindModule } from '@openng/optimus-ui/bind';
@@ -378,7 +378,8 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         }
 
         if (simpleChange.tooltipOptions) {
-            this._tooltipOptions = { ...this.defaultOptions, ...this.inputOptions, ...simpleChange.tooltipOptions.currentValue };
+            const tooltipOptions = Object.fromEntries(Object.entries(simpleChange.tooltipOptions.currentValue ?? {}).filter(([, value]) => value !== undefined));
+            this._tooltipOptions = { ...this.defaultOptions, ...this.inputOptions, ...tooltipOptions };
             this.deactivate();
 
             if (this.active) {
@@ -866,11 +867,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     remove() {
-        if (this.container && this.container.parentElement) {
-            if (this.getOption('appendTo') === 'body') document.body.removeChild(this.container);
-            else if (this.getOption('appendTo') === 'target') this.el.nativeElement.removeChild(this.container);
-            else removeChild(this.getOption('appendTo'), this.container);
-        }
+        this.container?.parentElement?.removeChild(this.container);
 
         this.unbindDocumentResizeListener();
         this.unbindScrollListener();
