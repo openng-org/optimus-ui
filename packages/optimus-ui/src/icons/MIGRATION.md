@@ -17,3 +17,15 @@
     ```
 
     This depends on how each member is used, so it is not suited to an automated codemod.
+
+- **Removed**: `pathId` field of the 29 icons that draw a clip path, such as `SpinnerIcon`, `SearchIcon` and `TrashIcon` (it held `url(#<id>)` and was also bound as the `<clipPath>` id, so the reference never matched; each icon now keeps the raw id in a protected `clipId` field).
+
+    **Before**
+
+    ```ts
+    const clipPathUrl = icon.pathId;
+    ```
+
+    **After**
+
+    Delete the usage; there is no direct replacement. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
