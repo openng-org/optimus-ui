@@ -371,7 +371,7 @@ export class ButtonDirective extends BaseComponent {
             source: () => ({ value: value(), buttonProps: this.buttonProps() }),
             computation: (source, previous) => {
                 const buttonProps = source.buttonProps;
-                const fromButtonProps = !!buttonProps && typeof buttonProps === 'object' && key in buttonProps;
+                const fromButtonProps = !!buttonProps && typeof buttonProps === 'object' && buttonProps[key] !== undefined;
 
                 if (!previous) {
                     return fromButtonProps ? buttonProps[key] : source.value;
@@ -413,12 +413,21 @@ export class ButtonDirective extends BaseComponent {
     </svg>`;
 
     onAfterViewInit() {
+        const generatedClasses = this.htmlElement.getAttribute('data-p-generated-classes');
+
+        if (isPlatformBrowser(this.platformId) && generatedClasses !== null) {
+            this._styleClasses = generatedClasses.split(' ').filter(Boolean);
+            this.htmlElement.removeAttribute('data-p-generated-classes');
+        }
+
         this.setStyleClass();
 
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
             this.createLabel();
             this.initialized.set(true);
+        } else {
+            this.htmlElement.setAttribute('data-p-generated-classes', this._styleClasses.join(' '));
         }
     }
 
@@ -576,7 +585,7 @@ export class ButtonDirective extends BaseComponent {
             return [];
         }
 
-        return ['p-button-icon', this._label() ? `p-button-icon-${this._iconPos()}` : '', ...this.getIconClass().split(' ')].filter(Boolean);
+        return ['p-button-icon', this._label() ? `p-button-icon-${this._iconPos()}` : '', ...this.getIconClass().split(/[ \t\n\f\r]+/)].filter(Boolean);
     }
 
     getIconClass() {
