@@ -11,6 +11,7 @@ import {
     EventEmitter,
     HostListener,
     inject,
+    Injector,
     Injectable,
     InjectionToken,
     Input,
@@ -2039,6 +2040,41 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         return resolveFieldData(node, this.dataKey) || resolveFieldData(node?.data, this.dataKey);
     }
 
+    isRowChecked(rowNode: any) {
+        return this.selectionKeys ? this.isNodeSelected(rowNode.node) : !!this.isSelected(rowNode.node);
+    }
+
+    readonly rowCheckboxes = new Set<TTCheckbox>();
+
+    toggleRowCheckboxFromKeyboard(originalEvent: KeyboardEvent, rowNode: any) {
+        const row = originalEvent.currentTarget;
+        let disabled = false;
+        for (const checkbox of this.rowCheckboxes) {
+            if (checkbox.rowNode?.node !== rowNode.node) {
+                continue;
+            }
+            if (!checkbox.disabled && checkbox.el.nativeElement.closest('tr') === row) {
+                this.toggleRowCheckbox(originalEvent, rowNode);
+                return;
+            }
+            if (checkbox.disabled) {
+                disabled = true;
+            }
+        }
+
+        if (!disabled) {
+            this.toggleRowCheckbox(originalEvent, rowNode);
+        }
+    }
+
+    toggleRowCheckbox(originalEvent: Event, rowNode: any) {
+        if (this.selectionKeys) {
+            this.toggleCheckbox({ originalEvent, rowNode, check: !this.isNodeSelected(rowNode.node) });
+        } else {
+            this.toggleNodeWithCheckbox({ originalEvent, rowNode });
+        }
+    }
+
     toggleCheckbox(event) {
         let { rowNode, check, originalEvent } = event;
         let node = rowNode.node;
@@ -3173,11 +3209,13 @@ export class TTReorderableColumn extends BaseComponent {
     standalone: false,
     host: {
         '[class]': 'cx("row")',
-        '[attr.aria-selected]': 'selected'
+        '[attr.aria-selected]': 'tt.selectionMode === "checkbox" ? tt.isRowChecked(rowNode) : selected'
     },
     providers: [TreeTableStyle]
 })
 export class TTSelectableRow extends BaseComponent {
+    private rowInjector = inject(Injector);
+
     @Input('ttSelectableRow') rowNode: any;
 
     @Input({ transform: booleanAttribute }) ttSelectableRowDisabled: boolean | undefined;
@@ -3236,12 +3274,14 @@ export class TTSelectableRow extends BaseComponent {
         }
     }
 
-    onEnterKey(event) {
+    onEnterKey(event: KeyboardEvent) {
         if (this.tt.selectionMode === 'checkbox') {
-            this.tt.toggleNodeWithCheckbox({
-                originalEvent: event,
-                rowNode: this.rowNode
-            });
+            if (this.rowInjector.get(TTRow, null, { self: true }) || !this.isEnabled() || event.target !== event.currentTarget) {
+                return;
+            }
+            if (!event.repeat) {
+                this.tt.toggleRowCheckboxFromKeyboard(event, this.rowNode);
+            }
         } else {
             this.onClick(event);
         }
@@ -3387,7 +3427,7 @@ export class TTContextMenuRow extends BaseComponent {
             [disabled]="disabled"
             [indeterminate]="partialChecked"
             [styleClass]="cx('pcNodeCheckbox')"
-            [tabIndex]="-1"
+            [tabindex]="-1"
             [unstyled]="unstyled()"
         >
             @if (tt.checkboxIconTemplate || tt._checkboxIconTemplate) {
@@ -3437,6 +3477,7 @@ export class TTCheckbox extends BaseComponent {
     }
 
     onInit() {
+        this.tt.rowCheckboxes.add(this);
         if (this.tt.selectionKeys) {
             this.checked = this.tt.isNodeSelected(this.rowNode.node);
             this.partialChecked = this.tt.isNodePartialSelected(this.rowNode.node);
@@ -3449,19 +3490,7 @@ export class TTCheckbox extends BaseComponent {
 
     onClick(event: Event) {
         if (!this.disabled) {
-            if (this.tt.selectionKeys) {
-                const _check = !this.checked;
-                this.tt.toggleCheckbox({
-                    originalEvent: event,
-                    check: _check,
-                    rowNode: this.rowNode
-                });
-            } else {
-                this.tt.toggleNodeWithCheckbox({
-                    originalEvent: event,
-                    rowNode: this.rowNode
-                });
-            }
+            this.tt.toggleRowCheckbox(event, this.rowNode);
         }
         clearSelection();
     }
@@ -3475,6 +3504,7 @@ export class TTCheckbox extends BaseComponent {
     }
 
     onDestroy() {
+        this.tt.rowCheckboxes.delete(this);
         if (this.subscription) {
             this.subscription.unsubscribe();
         }
@@ -3824,12 +3854,15 @@ export class TreeTableCellEditor extends BaseComponent {
         '[tabindex]': "'0'",
         '[attr.aria-expanded]': 'expanded',
         '[attr.aria-level]': 'level',
+        '[attr.aria-selected]': 'tt.selectionMode === "checkbox" ? tt.isRowChecked(rowNode) : selectableRow?.selected',
         role: 'row'
     },
     providers: [TreeTableStyle],
     hostDirectives: [Bind]
 })
 export class TTRow extends BaseComponent {
+    selectableRow = inject(TTSelectableRow, { optional: true, self: true });
+
     hostName = 'TreeTable';
 
     bindDirectiveInstance = inject(Bind, { self: true });
@@ -3867,6 +3900,11 @@ export class TTRow extends BaseComponent {
     @HostListener('keydown', ['$event'])
     onKeyDown(event: KeyboardEvent) {
         switch (event.code) {
+            case 'Enter':
+            case 'Space':
+                this.onEnterKey(event);
+                break;
+
             case 'ArrowDown':
                 this.onArrowDownKey(event);
                 break;
@@ -3897,6 +3935,17 @@ export class TTRow extends BaseComponent {
 
             default:
                 break;
+        }
+    }
+
+    onEnterKey(event: KeyboardEvent) {
+        if (this.tt.selectionMode !== 'checkbox' || event.target !== event.currentTarget) {
+            return;
+        }
+
+        event.preventDefault();
+        if (!event.repeat && !this.selectableRow?.ttSelectableRowDisabled) {
+            this.tt.toggleRowCheckboxFromKeyboard(event, this.rowNode);
         }
     }
 
