@@ -7,7 +7,7 @@ import { Fluid } from '@openng/optimus-ui/fluid';
  * The form validates those expressions itself and they have no native attribute equivalent, so only a string pattern is kept.
  */
 function toPatternAttribute(pattern: unknown): string | null | undefined {
-    return typeof pattern === 'string' || pattern == null ? pattern : undefined;
+    return typeof pattern === 'string' || pattern == null ? (pattern as string | null | undefined) : undefined;
 }
 
 /**
@@ -17,7 +17,7 @@ function toPatternAttribute(pattern: unknown): string | null | undefined {
  */
 function toNumericBound(bound: unknown): number | null | undefined {
     if (bound == null) {
-        return bound;
+        return bound as null | undefined;
     }
 
     const numericBound = numberAttribute(bound);
