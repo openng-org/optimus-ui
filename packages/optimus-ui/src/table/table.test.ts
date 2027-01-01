@@ -195,6 +195,35 @@ describe('Table', () => {
         changeDetection: ChangeDetectionStrategy.Eager,
         standalone: false,
         template: `
+            <p-table [value]="products">
+                <ng-template #header>
+                    <tr>
+                        <th>
+                            Name
+                            <p-columnFilter field="name" display="menu">
+                                <ng-template #filtericon let-hasFilter="hasFilter">
+                                    <span class="custom-filter-icon">{{ hasFilter ? 'filtered' : 'not filtered' }}</span>
+                                </ng-template>
+                            </p-columnFilter>
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-product>
+                    <tr>
+                        <td>{{ product.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFilterIconTemplateComponent {
+        products = [{ name: 'Gaming Laptop' }, { name: 'Wireless Mouse' }];
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        standalone: false,
+        template: `
             <p-table [value]="products" [virtualScroll]="true" [virtualScrollItemSize]="46" [scrollHeight]="'400px'">
                 <ng-template #header>
                     <tr>
@@ -464,6 +493,7 @@ describe('Table', () => {
                 TestGroupedSortingTableComponent,
                 TestGroupedResizableHeaderComponent,
                 TestFilteringTableComponent,
+                TestFilterIconTemplateComponent,
                 TestVirtualScrollTableComponent,
                 TestVirtualScrollPercentHeightTableComponent,
                 TestScrollableNonVirtualTableComponent,
@@ -658,6 +688,40 @@ describe('Table', () => {
             tableInstance.filters = { name: values.map((value) => ({ value, matchMode: 'contains', operator: 'and' })) };
 
             expect(columnFilter.hasFilter).toBe(expected);
+        });
+
+        it('should show the filled icon only on the column filtered by a later rule', () => {
+            const tableInstance: Table = testFixture.debugElement.query(By.directive(Table)).componentInstance;
+            const [nameFilter, categoryFilter] = testFixture.nativeElement.querySelectorAll('p-columnfilter');
+
+            expect(nameFilter.querySelector('[data-p-icon="filter"]')).toBeTruthy();
+            expect(nameFilter.querySelector('[data-p-icon="filter-fill"]')).toBeNull();
+
+            tableInstance.filters['name'] = [null, 'Laptop'].map((value) => ({ value, matchMode: 'contains', operator: 'and' }));
+            tableInstance._filter();
+            testFixture.detectChanges();
+
+            expect(testFixture.nativeElement.querySelectorAll('tbody tr').length).toBe(1);
+            expect(nameFilter.querySelector('[data-p-icon="filter-fill"]')).toBeTruthy();
+            expect(nameFilter.querySelector('[data-p-icon="filter"]')).toBeNull();
+            expect(categoryFilter.querySelector('[data-p-icon="filter-fill"]')).toBeNull();
+        });
+
+        it('should pass hasFilter to a custom filter icon when a later rule is filled', async () => {
+            const iconFixture = TestBed.createComponent(TestFilterIconTemplateComponent);
+            await iconFixture.whenStable();
+            iconFixture.detectChanges();
+
+            const tableInstance: Table = iconFixture.debugElement.query(By.directive(Table)).componentInstance;
+            const iconText = () => iconFixture.nativeElement.querySelector('.custom-filter-icon').textContent;
+
+            expect(iconText()).toBe('not filtered');
+
+            tableInstance.filters['name'] = [null, 'Laptop'].map((value) => ({ value, matchMode: 'contains', operator: 'and' }));
+            tableInstance._filter();
+            iconFixture.detectChanges();
+
+            expect(iconText()).toBe('filtered');
         });
 
         it('should not leave stale ZIndexUtils entries after the filter overlay closes', () => {
