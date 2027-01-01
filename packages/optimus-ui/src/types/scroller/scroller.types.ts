@@ -131,6 +131,10 @@ export interface ScrollerLazyLoadEvent {
      * Last element index in viewport.
      */
     last: number;
+    /**
+     * Column range in viewport, set when the orientation is 'both'. In that case first and last are row indexes.
+     */
+    cols?: { first: number; last: number };
 }
 /**
  * Custom scroll index change event.
@@ -138,7 +142,7 @@ export interface ScrollerLazyLoadEvent {
  * @extends {ScrollerLazyLoadEvent}
  * @group Events
  */
-export interface ScrollerScrollIndexChangeEvent extends ScrollerLazyLoadEvent {}
+export interface ScrollerScrollIndexChangeEvent extends Omit<ScrollerLazyLoadEvent, 'cols'> {}
 /**
  * Custom scroll event.
  * @see {@link Scroller.onScroll}

@@ -2503,6 +2503,7 @@ export class TTBody extends BaseComponent {
             <p-scroller
                 #scroller
                 [items]="tt.serializedValue"
+                [columns]="columns"
                 [styleClass]="cx('scrollableBody')"
                 [style]="{ height: tt.scrollHeight !== 'flex' ? tt.scrollHeight : undefined }"
                 [scrollHeight]="scrollHeight !== 'flex' ? undefined : '100%'"
