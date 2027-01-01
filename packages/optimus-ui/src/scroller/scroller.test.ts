@@ -4966,3 +4966,33 @@ describe('Scroller host PassThrough source', () => {
         expect(host.calls).toBe(callsAfterInit);
     });
 });
+
+describe('Scroller items changed in place', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Scroller],
+        template: `
+            <p-scroller [items]="items" [itemSize]="20" scrollHeight="200px">
+                <ng-template #item let-item>
+                    <div class="item">{{ item.name }}</div>
+                </ng-template>
+            </p-scroller>
+        `
+    })
+    class InPlaceHostComponent {
+        items = [{ name: 'first' }, { name: 'second' }];
+    }
+
+    it('should render an item that replaces another one in the bound array', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(InPlaceHostComponent);
+        const names = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.item')).map((item) => item.textContent);
+        await vi.waitFor(() => expect(names()).toEqual(['first', 'second']));
+
+        fixture.componentInstance.items[0] = { name: 'replaced' };
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(names()).toEqual(['replaced', 'second']);
+    });
+});
