@@ -772,6 +772,28 @@ describe('ColorPicker', () => {
             expect(testComponent.color).toBe(color);
         });
 
+        it('should pick saturation from the cursor position when the page is scrolled horizontally', async () => {
+            const testFixture = TestBed.createComponent(TestInlineColorPickerComponent);
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            const selector = testFixture.nativeElement.querySelector('.p-colorpicker-color-selector');
+            selector.getBoundingClientRect = () => ({ top: 0, left: 0, right: 150, bottom: 150, width: 150, height: 150, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+            vi.spyOn(window, 'pageXOffset', 'get').mockReturnValue(100);
+            vi.spyOn(window, 'pageYOffset', 'get').mockReturnValue(0);
+
+            const event = new MouseEvent('mousedown', { bubbles: true });
+            Object.defineProperties(event, {
+                pageX: { value: 100 },
+                pageY: { value: 75 }
+            });
+            selector.dispatchEvent(event);
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.value.s).toBe(0);
+            expect(colorPickerInstance.value.b).toBe(50);
+        });
+
         it('should remove the document listeners when destroyed during a drag', async () => {
             const testFixture = TestBed.createComponent(TestInlineColorPickerComponent);
             await testFixture.whenStable();
