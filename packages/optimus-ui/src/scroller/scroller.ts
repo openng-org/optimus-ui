@@ -631,17 +631,17 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             }
         }
 
-        const size = { itemsLength: this._items?.length, itemSize: this._itemSize, scrollHeight: this._scrollHeight, scrollWidth: this._scrollWidth };
+        const size = { itemsLength: this._items?.length, itemSize: Array.isArray(this._itemSize) ? [...this._itemSize] : this._itemSize, scrollHeight: this._scrollHeight, scrollWidth: this._scrollWidth };
 
         if (this.initialized) {
             const isItemsChanged = this.lastSize?.itemsLength !== size.itemsLength;
             const isSizeChanged = !deepEquals(this.lastSize?.itemSize, size.itemSize) || this.lastSize?.scrollHeight !== size.scrollHeight || this.lastSize?.scrollWidth !== size.scrollWidth;
 
-            const isLazyOptionsItemsChanged = this._lazy && isItemsChanged && !simpleChanges.items;
+            const isLazyItemsRefresh = this._lazy && isItemsChanged && simpleChanges.items?.previousValue?.length === simpleChanges.items?.currentValue?.length;
 
-            if (isSizeChanged || (!isLoadingChanged && isItemsChanged && !isLazyOptionsItemsChanged)) {
+            if (isSizeChanged || (!isLoadingChanged && isItemsChanged && !isLazyItemsRefresh)) {
                 this.init();
-            } else if (isLazyOptionsItemsChanged) {
+            } else if (isLazyItemsRefresh) {
                 this.setSpacerSize();
                 this.calculateOptions(false);
             }
@@ -952,7 +952,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     }
 
     getLast(last = 0, isCols = false) {
-        return this._items ? Math.min(isCols ? (this._columns || this._items[0]).length : this._items.length, last) : 0;
+        return this._items ? Math.min(isCols ? (this._columns || this._items[0] || []).length : this._items.length, last) : 0;
     }
 
     getContentPosition() {
