@@ -667,7 +667,9 @@ export class ButtonDirective extends BaseComponent {
         let iconElement = findSingle(this.htmlElement, '[data-pc-section="buttonicon"]');
 
         if (this.loading && !this.loadingIcon && iconElement) {
-            iconElement.innerHTML = this.spinnerIcon;
+            if (!findSingle(iconElement, '.p-icon-spin')) {
+                iconElement.innerHTML = this.spinnerIcon;
+            }
         } else if (iconElement?.innerHTML) {
             iconElement.innerHTML = '';
         }
