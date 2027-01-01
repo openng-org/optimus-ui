@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem, SharedModule } from '@openng/optimus-ui/api';
-import { PanelMenu } from './panelmenu';
+import { PanelMenu, PanelMenuList } from './panelmenu';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -921,6 +921,70 @@ describe('PanelMenu', () => {
             panels().forEach((panel, index) => expect(panel).toBe(panelsBefore[index]));
             itemsBefore.forEach((element) => expect(itemElements()).toContain(element));
             expect(panels()[0].textContent).toContain('Renamed');
+        });
+
+        it('should close a nested group when the model is replaced by copies', async () => {
+            const make = () => [{ id: 'documents', label: 'Documents', expanded: true, items: [{ label: 'Work', items: [{ label: 'Deep' }] }] }];
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const work = () => fixture.debugElement.query(By.css('.p-panelmenu-item'));
+            work().query(By.css('.p-panelmenu-item-content')).nativeElement.click();
+            await fixture.whenStable();
+            expect(work().nativeElement.getAttribute('aria-expanded')).toBe('true');
+
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(work().nativeElement.getAttribute('aria-expanded')).toBe('false');
+
+            work().query(By.css('.p-panelmenu-item-content')).nativeElement.click();
+            await fixture.whenStable();
+            expect(work().nativeElement.getAttribute('aria-expanded')).toBe('true');
+
+            component.model = structuredClone(component.model);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            const list = fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            expect(list.visibleItems().map(({ item }: any) => item.label)).toEqual(['Work', 'Deep']);
+        });
+
+        it('should move keyboard focus to the live child after the model is replaced', async () => {
+            const command = vi.fn();
+            const make = (id: string) => [{ id: 'root', label: 'Root', expanded: true, items: [{ id, label: 'Child', command }] }];
+            component.model = make('old');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const header = fixture.debugElement.query(By.css('.p-panelmenu-header')).nativeElement as HTMLElement;
+            header.focus();
+            header.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+            await fixture.whenStable();
+
+            component.model = make('new');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const list = fixture.debugElement.query(By.css('[data-pc-section="rootlist"]')).nativeElement as HTMLElement;
+            expect(list.getAttribute('aria-activedescendant')).toBe('new');
+            list.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+            expect(command).toHaveBeenCalled();
+        });
+
+        it('should keep the second panel when a root item with an empty id is removed', async () => {
+            const first = { id: '', label: 'First', items: [{ label: 'A' }] };
+            const second = { id: '', label: 'Second', items: [{ label: 'B' }] };
+            component.model = [first, second];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const secondPanel = panelMenuElement.querySelectorAll('[data-pc-section="panel"]')[1];
+            component.model = [second];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(panelMenuElement.querySelector('[data-pc-section="panel"]')).toBe(secondPanel);
         });
 
         it('should handle dynamic model updates', async () => {

@@ -437,7 +437,16 @@ export class PanelMenuList extends BaseComponent {
     }
 
     onChanges(changes: SimpleChanges) {
-        this.processedItems.set(this.createProcessedItems(changes?.items?.currentValue || this.items || []));
+        const processedItems = this.createProcessedItems(changes?.items?.currentValue || this.items || []);
+        this.processedItems.set(processedItems);
+        if (!changes.items) return;
+
+        // An open group stays open if its item is the same object, or if its copy is expanded
+        const flatten = (items: any[]) => items.flatMap((item) => [item, ...flatten(item.items)]);
+        this.activeItemPath.update((path) => flatten(processedItems).filter(({ item, key, expanded }) => path.some((active) => active.item === item || (expanded && active.key === key))));
+
+        const visibleItems: any[] = this.visibleItems();
+        this.focusedItem.update((focused) => focused && (visibleItems.find(({ item }) => item === focused.item) || visibleItems.find(({ key }) => key === focused.key) || null));
     }
 
     getItemProp(processedItem, name) {
@@ -818,7 +827,7 @@ export class PanelMenuList extends BaseComponent {
     imports: [CommonModule, PanelMenuList, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     standalone: true,
     template: `
-        @for (item of model; track item.id ?? item; let f = $first; let l = $last; let i = $index) {
+        @for (item of model; track item.id || item; let f = $first; let l = $last; let i = $index) {
             @if (isItemVisible(item)) {
                 @let itemGroup = isItemGroup(item);
                 <div [class]="cn(cx('panel'), getItemProp(item, 'headerClass'))" [ngStyle]="getItemProp(item, 'style')" [pBind]="ptm('panel')">
