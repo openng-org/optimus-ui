@@ -76,6 +76,7 @@ const mockTreeNodes: TreeNode[] = [
             [tabindex]="tabindex"
             [inputId]="inputId"
             [ariaLabel]="ariaLabel"
+            [togglerAriaLabel]="togglerAriaLabel"
             [ariaLabelledBy]="ariaLabelledBy"
             [panelClass]="panelClass"
             [panelStyle]="panelStyle"
@@ -208,6 +209,7 @@ class TestTreeSelectComponent {
     tabindex: number = 0;
     inputId: string | undefined;
     ariaLabel: string = 'Test tree select';
+    togglerAriaLabel: string | undefined;
     ariaLabelledBy: string | undefined;
 
     // Styling
@@ -1230,6 +1232,26 @@ describe('TreeSelect', () => {
             expect(hiddenInput.nativeElement.getAttribute('id')).toBe('tree-input');
             expect(hiddenInput.nativeElement.getAttribute('role')).toBe('combobox');
             expect(hiddenInput.nativeElement.getAttribute('aria-haspopup')).toBe('tree');
+        });
+
+        it('should handle togglerAriaLabel property', async () => {
+            testComponent.togglerAriaLabel = 'Expand node';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+            testFixture.detectChanges();
+
+            const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+            expect(treeSelectInstance.togglerAriaLabel).toBe('Expand node');
+
+            const dropdown = testFixture.debugElement.query(By.css('.p-treeselect-dropdown'));
+            dropdown.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            testFixture.detectChanges();
+            await testFixture.whenStable();
+
+            // Verify togglerAriaLabel reaches the rendered toggle button
+            const toggleButton = testFixture.debugElement.query(By.css('[role="treeitem"] .p-tree-node-toggle-button'));
+            expect(toggleButton).toBeTruthy();
+            expect(toggleButton.nativeElement.getAttribute('aria-label')).toBe('Expand node');
         });
 
         it('should handle keyboard navigation', async () => {
