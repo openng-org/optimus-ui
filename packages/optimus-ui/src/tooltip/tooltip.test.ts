@@ -685,6 +685,25 @@ describe('Tooltip', () => {
             expect(tooltipDirective.getOption('tooltipLabel')).toBe('Updated tooltip');
             expect(tooltipDirective.getOption('tooltipPosition')).toBe('bottom');
         });
+
+        it('should append the tooltip to the host element when appendTo is target', async () => {
+            component.options = { tooltipLabel: 'Options tooltip', tooltipPosition: 'right', appendTo: 'target' };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            const button: HTMLElement = component.buttonElement.nativeElement;
+            const parent = button.parentElement;
+
+            tooltipDirective.show();
+
+            expect(tooltipDirective.container?.parentElement).toBe(button);
+            expect(button.parentElement).toBe(parent);
+            expect(tooltipDirective.container!.getBoundingClientRect().left).toBeGreaterThanOrEqual(button.getBoundingClientRect().right - 1);
+
+            tooltipDirective.hide();
+
+            expect(button.querySelector('.p-tooltip')).toBeNull();
+        });
     });
 
     describe('Edge Cases and Cleanup', () => {
