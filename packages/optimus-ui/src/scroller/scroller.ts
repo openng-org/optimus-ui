@@ -533,17 +533,18 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                     }
                 }
 
-                const size = { itemsLength: this._items()?.length, itemSize: this._itemSize(), scrollHeight: this._scrollHeight(), scrollWidth: this._scrollWidth() };
+                const itemSize = this._itemSize();
+                const size = { itemsLength: this._items()?.length, itemSize: Array.isArray(itemSize) ? [...itemSize] : itemSize, scrollHeight: this._scrollHeight(), scrollWidth: this._scrollWidth() };
 
                 if (this.initialized()) {
                     const isItemsChanged = previousSize?.itemsLength !== size.itemsLength;
                     const isSizeChanged = !deepEquals(previousSize?.itemSize, size.itemSize) || previousSize?.scrollHeight !== size.scrollHeight || previousSize?.scrollWidth !== size.scrollWidth;
 
-                    const isLazyOptionsItemsChanged = this._lazy() && isItemsChanged && !changed('items');
+                    const isLazyItemsRefresh = this._lazy() && isItemsChanged && previous.items?.length === current.items?.length;
 
-                    if (isSizeChanged || (!isLoadingChanged && isItemsChanged && !isLazyOptionsItemsChanged)) {
+                    if (isSizeChanged || (!isLoadingChanged && isItemsChanged && !isLazyItemsRefresh)) {
                         this.init();
-                    } else if (isLazyOptionsItemsChanged) {
+                    } else if (isLazyItemsRefresh) {
                         this.setSpacerSize();
                         this.calculateOptions(false);
                     }
@@ -888,7 +889,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     getLast(last = 0, isCols = false) {
         const items = this._items();
 
-        return items ? Math.min(isCols ? (this._columns() || items[0]).length : items.length, last) : 0;
+        return items ? Math.min(isCols ? (this._columns() || items[0] || []).length : items.length, last) : 0;
     }
 
     getContentPosition() {

@@ -5246,6 +5246,60 @@ describe('Scroller range flag, options changes and destroy', () => {
         expect(scroller().last()).toBe(20);
     });
 
+    it('should update the spacer and range without another lazy load when a lazy load appends rows in place', async () => {
+        const rows = (length: number) => Array.from({ length }, (_, i) => `Item ${i}`);
+        await create({ items: rows(50), options: { lazy: true } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('1000px');
+
+        host.lazyLoads = 0;
+        host.items!.push(...rows(50));
+        await update({ items: [...host.items!] });
+
+        expect(host.lazyLoads).toBe(0);
+        expect(spacer.style.height).toBe('2000px');
+    });
+
+    it('should re-initialize when an itemSize array is changed in place and then copied', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+        const spacer = gridFixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('5000px');
+
+        gridHost.options.itemSize[0] = 80;
+        gridHost.options = { ...gridHost.options, itemSize: [...gridHost.options.itemSize] };
+        gridFixture.changeDetectorRef.markForCheck();
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+
+        expect(spacer.style.height).toBe('8000px');
+    });
+
+    it('should not throw when a new options object empties a lazy grid without columns', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridHost.options = { lazy: true, itemSize: [50, 100], items: gridHost.items };
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+
+        Object.assign(gridHost, { columns: undefined, options: { lazy: true, itemSize: [50, 100], items: [] } });
+        gridFixture.changeDetectorRef.markForCheck();
+
+        expect(() => gridFixture.detectChanges()).not.toThrow();
+
+        await gridFixture.whenStable();
+        await wait();
+
+        expect((gridFixture.debugElement.query(By.directive(Scroller)).componentInstance as Scroller).last()).toEqual({ rows: 0, cols: 0 });
+    });
+
     it('should let a changed loading input win over an unchanged loading value of a new options object in the same update', async () => {
         await create({ options: { lazy: true, loading: false } });
 
