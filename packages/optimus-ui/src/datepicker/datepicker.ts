@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -20,7 +21,8 @@ import {
     QueryList,
     TemplateRef,
     ViewChild,
-    ViewEncapsulation
+    ViewEncapsulation,
+    ViewRef
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
@@ -34,7 +36,7 @@ import { Button } from '@openng/optimus-ui/button';
 import { blockBodyScroll, ConnectedOverlayScrollHandler, unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { CalendarIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, TimesIcon } from '@openng/optimus-ui/icons';
 import { InputText } from '@openng/optimus-ui/inputtext';
-import { MotionModule } from '@openng/optimus-ui/motion';
+import { Motion, MotionModule } from '@openng/optimus-ui/motion';
 import { Ripple } from '@openng/optimus-ui/ripple';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import {
@@ -149,15 +151,7 @@ const DATEPICKER_INSTANCE = new InjectionToken<DatePicker>('DATEPICKER_INSTANCE'
                 </span>
             </ng-container>
         </ng-template>
-        <p-motion
-            *ngIf="inline || overlayVisible || overlay"
-            [visible]="inline || overlayVisible"
-            name="p-anchored-overlay"
-            [appear]="!inline"
-            [options]="computedMotionOptions()"
-            (onBeforeEnter)="onOverlayBeforeEnter($event)"
-            (onAfterLeave)="onOverlayAfterLeave($event)"
-        >
+        <p-motion *ngIf="inline || overlayVisible || overlay" [visible]="inline || overlayVisible" name="p-anchored-overlay" [appear]="!inline" [options]="computedMotionOptions()" (onBeforeEnter)="onOverlayBeforeEnter($event)">
             <div
                 #contentWrapper
                 [attr.id]="panelId"
@@ -980,10 +974,16 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
      */
     motionOptions = input<MotionOptions | undefined>(undefined);
 
-    computedMotionOptions = computed<MotionOptions>(() => ({
-        ...this.ptm('motion'),
-        ...this.motionOptions()
-    }));
+    computedMotionOptions = computed<MotionOptions>(() => {
+        const options: MotionOptions = { ...this.ptm('motion'), ...this.motionOptions() };
+        return {
+            ...options,
+            onAfterLeave: (event) => {
+                this.onOverlayAfterLeave(event!);
+                options.onAfterLeave?.(event);
+            }
+        };
+    });
     /**
      * Callback to invoke on focus of input field.
      * @param {Event} event - browser event.
@@ -1057,6 +1057,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     @ViewChild('inputfield', { static: false }) inputfieldViewChild: Nullable<ElementRef>;
 
+    @ViewChild(Motion) private overlayMotion?: Motion;
+
     @ViewChild('contentWrapper', { static: false }) set content(content: ElementRef) {
         this.contentViewChild = content;
 
@@ -1104,7 +1106,19 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     responsiveStyleElement: HTMLStyleElement | undefined | null;
 
-    overlayVisible: Nullable<boolean>;
+    private _overlayVisible: Nullable<boolean>;
+
+    get overlayVisible(): Nullable<boolean> {
+        return this._overlayVisible;
+    }
+    set overlayVisible(value: Nullable<boolean>) {
+        const closing = this._overlayVisible && !value;
+        this._overlayVisible = value;
+
+        if (closing) {
+            this.finishSkippedLeave();
+        }
+    }
 
     overlayMinWidth: Nullable<number>;
 
@@ -3279,8 +3293,28 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         }
         this.restoreOverlayAppend();
         this.onOverlayHide();
+        this.cd.markForCheck();
 
         this.onClose.emit(event.element as HTMLElement);
+    }
+
+    /**
+     * A disabled leave phase never reports its end, so the overlay is cleaned up once the closed state is rendered.
+     */
+    private finishSkippedLeave() {
+        if (this.overlayMotion?.isPhaseEnabled('leave') !== false || (this.cd as ViewRef).destroyed) {
+            return;
+        }
+
+        this.cd.markForCheck();
+        afterNextRender(
+            () => {
+                if (!this.overlayVisible && this.overlay) {
+                    this.onOverlayAfterLeave({ element: this.overlay });
+                }
+            },
+            { injector: this.injector }
+        );
     }
 
     appendOverlay() {
