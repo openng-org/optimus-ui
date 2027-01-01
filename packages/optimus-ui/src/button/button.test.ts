@@ -2222,6 +2222,38 @@ describe('ButtonDirective keeps the DOM in sync', () => {
         expect(icon().querySelector('svg')).toBeNull();
     });
 
+    it('should keep the spinner node while loading when rounded or size changes', async () => {
+        const spinner = () => button(1).querySelector('[data-pc-section="buttonicon"] svg');
+
+        component.loading = true;
+        await render();
+
+        const node = spinner();
+
+        component.rounded = true;
+        await render();
+        component.size = 'small';
+        await render();
+
+        expect(node).not.toBeNull();
+        expect(spinner()).toBe(node);
+
+        component.loadingIcon = 'pi pi-spinner';
+        await render();
+
+        expect(spinner()).toBeNull();
+
+        component.loadingIcon = undefined;
+        await render();
+
+        expect(spinner()).not.toBeNull();
+
+        component.loading = false;
+        await render();
+
+        expect(spinner()).toBeNull();
+    });
+
     it('should update the DOM when only buttonProps changes', async () => {
         const label = () => button(2).querySelector('[data-pc-section="buttonlabel"]');
 
