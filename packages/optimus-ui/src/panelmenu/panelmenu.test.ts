@@ -972,6 +972,21 @@ describe('PanelMenu', () => {
             expect(command).toHaveBeenCalled();
         });
 
+        it('should keep the focus in a group that the model expands', async () => {
+            const make = () => [{ id: 'root', label: 'Root', expanded: true, items: [{ label: 'Work', expanded: true, items: [{ label: 'Deep' }] }] }];
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            fixture.debugElement.queryAll(By.css('.p-panelmenu-item-content'))[1].nativeElement.click();
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const list = fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            expect(list.focusedItem()?.item).toBe(component.model[0].items![0].items![0]);
+        });
+
         it('should keep the second panel when a root item with an empty id is removed', async () => {
             const first = { id: '', label: 'First', items: [{ label: 'A' }] };
             const second = { id: '', label: 'Second', items: [{ label: 'B' }] };
