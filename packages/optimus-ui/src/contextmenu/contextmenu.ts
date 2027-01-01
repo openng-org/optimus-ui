@@ -1384,6 +1384,8 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     unbindTriggerEventListener() {
+        clearTimeout(this.pressTimer());
+
         if (this.triggerEventListener()) {
             this.triggerEventListener()?.();
             this.triggerEventListener.set(null);
@@ -1396,7 +1398,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     onDestroy() {
-        clearTimeout(this.pressTimer());
         clearTimeout(this.searchTimeout());
         this.unbindGlobalListeners();
         this.unbindTriggerEventListener();
