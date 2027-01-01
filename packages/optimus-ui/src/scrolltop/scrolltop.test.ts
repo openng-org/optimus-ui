@@ -4,6 +4,8 @@ import { By } from '@angular/platform-browser';
 
 import { BaseComponent } from '@openng/optimus-ui/basecomponent';
 import { Button } from '@openng/optimus-ui/button';
+import { Dialog } from '@openng/optimus-ui/dialog';
+import { Drawer } from '@openng/optimus-ui/drawer';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { ScrollTop, ScrollTopModule } from './scrolltop';
@@ -100,6 +102,20 @@ class TestScrollTopDynamicComponent {
     items = Array(50)
         .fill(0)
         .map((_, i) => `Item ${i + 1}`);
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ScrollTop, Dialog, Drawer],
+    template: `
+        <p-scrolltop />
+        <p-dialog [(visible)]="dialog">Dialog</p-dialog>
+        <p-drawer [(visible)]="drawer">Drawer</p-drawer>
+    `
+})
+class TestScrollTopOverOverlayComponent {
+    dialog = false;
+    drawer = false;
 }
 
 describe('ScrollTop', () => {
@@ -1445,5 +1461,31 @@ describe('ScrollTop', () => {
                 expect(callOrder.indexOf('onAfterContentInit')).toBeLessThan(callOrder.indexOf('onAfterViewInit'));
             }
         });
+    });
+
+    describe('Escape key', () => {
+        for (const overlay of ['dialog', 'drawer'] as const) {
+            it(`should let Escape close a ${overlay} while the button is visible`, async () => {
+                const fixture = TestBed.createComponent(TestScrollTopOverOverlayComponent);
+                const component = fixture.componentInstance;
+                component[overlay] = true;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBeGreaterThan(0));
+
+                const scrollTop = fixture.debugElement.query(By.directive(ScrollTop)).componentInstance as ScrollTop;
+                scrollTop.checkVisibility(401);
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                const button: HTMLElement = fixture.debugElement.query(By.directive(Button)).nativeElement;
+                await vi.waitFor(() => expect(ZIndexUtils.get(button)).toBeGreaterThan(0));
+
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                await fixture.whenStable();
+
+                expect(component[overlay]).toBe(false);
+                fixture.destroy();
+            });
+        }
     });
 });
