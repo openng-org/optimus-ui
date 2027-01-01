@@ -26,6 +26,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { FORM_FIELD } from '@angular/forms/signals';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
 import { absolutePosition, addClass, addStyle, appendChild, find, findSingle, getFocusableElements, getIndex, getOuterWidth, hasClass, isDate, isNotEmpty, isTouchDevice, relativePosition, setAttribute, uuid } from '@openng/optimus-ui-utils';
 import { OverlayService, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
@@ -797,15 +798,20 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
      */
     tabindex = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
     /**
-     * The minimum selectable date.
+     * The minimum selectable date. When not set, the bound of a `minDate()` rule on a Signal Forms field bound with `[formField]` is used.
      * @group Props
      */
     minDate = input<Date | undefined | null>();
     /**
-     * The maximum selectable date.
+     * The maximum selectable date. When not set, the bound of a `maxDate()` rule on a Signal Forms field bound with `[formField]` is used.
      * @group Props
      */
     maxDate = input<Date | undefined | null>();
+    /**
+     * Signal Forms writes the bound of a `minDate()` or `maxDate()` rule into the numeric `min`/`max` inputs, so the date is read from the field state.
+     */
+    $minDate = computed(() => this.minDate() ?? this.formFieldDateBound('min'));
+    $maxDate = computed(() => this.maxDate() ?? this.formFieldDateBound('max'));
     /**
      * Array with dates that should be disabled (not selectable).
      * @group Props
@@ -1162,8 +1168,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         let constraintsChanged = false;
         effect(() => {
-            this.minDate();
-            this.maxDate();
+            this.$minDate();
+            this.$maxDate();
             this.disabledDates();
             this.disabledDays();
 
@@ -1795,8 +1801,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     selectDate(dateMeta: DatePickerDay) {
         let date = this.formatDateMetaToDate(dateMeta);
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
+        const minDate = this.$minDate();
+        const maxDate = this.$maxDate();
 
         if (this.showTime()) {
             if (this.hourFormat() == '12') {
@@ -2050,12 +2056,23 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     /**
+     * The `FormField` directive injects this component as its value accessor, so `FORM_FIELD` is looked up lazily
+     * instead of being injected on construction.
+     */
+    private formFieldDateBound(bound: 'min' | 'max'): Date | undefined {
+        const formField = this.injector.get(FORM_FIELD, null, { self: true, optional: true });
+        const fieldBound = formField?.state()[bound]?.();
+
+        return fieldBound instanceof Date && !isNaN(fieldBound.getTime()) ? fieldBound : undefined;
+    }
+
+    /**
      * Whether a day can be picked. In the year view a `minDate` in the same year only bounds the year, unless
      * `checkDayBounds` is set. Both option availability and the day grid need to use the exact date bounds.
      */
     isSelectable(day: any, month: any, year: any, otherMonth: any, checkDayBounds = false): boolean {
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
+        const minDate = this.$minDate();
+        const maxDate = this.$maxDate();
 
         let validMin = true;
         let validMax = true;
@@ -2815,8 +2832,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     constrainTime(hour: number, minute: number, second: number, pm: boolean) {
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
+        const minDate = this.$minDate();
+        const maxDate = this.$maxDate();
 
         let returnTimeTriple: number[] = [hour, minute, second];
         let minHoursExceeds12: boolean = false;
@@ -2912,7 +2929,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     toggleAMPMIfNotMinDate(newPM: boolean) {
-        const minDate = this.minDate();
+        const minDate = this.$minDate();
 
         // the date updateTime() commits to
         const valueDateString = this.getEditDate().toDateString();
@@ -3760,8 +3777,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     isValidDateForTimeConstraints(selectedDate: Date) {
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
+        const minDate = this.$minDate();
+        const maxDate = this.$maxDate();
 
         if (this.keepInvalid()) {
             return true; // If we are keeping invalid dates, we don't need to check for time constraints
