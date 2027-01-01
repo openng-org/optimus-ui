@@ -746,6 +746,32 @@ describe('ColorPicker', () => {
     describe('Drag Tests', () => {
         const mouseEvent = (type: string) => new MouseEvent(type, { bubbles: true, clientX: 10, clientY: 10 });
 
+        it('should stay open when a drag is released outside the panel', async () => {
+            const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
+            await testFixture.whenStable();
+
+            const colorPickerInstance = testFixture.debugElement.query(By.css('p-colorpicker')).componentInstance;
+            testFixture.debugElement.query(By.css('input[type="text"]')).nativeElement.click();
+            await testFixture.whenStable();
+
+            const overlay = testFixture.debugElement.query(By.css('p-overlay')).componentInstance;
+            await vi.waitFor(() => expect(overlay.documentClickListener).toBeTruthy());
+            document.querySelector('.p-colorpicker-color-selector')!.dispatchEvent(mouseEvent('mousedown'));
+            expect(colorPickerInstance.colorDragging).toBe(true);
+
+            document.dispatchEvent(mouseEvent('mouseup'));
+            document.body.dispatchEvent(mouseEvent('click'));
+            await testFixture.whenStable();
+
+            expect(colorPickerInstance.overlayVisible).toBe(true);
+
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            document.body.dispatchEvent(mouseEvent('click'));
+            await testFixture.whenStable();
+
+            await vi.waitFor(() => expect(colorPickerInstance.overlayVisible).toBe(false));
+        });
+
         it('should end the drag when the overlay closes', async () => {
             const testFixture = TestBed.createComponent(TestBasicColorPickerComponent);
             const testComponent = testFixture.componentInstance;
