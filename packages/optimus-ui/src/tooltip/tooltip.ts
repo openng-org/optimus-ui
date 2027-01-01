@@ -335,7 +335,8 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
 
                 if (changed('tooltipOptions')) {
-                    this._tooltipOptions.set({ ...this.defaultOptions, ...this.inputOptions, ...current.tooltipOptions });
+                    const tooltipOptions = Object.fromEntries(Object.entries(current.tooltipOptions ?? {}).filter(([, value]) => value !== undefined));
+                    this._tooltipOptions.set({ ...this.defaultOptions, ...this.inputOptions, ...tooltipOptions });
                     this.deactivate();
                 }
 
