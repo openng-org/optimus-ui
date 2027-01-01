@@ -5001,7 +5001,17 @@ describe('Scroller items changed in place', () => {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-scroller [items]="items" [itemSize]="itemSize" [options]="options" [loading]="loading" [delay]="delay" [scrollHeight]="scrollHeight" [scrollWidth]="scrollWidth" (onScrollIndexChange)="count = count + 1">
+        <p-scroller
+            [items]="items"
+            [itemSize]="itemSize"
+            [options]="options"
+            [loading]="loading"
+            [delay]="delay"
+            [scrollHeight]="scrollHeight"
+            [scrollWidth]="scrollWidth"
+            (onScrollIndexChange)="count = count + 1"
+            (onLazyLoad)="lazyLoads = lazyLoads + 1"
+        >
             <ng-template #item let-item>
                 <div style="height: 20px">{{ item }}</div>
             </ng-template>
@@ -5009,7 +5019,7 @@ describe('Scroller items changed in place', () => {
     `
 })
 class TestScrollerOptionsHostComponent {
-    items = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
+    items: any[] | undefined = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
     itemSize = 20;
     scrollHeight = '200px';
     scrollWidth: string | undefined;
@@ -5017,6 +5027,7 @@ class TestScrollerOptionsHostComponent {
     loading: boolean | undefined;
     delay = 0;
     count = 0;
+    lazyLoads = 0;
 }
 
 @Component({
@@ -5217,6 +5228,22 @@ describe('Scroller range flag, options changes and destroy', () => {
 
         expect(init).not.toHaveBeenCalled();
         expect(gridHost.lazyLoads).toBe(0);
+    });
+
+    it('should update the spacer and range without a lazy load when rows arrive through a new options object', async () => {
+        const rows = (length: number) => Array.from({ length }, (_, i) => `Item ${i}`);
+        await create({ items: undefined, options: { lazy: true, items: rows(5) } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('100px');
+        expect(scroller().last()).toBe(5);
+
+        host.lazyLoads = 0;
+        await update({ options: { lazy: true, items: rows(200) } });
+
+        expect(host.lazyLoads).toBe(0);
+        expect(spacer.style.height).toBe('4000px');
+        expect(scroller().last()).toBe(20);
     });
 
     it('should not run the pending init timer after destroy', async () => {
