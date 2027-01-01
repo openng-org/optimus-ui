@@ -932,6 +932,52 @@ describe('ConfirmDialog', () => {
     });
 
     describe('Accessibility Tests', () => {
+        const closeButton = () => document.querySelector<HTMLButtonElement>('[role="alertdialog"] button.p-dialog-close-button')!;
+
+        it('should update the default close button label when the language changes', async () => {
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?' });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Close');
+
+            TestBed.inject(Optimus).setTranslation({ aria: { close: 'Fermer' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Fermer');
+        });
+
+        it('should keep an explicit close label when the language changes', async () => {
+            component.closeAriaLabel = 'Dismiss confirmation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?' });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+
+            TestBed.inject(Optimus).setTranslation({ aria: { close: 'Fermer' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+        });
+
+        it('should prefer the explicit close label over the button props', async () => {
+            component.closeAriaLabel = 'Dismiss confirmation';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?', closeButtonProps: { ariaLabel: 'Dismiss request' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss confirmation');
+        });
+
+        it('should use the close button label from the active confirmation', async () => {
+            TestBed.inject(ConfirmationService).confirm({ message: 'Continue?', closeButtonProps: { ariaLabel: 'Dismiss request' } });
+            await fixture.whenStable();
+
+            expect(closeButton().getAttribute('aria-label')).toBe('Dismiss request');
+        });
+
         it('should have proper ARIA attributes on dialog', async () => {
             const accessibilityFixture = TestBed.createComponent(TestAccessibilityConfirmDialogComponent);
             accessibilityFixture.changeDetectorRef.markForCheck();
