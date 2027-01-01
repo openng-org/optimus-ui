@@ -396,7 +396,9 @@ export class ButtonDirective extends BaseComponent {
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
-    isTextButton = computed(() => !!(!this.iconSignal() && this.labelSignal() && this.text));
+    isTextButton() {
+        return !!(!this.iconSignal() && this.labelSignal() && this.text);
+    }
 
     /**
      * Text of the button.
@@ -480,7 +482,7 @@ export class ButtonDirective extends BaseComponent {
     private _fromButtonProps = new Set<string>();
 
     private resolve<K extends keyof ButtonProps>(key: K, value: ButtonProps[K]): ButtonProps[K] {
-        return this._fromButtonProps.has(key) ? this._buttonProps[key] : value;
+        return this._fromButtonProps.has(key) && this._buttonProps[key] !== undefined ? this._buttonProps[key] : value;
     }
 
     /**
@@ -516,12 +518,21 @@ export class ButtonDirective extends BaseComponent {
     </svg>`;
 
     onAfterViewInit() {
+        const generatedClasses = this.htmlElement.getAttribute('data-p-generated-classes');
+
+        if (isPlatformBrowser(this.platformId) && generatedClasses !== null) {
+            this._styleClasses = generatedClasses.split(' ').filter(Boolean);
+            this.htmlElement.removeAttribute('data-p-generated-classes');
+        }
+
         this.setStyleClass();
 
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
             this.createLabel();
             this.initialized = true;
+        } else {
+            this.htmlElement.setAttribute('data-p-generated-classes', this._styleClasses.join(' '));
         }
     }
 
@@ -677,7 +688,7 @@ export class ButtonDirective extends BaseComponent {
             return [];
         }
 
-        return ['p-button-icon', this.label ? `p-button-icon-${this.iconPos}` : '', ...this.getIconClass().split(' ')].filter(Boolean);
+        return ['p-button-icon', this.label ? `p-button-icon-${this.iconPos}` : '', ...this.getIconClass().split(/[ \t\n\f\r]+/)].filter(Boolean);
     }
 
     getIconClass() {
