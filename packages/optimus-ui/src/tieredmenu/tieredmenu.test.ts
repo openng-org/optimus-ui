@@ -1946,3 +1946,20 @@ describe('TieredMenu server-side rendering', () => {
         expect(sub.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('TieredMenu items changed in place', () => {
+    it('should render a changed label when the menu is checked again', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(TieredMenu);
+        const model: MenuItem[] = [{ label: 'Inbox' }, { label: 'Sent' }];
+        fixture.componentRef.setInput('model', model);
+        await fixture.whenStable();
+
+        model[0].label = 'Inbox (1)';
+        fixture.componentInstance.cd.markForCheck();
+        await fixture.whenStable();
+
+        const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li a')).map((link) => link.textContent!.trim());
+        expect(labels).toEqual(['Inbox (1)', 'Sent']);
+    });
+});

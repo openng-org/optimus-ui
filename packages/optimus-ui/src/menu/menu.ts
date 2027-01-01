@@ -55,7 +55,7 @@ export class SafeHtmlPipe implements PipeTransform {
 }
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: '[pMenuItemContent]',
     imports: [CommonModule, RouterModule, Ripple, TooltipModule, BadgeModule, SharedModule, SafeHtmlPipe, BindModule],
     template: ` @let item = this.item();

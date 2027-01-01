@@ -2191,3 +2191,22 @@ describe('ContextMenu submenu after-leave handler', () => {
         fixture.destroy();
     });
 });
+
+describe('ContextMenu items changed in place', () => {
+    it('should render a changed label when the open menu is checked again', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(ContextMenu);
+        const model: MenuItem[] = [{ label: 'Inbox' }, { label: 'Sent' }];
+        fixture.componentRef.setInput('model', model);
+        fixture.componentRef.setInput('appendTo', 'self');
+        fixture.componentInstance.show(new MouseEvent('contextmenu', { clientX: 10, clientY: 10 }));
+        await fixture.whenStable();
+
+        model[0].label = 'Inbox (1)';
+        fixture.componentInstance.cd.markForCheck();
+        await fixture.whenStable();
+
+        const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li a')).map((link) => link.textContent!.trim());
+        expect(labels).toEqual(['Inbox (1)', 'Sent']);
+    });
+});

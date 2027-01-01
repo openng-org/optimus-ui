@@ -55,7 +55,7 @@ export class MenubarService {
 }
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-menubarSub, p-menubarsub, [pMenubarSub]',
     imports: [CommonModule, RouterModule, Ripple, TooltipModule, AngleDownIcon, AngleRightIcon, BadgeModule, SharedModule, BindModule],
     template: `

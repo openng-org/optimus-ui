@@ -2177,6 +2177,9 @@
     }
   },
   "packages/optimus-ui/src/contextmenu/contextmenu.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 18
     },
@@ -2957,6 +2960,9 @@
     "@angular-eslint/component-selector": {
       "count": 1
     },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
     "arrow-body-style": {
       "count": 4
     }
@@ -2967,6 +2973,9 @@
     }
   },
   "packages/optimus-ui/src/menubar/menubar.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
     "no-useless-assignment": {
       "count": 1
     }
@@ -3543,6 +3552,9 @@
     }
   },
   "packages/optimus-ui/src/tieredmenu/tieredmenu.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 18
     },
