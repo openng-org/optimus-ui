@@ -70,7 +70,7 @@ export const MULTISELECT_VALUE_ACCESSOR: any = {
 };
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'li[pMultiSelectItem]',
     imports: [CommonModule, Checkbox, FormsModule, SharedModule],
     template: `
