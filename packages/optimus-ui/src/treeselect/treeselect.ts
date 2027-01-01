@@ -176,6 +176,7 @@ export const TREESELECT_VALUE_ACCESSOR: any = {
                             [_templateMap]="templateMap()"
                             [loading]="loading()"
                             [filterInputAutoFocus]="filterInputAutoFocus()"
+                            [togglerAriaLabel]="togglerAriaLabel()"
                             [loadingMode]="loadingMode()"
                             [pt]="ptm('pcTree')"
                             [unstyled]="unstyled()"
@@ -301,6 +302,11 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
      * @group Props
      */
     ariaLabelledBy = input<string | undefined>(undefined);
+    /**
+     * Defines a string that labels the toggler icon for accessibility.
+     * @group Props
+     */
+    togglerAriaLabel = input<string | undefined>(undefined);
     /**
      * Label to display when there are no selections.
      * @group Props
