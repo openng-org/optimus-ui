@@ -149,6 +149,14 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         id: uuid('pn_id_') + '_tooltip'
     });
 
+    private readonly defaultOptions = { ...this._tooltipOptions() };
+
+    private inputOptions: Record<string, any> = {};
+
+    private boundTooltipEvent: string | undefined;
+
+    private eventsBound = false;
+
     container = signal<any>(undefined);
 
     tooltipText = signal<any>(undefined);
@@ -327,44 +335,54 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
 
                 if (changed('tooltipOptions')) {
-                    this._tooltipOptions.update((options) => ({ ...options, ...current.tooltipOptions }));
+                    this._tooltipOptions.set({ ...this.defaultOptions, ...this.inputOptions, ...current.tooltipOptions });
                     this.deactivate();
+                }
+
+                if (this.eventsBound && this.boundTooltipEvent !== this.getOption('tooltipEvent')) {
+                    this.deactivate();
+                    this.unbindEvents();
+                    this.bindEvents();
                 }
             });
         });
 
-        afterNextRender(() => {
-            this.zone.runOutsideAngular(() => {
-                const tooltipEvent = this.getOption('tooltipEvent');
+        afterNextRender(() => this.bindEvents());
+    }
 
-                if (tooltipEvent === 'hover' || tooltipEvent === 'both') {
-                    this.mouseEnterListener.set(this.onMouseEnter.bind(this));
-                    this.mouseLeaveListener.set(this.onMouseLeave.bind(this));
-                    this.clickListener.set(this.onInputClick.bind(this));
-                    this.el.nativeElement.addEventListener('mouseenter', this.mouseEnterListener());
-                    this.el.nativeElement.addEventListener('click', this.clickListener());
-                    this.el.nativeElement.addEventListener('mouseleave', this.mouseLeaveListener());
+    bindEvents() {
+        this.zone.runOutsideAngular(() => {
+            const tooltipEvent = this.getOption('tooltipEvent');
+            this.boundTooltipEvent = tooltipEvent;
+            this.eventsBound = true;
 
-                    // Touch support
-                    this.touchStartListener.set(this.onTouchStart.bind(this));
-                    this.touchEndListener.set(this.onTouchEnd.bind(this));
-                    this.el.nativeElement.addEventListener('touchstart', this.touchStartListener(), { passive: true });
-                    this.el.nativeElement.addEventListener('touchend', this.touchEndListener(), { passive: true });
+            if (tooltipEvent === 'hover' || tooltipEvent === 'both') {
+                this.mouseEnterListener.set(this.onMouseEnter.bind(this));
+                this.mouseLeaveListener.set(this.onMouseLeave.bind(this));
+                this.clickListener.set(this.onInputClick.bind(this));
+                this.el.nativeElement.addEventListener('mouseenter', this.mouseEnterListener());
+                this.el.nativeElement.addEventListener('click', this.clickListener());
+                this.el.nativeElement.addEventListener('mouseleave', this.mouseLeaveListener());
+
+                // Touch support
+                this.touchStartListener.set(this.onTouchStart.bind(this));
+                this.touchEndListener.set(this.onTouchEnd.bind(this));
+                this.el.nativeElement.addEventListener('touchstart', this.touchStartListener(), { passive: true });
+                this.el.nativeElement.addEventListener('touchend', this.touchEndListener(), { passive: true });
+            }
+            if (tooltipEvent === 'focus' || tooltipEvent === 'both') {
+                this.focusListener.set(this.onFocus.bind(this));
+                this.blurListener.set(this.onBlur.bind(this));
+
+                let target = this.el.nativeElement.querySelector('.p-component');
+
+                if (!target) {
+                    target = this.getTarget(this.el.nativeElement);
                 }
-                if (tooltipEvent === 'focus' || tooltipEvent === 'both') {
-                    this.focusListener.set(this.onFocus.bind(this));
-                    this.blurListener.set(this.onBlur.bind(this));
 
-                    let target = this.el.nativeElement.querySelector('.p-component');
-
-                    if (!target) {
-                        target = this.getTarget(this.el.nativeElement);
-                    }
-
-                    target.addEventListener('focus', this.focusListener());
-                    target.addEventListener('blur', this.blurListener());
-                }
-            });
+                target.addEventListener('focus', this.focusListener());
+                target.addEventListener('blur', this.blurListener());
+            }
         });
     }
 
@@ -732,6 +750,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     setOption(option: any) {
+        this.inputOptions = { ...this.inputOptions, ...option };
         this._tooltipOptions.update((options) => ({ ...options, ...option }));
     }
 
@@ -816,7 +835,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     unbindEvents() {
-        const tooltipEvent = this.getOption('tooltipEvent');
+        const tooltipEvent = this.boundTooltipEvent;
+        this.boundTooltipEvent = undefined;
+        this.eventsBound = false;
 
         this.pointerInside.set(false);
 
