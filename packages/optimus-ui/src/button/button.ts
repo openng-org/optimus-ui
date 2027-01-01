@@ -272,7 +272,7 @@ export class ButtonDirective extends BaseComponent {
      * @defaultValue 'left'
      * @group Props
      */
-    readonly iconPos = input<ButtonIconPosition | undefined>(undefined);
+    readonly iconPos = input<ButtonIconPosition | undefined>();
 
     /**
      * Icon to display in loading state.
@@ -778,7 +778,7 @@ export class Button extends BaseComponent<ButtonPassThrough> {
      * @defaultValue 'left'
      * @group Props
      */
-    readonly iconPos = input<ButtonIconPosition | undefined>(undefined);
+    readonly iconPos = input<ButtonIconPosition | undefined>();
 
     /**
      * Name of the icon.
