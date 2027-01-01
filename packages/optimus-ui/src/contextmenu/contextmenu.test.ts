@@ -1911,6 +1911,28 @@ describe('ContextMenu touch trigger', () => {
 
         expect(show).toHaveBeenCalledTimes(1);
     });
+
+    it('should not open when the target changes during a press', () => {
+        fire(targetA, 'touchstart');
+        fixture.componentInstance.useB = true;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        fire(targetA, 'touchend');
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+
+        fire(targetB, 'touchstart');
+        fire(targetB, 'touchend');
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+
+        fire(targetB, 'touchstart');
+        vi.advanceTimersByTime(500);
+
+        expect(show).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('ContextMenu timers on destroy', () => {
