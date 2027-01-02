@@ -934,6 +934,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     preventSelectionSetterPropagation: Nullable<boolean>;
 
+    private emittedSelection: any;
+
     _selection: any;
 
     selectedKeys: any = {};
@@ -1097,6 +1099,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.tableService.onUIUpdate(this.value);
         }
 
+        if ((simpleChange.first || simpleChange.rows) && !simpleChange.value && this.paginator && !this.lazy) {
+            this.serializePageNodes();
+        }
+
         if (simpleChange.sortField) {
             this._sortField = simpleChange.sortField.currentValue;
 
@@ -1121,7 +1127,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
         if (simpleChange.multiSortMeta) {
             this._multiSortMeta = simpleChange.multiSortMeta.currentValue;
-            if (this.sortMode === 'multiple') {
+            if (this.sortMode === 'multiple' && (!this.lazy || this.initialized)) {
                 this.sortMultiple();
             }
         }
@@ -1129,11 +1135,15 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         if (simpleChange.selection) {
             this._selection = simpleChange.selection.currentValue;
 
-            if (!this.preventSelectionSetterPropagation) {
+            if (!this.preventSelectionSetterPropagation || this._selection !== this.emittedSelection) {
                 this.updateselectedKeys();
                 this.tableService.onSelectionChange();
             }
             this.preventSelectionSetterPropagation = false;
+        }
+
+        if (simpleChange.contextMenuSelection && !simpleChange.contextMenuSelection.firstChange) {
+            this.tableService.onContextMenu(simpleChange.contextMenuSelection.currentValue);
         }
     }
 
@@ -1241,7 +1251,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         this.resetScrollTop();
                     }
                 } else {
-                    sortMeta.order = sortMeta.order * -1;
+                    this._multiSortMeta = (<SortMeta[]>this.multiSortMeta).map((meta) => (meta === sortMeta ? { ...meta, order: meta.order * -1 } : meta));
                 }
             } else {
                 if (!metaKey || !this.multiSortMeta) {
@@ -1251,7 +1261,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         this.resetScrollTop();
                     }
                 }
-                (<SortMeta[]>this.multiSortMeta).push({ field: <string>event.field, order: this.defaultSortOrder });
+                this._multiSortMeta = [...(<SortMeta[]>this.multiSortMeta), { field: <string>event.field, order: this.defaultSortOrder }];
             }
 
             this.sortMultiple();
@@ -1502,7 +1512,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         if (columnWidth + delta > parseInt(minWidth)) {
             if (this.columnResizeMode === 'fit') {
                 let nextColumn = column.nextElementSibling;
-                while (!nextColumn.offsetParent) {
+                while (nextColumn && !nextColumn.offsetParent) {
                     nextColumn = nextColumn.nextElementSibling;
                 }
 
@@ -1567,7 +1577,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     (<ElementRef>this.tableViewChild).nativeElement.style.width = this.tableViewChild?.nativeElement.offsetWidth + delta + 'px';
                     column.style.width = newColumnWidth + 'px';
                     let containerWidth = this.tableViewChild?.nativeElement.style.width;
-                    (<ElementRef>this.el).nativeElement.style.width = containerWidth + 'px';
+                    (<ElementRef>this.el).nativeElement.style.width = containerWidth;
                 }
             }
 
@@ -1817,6 +1827,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 }
             }
 
+            this.emittedSelection = this._selection;
             this.tableService.onSelectionChange();
         }
 
@@ -1865,6 +1876,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
                 }
 
+                this.emittedSelection = this._selection;
                 this.contextMenuSelection = node;
                 this.contextMenuSelectionChange.emit(node);
                 this.tableService.onContextMenu(node);
@@ -1898,6 +1910,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onNodeSelect.emit({ originalEvent: event, node: node });
         }
 
+        this.emittedSelection = this._selection;
         this.tableService.onSelectionChange();
     }
 
@@ -1914,6 +1927,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         this.preventSelectionSetterPropagation = true;
+        this.emittedSelection = this._selection;
         this.selectionChange.emit(this._selection);
         this.tableService.onSelectionChange();
 
@@ -2128,9 +2142,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         if (!this.isFilterBlank(value)) {
-            this.filters[field] = { value: value, matchMode: matchMode };
+            this.filters = { ...this.filters, [field]: { value: value, matchMode: matchMode } };
         } else if (this.filters[field]) {
-            delete this.filters[field];
+            const filters = { ...this.filters };
+            delete filters[field];
+            this.filters = filters;
         }
 
         this.filterTimeout = setTimeout(() => {
@@ -2340,6 +2356,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else {
             this.totalRecords = this._value ? this._value.length : 0;
+            this.updateSerializedValue();
         }
     }
 
@@ -2617,6 +2634,8 @@ export class TTScrollableView extends BaseComponent {
 
     preventBodyScrollPropagation: boolean | undefined;
 
+    private boundScrollBody: Nullable<HTMLElement>;
+
     _componentStyle = inject(TreeTableStyle);
 
     @Input() get scrollHeight(): string | undefined | null {
@@ -2651,11 +2670,7 @@ export class TTScrollableView extends BaseComponent {
                     addClass(this.el.nativeElement, 'p-treetable-unfrozen-view');
                 }
 
-                let frozenView = this.el.nativeElement.previousElementSibling;
-                if (frozenView) {
-                    if (this.tt.virtualScroll) this.frozenSiblingBody = findSingle(frozenView, '[data-pc-name="virtualscroller"]');
-                    else this.frozenSiblingBody = findSingle(frozenView, '[data-pc-section="scrollablebody"]');
-                }
+                this.findFrozenSiblingBody();
             } else {
                 if (this.scrollableAlignerViewChild && this.scrollableAlignerViewChild.nativeElement) {
                     this.scrollableAlignerViewChild.nativeElement.style.height = calculateScrollbarHeight() + 'px';
@@ -2666,24 +2681,51 @@ export class TTScrollableView extends BaseComponent {
         }
     }
 
+    onAfterViewChecked() {
+        if (isPlatformBrowser(this.platformId) && this.boundScrollBody && this.boundScrollBody !== this.getScrollBody()) {
+            if (this.bodyScrollListener) {
+                this.bodyScrollListener();
+                this.bodyScrollListener = null;
+            }
+
+            this.zone.runOutsideAngular(() => this.bindBodyScrollListener());
+            if (!this.frozen) {
+                this.findFrozenSiblingBody();
+            }
+        }
+    }
+
+    private findFrozenSiblingBody() {
+        let frozenView = this.el.nativeElement.previousElementSibling;
+        if (frozenView) {
+            if (this.tt.virtualScroll) this.frozenSiblingBody = findSingle(frozenView, '[data-pc-name="virtualscroller"]');
+            else this.frozenSiblingBody = findSingle(frozenView, '[data-pc-section="scrollablebody"]');
+        }
+    }
+
+    private getScrollBody(): Nullable<HTMLElement> {
+        return this.tt.virtualScroll ? this.scroller?.getElementRef()?.nativeElement : this.scrollBodyViewChild?.nativeElement;
+    }
+
+    private bindBodyScrollListener() {
+        this.boundScrollBody = this.getScrollBody();
+        if (this.boundScrollBody) {
+            this.bodyScrollListener = this.renderer.listen(this.boundScrollBody, 'scroll', (this.frozen ? this.onFrozenBodyScroll : this.onBodyScroll).bind(this));
+        }
+    }
+
     bindEvents() {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
                 if (this.scrollHeaderViewChild && this.scrollHeaderViewChild.nativeElement) {
-                    this.headerScrollListener = this.renderer.listen(this.scrollHeaderBoxViewChild?.nativeElement, 'scroll', this.onHeaderScroll.bind(this));
+                    this.headerScrollListener = this.renderer.listen(this.scrollHeaderViewChild.nativeElement, 'scroll', this.onHeaderScroll.bind(this));
                 }
 
                 if (this.scrollFooterViewChild && this.scrollFooterViewChild.nativeElement) {
                     this.footerScrollListener = this.renderer.listen(this.scrollFooterViewChild.nativeElement, 'scroll', this.onFooterScroll.bind(this));
                 }
 
-                if (!this.frozen) {
-                    if (this.tt.virtualScroll) {
-                        this.bodyScrollListener = this.renderer.listen((this.scroller?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this));
-                    } else {
-                        this.bodyScrollListener = this.renderer.listen(this.scrollBodyViewChild?.nativeElement, 'scroll', this.onBodyScroll.bind(this));
-                    }
-                }
+                this.bindBodyScrollListener();
             });
         }
     }
@@ -2744,6 +2786,10 @@ export class TTScrollableView extends BaseComponent {
     }
 
     onBodyScroll(event: any) {
+        if (this.frozenSiblingBody) {
+            this.frozenSiblingBody.scrollTop = event.target.scrollTop;
+        }
+
         if (this.preventBodyScrollPropagation) {
             this.preventBodyScrollPropagation = false;
             return;
@@ -2756,9 +2802,13 @@ export class TTScrollableView extends BaseComponent {
         if (this.scrollFooterViewChild && this.scrollFooterViewChild.nativeElement) {
             (this.scrollFooterBoxViewChild as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
         }
+    }
 
-        if (this.frozenSiblingBody) {
-            this.frozenSiblingBody.scrollTop = event.target.scrollTop;
+    private onFrozenBodyScroll(event: any) {
+        const unfrozenView = this.el.nativeElement.nextElementSibling;
+        const unfrozenBody = unfrozenView && <HTMLElement>findSingle(unfrozenView, this.tt.virtualScroll ? '[data-pc-name="virtualscroller"]' : '[data-pc-section="scrollablebody"]');
+        if (unfrozenBody) {
+            unfrozenBody.scrollTop = event.target.scrollTop;
         }
     }
 
@@ -2801,7 +2851,7 @@ export class TTScrollableView extends BaseComponent {
     hostDirectives: [Bind]
 })
 export class TTSortableColumn extends BaseComponent {
-    hostName = 'TreeTable ';
+    hostName = 'TreeTable';
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
@@ -2827,11 +2877,11 @@ export class TTSortableColumn extends BaseComponent {
 
     constructor(public tt: TreeTable) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.sortSource$.subscribe((sortMeta) => {
+        this.subscription = this.tt.tableService.sortSource$.subscribe((sortMeta) => {
+            if (this.isEnabled()) {
                 this.updateSortState();
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3193,11 +3243,11 @@ export class TTSelectableRow extends BaseComponent {
         public tableService: TreeTableService
     ) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+        this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected = this.tt.isSelected(this.rowNode.node);
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3283,11 +3333,11 @@ export class TTSelectableRowDblClick extends BaseComponent {
         public tableService: TreeTableService
     ) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+        this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected = this.tt.isSelected(this.rowNode.node);
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3342,11 +3392,11 @@ export class TTContextMenuRow extends BaseComponent {
         public tableService: TreeTableService
     ) {
         super();
-        if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.contextMenuSource$.subscribe((node) => {
+        this.subscription = this.tt.tableService.contextMenuSource$.subscribe((node) => {
+            if (this.isEnabled()) {
                 this.selected = node ? this.tt.equals(this.rowNode.node, node) : false;
-            });
-        }
+            }
+        });
     }
 
     @HostListener('contextmenu', ['$event'])
@@ -3638,7 +3688,10 @@ export class TTEditableColumn extends BaseComponent {
     }
 
     closeEditingCell() {
-        if (this.tt.editingCell) !this.$unstyled() && removeClass(this.tt.editingCell, 'p-checkbox-icon');
+        if (this.tt.editingCell) {
+            !this.$unstyled() && removeClass(this.tt.editingCell, 'p-cell-editing');
+            this.tt.editingCell.setAttribute('data-p-cell-editing', 'false');
+        }
         this.tt.editingCell = null;
         this.tt.unbindDocumentEditListener();
     }
