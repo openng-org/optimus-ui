@@ -56,7 +56,7 @@ type SplitButtonIconPosition = 'left' | 'right';
                 [icon]="icon()"
                 [iconPos]="iconPos()"
                 (click)="onDefaultButtonClick($event)"
-                [disabled]="disabled()"
+                [disabled]="$buttonDisabled()"
                 [attr.tabindex]="tabindex()"
                 [attr.aria-label]="buttonProps()?.['ariaLabel'] || label()"
                 [pAutoFocus]="autofocus()"
@@ -160,6 +160,18 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
         effect(() => {
             this.$buttonDisabled();
             this.$menuButtonDisabled();
+        });
+
+        let dirApplied = false;
+        effect(() => {
+            const dir = this.dir();
+            if (dir != null) {
+                this.renderer.setAttribute(this.el.nativeElement, 'dir', dir);
+                dirApplied = true;
+            } else if (dirApplied) {
+                this.renderer.removeAttribute(this.el.nativeElement, 'dir');
+                dirApplied = false;
+            }
         });
     }
     /**
@@ -299,7 +311,7 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
      */
     readonly menuButtonDisabled = input<boolean, unknown>(false, { transform: booleanAttribute });
 
-    $menuButtonDisabled = linkedSignal<{ disabled: boolean | undefined; menuButtonDisabled: boolean }, boolean>({
+    private readonly linkedMenuButtonDisabled = linkedSignal<{ disabled: boolean | undefined; menuButtonDisabled: boolean }, boolean>({
         source: () => ({ disabled: this.disabled(), menuButtonDisabled: this.menuButtonDisabled() }),
         computation: (source, previous) => {
             if (!previous) {
@@ -318,13 +330,15 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
             return previous.value;
         }
     });
+
+    readonly $menuButtonDisabled = this.linkedMenuButtonDisabled.asReadonly();
     /**
      * When present, it specifies that the button element should be disabled.
      * @group Props
      */
     readonly buttonDisabled = input<boolean, unknown>(false, { transform: booleanAttribute });
 
-    $buttonDisabled = linkedSignal<{ disabled: boolean | undefined; buttonDisabled: boolean }, boolean>({
+    private readonly linkedButtonDisabled = linkedSignal<{ disabled: boolean | undefined; buttonDisabled: boolean }, boolean>({
         source: () => ({ disabled: this.disabled(), buttonDisabled: this.buttonDisabled() }),
         computation: (source, previous) => {
             if (!previous) {
@@ -343,6 +357,8 @@ export class SplitButton extends BaseComponent<SplitButtonPassThrough> {
             return previous.value;
         }
     });
+
+    readonly $buttonDisabled = this.linkedButtonDisabled.asReadonly();
     /**
      * Callback to invoke when default command button is clicked.
      * @param {MouseEvent} event - Mouse event.

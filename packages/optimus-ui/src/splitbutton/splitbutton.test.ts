@@ -1457,3 +1457,91 @@ describe('SplitButton server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('SplitButton content template and direction', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [SplitButton],
+        template: `<p-splitbutton [model]="[]" [disabled]="disabled" [buttonDisabled]="buttonDisabled" [dir]="dir"><ng-template #content>Save</ng-template></p-splitbutton>`
+    })
+    class TestContentSplitButtonComponent {
+        disabled: boolean | undefined;
+        buttonDisabled = false;
+        dir: string | undefined;
+    }
+
+    const create = async (inputs: Partial<TestContentSplitButtonComponent>) => {
+        TestBed.configureTestingModule({ imports: [TestContentSplitButtonComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestContentSplitButtonComponent);
+        Object.assign(fixture.componentInstance, inputs);
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-splitbutton');
+
+        return { host, buttons: Array.from(host.querySelectorAll('button')) };
+    };
+
+    it('should disable only the main button with [buttonDisabled]="true"', async () => {
+        const { buttons } = await create({ buttonDisabled: true });
+
+        expect(buttons.map((button) => button.disabled)).toEqual([true, false]);
+    });
+
+    it('should disable both buttons with [disabled]="true"', async () => {
+        const { buttons } = await create({ disabled: true });
+
+        expect(buttons.map((button) => button.disabled)).toEqual([true, true]);
+    });
+
+    it('should expose the effective disabled states as read-only signals', () => {
+        const splitButton = TestBed.createComponent(SplitButton).componentInstance;
+
+        expect('set' in splitButton.$buttonDisabled).toBe(false);
+        expect('set' in splitButton.$menuButtonDisabled).toBe(false);
+    });
+
+    it('should apply dir to the root element', async () => {
+        expect((await create({ dir: 'rtl' })).host.getAttribute('dir')).toBe('rtl');
+    });
+
+    it('should not render a dir attribute when it is not set', async () => {
+        expect((await create({})).host.hasAttribute('dir')).toBe(false);
+    });
+
+    it('should remove the dir attribute when dir is unset again', async () => {
+        TestBed.configureTestingModule({ imports: [TestContentSplitButtonComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestContentSplitButtonComponent);
+        fixture.componentInstance.dir = 'rtl';
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-splitbutton');
+
+        fixture.componentInstance.dir = undefined;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(host.hasAttribute('dir')).toBe(false);
+    });
+
+    it('should keep a dir attribute bound with [attr.dir]', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [SplitButton],
+            template: `<p-splitbutton [model]="[]" label="Save" [attr.dir]="dir" />`
+        })
+        class TestAttrDirSplitButtonComponent {
+            dir = 'rtl';
+        }
+
+        TestBed.configureTestingModule({ imports: [TestAttrDirSplitButtonComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestAttrDirSplitButtonComponent);
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('p-splitbutton');
+
+        expect(host.getAttribute('dir')).toBe('rtl');
+
+        fixture.componentInstance.dir = 'ltr';
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(host.getAttribute('dir')).toBe('ltr');
+    });
+});
