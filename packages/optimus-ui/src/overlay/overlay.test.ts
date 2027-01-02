@@ -149,14 +149,18 @@ describe('Overlay', () => {
             expect(fixture.nativeElement.querySelector('.test-content')).toBeTruthy();
         });
 
-        it('should open when closed and opened again before it entered', async () => {
+        it.each([0, 1])('should open once when closed and opened again %i frames later before it entered', async (frames) => {
             fixture.componentInstance.visible.set(true);
             fixture.detectChanges();
             fixture.componentInstance.visible.set(false);
             fixture.detectChanges();
+            for (let i = 0; i < frames; i++) {
+                await nextFrame();
+            }
             fixture.componentInstance.visible.set(true);
             await settle();
 
+            expect(fixture.componentInstance.showCount).toBe(1);
             expect(fixture.componentInstance.visible()).toBe(true);
             expect(overlay.visible()).toBe(true);
             expect(fixture.nativeElement.querySelector('.test-content')).toBeTruthy();
