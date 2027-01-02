@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 
 import { BehaviorSubject, timer } from 'rxjs';
 import { map, take } from 'rxjs/operators';
+import { userEvent } from 'vitest/browser';
 import { Select } from './select';
 
 @Component({
@@ -4670,5 +4671,184 @@ describe('Select outside click during the enter animation', () => {
 
         expect(first.overlayVisible).toBe(false);
         expect(second.overlayVisible).toBe(true);
+    });
+});
+
+describe('Select editable typing', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Select, FormsModule],
+        template: `<p-select [editable]="true" [showClear]="true" [options]="options" [(ngModel)]="value" />`
+    })
+    class TestEditableSelectComponent {
+        options = ['New York', 'Rome', 'London'];
+        value: string | null = null;
+    }
+
+    let fixture: ComponentFixture<TestEditableSelectComponent>;
+    let select: Select;
+    let input: HTMLInputElement;
+
+    const settle = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const enter = (text: string) => {
+        input.value = text;
+        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    };
+
+    const type = async (text: string) => {
+        for (const char of text) {
+            enter(input.value + char);
+            await settle();
+        }
+    };
+
+    const press = async (code: string) => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+        await settle();
+    };
+
+    const deleteText = async () => {
+        await press('Backspace');
+        enter('');
+        await settle();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestEditableSelectComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestEditableSelectComponent);
+        await settle();
+        select = fixture.debugElement.query(By.directive(Select)).componentInstance;
+        input = fixture.nativeElement.querySelector('input');
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    // The first option used to get the focus at every other letter, so both an odd and an even number of letters matter.
+    it.each([
+        { key: 'Tab', text: 'Z' },
+        { key: 'Tab', text: 'Ze' },
+        { key: 'Tab', text: 'Zet' },
+        { key: 'Tab', text: 'NewDown' },
+        { key: 'Enter', text: 'Z' },
+        { key: 'Enter', text: 'Ze' },
+        { key: 'Enter', text: 'Zet' },
+        { key: 'Enter', text: 'NewDown' }
+    ])('should keep "$text" on $key when no option begins with it', async ({ key, text }) => {
+        await type(text);
+        expect(select.overlayVisible).toBe(true);
+        expect(select.focusedOptionIndex()).toBe(-1);
+
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBe(text);
+        expect(input.value).toBe(text);
+    });
+
+    it.each([{ key: 'Tab' }, { key: 'Enter' }])('should stay empty on $key after the typed text is deleted', async ({ key }) => {
+        await type('Z');
+        await deleteText();
+        expect(select.overlayVisible).toBe(true);
+        expect(select.focusedOptionIndex()).toBe(-1);
+
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it.each([{ key: 'Tab' }, { key: 'Enter' }])('should stay empty on $key after the text of the selected option is deleted', async ({ key }) => {
+        await type('Rome');
+        await press('Enter');
+        expect(select.overlayVisible).toBe(false);
+
+        await deleteText();
+        expect(select.overlayVisible).toBe(true);
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it.each([{ key: 'Tab' }, { key: 'Enter' }])('should stay empty on $key when the text is deleted right after typing it', async ({ key }) => {
+        enter('R');
+        enter('');
+        await settle();
+
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it.each([
+        { key: 'Tab', by: 'the Delete key' },
+        { key: 'Enter', by: 'the Delete key' },
+        { key: 'Tab', by: 'the clear icon' },
+        { key: 'Enter', by: 'the clear icon' }
+    ])('should stay empty on $key after the text is cleared with $by', async ({ key, by }) => {
+        await type('Ro');
+
+        if (by === 'the Delete key') {
+            await press('Delete');
+        } else {
+            fixture.nativeElement.querySelector('.p-select-clear-icon').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await settle();
+        }
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it('should select the option that begins with the typed text when Tab follows at once', async () => {
+        await press('ArrowUp');
+        expect(select.focusedOptionIndex()).toBe(2);
+
+        enter('R');
+        await press('Tab');
+
+        expect(fixture.componentInstance.value).toBe('Rome');
+    });
+
+    it('should scroll to the option that begins with the typed text when typing opens the panel', async () => {
+        fixture.componentInstance.options = [...Array.from({ length: 100 }, (_, i) => `Option ${i}`), 'Zurich'];
+        fixture.changeDetectorRef.markForCheck();
+        await settle();
+
+        input.focus();
+        await userEvent.keyboard('Z');
+
+        await vi.waitFor(() => {
+            const list = fixture.nativeElement.querySelector('.p-select-list-container').getBoundingClientRect();
+            const option = fixture.nativeElement.querySelector('.p-select-option.p-focus').getBoundingClientRect();
+            expect(list.height).toBeGreaterThan(0);
+            expect(option.top).toBeGreaterThanOrEqual(list.top - 1);
+            expect(option.bottom).toBeLessThanOrEqual(list.bottom + 1);
+        });
+    });
+
+    it('should still focus the option that begins with the typed text', async () => {
+        await type('Lo');
+
+        expect(select.focusedOptionIndex()).toBe(2);
+    });
+
+    it('should still select an option that was focused with the arrow keys', async () => {
+        await type('Z');
+        await press('ArrowDown');
+        await press('Enter');
+
+        expect(fixture.componentInstance.value).toBe('New York');
     });
 });

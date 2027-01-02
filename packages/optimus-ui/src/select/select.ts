@@ -1402,15 +1402,22 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
 
     onEditableInput(event: Event) {
         const value = (event.target as HTMLInputElement).value;
+        this.searchValue = value;
+        const optionIndex = isNotEmpty(value) ? this.visibleOptions().findIndex((option) => this.isOptionMatched(option)) : -1;
         this.searchValue = '';
-        const matched = this.searchOptions(event, value);
-        !matched && this.focusedOptionIndex.set(-1);
 
         this.onModelChange(value);
         this.updateModel(value || null, event);
         setTimeout(() => {
             this.onChange.emit({ originalEvent: event, value: value });
         }, 1);
+
+        // Tab and Enter select the focused option, so the focus must follow the text without a delay.
+        if (optionIndex === -1) {
+            this.focusedOptionIndex.set(-1);
+        } else {
+            this.changeFocusedOptionIndex(event, optionIndex);
+        }
 
         !this.overlayVisible && isNotEmpty(value) && this.show();
     }
@@ -1450,6 +1457,8 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
                 let selectedListItem = findSingle(this.itemsWrapper as HTMLElement, '[data-p-selected="true"]');
                 if (selectedListItem) {
                     selectedListItem.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                } else if (this.editable && this.focusedOptionIndex() !== -1) {
+                    this.scrollInView();
                 }
             }
         }
@@ -1971,6 +1980,7 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
     public clear(event?: Event) {
         this.updateModel(null, event);
         this.clearEditableLabel();
+        this.editable && this.focusedOptionIndex.set(-1);
         this.onModelTouched();
         this.onChange.emit({ originalEvent: event, value: this.value });
         this.onClear.emit(event);
