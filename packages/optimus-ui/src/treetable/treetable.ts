@@ -61,7 +61,7 @@ import { DomHandler } from '@openng/optimus-ui/dom';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, SortAltIcon, SortAmountDownIcon, SortAmountUpAltIcon, SpinnerIcon } from '@openng/optimus-ui/icons';
 import { PaginatorModule } from '@openng/optimus-ui/paginator';
 import { Ripple } from '@openng/optimus-ui/ripple';
-import { Scroller } from '@openng/optimus-ui/scroller';
+import { Scroller, ScrollerLazyLoadEvent } from '@openng/optimus-ui/scroller';
 import { Nullable, VoidListener } from '@openng/optimus-ui/ts-helpers';
 import {
     TreeTableBodyTemplateContext,
@@ -1386,11 +1386,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         };
     }
 
-    onLazyItemLoad(event: TreeTableLazyLoadEvent) {
+    onLazyItemLoad(event: ScrollerLazyLoadEvent) {
         this.onLazyLoad.emit({
             ...this.createLazyLoadMetadata(),
             ...event,
-            rows: <number>event.last - <number>event.first
+            rows: event.last - event.first
         });
     }
     /**

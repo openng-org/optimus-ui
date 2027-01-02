@@ -202,7 +202,7 @@ export interface TreeTableLazyLoadEvent extends LazyLoadMeta {
      */
     first?: number;
     /**
-     * Last element in viewport.
+     * Last element in viewport. Only set when the event comes from virtual scrolling.
      */
     last?: number;
 }
