@@ -2063,6 +2063,14 @@ describe('PanelMenu nested sibling groups', () => {
         await render();
     };
 
+    const replaceMailItems = async (items: MenuItem[]) => {
+        const mail = fixture.componentInstance.model[0];
+
+        mail.items = items;
+        fixture.componentInstance.model = [mail];
+        await render();
+    };
+
     const openBothWithArrowRight = async () => {
         await focusFirstItem();
         await pressKey('ArrowRight');
@@ -2197,5 +2205,102 @@ describe('PanelMenu nested sibling groups', () => {
 
         expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('true');
         expect(isShown(treeItem('Unread'))).toBe(true);
+    });
+
+    it('should move the focus to the first item when the focused item is removed from the model', async () => {
+        await focusFirstItem();
+        await pressKey('ArrowDown');
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Trash').id);
+
+        await replaceMailItems([
+            { label: 'Inbox', items: [{ label: 'Unread' }] },
+            { label: 'Sent', items: [{ label: 'Outbox' }] }
+        ]);
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+
+        await pressKey('ArrowDown');
+
+        expect(focusedId()).toBe(treeItem('Sent').id);
+        expect(rootList().contains(document.activeElement)).toBe(true);
+    });
+
+    it('should keep the focus on the same item when an item with an id is inserted before it', async () => {
+        await replaceMailItems([
+            { id: 'a', label: 'A' },
+            { id: 'b', label: 'B' }
+        ]);
+        await focusFirstItem();
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe('b');
+
+        await replaceMailItems([
+            { id: 'new', label: 'New' },
+            { id: 'a', label: 'A' },
+            { id: 'b', label: 'B' }
+        ]);
+
+        expect(focusedId()).toBe('b');
+    });
+
+    it('should keep the focus on the same item when an item without an id is inserted before it', async () => {
+        await focusFirstItem();
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Sent').id);
+
+        await replaceMailItems([{ label: 'New' }, ...(fixture.componentInstance.model[0].items ?? [])]);
+
+        expect(focusedId()).toBe(treeItem('Sent').id);
+    });
+
+    it('should not move the focus to a separator when the model changes', async () => {
+        await focusFirstItem();
+        await pressKey('ArrowDown');
+        expect(focusedId()).toBe(treeItem('Sent').id);
+
+        await replaceMailItems([{ label: 'Inbox', items: [{ label: 'Unread' }] }, { separator: true }, { label: 'Trash' }]);
+
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+    });
+
+    it('should not report a group as expanded after the model is replaced with items that are not expanded', async () => {
+        await focusFirstItem();
+        await pressKey('ArrowRight');
+        await settle();
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('true');
+
+        await replaceMailItems([{ label: 'Inbox', items: [{ label: 'Unread' }] }, { label: 'Sent', items: [{ label: 'Outbox' }] }, { label: 'Trash' }]);
+        await settle(400);
+
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('false');
+        expect(isShown(treeItem('Unread'))).toBe(false);
+        expect(focusedId()).toBe(treeItem('Inbox').id);
+    });
+
+    it('should not collapse or expand a disabled group with the arrow keys', async () => {
+        fixture.componentInstance.model = [
+            {
+                label: 'Mail',
+                expanded: true,
+                items: [{ label: 'Inbox', disabled: true, expanded: true, items: [{ label: 'Unread' }] }, { label: 'Trash' }]
+            }
+        ];
+        await render();
+        await focusFirstItem();
+        expect(focusedId()).toBe(treeItem('Unread').id);
+
+        await pressKey('ArrowLeft');
+        expect(focusedId()).toBe(treeItem('Unread').id);
+
+        await pressKey('ArrowLeft');
+        await settle(400);
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('true');
+        expect(isShown(treeItem('Unread'))).toBe(true);
+
+        await pressKey('ArrowRight');
+        await settle(400);
+        expect(treeItem('Inbox').getAttribute('aria-expanded')).toBe('true');
+        expect(isShown(treeItem('Unread'))).toBe(true);
+        expect(focusedId()).toBe(treeItem('Unread').id);
     });
 });
