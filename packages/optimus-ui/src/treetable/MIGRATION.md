@@ -115,6 +115,22 @@
 - **Removed**: the `subscription` fields and the `onDestroy()` methods that only unsubscribed them on `TTBody`, `TTSortableColumn`, `TTSortIcon`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox` and `TTHeaderCheckbox` (`selectionChangeSubscription`, `valueChangeSubscription`); `TTScrollableView.totalRecordsSubscription` (dead — never assigned); and `onAfterViewChecked()` of `TreeTable`, `TTSortableColumn`, `TreeTableCellEditor`, `TreeTableToggler` and `TTRow` (superseded — the subscriptions end with the component through `takeUntilDestroyed()`, and the pass-through attributes are registered once through `Bind.setAttrsSource()`). Nothing has to be called instead.
 - **Changed (breaking)**: the root/host pass-through attributes of `TreeTable` and the `sortableColumn`, `cellEditor`, `toggler` and `row` pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking). For `row`, this includes the `context`: a selection made through the TreeTable is followed, but `node.checked`, `node.expanded` or the `selection` array changed in place by the application is not; pass a new `value` or `selection` instead.
 
+- **Changed**: `first` and `last` of `TreeTableLazyLoadEvent` are typed as optional numbers instead of `any`, the same as in `TableLazyLoadEvent`. `last` is only set when the event comes from virtual scrolling. Nothing changes at runtime, but code that uses them as a `number` under `strictNullChecks` needs a fallback.
+
+  **Before**
+  ```ts
+  loadNodes(event: TreeTableLazyLoadEvent) {
+      const start: number = event.first;
+  }
+  ```
+
+  **After**
+  ```ts
+  loadNodes(event: TreeTableLazyLoadEvent) {
+      const start: number = event.first ?? 0;
+  }
+  ```
+
 - **Unchanged**: `TreeTableService` keeps its RxJS subjects and its public API. They are event notifications with several subscribers and no current value, not state.
 
 ### Behaviour notes
