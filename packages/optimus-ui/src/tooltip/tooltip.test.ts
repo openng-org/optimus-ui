@@ -686,23 +686,47 @@ describe('Tooltip', () => {
             expect(tooltipDirective.getOption('tooltipPosition')).toBe('bottom');
         });
 
-        it('should append the tooltip to the host element when appendTo is target', async () => {
-            component.options = { tooltipLabel: 'Options tooltip', tooltipPosition: 'right', appendTo: 'target' };
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-            fixture.detectChanges();
-            const button: HTMLElement = component.buttonElement.nativeElement;
-            const parent = button.parentElement;
+        describe('with appendTo target', () => {
+            let button: HTMLButtonElement;
 
-            tooltipDirective.show();
+            const showInTarget = async (options: TooltipOptions = {}) => {
+                component.options = { tooltipLabel: 'Options tooltip', tooltipPosition: 'right', appendTo: 'target', ...options };
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                fixture.detectChanges();
+                tooltipDirective.show();
 
-            expect(tooltipDirective.container?.parentElement).toBe(button);
-            expect(button.parentElement).toBe(parent);
-            expect(tooltipDirective.container!.getBoundingClientRect().left).toBeGreaterThanOrEqual(button.getBoundingClientRect().right - 1);
+                return tooltipDirective.container as HTMLElement;
+            };
 
-            tooltipDirective.hide();
+            const expectRightOfButton = (container: HTMLElement) => {
+                const buttonRect = button.getBoundingClientRect();
+                const containerRect = container.getBoundingClientRect();
 
-            expect(button.querySelector('.p-tooltip')).toBeNull();
+                expect(containerRect.left).toBeCloseTo(buttonRect.right, 0);
+                expect(containerRect.top + containerRect.height / 2).toBeCloseTo(buttonRect.top + buttonRect.height / 2, 0);
+            };
+
+            beforeEach(() => {
+                button = component.buttonElement.nativeElement;
+            });
+
+            it('should append the tooltip to the host element', async () => {
+                // Test files share one page, so earlier ones can leave it scrolled or taller than the
+                // viewport. Moving the host to the top keeps every side of the button in bounds.
+                document.body.prepend(fixture.nativeElement);
+                window.scrollTo(0, 0);
+
+                const container = await showInTarget();
+
+                expect(container.parentElement).toBe(button);
+                expect(button.parentElement).toBe(fixture.nativeElement);
+                expectRightOfButton(container);
+
+                tooltipDirective.hide();
+
+                expect(button.querySelector('.p-tooltip')).toBeNull();
+            });
         });
     });
 
