@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 
 import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem, SharedModule } from '@openng/optimus-ui/api';
-import { PanelMenu } from './panelmenu';
+import { PanelMenu, PanelMenuList } from './panelmenu';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -921,6 +921,228 @@ describe('PanelMenu', () => {
             panels().forEach((panel, index) => expect(panel).toBe(panelsBefore[index]));
             itemsBefore.forEach((element) => expect(itemElements()).toContain(element));
             expect(panels()[0].textContent).toContain('Renamed');
+        });
+
+        it('should close a nested group when the model is replaced by copies', async () => {
+            const make = () => [{ id: 'documents', label: 'Documents', expanded: true, items: [{ label: 'Work', items: [{ label: 'Deep' }] }] }];
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const work = () => fixture.debugElement.query(By.css('.p-panelmenu-item'));
+            work().query(By.css('.p-panelmenu-item-content')).nativeElement.click();
+            await fixture.whenStable();
+            expect(work().nativeElement.getAttribute('aria-expanded')).toBe('true');
+
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(work().nativeElement.getAttribute('aria-expanded')).toBe('false');
+
+            work().query(By.css('.p-panelmenu-item-content')).nativeElement.click();
+            await fixture.whenStable();
+            expect(work().nativeElement.getAttribute('aria-expanded')).toBe('true');
+
+            component.model = structuredClone(component.model);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            const list = fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            expect(list.visibleItems().map(({ item }: any) => item.label)).toEqual(['Work', 'Deep']);
+        });
+
+        it('should move keyboard focus to the live child after the model is replaced', async () => {
+            const command = vi.fn();
+            const make = (id: string) => [{ id: 'root', label: 'Root', expanded: true, items: [{ id, label: 'Child', command }] }];
+            component.model = make('old');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const header = fixture.debugElement.query(By.css('.p-panelmenu-header')).nativeElement as HTMLElement;
+            header.focus();
+            header.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+            await fixture.whenStable();
+
+            component.model = make('new');
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const list = fixture.debugElement.query(By.css('[data-pc-section="rootlist"]')).nativeElement as HTMLElement;
+            expect(list.getAttribute('aria-activedescendant')).toBe('new');
+            list.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+            expect(command).toHaveBeenCalled();
+        });
+
+        it('should keep the focus in a group that the model expands', async () => {
+            const make = () => [{ id: 'root', label: 'Root', expanded: true, items: [{ label: 'Work', expanded: true, items: [{ label: 'Deep' }] }] }];
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            fixture.debugElement.queryAll(By.css('.p-panelmenu-item-content'))[1].nativeElement.click();
+            component.model = make();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const list = fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            expect(list.focusedItem()?.item).toBe(component.model[0].items![0].items![0]);
+        });
+
+        describe('keyboard focus after the model is replaced', () => {
+            const setItems = async (items: MenuItem[], id: string | undefined = 'root') => {
+                component.model = [{ id, label: 'Root', expanded: true, items }];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+            };
+            const list = () => fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            const focusedItem = () => list().focusedItem()?.item;
+            const press = async (...codes: string[]) => {
+                for (const code of codes) {
+                    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+                    await fixture.whenStable();
+                }
+            };
+            // ArrowDown on the header focuses the first item
+            const focusFirst = async (items: MenuItem[], id?: string) => {
+                await setItems(items, id);
+                const header = fixture.debugElement.query(By.css('.p-panelmenu-header')).nativeElement as HTMLElement;
+                header.focus();
+                header.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(focusedItem()).toBe(items[0]);
+            };
+
+            it('should follow the id when copies shift position', async () => {
+                const commands = { a: vi.fn(), b: vi.fn() };
+                const make = () => [
+                    { id: 'a', label: 'A', command: commands.a },
+                    { id: 'b', label: 'B', command: commands.b }
+                ];
+                await focusFirst(make());
+                await press('ArrowDown');
+
+                await setItems([{ id: 'new', label: 'New' }, ...make()]);
+                await press('Enter');
+
+                expect(focusedItem().id).toBe('b');
+                expect(commands.a).not.toHaveBeenCalled();
+                expect(commands.b).toHaveBeenCalledTimes(1);
+            });
+
+            it('should move to the nearest visible parent when the focused item gets hidden', async () => {
+                const make = (expanded: boolean) => [{ label: 'First' }, { label: 'Work', expanded, items: [{ id: 'deep', label: 'Deep' }] }, { label: 'Last' }];
+                await focusFirst(make(true));
+                await press('ArrowDown', 'ArrowDown');
+                expect(focusedItem().label).toBe('Deep');
+
+                await setItems(make(false));
+                expect(focusedItem().label).toBe('Work');
+                await press('ArrowDown');
+                expect(focusedItem().label).toBe('Last');
+            });
+
+            it('should move to the first item when the focused item disappears', async () => {
+                const items = [{ label: 'A' }, { label: 'B' }, { label: 'C' }];
+                await focusFirst(items);
+                await press('End');
+                expect(focusedItem()).toBe(items[2]);
+
+                await setItems(items.slice(0, 2));
+                expect(focusedItem()).toBe(items[0]);
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(items[1]);
+                await press('ArrowUp');
+                expect(focusedItem()).toBe(items[0]);
+            });
+
+            it('should keep the occurrence of an item that two groups share', async () => {
+                const shared = { label: 'Shared' };
+                const items = [
+                    { label: 'One', expanded: true, items: [shared] },
+                    { label: 'Two', expanded: true, items: [shared] }
+                ];
+                await focusFirst(items);
+                await press('End');
+                expect(list().focusedItem().key).toBe('1_0');
+
+                await setItems([...items]);
+                expect(list().focusedItem().key).toBe('1_0');
+            });
+
+            it('should close a group that the model collapses on the same item object', async () => {
+                const work: MenuItem = { label: 'Work', items: [{ label: 'Deep' }] };
+                const last = { label: 'Last' };
+                await focusFirst([work, last]);
+                await press('ArrowRight');
+                expect(list().visibleItems()).toHaveLength(3);
+
+                work.expanded = false;
+                await setItems([work, last]);
+                expect(fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded')).toBe('false');
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(last);
+            });
+
+            it.each([
+                ['ArrowRight', false],
+                ['ArrowLeft', true]
+            ])('should toggle the group with %s after a root item is prepended', async (code, expanded) => {
+                const items = [{ label: 'Work', expanded, items: [{ label: 'Deep' }] }];
+                await focusFirst(items, ''); // an empty id, so the panel is tracked by the item itself
+
+                // The items stay the same, only the panel id changes
+                component.model = [{ label: 'New' }, ...component.model!];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                await press(code);
+
+                // The links in a closed group cannot be reached with Tab
+                const deepLink = fixture.debugElement.queryAll(By.css('.p-panelmenu-item'))[1].nativeElement.querySelector('a');
+                expect(deepLink.getAttribute('tabindex')).toBe(expanded ? '-1' : '0');
+            });
+
+            it.each([
+                ['ArrowLeft', true],
+                ['ArrowRight', false]
+            ])('should not toggle a disabled group with %s', async (code, expanded) => {
+                const make = (disabled: boolean) => [{ id: 'work', label: 'Work', disabled, expanded, items: [{ label: 'Deep' }] }];
+                await focusFirst(make(false));
+                await setItems(make(true));
+                expect(focusedItem().id).toBe('work');
+
+                await press(code);
+                expect(fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded')).toBe(String(expanded));
+            });
+
+            it('should expand and collapse a group with ArrowRight and ArrowLeft', async () => {
+                const items: MenuItem[] = [{ label: 'Work', expanded: true, items: [{ label: 'Deep' }] }, { label: 'Last' }];
+                const expanded = () => fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded');
+                await focusFirst(items);
+
+                await press('ArrowLeft');
+                expect(expanded()).toBe('false');
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(items[1]);
+
+                await press('ArrowUp', 'ArrowRight');
+                expect(expanded()).toBe('true');
+                await press('ArrowRight');
+                expect(focusedItem()).toBe(items[0].items![0]);
+            });
+        });
+
+        it('should keep the second panel when a root item with an empty id is removed', async () => {
+            const first = { id: '', label: 'First', items: [{ label: 'A' }] };
+            const second = { id: '', label: 'Second', items: [{ label: 'B' }] };
+            component.model = [first, second];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const secondPanel = panelMenuElement.querySelectorAll('[data-pc-section="panel"]')[1];
+            component.model = [second];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(panelMenuElement.querySelector('[data-pc-section="panel"]')).toBe(secondPanel);
         });
 
         it('should handle dynamic model updates', async () => {
