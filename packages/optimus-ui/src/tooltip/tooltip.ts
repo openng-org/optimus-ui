@@ -543,6 +543,21 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         } else {
             this.container().style.pointerEvents = 'unset';
             this.bindContainerMouseleaveListener();
+
+            if (this.getOption('appendTo') === 'target') {
+                this.container().addEventListener('click', (e: MouseEvent) => this.onContainerClick(e));
+            }
+        }
+    }
+
+    onContainerClick(e: MouseEvent) {
+        // The container sits inside the host, so a click in it would also run the host's click
+        // handlers and default action (a submit button submits its form). Links and controls
+        // inside the tooltip keep theirs.
+        e.stopPropagation();
+
+        if (!this.container()?.contains((e.target as Element).closest('a[href], button, input, label, summary'))) {
+            e.preventDefault();
         }
     }
 

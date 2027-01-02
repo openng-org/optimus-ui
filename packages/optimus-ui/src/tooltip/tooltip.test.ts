@@ -776,6 +776,29 @@ describe('Tooltip', () => {
 
                 expect(tooltipDirective.container()).toBeNull();
             });
+
+            it('should keep a click inside the tooltip from clicking the host', async () => {
+                const form = document.createElement('form');
+                const onSubmit = vi.fn((e: Event) => e.preventDefault());
+                const onHostClick = vi.fn();
+
+                fixture.nativeElement.appendChild(form);
+                form.appendChild(button);
+                button.type = 'submit';
+                form.addEventListener('submit', onSubmit);
+                button.addEventListener('click', onHostClick);
+                tooltipDirective.setOption({ autoHide: false });
+                const container = await showInTarget({ tooltipLabel: 'Options <input type="checkbox">', escape: false, hideDelay: 0 });
+                const checkbox = container.querySelector('input') as HTMLInputElement;
+
+                (container.querySelector('[data-pc-section="text"]') as HTMLElement).click();
+                checkbox.click();
+
+                expect(onHostClick).not.toHaveBeenCalled();
+                expect(onSubmit).not.toHaveBeenCalled();
+                expect(checkbox.checked).toBe(true);
+                expect(tooltipDirective.container()).toBe(container);
+            });
         });
     });
 
