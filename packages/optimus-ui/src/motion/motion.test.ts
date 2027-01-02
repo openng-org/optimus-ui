@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeD
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { createMotion } from '@openng/optimus-ui-motion';
+import { nextFrame } from '@openng/optimus-ui-utils';
 import { Motion } from './motion.component';
 import { applyHiddenStyles, resetStyles } from './motion.utils';
 
@@ -181,6 +182,28 @@ describe('Motion', () => {
         await expect.poll(() => el.querySelector('.content')).toBeNull();
         expect(onBeforeEnter).not.toHaveBeenCalled();
         expect(el.style.visibility).toBe('hidden');
+    });
+
+    it.each([
+        { change: 'opened', start: false, event: 'onBeforeEnter', settled: 'onAfterEnter' },
+        { change: 'closed', start: true, event: 'onBeforeLeave', settled: 'onAfterLeave' }
+    ] as const)('should emit $event once when $change, changed back and $change again before it started', async ({ start, event, settled }) => {
+        setup({ visible: start });
+        const motion = fixture.debugElement.query(By.directive(Motion)).componentInstance as Motion;
+        const onEvent = vi.fn();
+        const onSettled = vi.fn();
+        motion[event].subscribe(onEvent);
+        motion[settled].subscribe(onSettled);
+
+        for (const visible of [!start, start, !start]) {
+            fixture.componentInstance.visible.set(visible);
+            fixture.detectChanges();
+        }
+
+        await expect.poll(() => onSettled).toHaveBeenCalled();
+        await nextFrame();
+        expect(onEvent).toHaveBeenCalledOnce();
+        expect(onSettled).toHaveBeenCalledOnce();
     });
 
     describe('hidden styles utils', () => {

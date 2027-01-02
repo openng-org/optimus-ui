@@ -248,6 +248,7 @@ export class Motion extends BaseComponent<MotionPassThrough> {
     private motion: MotionInstance | undefined;
     private activeOptions?: MotionOptions;
     private isInitialMount = true;
+    private latestRun = 0;
     private cancelled = false;
     private destroyed = false;
 
@@ -308,9 +309,12 @@ export class Motion extends BaseComponent<MotionPassThrough> {
             // Set before waiting, so that a change during the wait runs its own enter or leave.
             this.isInitialMount = false;
 
+            // A change during the wait starts a newer run, which then does the enter or leave instead of this one.
+            const run = ++this.latestRun;
+
             if (this.visible()) {
                 await nextFrame();
-                if (!this.visible()) return;
+                if (run !== this.latestRun || !this.visible()) return;
 
                 resetStyles(this.$el, hideStrategy);
 
@@ -320,7 +324,7 @@ export class Motion extends BaseComponent<MotionPassThrough> {
                 }
             } else if (!isInitialMount) {
                 await nextFrame();
-                if (this.visible()) return;
+                if (run !== this.latestRun || this.visible()) return;
 
                 this.applyMotionDuration('leave');
                 this.motion?.leave()?.then(async () => {
