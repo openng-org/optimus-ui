@@ -824,6 +824,8 @@ export class Dialog extends BaseComponent<DialogPassThrough> {
         }
 
         if (this.draggable()) {
+            this.bindDocumentDragListener();
+            this.bindDocumentDragEndListener();
             this.dragging.set(true);
             this.lastPageX.set(event.pageX);
             this.lastPageY.set(event.pageY);
@@ -960,11 +962,6 @@ export class Dialog extends BaseComponent<DialogPassThrough> {
     }
 
     bindGlobalListeners() {
-        if (this.draggable()) {
-            this.bindDocumentDragListener();
-            this.bindDocumentDragEndListener();
-        }
-
         if (this.resizable()) {
             this.bindDocumentResizeListeners();
         }
