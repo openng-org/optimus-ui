@@ -444,12 +444,14 @@ export class PanelMenuList extends BaseComponent {
         const allItems = flatten(processedItems);
         this.activeItemPath.set(allItems.filter(({ expanded }) => expanded));
 
-        this.focusedItem.update((focused) => focused && this.findReplacement(focused, allItems));
+        // `null` means that no item was focused, so a model change must not pick one. `undefined` means that the focused list
+        // has no item that can take the focus, so the first valid item gets it as soon as there is one.
+        this.focusedItem.update((focused) => (focused === null ? null : (focused && this.findReplacement(focused, allItems)) || (this.focused ? this.findFirstItem() : null)));
     }
 
     /**
      * Finds the item that takes over the focus after the items changed: the same object, its copy with the same id, or the item at its position.
-     * If that one is hidden, its nearest visible parent takes over, and the first item if there is none.
+     * If that one is hidden, its nearest visible parent takes over.
      */
     findReplacement({ item, key }, items: any[]) {
         const visibleItems: any[] = this.visibleItems();
@@ -463,7 +465,7 @@ export class PanelMenuList extends BaseComponent {
             replacement = replacement.parent;
         }
 
-        return replacement || (this.focused && this.findFirstItem()) || null;
+        return replacement;
     }
 
     getItemProp(processedItem, name) {
