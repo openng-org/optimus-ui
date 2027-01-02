@@ -562,7 +562,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         // inside the tooltip keep theirs.
         e.stopPropagation();
 
-        if (!this.container?.contains((e.target as Element).closest('a[href], button, input, label, summary'))) {
+        if (!(e.currentTarget as HTMLElement).contains((e.target as Element).closest('a[href], button, input, label, summary'))) {
             e.preventDefault();
         }
     }
