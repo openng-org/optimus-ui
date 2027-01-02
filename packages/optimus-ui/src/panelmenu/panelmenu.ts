@@ -604,8 +604,10 @@ export class PanelMenuList extends BaseComponent {
 
     onFocus(event) {
         if (!this.focused()) {
+            // Read before `focused` is set, a focused list falls back to its first item
+            const currentItem = this.focusedItem();
             this.focused.set(true);
-            const focusedItem = this.focusedItem() || (this.isElementInPanel(event, event.relatedTarget) ? this.findItemByEventTarget(event.target) || this.findFirstItem() : this.findLastItem());
+            const focusedItem = currentItem || (this.isElementInPanel(event, event.relatedTarget) ? this.findItemByEventTarget(event.target) || this.findFirstItem() : this.findLastItem());
             if (event.relatedTarget !== null) this.focusedItem.set(focusedItem);
         }
     }

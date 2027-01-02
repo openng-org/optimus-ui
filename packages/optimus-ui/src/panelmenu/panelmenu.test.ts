@@ -1099,6 +1099,31 @@ describe('PanelMenu', () => {
                 expect(focusedItem()).toBe(items[1]);
             });
 
+            it('should focus the last item when the list is entered backward', async () => {
+                const make = () => [{ label: 'A' }, { label: 'B' }];
+                const outside = document.body.appendChild(document.createElement('button'));
+                const enterBackward = async () => {
+                    outside.focus();
+                    await fixture.whenStable();
+                    const links = fixture.debugElement.queryAll(By.css('.p-panelmenu-item-link'));
+                    links[1].nativeElement.focus();
+                    await fixture.whenStable();
+                };
+
+                try {
+                    await setItems(make());
+                    await enterBackward();
+                    expect(focusedItem()?.label).toBe('B');
+
+                    outside.focus();
+                    await setItems(make());
+                    await enterBackward();
+                    expect(focusedItem()?.label).toBe('B');
+                } finally {
+                    outside.remove();
+                }
+            });
+
             it('should keep the occurrence of an item that two groups share', async () => {
                 const shared = { label: 'Shared' };
                 const items = [
