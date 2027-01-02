@@ -323,7 +323,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                             if (this.container() && this.container().offsetParent) {
                                 this.updateText();
                                 this.align();
-                            } else {
+                            } else if (!this.showTimeout()) {
                                 this.show();
                             }
                         } else {
@@ -495,6 +495,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             if (this.getOption('showDelay'))
                 this.showTimeout.set(
                     setTimeout(() => {
+                        this.showTimeout.set(null);
                         this.show();
                     }, this.getOption('showDelay'))
                 );

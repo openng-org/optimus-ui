@@ -1178,6 +1178,45 @@ describe('Tooltip', () => {
             expect(tooltipDirective.container()).toBeTruthy();
             expect(tooltipDirective.container().textContent).toBe('All products');
         });
+
+        it.each<[string, TooltipOptions, string, string]>([
+            ['is emptied with a tooltipOptions label', { tooltipLabel: 'All products', showDelay: 100, life: 200 }, '', 'All products'],
+            ['changes to another label', { showDelay: 100, life: 200 }, 'Orders', 'Orders']
+        ])('should show a delayed tooltip once and hide it after its life when pTooltip %s during the delay', async (_, options, label, text) => {
+            await update({ label: 'Item', options });
+            const before = ZIndexUtils.getCurrent();
+            const show = vi.spyOn(tooltipDirective, 'show');
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+            await update({ label });
+
+            expect(tooltipDirective.container()).toBeFalsy();
+
+            await new Promise((resolve) => setTimeout(resolve, 150));
+
+            expect(show).toHaveBeenCalledTimes(1);
+            expect(document.querySelectorAll('.p-tooltip').length).toBe(1);
+            expect(tooltipDirective.container().textContent).toBe(text);
+
+            await new Promise((resolve) => setTimeout(resolve, 250));
+
+            expect(tooltipDirective.container()).toBeFalsy();
+            expect(document.querySelector('.p-tooltip')).toBeNull();
+            expect(ZIndexUtils.getCurrent()).toBe(before);
+        });
+
+        it('should show a tooltip whose delay ended without a label when pTooltip gets one', async () => {
+            await update({ options: { showDelay: 100 } });
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+            await new Promise((resolve) => setTimeout(resolve, 150));
+
+            expect(tooltipDirective.container()).toBeFalsy();
+
+            await update({ label: 'Orders' });
+
+            expect(tooltipDirective.container().textContent).toBe('Orders');
+        });
     });
 
     describe('Focus Target', () => {
