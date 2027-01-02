@@ -1246,9 +1246,18 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
     }
 
-    /** With selectOnFocus, the active path can differ from the value: hovering changes the path, and the form can change the value. */
+    /** The active path can differ from the value: hovering changes the path, and the form can change the value. */
     private isOptionChosen(processedOption): boolean {
-        return this.selectOnFocus() && !this.isProccessedOptionGroup(processedOption) ? equals(this.modelValue(), this.getOptionValue(processedOption.option), this.equalityKey()) : this.isSelected(processedOption);
+        const selected = this.isSelected(processedOption);
+
+        if (this.isProccessedOptionGroup(processedOption) || (!this.selectOnFocus() && !selected)) return selected;
+
+        const equalityKey = this.equalityKey();
+
+        // Without a value, the dataKey resolves to null, which would match an option whose dataKey value is null
+        if (equalityKey && !this.hasSelectedOption()) return false;
+
+        return equals(this.modelValue(), this.getOptionValue(processedOption.option), equalityKey);
     }
 
     /** @internal */
@@ -1592,7 +1601,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const selected = this.isOptionChosen(processedOption);
 
         if (selected) {
-            const activeOptionPath = this.activeOptionPath().filter((p) => key !== p.key && key.startsWith(p.key));
+            const activeOptionPath = this.activeOptionPath().filter((p) => key.startsWith(p.key + '_'));
             this.activeOptionPath.set([...activeOptionPath]);
             this.focusedOptionInfo.set({ index, level, parentKey });
             isFocus && !grouped && this.hide(event, true);
