@@ -1016,6 +1016,25 @@ describe('Scroller', () => {
             expect(last2).toBe(5);
         });
 
+        it.each([
+            { orientation: 'vertical', first: 5, last: 8, appendOnly: true, expected: 0 },
+            { orientation: 'vertical', first: 5, last: 8, appendOnly: false, expected: 5 },
+            { orientation: 'both', first: { rows: 5, cols: 0 }, last: { rows: 8, cols: 1 }, appendOnly: true, expected: 0 },
+            { orientation: 'both', first: { rows: 5, cols: 0 }, last: { rows: 8, cols: 1 }, appendOnly: false, expected: 5 }
+        ])('should get the index of the first loaded item after scrolling ($orientation, appendOnly: $appendOnly)', ({ orientation, first, last, appendOnly, expected }) => {
+            const items = Array.from({ length: 10 }, (_, i) => ({ label: `Item ${i}` }));
+            scroller._items = items;
+            scroller._orientation = orientation as any;
+            scroller._appendOnly = appendOnly;
+            scroller.first = first;
+            scroller.last = last;
+
+            const { index } = scroller.getOptions(0);
+
+            expect(index).toBe(expected);
+            expect(scroller.loadedItems[0]).toBe(items[index]);
+        });
+
         it('should get options for item at index', async () => {
             component.items = Array.from({ length: 10 }, (_, i) => ({ label: `Item ${i}` }));
 
