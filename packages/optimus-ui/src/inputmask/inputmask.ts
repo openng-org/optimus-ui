@@ -662,7 +662,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         const pos = this.caret() as Caret;
         if (this.oldVal && this.oldVal.length && this.oldVal.length > curVal.length) {
             // a deletion or backspace happened
-            this.checkVal(true);
+            this.normalizeInput();
             while (pos.begin > 0 && !this.tests[pos.begin - 1]) pos.begin--;
             if (pos.begin === 0) {
                 while (pos.begin < (this.firstNonMaskPos as number) && !this.tests[pos.begin]) pos.begin++;
@@ -676,7 +676,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
                 }
             }, 0);
         } else {
-            this.checkVal(true);
+            this.normalizeInput();
             while (pos.begin < (this.len as number) && !this.tests[pos.begin]) pos.begin++;
 
             this.defer(() => {
@@ -695,7 +695,7 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         }
 
         this.defer(() => {
-            const pos = this.checkVal(true);
+            const pos = this.normalizeInput();
             this.caret(pos);
             this.onUnmaskedChange.emit(this.getUnmaskedValue());
             if (this.isCompleted()) {
@@ -719,6 +719,15 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
         if (this.buffer && this.inputElement) {
             this.inputElement.value = this.buffer.join('');
         }
+    }
+
+    private normalizeInput(): number {
+        const valueBefore = this.inputElement.value;
+        const pos = this.checkVal(true);
+        if (this.inputElement.value !== valueBefore) {
+            this.undispatchedText = this.inputElement.value;
+        }
+        return pos;
     }
 
     /**
