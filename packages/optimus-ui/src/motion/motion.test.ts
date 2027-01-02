@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Motion } from './motion.component';
 import { applyHiddenStyles, resetStyles } from './motion.utils';
 
@@ -19,13 +20,15 @@ class TestMotionComponent {
 }
 
 describe('Motion', () => {
+    let fixture: ComponentFixture<TestMotionComponent>;
+
     function setup(options: { visible: boolean; appear?: boolean; platform?: 'browser' | 'server' }) {
         TestBed.configureTestingModule({
             imports: [TestMotionComponent],
             providers: [provideZonelessChangeDetection(), ...(options.platform ? [{ provide: PLATFORM_ID, useValue: options.platform }] : [])]
         });
 
-        const fixture = TestBed.createComponent(TestMotionComponent);
+        fixture = TestBed.createComponent(TestMotionComponent);
 
         fixture.componentInstance.visible.set(options.visible);
         fixture.componentInstance.appear.set(options.appear ?? false);
@@ -76,6 +79,23 @@ describe('Motion', () => {
             expect(el.style.visibility).toBe('');
             expect(el.style.maxHeight).toBe('');
         });
+    });
+
+    it.each([true, false])('should leave instead of enter when hidden right after the first render (appear: %s)', async (appear) => {
+        const el = setup({ visible: true, appear });
+        const motion = fixture.debugElement.query(By.directive(Motion)).componentInstance as Motion;
+        const onBeforeEnter = vi.fn();
+        const onAfterLeave = vi.fn();
+        motion.onBeforeEnter.subscribe(onBeforeEnter);
+        motion.onAfterLeave.subscribe(onAfterLeave);
+
+        fixture.componentInstance.visible.set(false);
+        fixture.detectChanges();
+
+        await expect.poll(() => onAfterLeave).toHaveBeenCalledOnce();
+        await expect.poll(() => el.querySelector('.content')).toBeNull();
+        expect(onBeforeEnter).not.toHaveBeenCalled();
+        expect(el.style.visibility).toBe('hidden');
     });
 
     describe('hidden styles utils', () => {
