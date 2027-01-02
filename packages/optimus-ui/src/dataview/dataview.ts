@@ -479,6 +479,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else if (this.value) {
             if (this.sortField) {
+                // A frozen array can't be sorted in place, so sort a copy. The parent keeps its own order.
+                // Unfrozen arrays are still sorted in place, so that the parent's splice()/push() stays visible.
                 if (Object.isFrozen(this.value)) {
                     this.value = [...this.value];
                 }
