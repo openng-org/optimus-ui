@@ -541,7 +541,8 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         this.container.style.display = 'none';
 
         if (this.fitContent) {
-            this.container.style.width = 'fit-content';
+            // Inside the host, the containing block can be as narrow as the host, and fit-content would shrink to it.
+            this.container.style.width = this.getOption('appendTo') === 'target' ? 'max-content' : 'fit-content';
         }
 
         if (this.isAutoHide()) {
