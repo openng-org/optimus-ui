@@ -482,7 +482,7 @@ export class ButtonDirective extends BaseComponent {
     private _fromButtonProps = new Set<string>();
 
     private resolve<K extends keyof ButtonProps>(key: K, value: ButtonProps[K]): ButtonProps[K] {
-        return this._fromButtonProps.has(key) && this._buttonProps[key] !== undefined ? this._buttonProps[key] : value;
+        return (value === undefined || this._fromButtonProps.has(key)) && this._buttonProps?.[key] !== undefined ? this._buttonProps[key] : value;
     }
 
     /**
