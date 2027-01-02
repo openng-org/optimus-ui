@@ -710,6 +710,141 @@ describe('Tooltip', () => {
             expect(tooltipDirective.getOption('tooltipLabel')).toBe('Updated tooltip');
             expect(tooltipDirective.getOption('tooltipPosition')).toBe('bottom');
         });
+
+        describe('with appendTo target', () => {
+            let button: HTMLButtonElement;
+
+            const showInTarget = async (options: TooltipOptions = {}) => {
+                component.options = { tooltipLabel: 'Options tooltip', tooltipPosition: 'right', appendTo: 'target', ...options };
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                fixture.detectChanges();
+                tooltipDirective.show();
+
+                return tooltipDirective.container() as HTMLElement;
+            };
+
+            const expectRightOfButton = (container: HTMLElement) => {
+                const buttonRect = button.getBoundingClientRect();
+                const containerRect = container.getBoundingClientRect();
+
+                expect(containerRect.left).toBeCloseTo(buttonRect.right, 0);
+                expect(containerRect.top + containerRect.height / 2).toBeCloseTo(buttonRect.top + buttonRect.height / 2, 0);
+            };
+
+            beforeEach(() => {
+                button = component.buttonElement().nativeElement;
+            });
+
+            it('should append the tooltip to the host element', async () => {
+                // Test files share one page, so earlier ones can leave it scrolled or taller than the
+                // viewport, or load a theme that makes the tooltip taller than the button. Moving the
+                // host to the top and padding it keeps every side of the tooltip in bounds.
+                fixture.nativeElement.style.padding = '100px';
+                document.body.prepend(fixture.nativeElement);
+                window.scrollTo(0, 0);
+
+                const container = await showInTarget();
+
+                expect(container.parentElement).toBe(button);
+                expect(button.parentElement).toBe(fixture.nativeElement);
+                expectRightOfButton(container);
+
+                tooltipDirective.hide();
+
+                expect(button.querySelector('.p-tooltip')).toBeNull();
+            });
+
+            it('should place the tooltip next to the host inside a positioned, bordered and scrolled ancestor', async () => {
+                const spacer = document.createElement('div');
+
+                spacer.style.height = '300px';
+                fixture.nativeElement.appendChild(spacer);
+                fixture.nativeElement.style.cssText = 'position: fixed; top: 80px; left: 100px; width: 300px; height: 60px; padding-top: 200px; overflow: auto; border: 5px solid';
+                fixture.nativeElement.scrollTop = 150;
+
+                expect(fixture.nativeElement.scrollTop).toBe(150);
+
+                const container = await showInTarget();
+
+                expect(container.offsetParent).toBe(fixture.nativeElement);
+                expectRightOfButton(container);
+            });
+
+            it('should keep the width of the tooltip inside a positioned ancestor as narrow as the host', async () => {
+                const wrapper = document.createElement('span');
+                const options = { tooltipLabel: 'A longer options tooltip' };
+
+                fixture.nativeElement.style.cssText = 'position: fixed; top: 100px; left: 100px; width: 300px';
+                const { offsetWidth, offsetHeight } = await showInTarget(options);
+
+                tooltipDirective.hide();
+                wrapper.style.cssText = 'position: relative; display: inline-block';
+                button.before(wrapper);
+                wrapper.appendChild(button);
+                const container = await showInTarget(options);
+
+                expect(container.offsetParent).toBe(wrapper);
+                expect(container.offsetWidth).toBe(offsetWidth);
+                expect(container.offsetHeight).toBe(offsetHeight);
+                expectRightOfButton(container);
+            });
+
+            it('should stay open when the pointer moves from the tooltip back to the host', async () => {
+                tooltipDirective.setOption({ autoHide: false });
+                const container = await showInTarget({ hideDelay: 0 });
+
+                container.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: button }));
+
+                expect(tooltipDirective.container()).toBe(container);
+                expect(container.parentElement).toBe(button);
+
+                button.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.body }));
+
+                expect(tooltipDirective.container()).toBeNull();
+            });
+
+            it('should keep a click inside the tooltip from clicking the host', async () => {
+                const form = document.createElement('form');
+                const onSubmit = vi.fn((e: Event) => e.preventDefault());
+                const onHostClick = vi.fn();
+
+                fixture.nativeElement.appendChild(form);
+                form.appendChild(button);
+                button.type = 'submit';
+                form.addEventListener('submit', onSubmit);
+                button.addEventListener('click', onHostClick);
+                tooltipDirective.setOption({ autoHide: false });
+                const container = await showInTarget({ tooltipLabel: 'Options <input type="checkbox">', escape: false, hideDelay: 0 });
+                const checkbox = container.querySelector('input') as HTMLInputElement;
+
+                (container.querySelector('[data-pc-section="text"]') as HTMLElement).click();
+                checkbox.click();
+
+                expect(onHostClick).not.toHaveBeenCalled();
+                expect(onSubmit).not.toHaveBeenCalled();
+                expect(checkbox.checked).toBe(true);
+                expect(tooltipDirective.container()).toBe(container);
+            });
+
+            it('should keep the default action of a link that hides the tooltip on click', async () => {
+                tooltipDirective.setOption({ autoHide: false });
+                const container = await showInTarget({ tooltipLabel: 'Options <a href="#options">link</a>', escape: false, hideDelay: 0 });
+                const link = container.querySelector('a') as HTMLAnchorElement;
+                let defaultPrevented: boolean | undefined;
+
+                link.addEventListener('click', () => tooltipDirective.hide());
+                // Runs after the directive's listener, and keeps the page from navigating.
+                container.addEventListener('click', (e) => {
+                    defaultPrevented = e.defaultPrevented;
+                    e.preventDefault();
+                });
+                link.click();
+
+                expect(tooltipDirective.container()).toBeNull();
+                expect(defaultPrevented).toBe(false);
+            });
+        });
     });
 
     describe('Input Synchronization', () => {

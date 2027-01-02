@@ -529,13 +529,14 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         this.container().appendChild(this.tooltipText());
 
         if (this.getOption('appendTo') === 'body') document.body.appendChild(this.container());
-        else if (this.getOption('appendTo') === 'target') appendChild(this.container(), this.el.nativeElement);
+        else if (this.getOption('appendTo') === 'target') appendChild(this.el.nativeElement, this.container());
         else appendChild(this.getOption('appendTo'), this.container());
 
         this.container().style.display = 'none';
 
         if (this.fitContent()) {
-            this.container().style.width = 'fit-content';
+            // Inside the host, the containing block can be as narrow as the host, and fit-content would shrink to it.
+            this.container().style.width = this.getOption('appendTo') === 'target' ? 'max-content' : 'fit-content';
         }
 
         if (this.isAutoHide()) {
@@ -543,6 +544,21 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         } else {
             this.container().style.pointerEvents = 'unset';
             this.bindContainerMouseleaveListener();
+
+            if (this.getOption('appendTo') === 'target') {
+                this.container().addEventListener('click', (e: MouseEvent) => this.onContainerClick(e));
+            }
+        }
+    }
+
+    onContainerClick(e: MouseEvent) {
+        // The container sits inside the host, so a click in it would also run the host's click
+        // handlers and default action (a submit button submits its form). Links and controls
+        // inside the tooltip keep theirs.
+        e.stopPropagation();
+
+        if (!(e.currentTarget as HTMLElement).contains((e.target as Element).closest('a[href], button, input, label, summary'))) {
+            e.preventDefault();
         }
     }
 
@@ -552,6 +568,12 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
             this.containerMouseleaveListener.set(
                 this.renderer.listen(targetEl, 'mouseleave', (e) => {
+                    // Moving from the tooltip back onto the host fires no mouseenter on the host, as
+                    // the pointer never left it, so nothing would show the tooltip again.
+                    if (this.getOption('appendTo') === 'target' && this.el.nativeElement.contains(e.relatedTarget)) {
+                        return;
+                    }
+
                     this.deactivate();
                 })
             );
@@ -647,6 +669,15 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             let offset = this.el.nativeElement.getBoundingClientRect();
             let targetLeft = offset.left + getWindowScrollLeft();
             let targetTop = offset.top + getWindowScrollTop();
+            const offsetParent = this.getOption('appendTo') === 'target' ? (this.container()?.offsetParent as HTMLElement) : null;
+
+            // Inside the host, the container is positioned against its nearest positioned ancestor, not the document.
+            if (offsetParent && (offsetParent !== document.body || getComputedStyle(offsetParent).position !== 'static')) {
+                const parentOffset = offsetParent.getBoundingClientRect();
+
+                targetLeft = offset.left - parentOffset.left - offsetParent.clientLeft + offsetParent.scrollLeft;
+                targetTop = offset.top - parentOffset.top - offsetParent.clientTop + offsetParent.scrollTop;
+            }
 
             return { left: targetLeft, top: targetTop };
         } else {
