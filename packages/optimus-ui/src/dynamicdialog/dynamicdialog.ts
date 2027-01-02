@@ -253,7 +253,6 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
     onAfterViewInit() {
         this.loadChildComponent(this.childComponentType!);
         this.ariaLabelledBy.set(this.getAriaLabelledBy());
-        this.cd.detectChanges();
     }
 
     getAriaLabelledBy() {

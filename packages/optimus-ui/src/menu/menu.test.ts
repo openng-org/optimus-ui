@@ -2520,3 +2520,20 @@ describe('Menu optional id', () => {
         expect(list('first').id).toBe(generatedId);
     });
 });
+
+describe('Menu items changed in place', () => {
+    it('should render a changed label when the model is replaced by a copy with the same items', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(Menu);
+        const model: MenuItem[] = [{ label: 'Inbox' }, { label: 'Sent' }];
+        fixture.componentRef.setInput('model', model);
+        await fixture.whenStable();
+
+        model[0].label = 'Inbox (1)';
+        fixture.componentRef.setInput('model', [...model]);
+        await fixture.whenStable();
+
+        const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('a')).map((link) => link.textContent!.trim());
+        expect(labels).toEqual(['Inbox (1)', 'Sent']);
+    });
+});

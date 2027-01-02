@@ -4515,3 +4515,27 @@ describe('MultiSelect outside click during the enter animation', () => {
         fixture.destroy();
     });
 });
+
+describe('MultiSelect state read by a pt callback', () => {
+    it('should update the option checkboxes when the open multiselect is checked again', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(MultiSelect);
+        const state = { flag: 'off' };
+        fixture.componentRef.setInput('options', [
+            { label: 'Amsterdam', value: 1 },
+            { label: 'Utrecht', value: 2 }
+        ]);
+        fixture.componentRef.setInput('appendTo', 'self');
+        fixture.componentRef.setInput('pt', { pcOptionCheckbox: () => ({ root: { 'data-flag': state.flag } }) });
+        fixture.componentInstance.show();
+        await fixture.whenStable();
+        const flags = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li [data-flag]')).map((checkbox) => checkbox.getAttribute('data-flag'));
+        expect(flags()).toEqual(['off', 'off']);
+
+        state.flag = 'on';
+        fixture.componentInstance.cd.markForCheck();
+        await fixture.whenStable();
+
+        expect(flags()).toEqual(['on', 'on']);
+    });
+});

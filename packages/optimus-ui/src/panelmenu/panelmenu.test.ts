@@ -2124,3 +2124,65 @@ describe('PanelMenu root headers', () => {
         expect(a.classList).toContain('p-panelmenu-header-active');
     });
 });
+
+describe('PanelMenu items changed in place', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [PanelMenu],
+        template: `
+            <p-panelmenu [model]="model">
+                <ng-template #item let-item>
+                    <span class="label">{{ item.label }}</span>
+                    <button [attr.data-action]="item.label" (click)="action(); $event.stopPropagation()"></button>
+                </ng-template>
+            </p-panelmenu>
+        `
+    })
+    class InPlaceHostComponent {
+        inbox: MenuItem = { label: 'Inbox' };
+        work: MenuItem = { label: 'Work' };
+        model: MenuItem[] = [
+            {
+                label: 'Mail',
+                expanded: true,
+                items: [
+                    { label: 'Folders', expanded: true, items: [this.inbox] },
+                    { label: 'Labels', expanded: true, items: [this.work] }
+                ]
+            }
+        ];
+        action = () => {};
+    }
+
+    let fixture: ComponentFixture<InPlaceHostComponent>;
+
+    const item = (label: string) => fixture.nativeElement.querySelector(`li[role="treeitem"][aria-label="${label}"]`) as HTMLElement | null;
+
+    const clickButtonWithoutToggle = async (label: string, action: () => void) => {
+        fixture.componentInstance.action = action;
+        fixture.nativeElement.querySelector(`[data-action="${label}"]`).click();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(InPlaceHostComponent);
+        await fixture.whenStable();
+    });
+
+    it('should hide an item of another group when a button in the item template hides it without toggling its own item', async () => {
+        expect(item('Work')).not.toBeNull();
+
+        await clickButtonWithoutToggle('Folders', () => (fixture.componentInstance.work.visible = false));
+
+        expect(item('Work')).toBeNull();
+    });
+
+    it('should disable a child when a button in the item template of its group disables it without toggling the group', async () => {
+        expect(item('Inbox')!.getAttribute('data-p-disabled')).not.toBe('true');
+
+        await clickButtonWithoutToggle('Folders', () => (fixture.componentInstance.inbox.disabled = true));
+
+        expect(item('Inbox')!.getAttribute('data-p-disabled')).toBe('true');
+    });
+});

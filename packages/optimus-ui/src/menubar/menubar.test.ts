@@ -1648,3 +1648,20 @@ describe('Menubar server-side rendering', () => {
         expect(element.getAttribute('aria-label')).toBe('SSR label');
     });
 });
+
+describe('Menubar items changed in place', () => {
+    it('should render a changed label when the menubar is checked again', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(Menubar);
+        const model: MenuItem[] = [{ label: 'Inbox' }, { label: 'Sent' }];
+        fixture.componentRef.setInput('model', model);
+        await fixture.whenStable();
+
+        model[0].label = 'Inbox (1)';
+        fixture.componentInstance.cd.markForCheck();
+        await fixture.whenStable();
+
+        const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li a')).map((link) => link.textContent!.trim());
+        expect(labels).toEqual(['Inbox (1)', 'Sent']);
+    });
+});

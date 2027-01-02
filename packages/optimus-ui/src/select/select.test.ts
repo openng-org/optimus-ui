@@ -5030,3 +5030,28 @@ describe('Select outside click during the enter animation', () => {
         expect(second.overlayVisible()).toBe(true);
     });
 });
+
+describe('Select options changed in place', () => {
+    it('should pass a changed option to the pt callback when the open select is checked again', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(Select);
+        const options = [
+            { name: 'Amsterdam', flag: false },
+            { name: 'Utrecht', flag: false }
+        ];
+        fixture.componentRef.setInput('options', options);
+        fixture.componentRef.setInput('optionLabel', 'name');
+        fixture.componentRef.setInput('appendTo', 'self');
+        fixture.componentRef.setInput('pt', { option: ({ context }) => ({ 'data-flag': context.option.flag ? 'on' : 'off' }) });
+        fixture.componentInstance.show();
+        await fixture.whenStable();
+        const flags = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li[role="option"]')).map((option) => option.getAttribute('data-flag'));
+        expect(flags()).toEqual(['off', 'off']);
+
+        options[1].flag = true;
+        fixture.componentInstance.cd.markForCheck();
+        await fixture.whenStable();
+
+        expect(flags()).toEqual(['off', 'on']);
+    });
+});

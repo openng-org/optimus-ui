@@ -6353,3 +6353,34 @@ describe('TTRow PassThrough source', () => {
         expect(calls).toBe(callsAfterInit);
     });
 });
+
+describe('TreeTable nodes changed in place', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TreeTableModule],
+        template: `
+            <p-treetable [value]="nodes">
+                <ng-template #body let-rowData="rowData">
+                    <tr>
+                        <td class="name">{{ rowData.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-treetable>
+        `
+    })
+    class InPlaceHostComponent {
+        nodes: TreeNode[] = [{ data: { name: 'Documents' } }];
+    }
+
+    it('should render the data object that replaces the one of a bound node', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(InPlaceHostComponent);
+        await fixture.whenStable();
+
+        fixture.componentInstance.nodes[0].data = { name: 'Pictures' };
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('.name').textContent).toBe('Pictures');
+    });
+});

@@ -1862,3 +1862,26 @@ describe('MegaMenu server-side rendering', () => {
         expect(rootList.getAttribute('aria-label')).toBe('SSR root list');
     });
 });
+
+describe('MegaMenu items changed by a command', () => {
+    it('should render a label that the command of an item in another column changes', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const fixture = TestBed.createComponent(MegaMenu);
+        const cart: MegaMenuItem = { label: 'Cart' };
+        const login: MegaMenuItem = { label: 'Login', command: () => (cart.label = 'Cart (1)') };
+        fixture.componentRef.setInput('model', [{ label: 'Shop', items: [[{ label: 'Account', items: [login] }], [{ label: 'Order', items: [cart] }]] }]);
+        await fixture.whenStable();
+        const links = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('a'));
+        const click = async (label: string) => {
+            links()
+                .find((link) => link.textContent!.trim() === label)!
+                .click();
+            await fixture.whenStable();
+        };
+
+        await click('Shop');
+        await click('Login');
+
+        expect(links().map((link) => link.textContent!.trim())).toContain('Cart (1)');
+    });
+});

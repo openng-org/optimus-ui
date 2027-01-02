@@ -4263,3 +4263,91 @@ describe('Table keyboard range selection with a paginator', () => {
         expect(selectedIds()).toEqual([1, 2]);
     });
 });
+
+describe('Table state changed in place', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows" dataKey="name" editMode="row">
+                <ng-template #body let-row>
+                    <tr [pEditableRow]="row">
+                        <td>
+                            <p-cellEditor>
+                                <ng-template #input><input class="name-input" /></ng-template>
+                                <ng-template #output>{{ row.name }}</ng-template>
+                            </p-cellEditor>
+                        </td>
+                        <td>
+                            <button class="edit" pInitEditableRow></button>
+                            <button class="cancel" pCancelEditableRow></button>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class RowEditHostComponent {
+        rows = [{ name: 'Alice' }, { name: 'Bob' }];
+    }
+
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="rows">
+                <ng-template #header>
+                    <tr>
+                        <th><p-columnFilter type="text" field="name" display="menu" /></th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.name }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class MenuFilterHostComponent {
+        rows = [{ name: 'Alice' }, { name: 'Bob' }];
+        table = viewChild.required(Table);
+    }
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    });
+
+    it('should show the inputs of a row when its edit button is clicked and hide them on cancel', async () => {
+        const fixture = TestBed.createComponent(RowEditHostComponent);
+        await fixture.whenStable();
+        const inputs = () => fixture.nativeElement.querySelectorAll('.name-input').length;
+        expect(inputs()).toBe(0);
+
+        fixture.nativeElement.querySelector('.edit').click();
+        await fixture.whenStable();
+        expect(inputs()).toBe(1);
+
+        fixture.nativeElement.querySelector('.cancel').click();
+        await fixture.whenStable();
+        expect(inputs()).toBe(0);
+    });
+
+    it('should empty the input of an open filter menu on clear()', async () => {
+        const fixture = TestBed.createComponent(MenuFilterHostComponent);
+        await fixture.whenStable();
+        fixture.nativeElement.querySelector('th button').click();
+        await fixture.whenStable();
+        const input = () => document.querySelector<HTMLInputElement>('.p-datatable-filter-overlay input.p-inputtext')!;
+
+        input().value = 'Ali';
+        input().dispatchEvent(new Event('input', { bubbles: true }));
+        fixture.componentInstance.table()._filter();
+        await fixture.whenStable();
+        expect(input().value).toBe('Ali');
+
+        fixture.componentInstance.table().clear();
+        await fixture.whenStable();
+        expect(input().value).toBe('');
+    });
+});
