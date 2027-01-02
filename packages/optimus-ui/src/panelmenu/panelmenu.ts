@@ -436,9 +436,16 @@ export class PanelMenuList extends BaseComponent {
 
     activeItemPath = linkedSignal<any[]>(() => this.allItems().filter(({ expanded }) => expanded));
 
+    // `null` means that no item was focused, so a model change must not pick one. `undefined` means that the focused list
+    // has no item that can take the focus, so the first valid item gets it as soon as there is one.
     focusedItem = linkedSignal<any[], any>({
         source: this.allItems,
-        computation: (items, previous) => untracked(() => (previous?.value && this.findReplacement(previous.value, items)) || (this.focused() && this.findFirstItem()) || null)
+        computation: (items, previous) =>
+            untracked(() => {
+                if (!previous || previous.value === null) return null;
+
+                return (previous.value && this.findReplacement(previous.value, items)) || (this.focused() ? this.findFirstItem() : null);
+            })
     });
 
     visibleItems = computed(() => {
@@ -604,10 +611,8 @@ export class PanelMenuList extends BaseComponent {
 
     onFocus(event) {
         if (!this.focused()) {
-            // Read before `focused` is set, a focused list falls back to its first item
-            const currentItem = this.focusedItem();
             this.focused.set(true);
-            const focusedItem = currentItem || (this.isElementInPanel(event, event.relatedTarget) ? this.findItemByEventTarget(event.target) || this.findFirstItem() : this.findLastItem());
+            const focusedItem = this.focusedItem() || (this.isElementInPanel(event, event.relatedTarget) ? this.findItemByEventTarget(event.target) || this.findFirstItem() : this.findLastItem());
             if (event.relatedTarget !== null) this.focusedItem.set(focusedItem);
         }
     }
