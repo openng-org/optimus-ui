@@ -650,6 +650,15 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             let offset = this.el.nativeElement.getBoundingClientRect();
             let targetLeft = offset.left + getWindowScrollLeft();
             let targetTop = offset.top + getWindowScrollTop();
+            const offsetParent = this.getOption('appendTo') === 'target' ? (this.container?.offsetParent as HTMLElement) : null;
+
+            // Inside the host, the container is positioned against its nearest positioned ancestor, not the document.
+            if (offsetParent && (offsetParent !== document.body || getComputedStyle(offsetParent).position !== 'static')) {
+                const parentOffset = offsetParent.getBoundingClientRect();
+
+                targetLeft = offset.left - parentOffset.left - offsetParent.clientLeft + offsetParent.scrollLeft;
+                targetTop = offset.top - parentOffset.top - offsetParent.clientTop + offsetParent.scrollTop;
+            }
 
             return { left: targetLeft, top: targetTop };
         } else {
