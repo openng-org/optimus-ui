@@ -677,6 +677,19 @@ describe('Table', () => {
             expect(columnFilters.length).toBe(2);
         });
 
+        it.each([
+            { rules: 'only the first rule is filled', values: ['Laptop', null], expected: true },
+            { rules: 'only a later rule is filled', values: [null, 'Laptop'], expected: true },
+            { rules: 'every rule is blank', values: [null, '  '], expected: false }
+        ])('should report hasFilter as $expected when $rules', ({ values, expected }) => {
+            const tableInstance: Table = testFixture.debugElement.query(By.directive(Table)).componentInstance;
+            const columnFilter: ColumnFilter = testFixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
+
+            tableInstance._filters.set({ name: values.map((value) => ({ value, matchMode: 'contains', operator: 'and' })) });
+
+            expect(columnFilter.hasFilter).toBe(expected);
+        });
+
         it('should not leave stale ZIndexUtils entries after the filter overlay closes', () => {
             const columnFilter: ColumnFilter = testFixture.debugElement.query(By.directive(ColumnFilter)).componentInstance;
             const baseZIndex = columnFilter.config.zIndex.overlay;
