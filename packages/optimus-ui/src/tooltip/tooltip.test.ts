@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, TemplateRef, ViewChild, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, TemplateRef, ViewChild, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { nextFrame } from '@openng/optimus-ui-utils';
 import { TooltipOptions } from '@openng/optimus-ui/api';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Tooltip } from './tooltip';
 
 @Component({
@@ -106,11 +107,65 @@ class TestMotionTooltipComponent {
     @ViewChild('buttonElement', { read: ElementRef }) buttonElement!: ElementRef;
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <button #buttonElement [pTooltip]="label" [tooltipOptions]="options" [tooltipPosition]="position" [tooltipEvent]="event" [tooltipZIndex]="zIndex" type="button">Item</button> `
+})
+class TestReusedTooltipComponent {
+    @ViewChild('buttonElement', { read: ElementRef }) buttonElement!: ElementRef;
+
+    label = '';
+    options: TooltipOptions | undefined = { tooltipLabel: 'All products', tooltipPosition: 'top' };
+    position: 'right' | 'left' | 'top' | 'bottom' | undefined = 'left';
+    event: 'hover' | 'focus' | 'both' | undefined = 'hover';
+    zIndex: string | undefined;
+}
+
+@Component({
+    selector: 'test-lazy-input',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        @if (show) {
+            <input type="text" />
+        }
+    `
+})
+class TestLazyInputComponent {
+    @Input() show = false;
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <div #hostElement pTooltip="Focus tooltip" [tooltipEvent]="event" [class.p-inputwrapper]="wrapper" tabindex="0">
+            @if (showInput) {
+                <input type="text" />
+            }
+            @if (showComponent) {
+                <span class="p-component" tabindex="0"></span>
+            }
+            <test-lazy-input [show]="showLazyInput" />
+        </div>
+    `
+})
+class TestFocusTargetTooltipComponent {
+    @ViewChild('hostElement', { read: ElementRef }) hostElement!: ElementRef;
+
+    event: 'hover' | 'focus' | 'both' = 'focus';
+    wrapper = false;
+    showInput = false;
+    showComponent = false;
+    showLazyInput = false;
+}
+
 describe('Tooltip', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [Tooltip],
-            declarations: [TestBasicTooltipComponent, TestTemplateTooltipComponent, TestTooltipOptionsComponent, TestMotionTooltipComponent],
+            declarations: [TestBasicTooltipComponent, TestTemplateTooltipComponent, TestTooltipOptionsComponent, TestMotionTooltipComponent, TestReusedTooltipComponent, TestLazyInputComponent, TestFocusTargetTooltipComponent],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -684,6 +739,366 @@ describe('Tooltip', () => {
 
             expect(tooltipDirective.getOption('tooltipLabel')).toBe('Updated tooltip');
             expect(tooltipDirective.getOption('tooltipPosition')).toBe('bottom');
+        });
+    });
+
+    describe('Reused Tooltip', () => {
+        let fixture: ComponentFixture<TestReusedTooltipComponent>;
+        let component: TestReusedTooltipComponent;
+        let tooltipDirective: Tooltip;
+        let button: HTMLElement;
+
+        const update = async (changes: Partial<TestReusedTooltipComponent>) => {
+            Object.assign(component, changes);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(TestReusedTooltipComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            tooltipDirective = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
+            button = component.buttonElement.nativeElement;
+        });
+
+        afterEach(() => {
+            tooltipDirective.container && tooltipDirective.hide();
+        });
+
+        it('should not show the tooltip of the previous options when new options leave it out', async () => {
+            await update({ options: undefined });
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('');
+            expect(tooltipDirective.container).toBeFalsy();
+            expect(document.querySelector('.p-tooltip')).toBeNull();
+        });
+
+        it('should fall back to the input value for an option the new options leave out', async () => {
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('top');
+
+            await update({ options: { tooltipLabel: 'Orders' } });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Orders');
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('left');
+        });
+
+        it.each([
+            ['the tooltipEvent input', (): Partial<TestReusedTooltipComponent> => ({ event: 'focus' })],
+            ['tooltipOptions', (): Partial<TestReusedTooltipComponent> => ({ options: { tooltipLabel: 'All products', tooltipEvent: 'focus' } })]
+        ])('should listen to the new event when %s changes from hover to focus', async (_, changes) => {
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            await update(changes());
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).not.toHaveBeenCalled();
+
+            button.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should stop listening to focus when the tooltipEvent input changes from focus to hover', async () => {
+            await update({ event: 'focus' });
+            await update({ event: 'hover' });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            button.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).not.toHaveBeenCalled();
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should remove a tooltip appended to an element when new options leave appendTo out', async () => {
+            const host = document.createElement('div');
+            document.body.appendChild(host);
+
+            try {
+                await update({ options: { tooltipLabel: 'All products', appendTo: host } });
+                tooltipDirective.show();
+
+                expect(host.querySelector('.p-tooltip')).toBeTruthy();
+
+                await update({ options: { tooltipLabel: 'Orders' } });
+
+                expect(host.querySelector('.p-tooltip')).toBeNull();
+                expect(tooltipDirective.container).toBeFalsy();
+            } finally {
+                host.remove();
+            }
+        });
+
+        it('should fall back to the input event when new options set tooltipEvent to undefined', async () => {
+            await update({ event: 'focus', options: { tooltipLabel: 'Orders', tooltipEvent: undefined } });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).not.toHaveBeenCalled();
+
+            button.dispatchEvent(new FocusEvent('focus'));
+
+            expect(tooltipDirective.getOption('tooltipEvent')).toBe('focus');
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should fall back to the default position when the input is undefined and new options leave it out', async () => {
+            await update({ position: undefined });
+            await update({ options: { tooltipLabel: 'Orders' } });
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('right');
+            expect(tooltipDirective.container.style.left).not.toBe('');
+        });
+
+        it('should fall back to the default event when the tooltipEvent input changes to undefined', async () => {
+            await update({ event: undefined });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.getOption('tooltipEvent')).toBe('hover');
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should keep the tooltipEvent of the options when only the input changes', async () => {
+            await update({ options: { tooltipLabel: 'All products', tooltipEvent: 'focus' } });
+            await update({ event: 'both' });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).not.toHaveBeenCalled();
+
+            button.dispatchEvent(new FocusEvent('focus'));
+
+            expect(tooltipDirective.getOption('tooltipEvent')).toBe('focus');
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should release the z-index of a tooltip shown with auto z-index when new options restore a fixed input value', async () => {
+            await update({ zIndex: '1000', options: { tooltipLabel: 'All products', tooltipZIndex: 'auto' } });
+            const before = ZIndexUtils.getCurrent();
+
+            tooltipDirective.show();
+
+            expect(ZIndexUtils.getCurrent()).toBeGreaterThan(before);
+
+            await update({ options: { tooltipLabel: 'Orders' } });
+
+            expect(tooltipDirective.container).toBeFalsy();
+            expect(ZIndexUtils.getCurrent()).toBe(before);
+        });
+
+        it('should not release the z-index of another overlay when new options switch a fixed z-index to auto', async () => {
+            const overlay = document.createElement('div');
+            ZIndexUtils.set('modal', overlay, 1100);
+            const overlayZIndex = ZIndexUtils.get(overlay);
+
+            try {
+                await update({ zIndex: 'auto', options: { tooltipLabel: 'All products', tooltipZIndex: String(overlayZIndex) } });
+                tooltipDirective.show();
+                await update({ options: { tooltipLabel: 'Orders' } });
+
+                expect(tooltipDirective.container).toBeFalsy();
+                expect(ZIndexUtils.getCurrent()).toBe(overlayZIndex);
+            } finally {
+                ZIndexUtils.clear(overlay);
+            }
+        });
+
+        it('should keep a tooltip dismissed by a click closed when the click also changes tooltipEvent from hover to both', async () => {
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(document.querySelector('.p-tooltip')).toBeTruthy();
+
+            button.dispatchEvent(new MouseEvent('click'));
+            await update({ event: 'both' });
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(document.querySelector('.p-tooltip')).toBeNull();
+
+            button.dispatchEvent(new MouseEvent('mouseleave'));
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(document.querySelector('.p-tooltip')).toBeTruthy();
+        });
+
+        it('should let setOption() override a tooltipOptions value', () => {
+            tooltipDirective.setOption({ tooltipLabel: 'Copied!' });
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+            expect(tooltipDirective.container.textContent).toBe('Copied!');
+        });
+
+        it('should drop setOption() values when new tooltipOptions arrive', async () => {
+            tooltipDirective.setOption({ tooltipLabel: 'Copied!', tooltipPosition: 'bottom' });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+
+            await update({ options: { tooltipLabel: 'Orders' } });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Orders');
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('left');
+        });
+
+        it('should drop a setOption() value when the matching input changes', async () => {
+            await update({ options: { tooltipLabel: 'All products' } });
+            tooltipDirective.setOption({ tooltipLabel: 'Copied!', tooltipPosition: 'bottom' });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('bottom');
+
+            await update({ position: 'right' });
+
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('right');
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+        });
+
+        it('should keep an open tooltip that has a tooltipOptions label when pTooltip is emptied', async () => {
+            await update({ label: 'Item' });
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.container.textContent).toBe('All products');
+
+            await update({ label: '' });
+
+            expect(tooltipDirective.container).toBeTruthy();
+            expect(tooltipDirective.container.textContent).toBe('All products');
+        });
+
+        it.each<[string, TooltipOptions, string, string]>([
+            ['is emptied with a tooltipOptions label', { tooltipLabel: 'All products', showDelay: 100, life: 200 }, '', 'All products'],
+            ['changes to another label', { showDelay: 100, life: 200 }, 'Orders', 'Orders']
+        ])('should show a delayed tooltip once and hide it after its life when pTooltip %s during the delay', async (_, options, label, text) => {
+            await update({ label: 'Item', options });
+            const before = ZIndexUtils.getCurrent();
+            const show = vi.spyOn(tooltipDirective, 'show');
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+            await update({ label });
+
+            expect(tooltipDirective.container).toBeFalsy();
+
+            await new Promise((resolve) => setTimeout(resolve, 150));
+
+            expect(show).toHaveBeenCalledTimes(1);
+            expect(document.querySelectorAll('.p-tooltip').length).toBe(1);
+            expect(tooltipDirective.container.textContent).toBe(text);
+
+            await new Promise((resolve) => setTimeout(resolve, 250));
+
+            expect(tooltipDirective.container).toBeFalsy();
+            expect(document.querySelector('.p-tooltip')).toBeNull();
+            expect(ZIndexUtils.getCurrent()).toBe(before);
+        });
+
+        it('should show a tooltip whose delay ended without a label when pTooltip gets one', async () => {
+            await update({ options: { showDelay: 100 } });
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+            await new Promise((resolve) => setTimeout(resolve, 150));
+
+            expect(tooltipDirective.container).toBeFalsy();
+
+            await update({ label: 'Orders' });
+
+            expect(tooltipDirective.container.textContent).toBe('Orders');
+        });
+    });
+
+    describe('Focus Target', () => {
+        let fixture: ComponentFixture<TestFocusTargetTooltipComponent>;
+        let component: TestFocusTargetTooltipComponent;
+        let tooltipDirective: Tooltip;
+        let host: HTMLElement;
+
+        const create = async (changes: Partial<TestFocusTargetTooltipComponent>) => {
+            fixture = TestBed.createComponent(TestFocusTargetTooltipComponent);
+            component = fixture.componentInstance;
+            Object.assign(component, changes);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            tooltipDirective = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
+            host = component.hostElement.nativeElement;
+        };
+
+        const update = async (changes: Partial<TestFocusTargetTooltipComponent>) => {
+            Object.assign(component, changes);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+
+        it('should remove the focus listener from the element it was bound to when a component renders inside the host later', async () => {
+            await create({});
+            await update({ showComponent: true });
+            await update({ event: 'hover' });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).not.toHaveBeenCalled();
+
+            host.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should switch from focus to hover after the input of an input wrapper is removed', async () => {
+            await create({ wrapper: true, showInput: true });
+            await update({ showInput: false });
+            await update({ event: 'hover' });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should switch from hover to focus on an input wrapper without an input', async () => {
+            await create({ event: 'hover', wrapper: true });
+            await update({ event: 'focus' });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.getOption('tooltipEvent')).toBe('focus');
+            expect(activate).not.toHaveBeenCalled();
+        });
+
+        it('should bind the focus listener to an input rendered in the same update that switches to focus', async () => {
+            await create({ event: 'hover', wrapper: true });
+            await update({ event: 'focus', showInput: true });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.querySelector('input')!.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should bind the focus listener to an input that a child component renders in the same update that switches to focus', async () => {
+            await create({ event: 'hover', wrapper: true });
+            await update({ event: 'focus', showLazyInput: true });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.querySelector('input')!.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
         });
     });
 
