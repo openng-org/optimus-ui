@@ -1401,6 +1401,26 @@ describe('Dialog', () => {
 
             expect(component.onDragEndEvent).toHaveBeenCalledWith(dragEvent);
         });
+
+        it('should end a drag started after draggable turns on', async () => {
+            component.draggable = false;
+            component.visible = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            component.draggable = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const titleBar = fixture.debugElement.query(By.css('[class*="header"]'));
+            titleBar.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            window.dispatchEvent(new MouseEvent('mouseup'));
+
+            expect(dialogInstance.dragging).toBe(false);
+            expect(document.body.hasAttribute('data-p-unselectable-text')).toBe(false);
+            expect(document.body.style.userSelect).toBe('');
+        });
     });
 
     describe('PT (PassThrough) Tests', () => {

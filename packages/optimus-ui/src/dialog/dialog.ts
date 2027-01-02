@@ -879,6 +879,8 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
 
         if (this.draggable) {
+            this.bindDocumentDragListener();
+            this.bindDocumentDragEndListener();
             this.dragging = true;
             this.lastPageX = event.pageX;
             this.lastPageY = event.pageY;
@@ -1014,11 +1016,6 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
     }
 
     bindGlobalListeners() {
-        if (this.draggable) {
-            this.bindDocumentDragListener();
-            this.bindDocumentDragEndListener();
-        }
-
         if (this.resizable) {
             this.bindDocumentResizeListeners();
         }
