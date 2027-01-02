@@ -5,15 +5,17 @@ import { BaseStyle } from '@openng/optimus-ui/base';
 const style = /*css*/ `
 ${button_style}
 
-/* For Optimus: custom #icon templates that do not bind the class context cannot be ordered, so order the label around them instead. */
-.p-button-label-before-icon,
-.p-button-label-before-icon ~ .p-badge {
+/* For Optimus: icons without a position class, such as #icon templates that do not bind class, cannot be ordered, so order the label and badge around them instead. */
+.p-button:is(.p-button-vertical, :dir(ltr)):not(:has(> .p-button-icon:not(.p-button-loading-icon, .p-hidden))) > .p-button-label-before-icon,
+.p-button:is(.p-button-vertical, :dir(ltr)):not(:has(> .p-button-icon:not(.p-button-loading-icon, .p-hidden))) > .p-button-label-before-icon ~ .p-badge,
+.p-button:dir(rtl):not(:has(> .p-button-icon)) > .p-button-label-after-icon,
+.p-button:dir(rtl):not(:has(> .p-button-icon)) > .p-button-label-after-icon ~ .p-badge {
     order: -1;
 }
 
-.p-button:not(.p-button-vertical) .p-button-label-before-icon:dir(rtl),
-.p-button:not(.p-button-vertical) .p-button-label-before-icon:dir(rtl) ~ .p-badge {
-    order: 0;
+/* For Optimus: pButtonIcon can come after pButtonLabel in the markup. */
+.p-button-vertical > .p-button-label ~ .p-button-icon-top {
+    order: -1;
 }
 `;
 
@@ -22,6 +24,24 @@ const label = (instance) => instance.label || instance.buttonProps?.label;
 const iconPos = (instance) => instance.iconPos || instance.buttonProps?.iconPos || 'left';
 
 const iconPosClass = (instance) => (label(instance) ? `p-button-icon-${iconPos(instance)}` : undefined);
+
+// The icon input renders an icon with a position class. Templates and projected icons may not have one, so the label gets a class to order it around them.
+const labelPosClass = (instance) => {
+    const loading = instance.loading || instance.buttonProps?.loading;
+    const iconTemplate = instance.iconTemplate || instance._iconTemplate;
+    const template = loading ? instance.loadingIconTemplate || instance._loadingIconTemplate : !instance.icon && iconTemplate;
+    const projected = !instance.icon && !instance.buttonProps?.icon && !iconTemplate;
+
+    switch (iconPos(instance)) {
+        case 'right':
+        case 'bottom':
+            return template || projected ? 'p-button-label-before-icon' : undefined;
+        case 'left':
+            return template ? 'p-button-label-after-icon' : undefined;
+        default:
+            return undefined;
+    }
+};
 
 const classes = {
     root: ({ instance }) => [
@@ -45,12 +65,7 @@ const classes = {
     loadingIcon: 'p-button-loading-icon',
     icon: ({ instance }) => ['p-button-icon', iconPosClass(instance), instance.icon || instance.buttonProps?.icon],
     spinnerIcon: ({ instance }) => ['p-button-loading-icon', 'p-button-icon', iconPosClass(instance)],
-    label: ({ instance }) => [
-        'p-button-label',
-        {
-            'p-button-label-before-icon': ['right', 'bottom'].includes(iconPos(instance))
-        }
-    ]
+    label: ({ instance }) => ['p-button-label', labelPosClass(instance)]
 };
 
 @Injectable()

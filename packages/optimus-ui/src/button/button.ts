@@ -55,17 +55,28 @@ const INTERNAL_BUTTON_CLASSES = {
     vertical: 'p-button-vertical'
 } as const;
 
+const getIconPos = (parent: BaseComponent | undefined): ButtonIconPosition | undefined => {
+    const button = parent as Button | ButtonDirective | undefined;
+
+    return button ? button.iconPos || button.buttonProps?.iconPos || 'left' : undefined;
+};
+
 @Directive({
     selector: '[pButtonLabel]',
     providers: [ButtonStyle, { provide: BUTTON_LABEL_INSTANCE, useExisting: ButtonLabel }, { provide: PARENT_INSTANCE, useExisting: ButtonLabel }],
     standalone: true,
     host: {
-        '[class.p-button-label]': '!$unstyled() && true'
+        '[class.p-button-label]': '!$unstyled() && true',
+        '[class.p-button-label-before-icon]': "!$unstyled() && (iconPos === 'right' || iconPos === 'bottom')"
     },
     hostDirectives: [Bind]
 })
 export class ButtonLabel extends BaseComponent {
     componentName = 'ButtonLabel';
+
+    protected get iconPos(): ButtonIconPosition | undefined {
+        return getIconPos(this.$parentInstance);
+    }
 
     /**
      * Used to pass attributes to DOM elements inside the pButtonLabel.
@@ -124,8 +135,8 @@ export class ButtonLabel extends BaseComponent {
 export class ButtonIcon extends BaseComponent {
     componentName = 'ButtonIcon';
 
-    get iconPos(): ButtonIconPosition | undefined {
-        return (this.$parentInstance as Button | undefined)?.iconPos;
+    protected get iconPos(): ButtonIconPosition | undefined {
+        return getIconPos(this.$parentInstance);
     }
 
     /**
@@ -230,6 +241,7 @@ export class ButtonDirective extends BaseComponent {
 
         effect(() => {
             this.$unstyled();
+            this.labelSignal();
 
             untracked(() => {
                 if (this.initialized) {
@@ -405,6 +417,10 @@ export class ButtonDirective extends BaseComponent {
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
+    private get hasLabel(): boolean {
+        return !!(this.label || this.labelSignal());
+    }
+
     isTextButton() {
         return !!(!this.iconSignal() && this.labelSignal() && this.text);
     }
@@ -443,6 +459,7 @@ export class ButtonDirective extends BaseComponent {
         this._fromButtonProps.delete('icon');
 
         if (this.initialized) {
+            this.updateLabel();
             this.updateIcon();
             this.setStyleClass();
         }
@@ -564,7 +581,7 @@ export class ButtonDirective extends BaseComponent {
             }
         }
 
-        if ((this.iconPos === 'top' || this.iconPos === 'bottom') && (this.label || this.labelSignal())) {
+        if ((this.iconPos === 'top' || this.iconPos === 'bottom') && this.hasLabel && !styleClass.includes(INTERNAL_BUTTON_CLASSES.iconOnly)) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.vertical);
         }
 
@@ -671,6 +688,7 @@ export class ButtonDirective extends BaseComponent {
         if (labelElement) {
             labelElement.textContent = this.label;
             labelElement.classList.toggle('p-button-label', !this.$unstyled());
+            labelElement.classList.toggle('p-button-label-before-icon', !!this.cx('label')?.includes('p-button-label-before-icon'));
         } else {
             this.createLabel();
         }
@@ -703,7 +721,7 @@ export class ButtonDirective extends BaseComponent {
             return [];
         }
 
-        return ['p-button-icon', this.label ? `p-button-icon-${this.iconPos}` : '', ...this.getIconClass().split(/[ \t\n\f\r]+/)].filter(Boolean);
+        return ['p-button-icon', this.hasLabel ? `p-button-icon-${this.iconPos}` : '', ...this.getIconClass().split(/[ \t\n\f\r]+/)].filter(Boolean);
     }
 
     getIconClass() {
