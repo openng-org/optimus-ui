@@ -243,33 +243,36 @@ export class DomHandler {
     }
 
     public static getHiddenElementOuterHeight(element: any): number {
+        const [visibility, display, displayPriority] = [element.style.visibility, element.style.display, element.style.getPropertyPriority('display')];
         element.style.visibility = 'hidden';
-        element.style.display = 'block';
+        element.style.setProperty('display', 'block', 'important');
         let elementHeight = element.offsetHeight;
-        element.style.display = 'none';
-        element.style.visibility = 'visible';
+        element.style.setProperty('display', display, displayPriority);
+        element.style.visibility = visibility;
 
         return elementHeight;
     }
 
     public static getHiddenElementOuterWidth(element: any): number {
+        const [visibility, display, displayPriority] = [element.style.visibility, element.style.display, element.style.getPropertyPriority('display')];
         element.style.visibility = 'hidden';
-        element.style.display = 'block';
+        element.style.setProperty('display', 'block', 'important');
         let elementWidth = element.offsetWidth;
-        element.style.display = 'none';
-        element.style.visibility = 'visible';
+        element.style.setProperty('display', display, displayPriority);
+        element.style.visibility = visibility;
 
         return elementWidth;
     }
 
     public static getHiddenElementDimensions(element: any): any {
         let dimensions: any = {};
+        const [visibility, display, displayPriority] = [element.style.visibility, element.style.display, element.style.getPropertyPriority('display')];
         element.style.visibility = 'hidden';
-        element.style.display = 'block';
+        element.style.setProperty('display', 'block', 'important');
         dimensions.width = element.offsetWidth;
         dimensions.height = element.offsetHeight;
-        element.style.display = 'none';
-        element.style.visibility = 'visible';
+        element.style.setProperty('display', display, displayPriority);
+        element.style.visibility = visibility;
 
         return dimensions;
     }

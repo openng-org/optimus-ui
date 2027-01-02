@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeD
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { createMotion } from '@openng/optimus-ui-motion';
-import { nextFrame } from '@openng/optimus-ui-utils';
+import { getHiddenElementDimensions, getHiddenElementOuterHeight, getHiddenElementOuterWidth, nextFrame } from '@openng/optimus-ui-utils';
 import { Base } from '@openng/optimus-ui/base';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { DomHandler } from '@openng/optimus-ui/dom';
 import { Motion } from './motion.component';
 import { MotionDirective } from './motion.directive';
 
@@ -349,5 +350,32 @@ describe('MotionDirective', () => {
         expect(el.style.display).toBe('flex');
         expect(el.style.maxHeight).toBe('10rem');
         expect(el.style.overflow).toBe('auto');
+    });
+
+    it('should let a closed element be measured', () => {
+        const { el } = setup({ visible: false });
+
+        expect(getHiddenElementDimensions(el).height).toBeGreaterThan(0);
+        expect(getHiddenElementOuterHeight(el)).toBeGreaterThan(0);
+        expect(getHiddenElementOuterWidth(el)).toBeGreaterThan(0);
+        expect(el.style.display).toBe('flex');
+        expect(el.style.getPropertyPriority('display')).toBe('');
+        expect(getComputedStyle(el).display).toBe('none');
+    });
+
+    it('should let DomHandler measure a closed element and show it when it opens', async () => {
+        const { fixture, el } = setup({ visible: false });
+
+        expect(DomHandler.getHiddenElementDimensions(el).height).toBeGreaterThan(0);
+        expect(DomHandler.getHiddenElementOuterHeight(el)).toBeGreaterThan(0);
+        expect(DomHandler.getHiddenElementOuterWidth(el)).toBeGreaterThan(0);
+        expect(getComputedStyle(el).display).toBe('none');
+
+        fixture.componentInstance.visible.set(true);
+        fixture.detectChanges();
+        await frames();
+
+        expect(el.style.display).toBe('flex');
+        expect(getComputedStyle(el).display).toBe('flex');
     });
 });
