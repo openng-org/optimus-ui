@@ -270,7 +270,7 @@ export class PanelMenuSub extends BaseComponent {
             context: {
                 item: processedItem.item,
                 index,
-                active: this.isItemActive(processedItem),
+                active: this.isItemGroup(processedItem) && this.isItemActive(processedItem),
                 focused: this.isItemFocused(processedItem),
                 disabled: this.isItemDisabled(processedItem)
             }
@@ -322,7 +322,7 @@ export class PanelMenuSub extends BaseComponent {
     }
 
     isItemGroup(processedItem) {
-        return isNotEmpty(processedItem.items);
+        return isNotEmpty(processedItem.items) && processedItem.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     getAriaSetSize() {
@@ -499,11 +499,11 @@ export class PanelMenuList extends BaseComponent {
     }
 
     isItemActive(processedItem) {
-        return this.isItemExpanded(processedItem.parent);
+        return this.isItemExpanded(processedItem.parent) && !processedItem.parent.separator;
     }
 
     isItemGroup(processedItem) {
-        return isNotEmpty(processedItem.items);
+        return isNotEmpty(processedItem.items) && processedItem.items.some((child) => this.isItemVisible(child) && !this.getItemProp(child, 'separator'));
     }
 
     isElementInPanel(event, element) {
@@ -724,7 +724,8 @@ export class PanelMenuList extends BaseComponent {
             if (this.isItemGroup(this.focusedItem()) && this.isItemExpanded(this.focusedItem()) && !this.isItemDisabled(this.focusedItem())) {
                 this.onItemToggle({ processedItem: this.focusedItem(), expanded: false });
             } else {
-                const focusedItem = isNotEmpty(this.focusedItem().parent) ? this.focusedItem().parent : this.focusedItem();
+                const parent = this.focusedItem().parent;
+                const focusedItem = isNotEmpty(parent) && !this.isItemDisabled(parent) ? parent : this.focusedItem();
                 this.focusedItem.set(focusedItem);
             }
 
