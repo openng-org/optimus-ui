@@ -9,7 +9,7 @@ interface VersionCompatibilityEntry {
     selector: 'app-version-compatibility',
     standalone: true,
     template: `
-        <table class="doc-table">
+        <table class="doc-table" style="min-width: 0">
             <thead>
                 <tr>
                     <th>Optimus UI</th>
