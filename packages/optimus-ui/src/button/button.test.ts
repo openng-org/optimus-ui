@@ -185,6 +185,48 @@ class TestButtonDirectiveComponent {
 })
 class TestButtonWithIconLabelDirectiveComponent {}
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-button label="Custom icon" [iconPos]="iconPos">
+            <span pButtonIcon class="custom-icon"></span>
+        </p-button>
+    `
+})
+class TestButtonWithPositionedIconDirectiveComponent {
+    iconPos: 'left' | 'right' | 'top' | 'bottom' = 'right';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-button label="Custom icon" [iconPos]="iconPos">
+            <ng-template #icon>
+                <i class="pi pi-check custom-template-icon" style="display: inline-block; width: 1rem; height: 1rem"></i>
+            </ng-template>
+        </p-button>
+    `
+})
+class TestButtonWithPositionedIconTemplateComponent {
+    iconPos: 'left' | 'right' | 'top' | 'bottom' = 'right';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <button pButton [iconPos]="iconPos">
+            <span pButtonIcon class="custom-icon" style="display: inline-block; width: 1rem; height: 1rem"></span>
+            <span pButtonLabel>Save</span>
+        </button>
+    `
+})
+class TestButtonDirectiveVerticalIconComponent {
+    iconPos: 'left' | 'right' | 'top' | 'bottom' = 'top';
+}
+
 // Loading Button Test
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -282,6 +324,7 @@ describe('Button', () => {
                 TestContentTemplateButtonComponent,
                 TestButtonDirectiveComponent,
                 TestButtonWithIconLabelDirectiveComponent,
+                TestButtonWithPositionedIconTemplateComponent,
                 TestLoadingButtonComponent,
                 TestSeverityButtonComponent,
                 TestButtonVariantsComponent,
@@ -859,6 +902,32 @@ describe('Button', () => {
 
                 // loadingIconTemplate should be undefined when not provided
                 expect(buttonInstance.loadingIconTemplate).toBeUndefined();
+            });
+
+            it('should position an #icon template that does not bind the class context by iconPos', async () => {
+                const positionedFixture = TestBed.createComponent(TestButtonWithPositionedIconTemplateComponent);
+                const positionedComponent = positionedFixture.componentInstance;
+                positionedFixture.detectChanges();
+                await positionedFixture.whenStable();
+
+                const icon = () => (positionedFixture.nativeElement.querySelector('.custom-template-icon') as HTMLElement).getBoundingClientRect();
+                const label = () => (positionedFixture.nativeElement.querySelector('.p-button-label') as HTMLElement).getBoundingClientRect();
+
+                expect(icon().left).toBeGreaterThan(label().left);
+
+                positionedComponent.iconPos = 'bottom';
+                positionedFixture.changeDetectorRef.markForCheck();
+                await positionedFixture.whenStable();
+                positionedFixture.detectChanges();
+
+                expect(icon().top).toBeGreaterThan(label().top);
+
+                positionedComponent.iconPos = 'left';
+                positionedFixture.changeDetectorRef.markForCheck();
+                await positionedFixture.whenStable();
+                positionedFixture.detectChanges();
+
+                expect(icon().left).toBeLessThan(label().left);
             });
 
             it("should process iconTemplate from @ContentChild('icon')", async () => {
@@ -1488,7 +1557,7 @@ describe('ButtonDirective', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [TestButtonDirectiveComponent, TestButtonWithIconLabelDirectiveComponent],
+            declarations: [TestButtonDirectiveComponent, TestButtonWithIconLabelDirectiveComponent, TestButtonWithPositionedIconDirectiveComponent, TestButtonDirectiveVerticalIconComponent],
             imports: [Button, ButtonDirective, ButtonIcon, ButtonLabel],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
@@ -1562,6 +1631,52 @@ describe('ButtonDirective', () => {
 
             expect(iconNativeElement.classList.contains('p-button-icon')).toBe(true);
             expect(labelNativeElement.classList.contains('p-button-label')).toBe(true);
+        });
+
+        it('should stack custom icons above or below the label for top and bottom positions', async () => {
+            const verticalFixture = TestBed.createComponent(TestButtonDirectiveVerticalIconComponent);
+            const verticalComponent = verticalFixture.componentInstance;
+            verticalFixture.detectChanges();
+            await verticalFixture.whenStable();
+
+            const button = verticalFixture.nativeElement.querySelector('button') as HTMLElement;
+            const icon = () => (verticalFixture.nativeElement.querySelector('.custom-icon') as HTMLElement).getBoundingClientRect();
+            const label = () => (verticalFixture.nativeElement.querySelector('[pButtonLabel]') as HTMLElement).getBoundingClientRect();
+
+            expect(button.classList.contains('p-button-vertical')).toBe(true);
+            expect(icon().bottom).toBeLessThanOrEqual(label().top);
+
+            verticalComponent.iconPos = 'bottom';
+            verticalFixture.changeDetectorRef.markForCheck();
+            await verticalFixture.whenStable();
+            verticalFixture.detectChanges();
+
+            expect(icon().top).toBeGreaterThanOrEqual(label().bottom);
+
+            verticalComponent.iconPos = 'right';
+            verticalFixture.changeDetectorRef.markForCheck();
+            await verticalFixture.whenStable();
+            verticalFixture.detectChanges();
+
+            expect(button.classList.contains('p-button-vertical')).toBe(false);
+            expect(icon().left).toBeGreaterThanOrEqual(label().right);
+        });
+
+        it('should apply icon position classes to custom icons', async () => {
+            const positionedIconFixture = TestBed.createComponent(TestButtonWithPositionedIconDirectiveComponent);
+            const positionedIconComponent = positionedIconFixture.componentInstance;
+            positionedIconFixture.detectChanges();
+            await positionedIconFixture.whenStable();
+
+            const iconElement = positionedIconFixture.debugElement.query(By.directive(ButtonIcon)).nativeElement as HTMLElement;
+            expect(iconElement.classList.contains('p-button-icon-right')).toBe(true);
+
+            positionedIconComponent.iconPos = 'bottom';
+            positionedIconFixture.changeDetectorRef.markForCheck();
+            await positionedIconFixture.whenStable();
+            positionedIconFixture.detectChanges();
+
+            expect(iconElement.classList.contains('p-button-icon-bottom')).toBe(true);
         });
     });
 
@@ -2282,5 +2397,186 @@ describe('ButtonDirective server-rendered classes', () => {
         expect(button.classList.contains('p-button-success')).toBe(true);
         expect(button.classList.contains('p-button-raised')).toBe(true);
         expect(button.classList.contains('p-button')).toBe(true);
+    });
+});
+
+type IconPos = 'left' | 'right' | 'top' | 'bottom' | undefined;
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Button, ButtonDirective, ButtonIcon, ButtonLabel],
+    styles: `
+        .custom,
+        .extra {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+        }
+    `,
+    template: `
+        <div [attr.dir]="dir">
+            <div id="button-icon"><p-button label="Save" badge="2" icon="pi pi-check" [iconPos]="iconPos" [loading]="loading" /></div>
+            <div id="button-icon-extra">
+                <p-button label="Save" icon="pi pi-check" [iconPos]="iconPos" [loading]="loading"><span class="extra"></span></p-button>
+            </div>
+            <div id="button-template">
+                <p-button label="Save" badge="2" [iconPos]="iconPos" [loading]="loading">
+                    <ng-template #icon><i class="custom"></i></ng-template>
+                    <ng-template #loadingicon><i class="custom"></i></ng-template>
+                </p-button>
+            </div>
+            <div id="button-bound-template-extra">
+                <p-button label="Save" [iconPos]="iconPos" [loading]="loading">
+                    <span class="extra"></span>
+                    <ng-template #icon let-iconClass="class"><i class="custom" [class]="iconClass"></i></ng-template>
+                </p-button>
+            </div>
+            <div id="button-props">
+                <p-button label="Save" badge="2" [buttonProps]="{ iconPos, loading }"><i pButtonIcon class="custom"></i></p-button>
+            </div>
+            <div id="directive-icon"><button pButton label="Save" icon="pi pi-check" [iconPos]="iconPos" [loading]="loading"></button></div>
+            <div id="directive-icon-extra">
+                <button pButton label="Save" icon="pi pi-check" [iconPos]="iconPos" [loading]="loading"><span class="extra"></span></button>
+            </div>
+            <div id="directive-icon-label">
+                <button pButton icon="pi pi-check" [iconPos]="iconPos"><span pButtonLabel>Save</span></button>
+            </div>
+            <div id="directive-plain-icon">
+                <button pButton [iconPos]="iconPos" [loading]="loading"><i class="custom"></i><span pButtonLabel>Save</span></button>
+            </div>
+            <div id="directive-label-first">
+                <button pButton [iconPos]="iconPos" [loading]="loading"><span pButtonLabel>Save</span><i pButtonIcon class="custom"></i></button>
+            </div>
+            <div id="directive-optional-label">
+                <button pButton [iconPos]="iconPos">
+                    <i pButtonIcon class="custom"></i>
+                    @if (showLabel) {
+                        <span pButtonLabel>Save</span>
+                    }
+                </button>
+            </div>
+        </div>
+    `
+})
+class TestButtonIconLayoutComponent {
+    dir: 'ltr' | 'rtl' = 'ltr';
+    iconPos: IconPos;
+    loading = false;
+    showLabel = true;
+}
+
+describe('Button icon layout', () => {
+    let fixture: ComponentFixture<TestButtonIconLayoutComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({ imports: [TestButtonIconLayoutComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+        fixture = TestBed.createComponent(TestButtonIconLayoutComponent);
+    });
+
+    const render = async (state: Partial<TestButtonIconLayoutComponent>) => {
+        Object.assign(fixture.componentInstance, state);
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const button = (id: string) => fixture.nativeElement.querySelector(`#${id} button`) as HTMLElement;
+
+    /** The visible parts of a button, from left to right or from top to bottom. */
+    const order = (id: string) => {
+        const part = (name: string, ...selectors: string[]) => ({
+            name,
+            rect: selectors
+                .map((selector) => button(id).querySelector(selector))
+                .find(Boolean)
+                ?.getBoundingClientRect() as DOMRect
+        });
+        const parts = [part('icon', '.custom', '.p-button-icon'), part('label', '.p-button-label'), part('badge', '.p-badge'), part('extra', '.extra')].filter(({ rect }) => rect);
+        const side = getComputedStyle(button(id)).flexDirection === 'column' ? 'top' : 'left';
+
+        return parts
+            .sort((a, b) => a.rect[side] - b.rect[side])
+            .map(({ name }) => name)
+            .join(' ');
+    };
+
+    const isVertical = (id: string) => button(id).classList.contains('p-button-vertical');
+
+    const expected = {
+        ltr: { left: 'icon label badge', right: 'label badge icon', top: 'icon label badge', bottom: 'label badge icon' },
+        rtl: { left: 'icon badge label', right: 'badge label icon', top: 'icon label badge', bottom: 'label badge icon' }
+    };
+    const withBadge = ['button-icon', 'button-template', 'button-props'];
+    const withoutBadge = ['directive-icon', 'directive-icon-label'];
+
+    for (const dir of ['ltr', 'rtl'] as const) {
+        it(`should place every kind of icon at iconPos in ${dir}, also after iconPos changes`, async () => {
+            for (const iconPos of ['left', 'right', 'left', 'top', 'right', 'bottom', 'top', 'left', 'bottom', 'right'] as const) {
+                await render({ dir, iconPos });
+
+                withBadge.forEach((id) => expect(order(id), `${id} ${iconPos}`).toBe(expected[dir][iconPos]));
+                withoutBadge.forEach((id) => expect(order(id), `${id} ${iconPos}`).toBe(expected[dir][iconPos].replace('badge ', '').replace(' badge', '')));
+                [...withBadge, ...withoutBadge].forEach((id) => expect(isVertical(id), `${id} ${iconPos}`).toBe(iconPos === 'top' || iconPos === 'bottom'));
+            }
+        });
+
+        it(`should place the icon on the left by default in ${dir}`, async () => {
+            await render({ dir });
+
+            withBadge.forEach((id) => expect(order(id), id).toBe(expected[dir].left));
+            withoutBadge.forEach((id) => expect(order(id), id).toBe('icon label'));
+        });
+
+        it(`should place loading icons at iconPos in ${dir}`, async () => {
+            for (const iconPos of ['left', 'right', 'top', 'bottom'] as const) {
+                await render({ dir, iconPos, loading: true });
+
+                withBadge.forEach((id) => expect(order(id), `${id} ${iconPos}`).toBe(expected[dir][iconPos]));
+            }
+        });
+    }
+
+    it('should not move projected content when the icon has a position class', async () => {
+        for (const loading of [false, true]) {
+            for (const iconPos of ['right', 'bottom'] as const) {
+                await render({ iconPos, loading });
+
+                ['button-icon-extra', 'button-bound-template-extra', 'directive-icon-extra'].forEach((id) => expect(order(id), `${id} ${iconPos}`).toBe('extra label icon'));
+            }
+        }
+    });
+
+    it('should place a plain icon next to a pButtonLabel by iconPos, before, during and after loading', async () => {
+        for (const loading of [false, true, false]) {
+            for (const iconPos of ['right', 'bottom'] as const) {
+                await render({ iconPos, loading });
+                expect(order('directive-plain-icon'), iconPos).toBe('label icon');
+            }
+
+            await render({ iconPos: 'top', loading });
+            expect(order('directive-plain-icon')).toBe('icon label');
+        }
+    });
+
+    it('should place a pButtonIcon that follows the pButtonLabel in the markup by iconPos', async () => {
+        await render({ iconPos: 'top' });
+        expect(order('directive-label-first')).toBe('icon label');
+
+        await render({ iconPos: 'bottom' });
+        expect(order('directive-label-first')).toBe('label icon');
+
+        await render({ iconPos: 'right' });
+        expect(order('directive-label-first')).toBe('label icon');
+    });
+
+    it('should update the vertical layout when a pButtonLabel is added or removed', async () => {
+        await render({ iconPos: 'top', showLabel: false });
+        expect(isVertical('directive-optional-label')).toBe(false);
+
+        await render({ showLabel: true });
+        expect(isVertical('directive-optional-label')).toBe(true);
+        expect(order('directive-optional-label')).toBe('icon label');
+
+        await render({ showLabel: false });
+        expect(isVertical('directive-optional-label')).toBe(false);
     });
 });
