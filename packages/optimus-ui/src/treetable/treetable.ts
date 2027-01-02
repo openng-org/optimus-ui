@@ -360,10 +360,29 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onInputWrite('totalRecords', this.totalRecords, (totalRecords) => this._totalRecords.set(totalRecords), true);
 
         // like the old plain inputs, every write replaces the state that paging or a right click changed, also a write of the value the input already holds; before value, so a page set together with new rows serializes them. rows needs it for a write that numberAttribute turns into the value it holds (a binding from '2' to 2). filters needs it too: filter() changes the bound object in place, but reset() replaces the copy with a new object. The first run is skipped: the linkedSignal already holds the first value, and a reset() before the first change detection must stay
-        this.onInputWrite('first', this.first, (first, initialized) => initialized && this._first.set(first));
-        this.onInputWrite('rows', this.rows, (rows, initialized) => initialized && this._rows.set(rows));
+        this.onInputWrite('first', this.first, (first, initialized) => {
+            if (initialized) {
+                this._first.set(first);
+                if (this.paginator() && !this.lazy()) {
+                    this.serializePageNodes();
+                }
+            }
+        });
+        this.onInputWrite('rows', this.rows, (rows, initialized) => {
+            if (initialized) {
+                this._rows.set(rows);
+                if (this.paginator() && !this.lazy()) {
+                    this.serializePageNodes();
+                }
+            }
+        });
         this.onInputWrite('filters', this.filters, (filters, initialized) => initialized && this._filters.set(filters));
-        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection, initialized) => initialized && this._contextMenuSelection.set(contextMenuSelection));
+        this.onInputWrite('contextMenuSelection', this.contextMenuSelection, (contextMenuSelection, initialized) => {
+            if (initialized) {
+                this._contextMenuSelection.set(contextMenuSelection);
+                this.tableService.onContextMenu(contextMenuSelection);
+            }
+        });
 
         effect(() => {
             const value = this.value();
@@ -427,10 +446,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         this.onInputWrite(
             'multiSortMeta',
             this.multiSortMeta,
-            (multiSortMeta) => {
+            (multiSortMeta, initialized) => {
                 this._multiSortMeta.set(multiSortMeta);
 
-                if (this.sortMode() === 'multiple') {
+                if (this.sortMode() === 'multiple' && (!this.lazy() || initialized)) {
                     this.sortMultiple();
                 }
             },
@@ -444,7 +463,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             (selection) => {
                 this._selection.set(selection);
 
-                if (!this.preventSelectionSetterPropagation()) {
+                if (!this.preventSelectionSetterPropagation() || selection !== this.emittedSelection) {
                     this.updateselectedKeys();
                     this.tableService.onSelectionChange();
                 }
@@ -1057,6 +1076,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     preventSelectionSetterPropagation = signal<Nullable<boolean>>(undefined);
 
+    private emittedSelection: any;
+
     _selection = linkedSignal<any>(() => this.selection());
 
     selectedKeys = signal<any>({});
@@ -1199,7 +1220,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         this.resetScrollTop();
                     }
                 } else {
-                    sortMeta.order = sortMeta.order * -1;
+                    this._multiSortMeta.set((<SortMeta[]>this._multiSortMeta()).map((meta) => (meta === sortMeta ? { ...meta, order: meta.order * -1 } : meta)));
                 }
             } else {
                 if (!metaKey || !this._multiSortMeta()) {
@@ -1209,7 +1230,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         this.resetScrollTop();
                     }
                 }
-                (<SortMeta[]>this._multiSortMeta()).push({ field: <string>event.field, order: this.defaultSortOrder() });
+                this._multiSortMeta.set([...(<SortMeta[]>this._multiSortMeta()), { field: <string>event.field, order: this.defaultSortOrder() }]);
             }
 
             this.sortMultiple();
@@ -1455,7 +1476,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         if (columnWidth + delta > parseInt(minWidth)) {
             if (this.columnResizeMode() === 'fit') {
                 let nextColumn = column.nextElementSibling;
-                while (!nextColumn.offsetParent) {
+                while (nextColumn && !nextColumn.offsetParent) {
                     nextColumn = nextColumn.nextElementSibling;
                 }
 
@@ -1521,7 +1542,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     (<ElementRef>this.tableViewChild()).nativeElement.style.width = tableViewChild?.nativeElement.offsetWidth + delta + 'px';
                     column.style.width = newColumnWidth + 'px';
                     let containerWidth = tableViewChild?.nativeElement.style.width;
-                    (<ElementRef>this.el).nativeElement.style.width = containerWidth + 'px';
+                    (<ElementRef>this.el).nativeElement.style.width = containerWidth;
                 }
             }
 
@@ -1771,6 +1792,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 }
             }
 
+            this.emittedSelection = this._selection();
             this.tableService.onSelectionChange();
         }
 
@@ -1819,6 +1841,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
                 }
 
+                this.emittedSelection = this._selection();
                 this._contextMenuSelection.set(node);
                 this.contextMenuSelectionChange.emit(node);
                 this.tableService.onContextMenu(node);
@@ -1852,6 +1875,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onNodeSelect.emit({ originalEvent: event, node: node });
         }
 
+        this.emittedSelection = this._selection();
         this.tableService.onSelectionChange();
     }
 
@@ -1868,6 +1892,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         this.preventSelectionSetterPropagation.set(true);
+        this.emittedSelection = this._selection();
         this.selectionChange.emit(this._selection());
         this.tableService.onSelectionChange();
 
@@ -2082,9 +2107,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         }
 
         if (!this.isFilterBlank(value)) {
-            this._filters()[field] = { value: value, matchMode: matchMode };
+            this._filters.set({ ...this._filters(), [field]: { value: value, matchMode: matchMode } });
         } else if (this._filters()[field]) {
-            delete this._filters()[field];
+            const filters = { ...this._filters() };
+            delete filters[field];
+            this._filters.set(filters);
         }
 
         this.filterTimeout.set(
@@ -2296,6 +2323,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else {
             this._totalRecords.set(this.value() ? this.value()!.length : 0);
+            this.updateSerializedValue();
         }
     }
 
@@ -2609,6 +2637,22 @@ export class TTScrollableView extends BaseComponent {
             });
         });
 
+        afterRenderEffect((onCleanup) => {
+            const body = this.getScrollBody();
+            if (!body) {
+                return;
+            }
+
+            untracked(() => {
+                const unlisten = this.zone.runOutsideAngular(() => this.renderer.listen(body, 'scroll', (this.frozen() ? this.onFrozenBodyScroll : this.onBodyScroll).bind(this)));
+                this.bodyScrollListener.set(unlisten);
+                onCleanup(() => {
+                    unlisten();
+                    this.bodyScrollListener.set(null);
+                });
+            });
+        });
+
         effect(() => {
             const val = this.scrollHeight();
 
@@ -2639,15 +2683,7 @@ export class TTScrollableView extends BaseComponent {
     bindEvents() {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
-                this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderBoxViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
-
-                if (!this.frozen()) {
-                    if (this.tt.virtualScroll()) {
-                        this.bodyScrollListener.set(this.renderer.listen((this.scroller()?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this)));
-                    } else {
-                        this.bodyScrollListener.set(this.renderer.listen(this.scrollBodyViewChild()?.nativeElement, 'scroll', this.onBodyScroll.bind(this)));
-                    }
-                }
+                this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
             });
         }
     }
@@ -2721,6 +2757,12 @@ export class TTScrollableView extends BaseComponent {
     }
 
     onBodyScroll(event: any) {
+        // looked up on each scroll: a frozen view can be added after this view was initialized
+        const frozenSiblingBody = this.frozenSiblingBody()?.isConnected ? this.frozenSiblingBody() : this.findFrozenSiblingBody();
+        if (frozenSiblingBody) {
+            frozenSiblingBody.scrollTop = event.target.scrollTop;
+        }
+
         if (this.preventBodyScrollPropagation()) {
             this.preventBodyScrollPropagation.set(false);
             return;
@@ -2732,11 +2774,12 @@ export class TTScrollableView extends BaseComponent {
         if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
             (this.scrollFooterBoxViewChild() as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
         }
+    }
 
-        // looked up on each scroll: a frozen view can be added after this view was initialized
-        const frozenSiblingBody = this.frozenSiblingBody()?.isConnected ? this.frozenSiblingBody() : this.findFrozenSiblingBody();
-        if (frozenSiblingBody) {
-            frozenSiblingBody.scrollTop = event.target.scrollTop;
+    private onFrozenBodyScroll(event: any) {
+        const unfrozenBody = this.tt.scrollableViewChild()?.getScrollBody();
+        if (unfrozenBody) {
+            unfrozenBody.scrollTop = event.target.scrollTop;
         }
     }
 
@@ -2815,7 +2858,7 @@ export class TTScrollableView extends BaseComponent {
 export class TTSortableColumn extends BaseComponent {
     tt = inject(TreeTable);
 
-    hostName = 'TreeTable ';
+    hostName = 'TreeTable';
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
@@ -2838,11 +2881,11 @@ export class TTSortableColumn extends BaseComponent {
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptm('sortableColumn', { context: { sorted: this.sorted() } }));
 
-        if (this.isEnabled()) {
-            this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
+        this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
+            if (this.isEnabled()) {
                 this.updateSortState();
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3188,11 +3231,11 @@ export class TTSelectableRow extends BaseComponent {
 
     constructor() {
         super();
-        if (this.isEnabled()) {
-            this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected.set(this.tt.isSelected(this.rowNode().node));
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3268,11 +3311,11 @@ export class TTSelectableRowDblClick extends BaseComponent {
 
     constructor() {
         super();
-        if (this.isEnabled()) {
-            this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            if (this.isEnabled()) {
                 this.selected.set(this.tt.isSelected(this.rowNode().node));
-            });
-        }
+            }
+        });
     }
 
     onInit() {
@@ -3319,11 +3362,11 @@ export class TTContextMenuRow extends BaseComponent {
 
     constructor() {
         super();
-        if (this.isEnabled()) {
-            this.tt.tableService.contextMenuSource$.pipe(takeUntilDestroyed()).subscribe((node) => {
+        this.tt.tableService.contextMenuSource$.pipe(takeUntilDestroyed()).subscribe((node) => {
+            if (this.isEnabled()) {
                 this.selected.set(node ? this.tt.equals(this.rowNode().node, node) : false);
-            });
-        }
+            }
+        });
     }
 
     onContextMenu(event: Event) {
@@ -3583,7 +3626,11 @@ export class TTEditableColumn extends BaseComponent {
     }
 
     closeEditingCell() {
-        if (this.tt.editingCell()) !this.$unstyled() && removeClass(this.tt.editingCell()!, 'p-checkbox-icon');
+        const editingCell = this.tt.editingCell();
+        if (editingCell) {
+            !this.$unstyled() && removeClass(editingCell, 'p-cell-editing');
+            editingCell.setAttribute('data-p-cell-editing', 'false');
+        }
         this.tt.editingCell.set(null);
         this.tt.unbindDocumentEditListener();
     }
