@@ -1054,6 +1054,63 @@ describe('PanelMenu', () => {
                 expect(focusedItem()).toBe(items[0]);
             });
 
+            it('should move to the first item when enabled items return', async () => {
+                const items = [{ label: 'A' }, { label: 'B' }];
+                await focusFirst(items);
+
+                await setItems([{ id: 'loading', label: 'Loading', disabled: true }, { separator: true }]);
+                await setItems([{ id: 'other', label: 'Other', disabled: true }]);
+                await setItems(items);
+                expect(focusedItem()).toBe(items[0]);
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(items[1]);
+            });
+
+            it('should not focus an item when the window gets the focus back', async () => {
+                const command = vi.fn();
+                const make = () => [
+                    { id: 'a', label: 'A', command },
+                    { id: 'b', label: 'B' }
+                ];
+                await focusFirst(make());
+                await press('ArrowDown');
+
+                // The browser sends these events without a related target when the user leaves the window and returns
+                const list = document.activeElement!;
+                list.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+                list.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }));
+                await setItems(make());
+
+                expect(list.getAttribute('aria-activedescendant')).toBeNull();
+                await press('Enter');
+                expect(command).not.toHaveBeenCalled();
+            });
+
+            it('should focus the last item when the list is entered backward', async () => {
+                const make = () => [{ label: 'A' }, { label: 'B' }];
+                const outside = document.body.appendChild(document.createElement('button'));
+                const enterBackward = async () => {
+                    outside.focus();
+                    await fixture.whenStable();
+                    const links = fixture.debugElement.queryAll(By.css('.p-panelmenu-item-link'));
+                    links[1].nativeElement.focus();
+                    await fixture.whenStable();
+                };
+
+                try {
+                    await setItems(make());
+                    await enterBackward();
+                    expect(focusedItem()?.label).toBe('B');
+
+                    outside.focus();
+                    await setItems(make());
+                    await enterBackward();
+                    expect(focusedItem()?.label).toBe('B');
+                } finally {
+                    outside.remove();
+                }
+            });
+
             it('should keep the occurrence of an item that two groups share', async () => {
                 const shared = { label: 'Shared' };
                 const items = [
