@@ -2401,6 +2401,8 @@ describe('ButtonDirective keeps the DOM in sync', () => {
         <button pButton [text]="text"><span pButtonLabel>Save</span></button>
         <button pButton [buttonProps]="textProps"><span pButtonLabel>Save</span></button>
         <button pButton label="Save" [icon]="icon" [loading]="loading" [loadingIcon]="loadingIcon"></button>
+        <button pButton [buttonProps]="sizeProps" [size]="size" [label]="label"></button>
+        <button pButton [size]="size" [label]="label" [buttonProps]="sizeProps"></button>
     `
 })
 class TestButtonDirectiveEdgeCasesComponent {
@@ -2410,6 +2412,9 @@ class TestButtonDirectiveEdgeCasesComponent {
     icon = 'pi\tpi-check';
     loading = false;
     loadingIcon = 'pi\npi-spinner';
+    sizeProps: any = { size: 'small', label: 'From props' };
+    size: 'small' | 'large' | undefined;
+    label: string | undefined;
 }
 
 describe('ButtonDirective edge cases', () => {
@@ -2436,6 +2441,34 @@ describe('ButtonDirective edge cases', () => {
         expect(button(0).classList.contains('p-button-sm')).toBe(true);
         expect(button(0).classList.contains('p-button-raised')).toBe(true);
         expect(button(0).classList.contains('p-button-danger')).toBe(true);
+    });
+
+    it('should use buttonProps over an undefined input in either attribute order', () => {
+        [4, 5].forEach((index) => {
+            expect(button(index).classList.contains('p-button-sm')).toBe(true);
+            expect(button(index).querySelector('[data-pc-section="buttonlabel"]')?.textContent).toBe('From props');
+        });
+    });
+
+    it('should go back to buttonProps when an input is set back to undefined', async () => {
+        component.size = 'large';
+        component.label = 'From input';
+        await render();
+
+        [4, 5].forEach((index) => {
+            expect(button(index).classList.contains('p-button-lg')).toBe(true);
+            expect(button(index).querySelector('[data-pc-section="buttonlabel"]')?.textContent).toBe('From input');
+        });
+
+        component.size = undefined;
+        component.label = undefined;
+        await render();
+
+        [4, 5].forEach((index) => {
+            expect(button(index).classList.contains('p-button-lg')).toBe(false);
+            expect(button(index).classList.contains('p-button-sm')).toBe(true);
+            expect(button(index).querySelector('[data-pc-section="buttonlabel"]')?.textContent).toBe('From props');
+        });
     });
 
     it('should remove p-button-text from a pButtonLabel button when text is turned off', async () => {

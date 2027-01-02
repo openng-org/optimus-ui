@@ -378,7 +378,7 @@ export class ButtonDirective extends BaseComponent {
                 }
 
                 if (source.value !== previous.source.value) {
-                    return source.value;
+                    return source.value === undefined && fromButtonProps ? buttonProps[key] : source.value;
                 }
 
                 if (buttonProps !== previous.source.buttonProps) {
