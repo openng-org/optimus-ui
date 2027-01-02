@@ -2969,6 +2969,44 @@ describe('InputMaskDirective', () => {
             expect(fixture.componentInstance.value).toBe('12/34');
         });
 
+        it('should keep a new value that already uses the new slotChar', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99/99';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.componentInstance.value = '12/##';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/##');
+            expect(fixture.componentInstance.value).toBe('12/##');
+        });
+
+        it('should keep an untouched partial value when slotChar changes twice before the refresh', async () => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = '99/99';
+            fixture.componentInstance.value = '12/__';
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            fixture.componentInstance.slotChar = '*';
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe('12/**');
+            expect(fixture.componentInstance.value).toBe('12/**');
+        });
+
         it('should not clear a readonly input when slotChar changes', async () => {
             const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
             fixture.componentInstance.readonly = true;

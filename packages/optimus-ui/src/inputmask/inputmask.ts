@@ -331,8 +331,9 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             if (this.tests()[i]) {
                 const placeholder = i < valueBefore.length && c === previousDefaultBuffer?.charAt(i);
                 hadPlaceholders ||= placeholder;
-                const typed = i < valueBefore.length && !(placeholder && (mayHavePlaceholders || !this.tests()[i].test(c)));
-                if (typed && this.tests()[i].test(c)) {
+                const fits = this.tests()[i].test(c);
+                const typed = i < valueBefore.length && !(placeholder && mayHavePlaceholders) && (fits || !(placeholder || c === buffer[i]));
+                if (typed && fits) {
                     buffer[i] = c;
                     lastMatch = i;
                 } else {
