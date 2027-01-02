@@ -1,4 +1,5 @@
 import { FontAwesomeDoc } from '@/doc/customicons/fontawesome-doc';
+import { GlobalIconsDoc } from '@/doc/customicons/global-doc';
 import { ImageDoc } from '@/doc/customicons/image-doc';
 import { MaterialDoc } from '@/doc/customicons/material-doc';
 import { SVGDoc } from '@/doc/customicons/svg-doc';
@@ -8,10 +9,21 @@ import { AppDoc } from '@/components/doc/app.doc';
 @Component({
     standalone: true,
     imports: [AppDoc],
-    template: ` <app-doc docTitle="Custom Icons - Optimus UI" header="Custom Icons" description="Optimus UI components can be used with any icon library using the templating features." [docs]="docs" docType="page"></app-doc>`
+    template: ` <app-doc
+        docTitle="Custom Icons - Optimus UI"
+        header="Custom Icons"
+        description="The built-in icons can be replaced globally, and Optimus UI components can be used with any icon library using the templating features."
+        [docs]="docs"
+        docType="page"
+    ></app-doc>`
 })
 export class CustomIconsDemo {
     docs = [
+        {
+            id: 'global',
+            label: 'Global',
+            component: GlobalIconsDoc
+        },
         {
             id: 'material',
             label: 'Material',

@@ -38,6 +38,26 @@ describe('manifest docs pages', () => {
         const ids = page('avatar').sections.map((s) => s.id);
         assert.deepEqual(ids.slice(0, 3), ['label', 'icon', 'image']);
     });
+
+    it('includes named code blocks and escaped backticks in guide manifests', () => {
+        const iconset = manifest.guides.find((guide) => guide.name === 'iconset');
+        const script = iconset.sections.find((section) => section.id === 'script-');
+
+        assert.match(script.examples.command, /npm install --save-dev svgo/);
+        assert.match(script.examples.typescript, /Converts a folder of SVG files/);
+        assert.match(script.examples.typescript, /convertStyleToAttrs/);
+        assert.match(script.examples.typescript, /transforms that survive optimization/);
+        assert.match(script.examples.typescript, /throw new Error/);
+    });
+
+    it('preserves multiple command examples from the same document', () => {
+        const installation = manifest.guides.find((guide) => guide.name === 'installation');
+        const ngadd = installation.sections.find((section) => section.id === 'ngadd-');
+
+        assert.match(ngadd.examples.command, /^ng add @openng\/optimus-ui$/m);
+        assert.match(ngadd.examples.command, /ng add @openng\/optimus-ui --theme=Lara/);
+        assert.match(ngadd.examples.command, /ng add @openng\/optimus-ui --skip-install/);
+    });
 });
 
 describe('renderComponent', () => {

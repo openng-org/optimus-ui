@@ -1,9 +1,17 @@
 import { Component } from '@angular/core';
-import { BaseIcon } from '@openng/optimus-ui/icons/baseicon';
+import type { IconDef } from '@openng/optimus-ui/config';
+import { BaseIcon, ICON_TEMPLATE } from '@openng/optimus-ui/icons/baseicon';
+
+const BLANK: IconDef = {
+    viewBox: '0 0 14 14',
+    paths: []
+};
 
 @Component({
     selector: '[data-p-icon="blank"]',
     standalone: true,
-    template: ` <svg:rect width="1" height="1" fill="currentColor" fill-opacity="0" /> `
+    template: ICON_TEMPLATE
 })
-export class BlankIcon extends BaseIcon {}
+export class BlankIcon extends BaseIcon {
+    protected override readonly builtin = BLANK;
+}
