@@ -1891,6 +1891,22 @@ describe('ContextMenu touch trigger', () => {
         expect(show).toHaveBeenCalledTimes(1);
     });
 
+    it.each([false, true])('should open at the finger on a long press (global: %s)', async (global) => {
+        vi.useRealTimers();
+        show.mockRestore();
+        contextMenu.pressDelay = 0;
+        fixture.componentInstance.global = global;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+
+        const finger = new Touch({ identifier: 1, target: targetA, clientX: 20, clientY: 30, pageX: 20, pageY: 30 });
+        const otherFinger = new Touch({ identifier: 0, target: document.body, clientX: 5, clientY: 5, pageX: 5, pageY: 5 });
+        targetA.dispatchEvent(new TouchEvent('touchstart', { touches: [otherFinger, finger], targetTouches: [finger], changedTouches: [finger], bubbles: true, cancelable: true }));
+
+        // position() places the menu 1px next to the point
+        await vi.waitFor(() => expect([contextMenu.container?.style.left, contextMenu.container?.style.top]).toEqual(['21px', '31px']));
+    });
+
     it('should not open on a short tap after init', () => {
         fire(targetA, 'touchstart');
         fire(targetA, 'touchend');
