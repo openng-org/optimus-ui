@@ -2329,9 +2329,6 @@
     }
   },
   "packages/optimus-ui/src/drawer/drawer.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "arrow-body-style": {
       "count": 2
     }
