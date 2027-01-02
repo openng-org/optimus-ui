@@ -3007,6 +3007,45 @@ describe('InputMaskDirective', () => {
             expect(fixture.componentInstance.value).toBe('12/**');
         });
 
+        it.each([
+            ['99/99', 'delete', 'desktop', '12/34', '', '', '__/__', '##/##'],
+            ['99/99?/99', 'insertText', 'desktop', null, '12/34', '12/34', '12/34/__', '12/34/##'],
+            ['99/99', 'delete', 'Android after keydown', '12/34', '', '', '__/__', '##/##'],
+            ['99/99?/99', 'insertText', 'Android', null, '12/34', '12/34', '12/34/__', '12/34/##']
+        ] as const)('should not write the placeholders of mask %s into the model when slotChar changes after a native %s (%s)', async (mask, command, platform, value, text, model, normalizedText, refreshedText) => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = mask;
+            fixture.componentInstance.value = value;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+            const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
+
+            directive.androidChrome.set(platform !== 'desktop');
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputEl.select();
+            if (platform === 'Android after keydown') {
+                directive.onInputKeydown(new KeyboardEvent('keydown', { keyCode: 229 }));
+            }
+            document.execCommand(command, false, text);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(inputEl.value).toBe(normalizedText);
+            expect(fixture.componentInstance.value).toBe(model);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe(refreshedText);
+            expect(fixture.componentInstance.value).toBe(model);
+
+            directive.onKeyPress(new KeyboardEvent('keypress', { keyCode: 57 }));
+            expect(inputEl.value).not.toBe(refreshedText);
+            expect(fixture.componentInstance.value).toBe(inputEl.value);
+        });
+
         it('should not clear a readonly input when slotChar changes', async () => {
             const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
             fixture.componentInstance.readonly = true;
