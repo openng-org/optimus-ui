@@ -168,7 +168,7 @@ export class ButtonIcon extends BaseComponent {
     standalone: true,
     providers: [ButtonStyle, { provide: BUTTON_DIRECTIVE_INSTANCE, useExisting: ButtonDirective }, { provide: PARENT_INSTANCE, useExisting: ButtonDirective }],
     host: {
-        '[class.p-button-icon-only]': '!$unstyled() && isIconOnly()',
+        '[class.p-button-icon-only]': '!$unstyled() && isIconOnly() && !label',
         '[class.p-button-text]': ' !$unstyled() && isTextButton()'
     },
     hostDirectives: [Bind]
@@ -539,7 +539,7 @@ export class ButtonDirective extends BaseComponent {
     getStyleClass(): string[] {
         const styleClass: string[] = [INTERNAL_BUTTON_CLASSES.button, INTERNAL_BUTTON_CLASSES.component];
 
-        if ((this.icon && !this.label && isEmpty(this.htmlElement.textContent)) || this.isIconOnly()) {
+        if ((this.icon && !this.label && isEmpty(this.htmlElement.textContent)) || (this.isIconOnly() && !this.label)) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.iconOnly);
         }
 
