@@ -1,4 +1,4 @@
-import { afterNextRender, booleanAttribute, computed, Directive, effect, ElementRef, inject, input, NgModule, NgZone, numberAttribute, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core';
+import { afterNextRender, afterRenderEffect, booleanAttribute, computed, Directive, effect, ElementRef, inject, input, NgModule, NgZone, numberAttribute, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core';
 import { appendChild, createElement, fadeIn, findSingle, getOuterHeight, getOuterWidth, getViewport, getWindowScrollLeft, getWindowScrollTop, hasClass, uuid } from '@openng/optimus-ui-utils';
 import { TooltipOptions } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -149,6 +149,20 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         id: uuid('pn_id_') + '_tooltip'
     });
 
+    private readonly defaultOptions = { ...this._tooltipOptions() };
+
+    private inputOptions: Record<string, any> = {};
+
+    private overrideOptions: Record<string, any> = {};
+
+    private boundTooltipEvent: string | undefined;
+
+    private eventsBound = false;
+
+    private focusTarget: any;
+
+    private zIndexRegistered = false;
+
     container = signal<any>(undefined);
 
     tooltipText = signal<any>(undefined);
@@ -250,66 +264,66 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
 
                 if (changed('tooltipPosition')) {
-                    this.setOption({ tooltipPosition: current.tooltipPosition });
+                    this.setInputOption({ tooltipPosition: current.tooltipPosition });
                 }
 
                 if (changed('tooltipEvent')) {
-                    this.setOption({ tooltipEvent: current.tooltipEvent });
+                    this.setInputOption({ tooltipEvent: current.tooltipEvent });
                 }
 
                 if (changed('appendTo')) {
-                    this.setOption({ appendTo: current.appendTo });
+                    this.setInputOption({ appendTo: current.appendTo });
                 }
 
                 if (changed('positionStyle')) {
-                    this.setOption({ positionStyle: current.positionStyle });
+                    this.setInputOption({ positionStyle: current.positionStyle });
                 }
 
                 if (changed('tooltipStyleClass')) {
-                    this.setOption({ tooltipStyleClass: current.tooltipStyleClass });
+                    this.setInputOption({ tooltipStyleClass: current.tooltipStyleClass });
                 }
 
                 if (changed('tooltipZIndex')) {
-                    this.setOption({ tooltipZIndex: current.tooltipZIndex });
+                    this.setInputOption({ tooltipZIndex: current.tooltipZIndex });
                 }
 
                 if (changed('escape')) {
-                    this.setOption({ escape: current.escape });
+                    this.setInputOption({ escape: current.escape });
                 }
 
                 if (changed('showDelay')) {
-                    this.setOption({ showDelay: current.showDelay });
+                    this.setInputOption({ showDelay: current.showDelay });
                 }
 
                 if (changed('hideDelay')) {
-                    this.setOption({ hideDelay: current.hideDelay });
+                    this.setInputOption({ hideDelay: current.hideDelay });
                 }
 
                 if (changed('life')) {
-                    this.setOption({ life: current.life });
+                    this.setInputOption({ life: current.life });
                 }
 
                 if (changed('positionTop')) {
-                    this.setOption({ positionTop: current.positionTop });
+                    this.setInputOption({ positionTop: current.positionTop });
                 }
 
                 if (changed('positionLeft')) {
-                    this.setOption({ positionLeft: current.positionLeft });
+                    this.setInputOption({ positionLeft: current.positionLeft });
                 }
 
                 if (changed('disabled')) {
-                    this.setOption({ disabled: current.disabled });
+                    this.setInputOption({ disabled: current.disabled });
                 }
 
                 if (changed('content')) {
-                    this.setOption({ tooltipLabel: current.content });
+                    this.setInputOption({ tooltipLabel: current.content });
 
                     if (this.active()) {
-                        if (current.content) {
+                        if (this.getOption('tooltipLabel')) {
                             if (this.container() && this.container().offsetParent) {
                                 this.updateText();
                                 this.align();
-                            } else {
+                            } else if (!this.showTimeout()) {
                                 this.show();
                             }
                         } else {
@@ -319,52 +333,72 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
 
                 if (changed('autoHide')) {
-                    this.setOption({ autoHide: current.autoHide });
+                    this.setInputOption({ autoHide: current.autoHide });
                 }
 
                 if (changed('showOnEllipsis')) {
-                    this.setOption({ showOnEllipsis: current.showOnEllipsis });
+                    this.setInputOption({ showOnEllipsis: current.showOnEllipsis });
                 }
 
                 if (changed('tooltipOptions')) {
-                    this._tooltipOptions.update((options) => ({ ...options, ...current.tooltipOptions }));
+                    this.overrideOptions = {};
+                    this.updateOptions();
                     this.deactivate();
                 }
             });
         });
 
-        afterNextRender(() => {
-            this.zone.runOutsideAngular(() => {
-                const tooltipEvent = this.getOption('tooltipEvent');
+        afterRenderEffect(() => {
+            const tooltipEvent = this.getOption('tooltipEvent');
 
-                if (tooltipEvent === 'hover' || tooltipEvent === 'both') {
-                    this.mouseEnterListener.set(this.onMouseEnter.bind(this));
-                    this.mouseLeaveListener.set(this.onMouseLeave.bind(this));
-                    this.clickListener.set(this.onInputClick.bind(this));
-                    this.el.nativeElement.addEventListener('mouseenter', this.mouseEnterListener());
-                    this.el.nativeElement.addEventListener('click', this.clickListener());
-                    this.el.nativeElement.addEventListener('mouseleave', this.mouseLeaveListener());
-
-                    // Touch support
-                    this.touchStartListener.set(this.onTouchStart.bind(this));
-                    this.touchEndListener.set(this.onTouchEnd.bind(this));
-                    this.el.nativeElement.addEventListener('touchstart', this.touchStartListener(), { passive: true });
-                    this.el.nativeElement.addEventListener('touchend', this.touchEndListener(), { passive: true });
-                }
-                if (tooltipEvent === 'focus' || tooltipEvent === 'both') {
-                    this.focusListener.set(this.onFocus.bind(this));
-                    this.blurListener.set(this.onBlur.bind(this));
-
-                    let target = this.el.nativeElement.querySelector('.p-component');
-
-                    if (!target) {
-                        target = this.getTarget(this.el.nativeElement);
-                    }
-
-                    target.addEventListener('focus', this.focusListener());
-                    target.addEventListener('blur', this.blurListener());
+            untracked(() => {
+                if (this.eventsBound && this.boundTooltipEvent !== tooltipEvent) {
+                    const pointerInside = this.pointerInside();
+                    this.deactivate();
+                    this.unbindEvents();
+                    this.bindEvents();
+                    this.pointerInside.set(pointerInside && (this.boundTooltipEvent === 'hover' || this.boundTooltipEvent === 'both'));
                 }
             });
+        });
+
+        afterNextRender(() => this.bindEvents());
+    }
+
+    bindEvents() {
+        this.zone.runOutsideAngular(() => {
+            const tooltipEvent = this.getOption('tooltipEvent');
+            this.boundTooltipEvent = tooltipEvent;
+            this.eventsBound = true;
+
+            if (tooltipEvent === 'hover' || tooltipEvent === 'both') {
+                this.mouseEnterListener.set(this.onMouseEnter.bind(this));
+                this.mouseLeaveListener.set(this.onMouseLeave.bind(this));
+                this.clickListener.set(this.onInputClick.bind(this));
+                this.el.nativeElement.addEventListener('mouseenter', this.mouseEnterListener());
+                this.el.nativeElement.addEventListener('click', this.clickListener());
+                this.el.nativeElement.addEventListener('mouseleave', this.mouseLeaveListener());
+
+                // Touch support
+                this.touchStartListener.set(this.onTouchStart.bind(this));
+                this.touchEndListener.set(this.onTouchEnd.bind(this));
+                this.el.nativeElement.addEventListener('touchstart', this.touchStartListener(), { passive: true });
+                this.el.nativeElement.addEventListener('touchend', this.touchEndListener(), { passive: true });
+            }
+            if (tooltipEvent === 'focus' || tooltipEvent === 'both') {
+                this.focusListener.set(this.onFocus.bind(this));
+                this.blurListener.set(this.onBlur.bind(this));
+
+                let target = this.el.nativeElement.querySelector('.p-component');
+
+                if (!target) {
+                    target = this.getTarget(this.el.nativeElement);
+                }
+
+                this.focusTarget = target;
+                target?.addEventListener('focus', this.focusListener());
+                target?.addEventListener('blur', this.blurListener());
+            }
         });
     }
 
@@ -461,6 +495,7 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             if (this.getOption('showDelay'))
                 this.showTimeout.set(
                     setTimeout(() => {
+                        this.showTimeout.set(null);
                         this.show();
                     }, this.getOption('showDelay'))
                 );
@@ -577,7 +612,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
         fadeIn(this.container(), 250);
 
-        if (this.getOption('tooltipZIndex') === 'auto') {
+        this.zIndexRegistered = this.getOption('tooltipZIndex') === 'auto';
+
+        if (this.zIndexRegistered) {
             ZIndexUtils.set('tooltip', this.container(), this.config.zIndex.tooltip);
         } else this.container().style.zIndex = this.getOption('tooltipZIndex');
 
@@ -587,8 +624,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     hide() {
-        if (this.getOption('tooltipZIndex') === 'auto') {
+        if (this.zIndexRegistered) {
             ZIndexUtils.clear(this.container());
+            this.zIndexRegistered = false;
         }
         this.remove();
     }
@@ -732,7 +770,19 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     setOption(option: any) {
-        this._tooltipOptions.update((options) => ({ ...options, ...option }));
+        this.overrideOptions = { ...this.overrideOptions, ...option };
+        this.updateOptions();
+    }
+
+    private setInputOption(option: Record<string, any>) {
+        this.inputOptions = { ...this.inputOptions, ...option };
+        this.overrideOptions = Object.fromEntries(Object.entries(this.overrideOptions).filter(([key]) => !(key in option)));
+        this.updateOptions();
+    }
+
+    private updateOptions() {
+        const defined = (options: Record<string, any> | undefined) => Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== undefined));
+        this._tooltipOptions.set({ ...this.defaultOptions, ...defined(this.inputOptions), ...defined(this.tooltipOptions()), ...defined(this.overrideOptions) });
     }
 
     getOption(option: string): any {
@@ -816,7 +866,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     unbindEvents() {
-        const tooltipEvent = this.getOption('tooltipEvent');
+        const tooltipEvent = this.boundTooltipEvent;
+        this.boundTooltipEvent = undefined;
+        this.eventsBound = false;
 
         this.pointerInside.set(false);
 
@@ -831,14 +883,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             this.unbindDocumentTouchListener();
         }
         if (tooltipEvent === 'focus' || tooltipEvent === 'both') {
-            let target = this.el.nativeElement.querySelector('.p-component');
-
-            if (!target) {
-                target = this.getTarget(this.el.nativeElement);
-            }
-
-            target.removeEventListener('focus', this.focusListener());
-            target.removeEventListener('blur', this.blurListener());
+            this.focusTarget?.removeEventListener('focus', this.focusListener());
+            this.focusTarget?.removeEventListener('blur', this.blurListener());
+            this.focusTarget = null;
         }
         this.unbindDocumentResizeListener();
     }
