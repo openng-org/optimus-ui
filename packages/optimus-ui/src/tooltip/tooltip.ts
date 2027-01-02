@@ -164,6 +164,8 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
     private inputOptions: Record<string, any> = {};
 
+    private overrideOptions: Record<string, any> = {};
+
     private boundTooltipEvent: string | undefined;
 
     private eventsBound = false;
@@ -302,62 +304,62 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
     onChanges(simpleChange: SimpleChanges) {
         if (simpleChange.tooltipPosition) {
-            this.setOption({ tooltipPosition: simpleChange.tooltipPosition.currentValue });
+            this.setInputOption({ tooltipPosition: simpleChange.tooltipPosition.currentValue });
         }
 
         if (simpleChange.tooltipEvent) {
-            this.setOption({ tooltipEvent: simpleChange.tooltipEvent.currentValue });
+            this.setInputOption({ tooltipEvent: simpleChange.tooltipEvent.currentValue });
         }
 
         if (simpleChange.appendTo) {
-            this.setOption({ appendTo: simpleChange.appendTo.currentValue });
+            this.setInputOption({ appendTo: simpleChange.appendTo.currentValue });
         }
 
         if (simpleChange.positionStyle) {
-            this.setOption({ positionStyle: simpleChange.positionStyle.currentValue });
+            this.setInputOption({ positionStyle: simpleChange.positionStyle.currentValue });
         }
 
         if (simpleChange.tooltipStyleClass) {
-            this.setOption({ tooltipStyleClass: simpleChange.tooltipStyleClass.currentValue });
+            this.setInputOption({ tooltipStyleClass: simpleChange.tooltipStyleClass.currentValue });
         }
 
         if (simpleChange.tooltipZIndex) {
-            this.setOption({ tooltipZIndex: simpleChange.tooltipZIndex.currentValue });
+            this.setInputOption({ tooltipZIndex: simpleChange.tooltipZIndex.currentValue });
         }
 
         if (simpleChange.escape) {
-            this.setOption({ escape: simpleChange.escape.currentValue });
+            this.setInputOption({ escape: simpleChange.escape.currentValue });
         }
 
         if (simpleChange.showDelay) {
-            this.setOption({ showDelay: simpleChange.showDelay.currentValue });
+            this.setInputOption({ showDelay: simpleChange.showDelay.currentValue });
         }
 
         if (simpleChange.hideDelay) {
-            this.setOption({ hideDelay: simpleChange.hideDelay.currentValue });
+            this.setInputOption({ hideDelay: simpleChange.hideDelay.currentValue });
         }
 
         if (simpleChange.life) {
-            this.setOption({ life: simpleChange.life.currentValue });
+            this.setInputOption({ life: simpleChange.life.currentValue });
         }
 
         if (simpleChange.positionTop) {
-            this.setOption({ positionTop: simpleChange.positionTop.currentValue });
+            this.setInputOption({ positionTop: simpleChange.positionTop.currentValue });
         }
 
         if (simpleChange.positionLeft) {
-            this.setOption({ positionLeft: simpleChange.positionLeft.currentValue });
+            this.setInputOption({ positionLeft: simpleChange.positionLeft.currentValue });
         }
 
         if (simpleChange.disabled) {
-            this.setOption({ disabled: simpleChange.disabled.currentValue });
+            this.setInputOption({ disabled: simpleChange.disabled.currentValue });
         }
 
         if (simpleChange.content) {
-            this.setOption({ tooltipLabel: simpleChange.content.currentValue });
+            this.setInputOption({ tooltipLabel: simpleChange.content.currentValue });
 
             if (this.active) {
-                if (simpleChange.content.currentValue) {
+                if (this.getOption('tooltipLabel')) {
                     if (this.container && this.container.offsetParent) {
                         this.updateText();
                         this.align();
@@ -371,18 +373,19 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
         }
 
         if (simpleChange.autoHide) {
-            this.setOption({ autoHide: simpleChange.autoHide.currentValue });
+            this.setInputOption({ autoHide: simpleChange.autoHide.currentValue });
         }
 
         if (simpleChange.showOnEllipsis) {
-            this.setOption({ showOnEllipsis: simpleChange.showOnEllipsis.currentValue });
+            this.setInputOption({ showOnEllipsis: simpleChange.showOnEllipsis.currentValue });
         }
 
         if (simpleChange.id) {
-            this.setOption({ id: simpleChange.id.currentValue });
+            this.setInputOption({ id: simpleChange.id.currentValue });
         }
 
         if (simpleChange.tooltipOptions) {
+            this.overrideOptions = {};
             this.updateOptions();
             this.deactivate();
 
@@ -399,7 +402,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
             }
         }
+    }
 
+    onAfterViewChecked() {
         if (this.eventsBound && this.boundTooltipEvent !== this.getOption('tooltipEvent')) {
             const pointerInside = this.pointerInside;
             this.deactivate();
@@ -765,13 +770,19 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     setOption(option: any) {
+        this.overrideOptions = { ...this.overrideOptions, ...option };
+        this.updateOptions();
+    }
+
+    private setInputOption(option: Record<string, any>) {
         this.inputOptions = { ...this.inputOptions, ...option };
+        this.overrideOptions = Object.fromEntries(Object.entries(this.overrideOptions).filter(([key]) => !(key in option)));
         this.updateOptions();
     }
 
     private updateOptions() {
         const defined = (options: Record<string, any> | undefined) => Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== undefined));
-        this._tooltipOptions = { ...this.defaultOptions, ...defined(this.inputOptions), ...defined(this.tooltipOptions) };
+        this._tooltipOptions = { ...this.defaultOptions, ...defined(this.inputOptions), ...defined(this.tooltipOptions), ...defined(this.overrideOptions) };
     }
 
     getOption(option: string) {
