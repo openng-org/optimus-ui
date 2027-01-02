@@ -1457,6 +1457,8 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
                 let selectedListItem = findSingle(this.itemsWrapper as HTMLElement, '[data-p-selected="true"]');
                 if (selectedListItem) {
                     selectedListItem.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                } else if (this.editable && this.focusedOptionIndex() !== -1) {
+                    this.scrollInView();
                 }
             }
         }

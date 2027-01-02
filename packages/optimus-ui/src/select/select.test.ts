@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 
 import { BehaviorSubject, timer } from 'rxjs';
 import { map, take } from 'rxjs/operators';
+import { userEvent } from 'vitest/browser';
 import { Select } from './select';
 
 @Component({
@@ -4818,6 +4819,23 @@ describe('Select editable typing', () => {
         await press('Tab');
 
         expect(fixture.componentInstance.value).toBe('Rome');
+    });
+
+    it('should scroll to the option that begins with the typed text when typing opens the panel', async () => {
+        fixture.componentInstance.options = [...Array.from({ length: 100 }, (_, i) => `Option ${i}`), 'Zurich'];
+        fixture.changeDetectorRef.markForCheck();
+        await settle();
+
+        input.focus();
+        await userEvent.keyboard('Z');
+
+        await vi.waitFor(() => {
+            const list = fixture.nativeElement.querySelector('.p-select-list-container').getBoundingClientRect();
+            const option = fixture.nativeElement.querySelector('.p-select-option.p-focus').getBoundingClientRect();
+            expect(list.height).toBeGreaterThan(0);
+            expect(option.top).toBeGreaterThanOrEqual(list.top - 1);
+            expect(option.bottom).toBeLessThanOrEqual(list.bottom + 1);
+        });
     });
 
     it('should still focus the option that begins with the typed text', async () => {
