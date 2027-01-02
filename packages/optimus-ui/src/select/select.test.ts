@@ -4677,7 +4677,7 @@ describe('Select editable typing', () => {
     @Component({
         changeDetection: ChangeDetectionStrategy.Eager,
         imports: [Select, FormsModule],
-        template: `<p-select [editable]="true" [options]="options" [(ngModel)]="value" />`
+        template: `<p-select [editable]="true" [showClear]="true" [options]="options" [(ngModel)]="value" />`
     })
     class TestEditableSelectComponent {
         options = ['New York', 'Rome', 'London'];
@@ -4694,16 +4694,26 @@ describe('Select editable typing', () => {
         await fixture.whenStable();
     };
 
+    const enter = (text: string) => {
+        input.value = text;
+        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    };
+
     const type = async (text: string) => {
         for (const char of text) {
-            input.value += char;
-            input.dispatchEvent(new InputEvent('input', { bubbles: true, data: char }));
+            enter(input.value + char);
             await settle();
         }
     };
 
     const press = async (code: string) => {
         input.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+        await settle();
+    };
+
+    const deleteText = async () => {
+        await press('Backspace');
+        enter('');
         await settle();
     };
 
@@ -4742,6 +4752,72 @@ describe('Select editable typing', () => {
 
         expect(fixture.componentInstance.value).toBe(text);
         expect(input.value).toBe(text);
+    });
+
+    it.each([{ key: 'Tab' }, { key: 'Enter' }])('should stay empty on $key after the typed text is deleted', async ({ key }) => {
+        await type('Z');
+        await deleteText();
+        expect(select.overlayVisible).toBe(true);
+        expect(select.focusedOptionIndex()).toBe(-1);
+
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it.each([{ key: 'Tab' }, { key: 'Enter' }])('should stay empty on $key after the text of the selected option is deleted', async ({ key }) => {
+        await type('Rome');
+        await press('Enter');
+        expect(select.overlayVisible).toBe(false);
+
+        await deleteText();
+        expect(select.overlayVisible).toBe(true);
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it.each([{ key: 'Tab' }, { key: 'Enter' }])('should stay empty on $key when the text is deleted right after typing it', async ({ key }) => {
+        enter('R');
+        enter('');
+        await settle();
+
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it.each([
+        { key: 'Tab', by: 'the Delete key' },
+        { key: 'Enter', by: 'the Delete key' },
+        { key: 'Tab', by: 'the clear icon' },
+        { key: 'Enter', by: 'the clear icon' }
+    ])('should stay empty on $key after the text is cleared with $by', async ({ key, by }) => {
+        await type('Ro');
+
+        if (by === 'the Delete key') {
+            await press('Delete');
+        } else {
+            fixture.nativeElement.querySelector('.p-select-clear-icon').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await settle();
+        }
+        await press(key);
+
+        expect(fixture.componentInstance.value).toBeNull();
+        expect(input.value).toBe('');
+    });
+
+    it('should select the option that begins with the typed text when Tab follows at once', async () => {
+        await press('ArrowUp');
+        expect(select.focusedOptionIndex()).toBe(2);
+
+        enter('R');
+        await press('Tab');
+
+        expect(fixture.componentInstance.value).toBe('Rome');
     });
 
     it('should still focus the option that begins with the typed text', async () => {
