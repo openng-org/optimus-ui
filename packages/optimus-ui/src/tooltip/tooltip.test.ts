@@ -756,8 +756,14 @@ describe('Tooltip', () => {
             });
 
             it('should place the tooltip next to the host inside a positioned, bordered and scrolled ancestor', async () => {
+                const spacer = document.createElement('div');
+
+                spacer.style.height = '300px';
+                fixture.nativeElement.appendChild(spacer);
                 fixture.nativeElement.style.cssText = 'position: fixed; top: 80px; left: 100px; width: 300px; height: 60px; padding-top: 200px; overflow: auto; border: 5px solid';
                 fixture.nativeElement.scrollTop = 150;
+
+                expect(fixture.nativeElement.scrollTop).toBe(150);
 
                 const container = await showInTarget();
 
