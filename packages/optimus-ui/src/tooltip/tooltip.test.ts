@@ -771,6 +771,25 @@ describe('Tooltip', () => {
                 expectRightOfButton(container);
             });
 
+            it('should keep the width of the tooltip inside a positioned ancestor as narrow as the host', async () => {
+                const wrapper = document.createElement('span');
+                const options = { tooltipLabel: 'A longer options tooltip' };
+
+                fixture.nativeElement.style.cssText = 'position: fixed; top: 100px; left: 100px; width: 300px';
+                const { offsetWidth, offsetHeight } = await showInTarget(options);
+
+                tooltipDirective.hide();
+                wrapper.style.cssText = 'position: relative; display: inline-block';
+                button.before(wrapper);
+                wrapper.appendChild(button);
+                const container = await showInTarget(options);
+
+                expect(container.offsetParent).toBe(wrapper);
+                expect(container.offsetWidth).toBe(offsetWidth);
+                expect(container.offsetHeight).toBe(offsetHeight);
+                expectRightOfButton(container);
+            });
+
             it('should stay open when the pointer moves from the tooltip back to the host', async () => {
                 tooltipDirective.setOption({ autoHide: false });
                 const container = await showInTarget({ hideDelay: 0 });
