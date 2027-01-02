@@ -801,6 +801,24 @@ describe('Tooltip', () => {
                 expect(checkbox.checked).toBe(true);
                 expect(tooltipDirective.container()).toBe(container);
             });
+
+            it('should keep the default action of a link that hides the tooltip on click', async () => {
+                tooltipDirective.setOption({ autoHide: false });
+                const container = await showInTarget({ tooltipLabel: 'Options <a href="#options">link</a>', escape: false, hideDelay: 0 });
+                const link = container.querySelector('a') as HTMLAnchorElement;
+                let defaultPrevented: boolean | undefined;
+
+                link.addEventListener('click', () => tooltipDirective.hide());
+                // Runs after the directive's listener, and keeps the page from navigating.
+                container.addEventListener('click', (e) => {
+                    defaultPrevented = e.defaultPrevented;
+                    e.preventDefault();
+                });
+                link.click();
+
+                expect(tooltipDirective.container()).toBeNull();
+                expect(defaultPrevented).toBe(false);
+            });
         });
     });
 
