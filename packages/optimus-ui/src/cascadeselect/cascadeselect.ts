@@ -1216,9 +1216,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
-            if (this.selectOnFocus) {
+            if (this.selectOnFocus && (preventSelection !== false || this.isProccessedOptionGroup(this.visibleOptions()[index]))) {
                 this.onOptionChange({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false });
             }
+        } else if (this.selectOnFocus && preventSelection === false && !this.isOptionChosen(this.visibleOptions()[index])) {
+            this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
         }
     }
     matchMediaListener: VoidListener;
@@ -1281,6 +1283,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     isSelected(processedOption) {
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
+    }
+
+    /** With selectOnFocus, the active path can differ from the value: hovering changes the path, and the form can change the value. */
+    private isOptionChosen(processedOption): boolean {
+        return this.selectOnFocus && !this.isProccessedOptionGroup(processedOption) ? equals(this.modelValue(), this.getOptionValue(processedOption.option), this.equalityKey()) : this.isSelected(processedOption);
     }
 
     /** @internal */
@@ -1382,7 +1389,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus);
+            this.changeFocusedOptionIndex(event, optionIndex, !(matched && this.selectOnFocus));
         }
 
         if (this.searchTimeout) {
@@ -1521,12 +1528,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const { originalEvent, processedOption, isFocus, isHide, preventSelection } = event;
         const { index, key, level, parentKey } = processedOption;
         const grouped = this.isProccessedOptionGroup(processedOption);
-        const selected = this.isSelected(processedOption);
+        const selected = this.isOptionChosen(processedOption);
 
         if (selected) {
             const activeOptionPath = this.activeOptionPath().filter((p) => key !== p.key && key.startsWith(p.key));
             this.activeOptionPath.set([...activeOptionPath]);
             this.focusedOptionInfo.set({ index, level, parentKey });
+            isFocus && !grouped && this.hide(event, true);
         } else {
             if (grouped) {
                 this.onOptionChange(event);
