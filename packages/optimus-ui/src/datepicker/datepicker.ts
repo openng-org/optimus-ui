@@ -1113,6 +1113,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
     initialized = signal<Nullable<boolean>>(undefined);
 
+    private currentHourFormat: string | undefined;
+
     currentView = linkedSignal<Nullable<string>>(() => this.view());
 
     attributeSelector = uuid('pn_id_');
@@ -1142,6 +1144,24 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         this.window = this.document.defaultView as Window;
 
         this.bindDirectiveInstance.setAttrsSource(() => this.ptms(['host', 'root']));
+
+        effect(() => {
+            const hourFormat = this.hourFormat();
+
+            untracked(() => {
+                const hour = this.currentHour();
+                const previous = this.currentHourFormat;
+                if (hour == null || previous === hourFormat) {
+                    this.currentHourFormat = hourFormat;
+                    return;
+                }
+
+                // convert from the format the hour is in, as convertTo24Hour() already reads the new one
+                const pm = !!this.pm();
+                const hour24 = previous != '12' ? hour : hour === 12 ? (pm ? 12 : 0) : pm ? hour + 12 : hour;
+                this.setCurrentHourPM(hour24);
+            });
+        });
 
         let formatChanged = false;
         effect(() => {
@@ -1227,7 +1247,10 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                 }
             }
 
-            untracked(() => this.createWeekDays());
+            untracked(() => {
+                this.createWeekDays();
+                this.rebuildMonths();
+            });
         });
 
         let viewChanged = false;
@@ -1301,6 +1324,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
 
         this.config.translationObserver.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.createWeekDays();
+            this.rebuildMonths();
             this.cd.markForCheck();
         });
 
@@ -1492,6 +1516,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             this.setCurrentHourPM(date.getHours());
         } else if (this.timeOnly()) {
             this.currentMinute.set(0);
+            this.currentHourFormat = this.hourFormat();
             this.currentHour.set(0);
             this.currentSecond.set(0);
         }
@@ -1770,6 +1795,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     setCurrentHourPM(hours: number) {
+        this.currentHourFormat = this.hourFormat();
         if (this.hourFormat() == '12') {
             this.pm.set(hours > 11);
             if (hours >= 12) {
@@ -2680,6 +2706,54 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     /**
+     * Rebuilds the month grid, when there is one, for a new first day of the week, keeping the focus and the tab stop where they were.
+     */
+    private rebuildMonths() {
+        if (!this.initialized() || !this.months()?.length) {
+            return;
+        }
+
+        const activeElement = this.document.activeElement as HTMLElement | null;
+        const focusInContent = !!activeElement && !!this.contentViewChild()?.nativeElement.contains(activeElement);
+        const focusKey = focusInContent ? activeElement!.getAttribute('data-date') : null;
+        const calendars = (content: HTMLElement) => find(content, '.p-datepicker-calendar');
+        const focusCalendar = focusKey ? calendars(this.contentViewChild()!.nativeElement).findIndex((calendar) => calendar.contains(activeElement)) : -1;
+        const panelControls = (content: HTMLElement) => getFocusableElements(content).filter((control) => !control.hasAttribute('data-date'));
+        const focusIndex = focusInContent && !focusKey ? panelControls(this.contentViewChild()!.nativeElement).indexOf(activeElement!) : -1;
+
+        this.createMonths(this.currentMonth(), this.currentYear());
+
+        if (this.contentViewChild()) {
+            this.preventFocus.set(true);
+            afterNextRender(
+                () => {
+                    const contentEl = this.contentViewChild()?.nativeElement;
+                    const cellSelector = `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`;
+                    const cell = focusKey ? <any>(findSingle(calendars(contentEl)[focusCalendar], cellSelector) ?? findSingle(contentEl, cellSelector)) : null;
+
+                    if (cell) {
+                        find(contentEl, '.p-datepicker-calendar td span[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+                        cell.tabIndex = '0';
+                        cell.focus();
+                    } else {
+                        this.preventFocus.set(!focusKey);
+                        this.initFocusableCell();
+
+                        if (focusIndex > -1 && !activeElement!.isConnected) {
+                            (<HTMLElement | undefined>panelControls(contentEl)[focusIndex])?.focus();
+                        } else if (focusInContent && activeElement!.isConnected && activeElement!.closest('.p-datepicker-month-view, .p-datepicker-year-view')) {
+                            find(contentEl, '.p-datepicker-month-view [tabindex="0"], .p-datepicker-year-view [tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+                            activeElement!.tabIndex = 0;
+                        }
+                    }
+                    this.preventFocus.set(false);
+                },
+                { injector: this.injector }
+            );
+        }
+    }
+
+    /**
      * Gives a cell of the re-rendered grid the tab stop once it has rendered, while the popup stays open. The old
      * `@ViewChild('contentWrapper')` setter did this whenever the cells were re-created; the `contentViewChild()`
      * query keeps returning the same element, so its effect does not run again.
@@ -3435,7 +3509,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDateOfWeek() {
-        return this.firstDayOfWeek() || this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
+        return this.firstDayOfWeek() ?? this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
     }
 
     // Ported from jquery-ui datepicker formatDate
@@ -3780,7 +3854,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             selectable: true
         };
 
-        this.createMonths(date.getMonth(), date.getFullYear());
+        this.currentMonth.set(date.getMonth());
+        this.currentYear.set(date.getFullYear());
+        this.createMonths(this.currentMonth(), this.currentYear());
         this.onDateSelect(event, dateMeta);
         this.initFocusableCellAfterRender();
         this.onTodayClick.emit(date);
