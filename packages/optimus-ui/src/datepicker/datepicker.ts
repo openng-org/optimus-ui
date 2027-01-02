@@ -678,7 +678,11 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         return this._hourFormat;
     }
     set hourFormat(value: string | number) {
+        const hour = this.currentHour != null ? this.convertTo24Hour(this.currentHour, !!this.pm) : null;
         this._hourFormat = String(value);
+        if (hour != null) {
+            this.setCurrentHourPM(hour);
+        }
         if (this.initialized) {
             this.updateInputfield();
         }
@@ -932,6 +936,43 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
         this._firstDayOfWeek = firstDayOfWeek;
 
         this.createWeekDays();
+        if (this.initialized) {
+            const activeElement = this.document.activeElement as HTMLElement | null;
+            const focusInContent = !!activeElement && !!this.contentViewChild?.nativeElement.contains(activeElement);
+            const focusKey = focusInContent ? activeElement!.getAttribute('data-date') : null;
+            const panelControls = (content: HTMLElement) => getFocusableElements(content).filter((control) => !control.hasAttribute('data-date'));
+            const focusIndex = focusInContent && !focusKey ? panelControls(this.contentViewChild!.nativeElement).indexOf(activeElement!) : -1;
+
+            this.createMonths(this.currentMonth, this.currentYear);
+
+            if (this.contentViewChild) {
+                this.preventFocus = true;
+                afterNextRender(
+                    () => {
+                        const contentEl = this.contentViewChild?.nativeElement;
+                        const cell = focusKey ? <any>findSingle(contentEl, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`) : null;
+
+                        if (cell) {
+                            find(contentEl, '.p-datepicker-calendar td span[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+                            cell.tabIndex = '0';
+                            cell.focus();
+                        } else {
+                            this.preventFocus = !focusKey;
+                            this.initFocusableCell();
+
+                            if (focusIndex > -1 && !activeElement!.isConnected) {
+                                (<HTMLElement | undefined>panelControls(contentEl)[focusIndex])?.focus();
+                            } else if (focusInContent && activeElement!.isConnected && activeElement!.closest('.p-datepicker-month-view, .p-datepicker-year-view')) {
+                                find(contentEl, '.p-datepicker-month-view [tabindex="0"], .p-datepicker-year-view [tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));
+                                activeElement!.tabIndex = 0;
+                            }
+                        }
+                        this.preventFocus = false;
+                    },
+                    { injector: this.injector }
+                );
+            }
+        }
     }
     /**
      * Type of view to display, valid values are "date" for datepicker and "month" for month picker.
@@ -3449,7 +3490,7 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
     }
 
     getFirstDateOfWeek() {
-        return this._firstDayOfWeek || this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
+        return this._firstDayOfWeek ?? this.getTranslation(TranslationKeys.FIRST_DAY_OF_WEEK);
     }
 
     // Ported from jquery-ui datepicker formatDate
@@ -3787,7 +3828,9 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
             selectable: true
         };
 
-        this.createMonths(date.getMonth(), date.getFullYear());
+        this.currentMonth = date.getMonth();
+        this.currentYear = date.getFullYear();
+        this.createMonths(this.currentMonth, this.currentYear);
         this.onDateSelect(event, dateMeta);
         this.onTodayClick.emit(date);
     }
