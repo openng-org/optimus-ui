@@ -38,7 +38,7 @@
 
 ## Breaking change: `ButtonDirective`
 
-- **Changed**: `label`, `icon`, `loading`, `severity` and `buttonProps` are now read-only signal inputs and no longer hold the effective value. Their getters used to return the backing fields, which `buttonProps` could overwrite; the effective values now live in `_label`, `_icon` and `_loading` (read-only signals), which follow whichever of the input and `buttonProps` changed last. The DOM is still updated when `label`, `icon`, `loading` or `severity` changes after the first render, and still not when only `buttonProps` changes, as before.
+- **Changed**: `label`, `icon`, `loading`, `severity` and `buttonProps` are now read-only signal inputs and no longer hold the effective value. Their getters used to return the backing fields, which `buttonProps` could overwrite; the effective values now live in `_label`, `_icon` and `_loading` (read-only signals), which follow whichever of the input and `buttonProps` changed last, go back to the input when a new `buttonProps` object no longer has the key or sets it to `undefined`, and, for `label` and `icon`, go back to `buttonProps` when the input changes to `undefined`. `loading` uses the `booleanAttribute` transform, so an `undefined` input becomes an explicit `false` and does not go back to `buttonProps`. The DOM is still updated when `label`, `icon`, `loading`, `severity` or `buttonProps` changes after the first render.
 
     **Before**
 
@@ -58,7 +58,7 @@
 
     This depends on how each member is used, so it is not suited to an automated codemod.
 
-- **Changed**: `hostName`, `text`, `plain`, `raised`, `size`, `outlined`, `rounded`, `iconPos` and `loadingIcon` are now signal inputs, `hasFluid` is now a `computed()`, and `initialized` is now a `signal()`. Template bindings are unchanged, but reading these members from code now requires a call. Because `text` is now reactive, the `p-button-text` host class of a button that uses `pButtonLabel` follows a later change of `text`.
+- **Changed**: `hostName`, `text`, `plain`, `raised`, `size`, `outlined`, `rounded`, `iconPos` and `loadingIcon` are now signal inputs, `hasFluid` is now a `computed()`, and `initialized` is now a `signal()`. Template bindings are unchanged, but reading these members from code now requires a call. Because `text` is now reactive, the `p-button-text` host class of a button that uses `pButtonLabel` follows a later change of `text`. `iconPos` now defaults to `undefined`, so `iconPos()` returns `undefined` when neither it nor `buttonProps.iconPos` is set; the icon is still placed on the left.
 
 - **Removed**: `_buttonProps` property (the backing field of the `buttonProps` input; read `buttonProps()`), and the `$pcButtonDirective` property (dead — nothing in the library read it; it only exposed a parent `ButtonDirective` injected through the private `BUTTON_DIRECTIVE_INSTANCE` token, which was removed with it).
 
