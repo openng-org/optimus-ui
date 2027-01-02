@@ -1859,7 +1859,11 @@ describe('ContextMenu touch trigger', () => {
     let targetA: HTMLElement;
     let targetB: HTMLElement;
 
-    const fire = (element: HTMLElement, type: string) => element.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+    function fire(element: HTMLElement, type: string, x = 10, y = 10) {
+        const touch = new Touch({ identifier: 1, target: element, clientX: x, clientY: y });
+        const touches = type === 'touchend' || type === 'touchcancel' ? [] : [touch];
+        element.dispatchEvent(new TouchEvent(type, { touches, changedTouches: [touch], bubbles: true, cancelable: true }));
+    }
 
     beforeEach(async () => {
         vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
@@ -1897,6 +1901,74 @@ describe('ContextMenu touch trigger', () => {
         vi.advanceTimersByTime(500);
 
         expect(show).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])('should cancel a long press on touchcancel (global: %s)', (global) => {
+        fixture.componentInstance.global = global;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+
+        fire(targetA, 'touchstart');
+        vi.advanceTimersByTime(100);
+        fire(targetA, 'touchcancel');
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])('should cancel a long press when a finger drags (global: %s)', (global) => {
+        fixture.componentInstance.global = global;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+
+        fire(targetA, 'touchstart');
+        vi.advanceTimersByTime(100);
+        fire(targetA, 'touchmove', 10, 40);
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it('should tolerate small finger jitter and still open the menu', () => {
+        fire(targetA, 'touchstart');
+        vi.advanceTimersByTime(100);
+        fire(targetA, 'touchmove', 12, 13);
+        vi.advanceTimersByTime(400);
+
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use the original touch position rather than each previous move', () => {
+        fire(targetA, 'touchstart');
+        fire(targetA, 'touchmove', 10, 14);
+        fire(targetA, 'touchmove', 10, 18);
+        fire(targetA, 'touchmove', 10, 22);
+        vi.advanceTimersByTime(500);
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it('should allow a fresh long press after cancelling a previous gesture', () => {
+        fire(targetA, 'touchstart');
+        fire(targetA, 'touchmove', 10, 40);
+        fire(targetA, 'touchend');
+        fire(targetA, 'touchstart', 10, 40);
+        vi.advanceTimersByTime(500);
+
+        expect(show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should remove movement and cancellation listeners from the old target', () => {
+        fixture.componentInstance.useB = true;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+
+        fire(targetB, 'touchstart');
+        fire(targetA, 'touchmove', 10, 40);
+        fire(targetA, 'touchcancel');
+        vi.advanceTimersByTime(500);
+
+        expect(show).toHaveBeenCalledTimes(1);
     });
 
     it('should not open on a short tap after the menu was hidden', () => {
@@ -1958,7 +2030,9 @@ describe('ContextMenu timers on destroy', () => {
     it('should not show the menu when destroyed during the long-press delay', () => {
         const show = vi.spyOn(contextMenu, 'show');
 
-        contextMenu.onTouchStart(new MouseEvent('touchstart'));
+        const target = fixture.nativeElement.querySelector('.target-a');
+        const touch = new Touch({ identifier: 1, target, clientX: 10, clientY: 10 });
+        contextMenu.onTouchStart(new TouchEvent('touchstart', { touches: [touch] }));
         fixture.destroy();
         vi.advanceTimersByTime(500);
 

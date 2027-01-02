@@ -607,6 +607,10 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     touchEndListener: VoidListener;
 
+    touchMoveListener: VoidListener;
+
+    touchCancelListener: VoidListener;
+
     pageX: number;
 
     pageY: number;
@@ -634,6 +638,8 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     _model: MenuItem[] | undefined;
 
     pressTimer: any;
+
+    private touchStartPosition: { x: number; y: number; identifier: number } | null = null;
 
     hideCallback: any;
 
@@ -710,12 +716,13 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
                         });
                     }
                 } else {
-                    if (this.global) {
-                        this.triggerEventListener = this.renderer.listen(this.document, 'touchstart', this.onTouchStart.bind(this));
-                        this.touchEndListener = this.renderer.listen(this.document, 'touchend', this.onTouchEnd.bind(this));
-                    } else if (this.target) {
-                        this.triggerEventListener = this.renderer.listen(this.target, 'touchstart', this.onTouchStart.bind(this));
-                        this.touchEndListener = this.renderer.listen(this.target, 'touchend', this.onTouchEnd.bind(this));
+                    const target = this.global ? this.document : this.target;
+
+                    if (target) {
+                        this.triggerEventListener = this.renderer.listen(target, 'touchstart', this.onTouchStart.bind(this));
+                        this.touchEndListener = this.renderer.listen(target, 'touchend', this.onTouchEnd.bind(this));
+                        this.touchMoveListener = this.renderer.listen(target, 'touchmove', this.onTouchMove.bind(this));
+                        this.touchCancelListener = this.renderer.listen(target, 'touchcancel', this.onTouchEnd.bind(this));
                     }
                 }
             }
@@ -1165,14 +1172,34 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.container = null;
     }
 
-    onTouchStart(event: MouseEvent) {
+    onTouchStart(event: TouchEvent) {
+        this.onTouchEnd();
+
+        if (event.touches.length !== 1) return;
+
+        const touch = event.touches[0];
+        this.touchStartPosition = { x: touch.clientX, y: touch.clientY, identifier: touch.identifier };
         this.pressTimer = setTimeout(() => {
+            this.onTouchEnd();
             this.show(event);
         }, this.pressDelay);
     }
 
+    onTouchMove(event: TouchEvent) {
+        const start = this.touchStartPosition;
+        if (!start) return;
+
+        const touch = event.touches[0];
+        // Compare with the initial position so small movements cannot accumulate into a drag.
+        if (event.touches.length !== 1 || touch.identifier !== start.identifier || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) {
+            this.onTouchEnd();
+        }
+    }
+
     onTouchEnd() {
         clearTimeout(this.pressTimer);
+        this.pressTimer = undefined;
+        this.touchStartPosition = null;
     }
 
     hide() {
@@ -1371,7 +1398,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     unbindTriggerEventListener() {
-        clearTimeout(this.pressTimer);
+        this.onTouchEnd();
 
         if (this.triggerEventListener) {
             this.triggerEventListener();
@@ -1381,6 +1408,16 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         if (this.touchEndListener) {
             this.touchEndListener();
             this.touchEndListener = null;
+        }
+
+        if (this.touchMoveListener) {
+            this.touchMoveListener();
+            this.touchMoveListener = null;
+        }
+
+        if (this.touchCancelListener) {
+            this.touchCancelListener();
+            this.touchCancelListener = null;
         }
     }
 
