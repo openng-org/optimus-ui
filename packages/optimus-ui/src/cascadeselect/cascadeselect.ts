@@ -1216,7 +1216,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
-            if (this.selectOnFocus && preventSelection !== false) {
+            if (this.selectOnFocus && (preventSelection !== false || this.isProccessedOptionGroup(this.visibleOptions()[index]))) {
                 this.onOptionChange({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false });
             }
         } else if (this.selectOnFocus && preventSelection === false && !this.isOptionChosen(this.visibleOptions()[index])) {
