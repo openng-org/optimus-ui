@@ -1755,6 +1755,61 @@ describe('DatePicker', () => {
             expect(weekDays()?.[column]).toBe('Su');
         });
 
+        it('should move the weekday header and the days together when the locale changes', async () => {
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 0 });
+            const localeFixture = TestBed.createComponent(DatePicker);
+            localeFixture.componentRef.setInput('inline', true);
+            localeFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            await localeFixture.whenStable();
+
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
+            await localeFixture.whenStable();
+
+            const { weekDays, months } = localeFixture.componentInstance;
+            const column = months()[0].dates![0].findIndex((date) => date.day === 1 && date.month === 1);
+            expect(weekDays()?.[0]).toBe('Mo');
+            expect(weekDays()?.[column]).toBe('Su');
+        });
+
+        it('should not build a month grid for a month picker when the first day of the week changes', async () => {
+            const monthFixture = TestBed.createComponent(DatePicker);
+            monthFixture.componentRef.setInput('inline', true);
+            monthFixture.componentRef.setInput('view', 'month');
+            await monthFixture.whenStable();
+            expect(monthFixture.componentInstance.months()?.length ?? 0).toBe(0);
+
+            monthFixture.componentRef.setInput('firstDayOfWeek', 1);
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 2 });
+            await monthFixture.whenStable();
+
+            expect(monthFixture.componentInstance.months()?.length ?? 0).toBe(0);
+            expect(monthFixture.componentInstance.weekDays()?.[0]).toBe('Mo');
+        });
+
+        it('should keep the focus on the same date cell when the locale changes', async () => {
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 0 });
+            const focusFixture = TestBed.createComponent(DatePicker);
+            focusFixture.componentRef.setInput('inline', true);
+            focusFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
+            focusFixture.autoDetectChanges();
+            await focusFixture.whenStable();
+            document.body.appendChild(focusFixture.nativeElement);
+            const cell = focusFixture.nativeElement.querySelector("span[data-date='2026-1-10']") as HTMLElement;
+            cell.tabIndex = 0;
+            cell.focus();
+
+            TestBed.inject(Optimus).setTranslation({ firstDayOfWeek: 1 });
+            await focusFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            const active = document.activeElement as HTMLElement;
+            const column = Array.from(active.closest('tr')!.children).indexOf(active.closest('td')!);
+            expect(active.getAttribute('data-date')).toBe('2026-1-10');
+            expect(focusFixture.componentInstance.weekDays()?.[column]).toBe('Tu');
+            expect(focusFixture.nativeElement.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length).toBe(1);
+            focusFixture.destroy();
+        });
+
         it('should keep the month shown by Today when firstDayOfWeek changes', async () => {
             const todayFixture = TestBed.createComponent(DatePicker);
             todayFixture.componentRef.setInput('inline', true);
