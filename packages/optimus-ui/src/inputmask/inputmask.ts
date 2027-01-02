@@ -554,7 +554,6 @@ export class InputMaskDirective extends BaseComponent<InputMaskPassThrough> {
             return;
         }
 
-        this.undispatchedText = null;
         this.handleInputChange(event);
     }
 

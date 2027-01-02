@@ -3046,6 +3046,34 @@ describe('InputMaskDirective', () => {
             expect(fixture.componentInstance.value).toBe(inputEl.value);
         });
 
+        it.each([
+            ['99/99', false, null, '__/__', '##/##'],
+            ['99/99?/99', false, '12/34', '12/34/__', '12/34/##'],
+            ['99/99?/99', true, '12/34', '__/__/__', '##/##/##']
+        ] as const)('should not write the placeholders of mask %s into the model when slotChar changes after a paste that inserts nothing (keepBuffer %s)', async (mask, keepBuffer, value, focusedText, refreshedText) => {
+            const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
+            fixture.componentInstance.mask = mask;
+            fixture.componentInstance.keepBuffer = keepBuffer;
+            fixture.componentInstance.value = value;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+            inputEl.focus();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            inputEl.dispatchEvent(new Event('paste'));
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(inputEl.value).toBe(focusedText);
+
+            fixture.componentInstance.slotChar = '#';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(inputEl.value).toBe(refreshedText);
+            expect(fixture.componentInstance.value).toBe(value);
+        });
+
         it('should not clear a readonly input when slotChar changes', async () => {
             const fixture = TestBed.createComponent(DirectiveFullFeaturedTestComponent);
             fixture.componentInstance.readonly = true;
