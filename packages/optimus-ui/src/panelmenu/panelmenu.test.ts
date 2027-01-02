@@ -987,6 +987,104 @@ describe('PanelMenu', () => {
             expect(list.focusedItem()?.item).toBe(component.model[0].items![0].items![0]);
         });
 
+        describe('keyboard focus after the model is replaced', () => {
+            const setItems = async (items: MenuItem[]) => {
+                component.model = [{ id: 'root', label: 'Root', expanded: true, items }];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+            };
+            const list = () => fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            const focusedItem = () => list().focusedItem()?.item;
+            const press = async (...codes: string[]) => {
+                for (const code of codes) {
+                    fixture.debugElement.query(By.css('[data-pc-section="rootlist"]')).nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+                    await fixture.whenStable();
+                }
+            };
+            // ArrowDown on the header focuses the first item
+            const focusFirst = async (items: MenuItem[]) => {
+                await setItems(items);
+                const header = fixture.debugElement.query(By.css('.p-panelmenu-header')).nativeElement as HTMLElement;
+                header.focus();
+                header.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+                await fixture.whenStable();
+                expect(focusedItem()).toBe(items[0]);
+            };
+
+            it('should follow the id when copies shift position', async () => {
+                const commands = { a: vi.fn(), b: vi.fn() };
+                const make = () => [
+                    { id: 'a', label: 'A', command: commands.a },
+                    { id: 'b', label: 'B', command: commands.b }
+                ];
+                await focusFirst(make());
+                await press('ArrowDown');
+
+                await setItems([{ id: 'new', label: 'New' }, ...make()]);
+                await press('Enter');
+
+                expect(focusedItem().id).toBe('b');
+                expect(commands.a).not.toHaveBeenCalled();
+                expect(commands.b).toHaveBeenCalledTimes(1);
+            });
+
+            it('should move to the nearest visible parent when the focused item gets hidden', async () => {
+                const make = (expanded: boolean) => [{ label: 'First' }, { label: 'Work', expanded, items: [{ id: 'deep', label: 'Deep' }] }, { label: 'Last' }];
+                await focusFirst(make(true));
+                await press('ArrowDown', 'ArrowDown');
+                expect(focusedItem().label).toBe('Deep');
+
+                await setItems(make(false));
+                expect(focusedItem().label).toBe('Work');
+                await press('ArrowDown');
+                expect(focusedItem().label).toBe('Last');
+            });
+
+            it('should move to the first item when the focused item disappears', async () => {
+                const items = [{ label: 'A' }, { label: 'B' }, { label: 'C' }];
+                await focusFirst(items);
+                await press('End');
+                expect(focusedItem()).toBe(items[2]);
+
+                await setItems(items.slice(0, 2));
+                expect(focusedItem()).toBe(items[0]);
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(items[1]);
+                await press('ArrowUp');
+                expect(focusedItem()).toBe(items[0]);
+            });
+
+            it('should keep the occurrence of an item that two groups share', async () => {
+                const shared = { label: 'Shared' };
+                const items = [
+                    { label: 'One', expanded: true, items: [shared] },
+                    { label: 'Two', expanded: true, items: [shared] }
+                ];
+                await focusFirst(items);
+                await press('End');
+                expect(list().focusedItem().key).toBe('1_0');
+
+                await setItems([...items]);
+                expect(list().focusedItem().key).toBe('1_0');
+            });
+
+            it('should expand and collapse a group with ArrowRight and ArrowLeft', async () => {
+                const items: MenuItem[] = [{ label: 'Work', expanded: true, items: [{ label: 'Deep' }] }, { label: 'Last' }];
+                const expanded = () => fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded');
+                await focusFirst(items);
+
+                await press('ArrowLeft');
+                expect(expanded()).toBe('false');
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(items[1]);
+
+                await press('ArrowUp', 'ArrowRight');
+                expect(expanded()).toBe('true');
+                await press('ArrowRight');
+                expect(focusedItem()).toBe(items[0].items![0]);
+            });
+        });
+
         it('should keep the second panel when a root item with an empty id is removed', async () => {
             const first = { id: '', label: 'First', items: [{ label: 'A' }] };
             const second = { id: '', label: 'Second', items: [{ label: 'B' }] };

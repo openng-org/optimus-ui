@@ -442,11 +442,30 @@ export class PanelMenuList extends BaseComponent {
         if (!changes.items) return;
 
         // An open group stays open if its item is the same object, or if its copy is expanded
-        const flatten = (items: any[]) => items.flatMap((item) => [item, ...flatten(item.items)]);
-        this.activeItemPath.update((path) => flatten(processedItems).filter(({ item, key, expanded }) => path.some((active) => active.item === item || (expanded && active.key === key))));
+        const flatten = (items: any[]): any[] => items.flatMap((item) => [item, ...flatten(item.items)]);
+        const allItems = flatten(processedItems);
+        this.activeItemPath.update((path) => allItems.filter(({ item, key, expanded }) => path.some((active) => active.item === item || (expanded && active.key === key))));
 
+        this.focusedItem.update((focused) => focused && this.findReplacement(focused, allItems));
+    }
+
+    /**
+     * Finds the item that takes over the focus after the items changed: the same object, its copy with the same id, or the item at its position.
+     * If that one is hidden, its nearest visible parent takes over, and the first item if there is none.
+     */
+    findReplacement({ item, key }, items: any[]) {
         const visibleItems: any[] = this.visibleItems();
-        this.focusedItem.update((focused) => focused && (visibleItems.find(({ item }) => item === focused.item) || visibleItems.find(({ key }) => key === focused.key) || null));
+        let replacement =
+            items.find((other) => other.item === item && other.key === key) ||
+            items.find((other) => other.item === item) ||
+            (item.id && items.find((other) => other.item.id === item.id)) ||
+            items.find((other) => other.key === key && this.isValidItem(other));
+
+        while (replacement && !visibleItems.includes(replacement)) {
+            replacement = replacement.parent;
+        }
+
+        return replacement || (this.focused && this.findFirstItem()) || null;
     }
 
     getItemProp(processedItem, name) {
@@ -465,8 +484,12 @@ export class PanelMenuList extends BaseComponent {
         return this.getItemProp(processedItem, 'disabled');
     }
 
+    isItemExpanded(processedItem) {
+        return processedItem.expanded || this.activeItemPath().some((path) => path.key === processedItem.key);
+    }
+
     isItemActive(processedItem) {
-        return processedItem.parent.expanded || this.activeItemPath().some((path) => path.key === processedItem.parentKey);
+        return this.isItemExpanded(processedItem.parent);
     }
 
     isItemGroup(processedItem) {
@@ -688,11 +711,8 @@ export class PanelMenuList extends BaseComponent {
 
     onArrowLeftKey(event) {
         if (isNotEmpty(this.focusedItem())) {
-            const matched = this.activeItemPath().some((p) => p.key === this.focusedItem().key);
-
-            if (matched) {
-                const activeItemPath = this.activeItemPath().filter((p) => p.key !== this.focusedItem().key);
-                this.activeItemPath.set(activeItemPath);
+            if (this.isItemGroup(this.focusedItem()) && this.isItemExpanded(this.focusedItem())) {
+                this.onItemToggle({ processedItem: this.focusedItem(), expanded: false });
             } else {
                 const focusedItem = isNotEmpty(this.focusedItem().parent) ? this.focusedItem().parent : this.focusedItem();
                 this.focusedItem.set(focusedItem);
@@ -707,15 +727,10 @@ export class PanelMenuList extends BaseComponent {
             const grouped = this.isItemGroup(this.focusedItem());
 
             if (grouped) {
-                const matched = this.activeItemPath().some((p) => p.key === this.focusedItem().key);
-
-                if (matched) {
+                if (this.isItemExpanded(this.focusedItem())) {
                     this.onArrowDownKey(event);
                 } else {
-                    const activeItemPath = this.activeItemPath().filter((p) => p.parentKey !== this.focusedItem().parentKey);
-                    activeItemPath.push(this.focusedItem());
-
-                    this.activeItemPath.set(activeItemPath);
+                    this.onItemToggle({ processedItem: this.focusedItem(), expanded: true });
                 }
             }
 
