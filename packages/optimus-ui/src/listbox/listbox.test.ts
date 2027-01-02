@@ -3618,3 +3618,33 @@ describe('Listbox filter callback and hidden focus', () => {
         expect(events.at(-1)).toEqual({ originalEvent: undefined, filter: '' });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [Listbox, ReactiveFormsModule],
+    template: `<p-listbox [formControl]="control" [options]="options" [multiple]="true" />`
+})
+class ListboxInPlaceValueHostComponent {
+    options = ['A', 'B', 'C'];
+    control = new FormControl<string[]>(['A']);
+}
+
+describe('Listbox value array written again in place', () => {
+    it('should show a value that was changed in place and written again', async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+            imports: [ListboxInPlaceValueHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+        const fixture = TestBed.createComponent(ListboxInPlaceValueHostComponent);
+        await fixture.whenStable();
+
+        const value = fixture.componentInstance.control.value!;
+        value.push('B');
+        fixture.componentInstance.control.setValue(value);
+        await fixture.whenStable();
+
+        const selected = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li[aria-selected=true]')).map((option) => option.textContent!.trim());
+        expect(selected).toEqual(['A', 'B']);
+    });
+});

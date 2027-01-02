@@ -1700,8 +1700,6 @@ export class PickList extends BaseComponent {
             this.mediaChangeListener.set(
                 this.renderer.listen(this.media(), 'change', (event) => {
                     this.viewChanged.set(event.matches);
-
-                    this.cd.markForCheck();
                 })
             );
         }
