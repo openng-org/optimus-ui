@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, TemplateRef, provideZonelessChangeDetection, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, TemplateRef, input, provideZonelessChangeDetection, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -134,15 +134,30 @@ class TestBareTooltipOptionsComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: ` <button #buttonElement pTooltip [tooltipOptions]="options" [tooltipPosition]="position" [tooltipEvent]="event" [tooltipZIndex]="zIndex" type="button">Item</button> `
+    template: ` <button #buttonElement [pTooltip]="label" [tooltipOptions]="options" [tooltipPosition]="position" [tooltipEvent]="event" [tooltipZIndex]="zIndex" type="button">Item</button> `
 })
 class TestReusedTooltipComponent {
     readonly buttonElement = viewChild.required('buttonElement', { read: ElementRef });
 
+    label = '';
     options: TooltipOptions | undefined = { tooltipLabel: 'All products', tooltipPosition: 'top' };
     position: 'right' | 'left' | 'top' | 'bottom' | undefined = 'left';
     event: 'hover' | 'focus' | 'both' | undefined = 'hover';
     zIndex: string | undefined;
+}
+
+@Component({
+    selector: 'test-lazy-input',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        @if (show()) {
+            <input type="text" />
+        }
+    `
+})
+class TestLazyInputComponent {
+    readonly show = input(false);
 }
 
 @Component({
@@ -156,6 +171,7 @@ class TestReusedTooltipComponent {
             @if (showComponent) {
                 <span class="p-component" tabindex="0"></span>
             }
+            <test-lazy-input [show]="showLazyInput" />
         </div>
     `
 })
@@ -166,6 +182,7 @@ class TestFocusTargetTooltipComponent {
     wrapper = false;
     showInput = false;
     showComponent = false;
+    showLazyInput = false;
 }
 
 describe('Tooltip', () => {
@@ -180,6 +197,7 @@ describe('Tooltip', () => {
                 TestDynamicContentTooltipComponent,
                 TestBareTooltipOptionsComponent,
                 TestReusedTooltipComponent,
+                TestLazyInputComponent,
                 TestFocusTargetTooltipComponent
             ],
             providers: [provideZonelessChangeDetection()]
@@ -1115,6 +1133,51 @@ describe('Tooltip', () => {
 
             expect(document.querySelector('.p-tooltip')).toBeTruthy();
         });
+
+        it('should let setOption() override a tooltipOptions value', () => {
+            tooltipDirective.setOption({ tooltipLabel: 'Copied!' });
+
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+            expect(tooltipDirective.container().textContent).toBe('Copied!');
+        });
+
+        it('should drop setOption() values when new tooltipOptions arrive', async () => {
+            tooltipDirective.setOption({ tooltipLabel: 'Copied!', tooltipPosition: 'bottom' });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+
+            await update({ options: { tooltipLabel: 'Orders' } });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Orders');
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('left');
+        });
+
+        it('should drop a setOption() value when the matching input changes', async () => {
+            await update({ options: { tooltipLabel: 'All products' } });
+            tooltipDirective.setOption({ tooltipLabel: 'Copied!', tooltipPosition: 'bottom' });
+
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('bottom');
+
+            await update({ position: 'right' });
+
+            expect(tooltipDirective.getOption('tooltipPosition')).toBe('right');
+            expect(tooltipDirective.getOption('tooltipLabel')).toBe('Copied!');
+        });
+
+        it('should keep an open tooltip that has a tooltipOptions label when pTooltip is emptied', async () => {
+            await update({ label: 'Item' });
+            button.dispatchEvent(new MouseEvent('mouseenter'));
+
+            expect(tooltipDirective.container().textContent).toBe('All products');
+
+            await update({ label: '' });
+
+            expect(tooltipDirective.container()).toBeTruthy();
+            expect(tooltipDirective.container().textContent).toBe('All products');
+        });
     });
 
     describe('Focus Target', () => {
@@ -1176,6 +1239,26 @@ describe('Tooltip', () => {
 
             expect(tooltipDirective.getOption('tooltipEvent')).toBe('focus');
             expect(activate).not.toHaveBeenCalled();
+        });
+
+        it('should bind the focus listener to an input rendered in the same update that switches to focus', async () => {
+            await create({ event: 'hover', wrapper: true });
+            await update({ event: 'focus', showInput: true });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.querySelector('input')!.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
+        });
+
+        it('should bind the focus listener to an input that a child component renders in the same update that switches to focus', async () => {
+            await create({ event: 'hover', wrapper: true });
+            await update({ event: 'focus', showLazyInput: true });
+            const activate = vi.spyOn(tooltipDirective, 'activate').mockImplementation(() => {});
+
+            host.querySelector('input')!.dispatchEvent(new FocusEvent('focus'));
+
+            expect(activate).toHaveBeenCalledTimes(1);
         });
     });
 
