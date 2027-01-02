@@ -1193,8 +1193,10 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '', item: null });
         focus(this.rootmenu?.sublistViewChild?.nativeElement);
 
-        this.pageX = event.pageX;
-        this.pageY = event.pageY;
+        // A TouchEvent has no coordinates of its own, they are on the finger that triggered it
+        const point = event.changedTouches?.[0] ?? event;
+        this.pageX = point.pageX;
+        this.pageY = point.pageY;
 
         this.onShow.emit();
         this.visible() ? this.position() : this.visible.set(true);
