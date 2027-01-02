@@ -2237,9 +2237,6 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "no-var": {
-      "count": 4
     }
   },
   "packages/optimus-ui/src/datepicker/style/datepickerstyle.ts": {
