@@ -85,6 +85,84 @@ describe('Overlay', () => {
         });
     });
 
+    describe('Close while opening', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [Overlay],
+            template: `<p-overlay [(visible)]="visible" [motionOptions]="{ duration: 0 }" (onShow)="showCount = showCount + 1">
+                <div class="test-content">Test Content</div>
+            </p-overlay>`
+        })
+        class TestQuickCloseOverlayComponent {
+            visible = signal(false);
+            showCount = 0;
+        }
+
+        let fixture: ComponentFixture<TestQuickCloseOverlayComponent>;
+        let overlay: Overlay;
+
+        const settle = async () => {
+            for (let i = 0; i < 8; i++) {
+                fixture.detectChanges();
+                await fixture.whenStable();
+                await nextFrame();
+            }
+        };
+
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [TestQuickCloseOverlayComponent],
+                providers: [provideZonelessChangeDetection()]
+            }).compileComponents();
+
+            fixture = TestBed.createComponent(TestQuickCloseOverlayComponent);
+            await settle();
+            overlay = fixture.debugElement.query(By.directive(Overlay)).componentInstance;
+        });
+
+        afterEach(() => {
+            fixture.destroy();
+        });
+
+        // Motion waits two frames before it enters.
+        it.each([0, 1])('should stay closed when closed %i frames after it was rendered', async (frames) => {
+            fixture.componentInstance.visible.set(true);
+            fixture.detectChanges();
+            for (let i = 0; i < frames; i++) {
+                await nextFrame();
+            }
+
+            fixture.componentInstance.visible.set(false);
+            await settle();
+
+            expect(fixture.componentInstance.showCount).toBe(0);
+            expect(fixture.componentInstance.visible()).toBe(false);
+            expect(overlay.visible()).toBe(false);
+            expect(overlay.modalVisible()).toBe(false);
+            expect(fixture.nativeElement.querySelector('.p-overlay')).toBeNull();
+
+            fixture.componentInstance.visible.set(true);
+            await settle();
+
+            expect(fixture.componentInstance.showCount).toBe(1);
+            expect(overlay.visible()).toBe(true);
+            expect(fixture.nativeElement.querySelector('.test-content')).toBeTruthy();
+        });
+
+        it('should open when closed and opened again before it entered', async () => {
+            fixture.componentInstance.visible.set(true);
+            fixture.detectChanges();
+            fixture.componentInstance.visible.set(false);
+            fixture.detectChanges();
+            fixture.componentInstance.visible.set(true);
+            await settle();
+
+            expect(fixture.componentInstance.visible()).toBe(true);
+            expect(overlay.visible()).toBe(true);
+            expect(fixture.nativeElement.querySelector('.test-content')).toBeTruthy();
+        });
+    });
+
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,

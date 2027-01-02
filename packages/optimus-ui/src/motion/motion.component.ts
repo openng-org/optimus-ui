@@ -295,19 +295,27 @@ export class Motion extends BaseComponent<MotionPassThrough> {
         afterRenderEffect(async () => {
             if (!this.$el) return;
 
-            const shouldAppear = this.isInitialMount && this.visible() && this.appear();
+            const isInitialMount = this.isInitialMount;
+            const shouldAppear = isInitialMount && this.visible() && this.appear();
             const hideStrategy = this.hideStrategy();
+
+            // Set before waiting, so that a change during the wait runs its own enter or leave.
+            this.isInitialMount = false;
 
             if (this.visible()) {
                 await nextFrame();
+                if (!this.visible()) return;
+
                 resetStyles(this.$el, hideStrategy);
 
-                if (shouldAppear || !this.isInitialMount) {
+                if (shouldAppear || !isInitialMount) {
                     this.applyMotionDuration('enter');
                     this.motion?.enter();
                 }
-            } else if (!this.isInitialMount) {
+            } else if (!isInitialMount) {
                 await nextFrame();
+                if (this.visible()) return;
+
                 this.applyMotionDuration('leave');
                 this.motion?.leave()?.then(async () => {
                     if (this.$el && !this.cancelled && !this.visible()) {
@@ -322,8 +330,6 @@ export class Motion extends BaseComponent<MotionPassThrough> {
                     }
                 });
             }
-
-            this.isInitialMount = false;
         });
     }
 
