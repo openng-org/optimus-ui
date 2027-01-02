@@ -441,10 +441,9 @@ export class PanelMenuList extends BaseComponent {
         this.processedItems.set(processedItems);
         if (!changes.items) return;
 
-        // An open group stays open if its item is the same object, or if its copy is expanded
         const flatten = (items: any[]): any[] => items.flatMap((item) => [item, ...flatten(item.items)]);
         const allItems = flatten(processedItems);
-        this.activeItemPath.update((path) => allItems.filter(({ item, key, expanded }) => path.some((active) => active.item === item || (expanded && active.key === key))));
+        this.activeItemPath.set(allItems.filter(({ expanded }) => expanded));
 
         this.focusedItem.update((focused) => focused && this.findReplacement(focused, allItems));
     }
@@ -711,7 +710,7 @@ export class PanelMenuList extends BaseComponent {
 
     onArrowLeftKey(event) {
         if (isNotEmpty(this.focusedItem())) {
-            if (this.isItemGroup(this.focusedItem()) && this.isItemExpanded(this.focusedItem())) {
+            if (this.isItemGroup(this.focusedItem()) && this.isItemExpanded(this.focusedItem()) && !this.isItemDisabled(this.focusedItem())) {
                 this.onItemToggle({ processedItem: this.focusedItem(), expanded: false });
             } else {
                 const focusedItem = isNotEmpty(this.focusedItem().parent) ? this.focusedItem().parent : this.focusedItem();
@@ -729,7 +728,7 @@ export class PanelMenuList extends BaseComponent {
             if (grouped) {
                 if (this.isItemExpanded(this.focusedItem())) {
                     this.onArrowDownKey(event);
-                } else {
+                } else if (!this.isItemDisabled(this.focusedItem())) {
                     this.onItemToggle({ processedItem: this.focusedItem(), expanded: true });
                 }
             }

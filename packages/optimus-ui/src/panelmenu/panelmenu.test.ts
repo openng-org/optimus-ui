@@ -1068,6 +1068,33 @@ describe('PanelMenu', () => {
                 expect(list().focusedItem().key).toBe('1_0');
             });
 
+            it('should close a group that the model collapses on the same item object', async () => {
+                const work: MenuItem = { label: 'Work', items: [{ label: 'Deep' }] };
+                const last = { label: 'Last' };
+                await focusFirst([work, last]);
+                await press('ArrowRight');
+                expect(list().visibleItems()).toHaveLength(3);
+
+                work.expanded = false;
+                await setItems([work, last]);
+                expect(fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded')).toBe('false');
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(last);
+            });
+
+            it.each([
+                ['ArrowLeft', true],
+                ['ArrowRight', false]
+            ])('should not toggle a disabled group with %s', async (code, expanded) => {
+                const make = (disabled: boolean) => [{ id: 'work', label: 'Work', disabled, expanded, items: [{ label: 'Deep' }] }];
+                await focusFirst(make(false));
+                await setItems(make(true));
+                expect(focusedItem().id).toBe('work');
+
+                await press(code);
+                expect(fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded')).toBe(String(expanded));
+            });
+
             it('should expand and collapse a group with ArrowRight and ArrowLeft', async () => {
                 const items: MenuItem[] = [{ label: 'Work', expanded: true, items: [{ label: 'Deep' }] }, { label: 'Last' }];
                 const expanded = () => fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded');
