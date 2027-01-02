@@ -2156,6 +2156,8 @@ describe('ButtonDirective classes it did not add', () => {
         <button pButton label="Save" loading></button>
         <button pButton label="Save" icon="pi pi-check" [pButtonUnstyled]="unstyledFromStart"></button>
         <button pButton [label]="lateLabel" [pButtonUnstyled]="unstyledFromStart"></button>
+        <button pButton [label]="iconLabel"><i pButtonIcon class="pi pi-check"></i></button>
+        <button pButton label="Save"><i pButtonIcon class="pi pi-check"></i></button>
     `
 })
 class TestButtonDirectiveSyncComponent {
@@ -2170,6 +2172,7 @@ class TestButtonDirectiveSyncComponent {
     unstyled: boolean | undefined;
     unstyledFromStart = true;
     lateLabel: string | undefined;
+    iconLabel: string | undefined;
 }
 
 describe('ButtonDirective keeps the DOM in sync', () => {
@@ -2199,6 +2202,29 @@ describe('ButtonDirective keeps the DOM in sync', () => {
 
         expect(button(0).classList.contains('p-button-danger')).toBe(true);
         expect(button(0).classList.contains('p-button-icon-only')).toBe(true);
+    });
+
+    it('should drop p-button-icon-only from a pButtonIcon button once a label is set', async () => {
+        const label = () => button(7).querySelector('[data-pc-section="buttonlabel"]');
+
+        expect(button(7).classList.contains('p-button-icon-only')).toBe(true);
+
+        component.iconLabel = 'Save';
+        await render();
+
+        expect(label()?.textContent).toBe('Save');
+        expect(button(7).classList.contains('p-button-icon-only')).toBe(false);
+
+        component.iconLabel = undefined;
+        await render();
+
+        expect(label()).toBeNull();
+        expect(button(7).classList.contains('p-button-icon-only')).toBe(true);
+    });
+
+    it('should not add p-button-icon-only to a pButtonIcon button with a label', () => {
+        expect(button(8).querySelector('[data-pc-section="buttonlabel"]')?.textContent).toBe('Save');
+        expect(button(8).classList.contains('p-button-icon-only')).toBe(false);
     });
 
     it('should update the classes when text, size and rounded change after the first render', async () => {
