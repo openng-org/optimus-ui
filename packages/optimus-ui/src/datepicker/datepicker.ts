@@ -1253,6 +1253,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                     const activeElement = this.document.activeElement as HTMLElement | null;
                     const focusInContent = !!activeElement && !!this.contentViewChild()?.nativeElement.contains(activeElement);
                     const focusKey = focusInContent ? activeElement!.getAttribute('data-date') : null;
+                    const calendars = (content: HTMLElement) => find(content, '.p-datepicker-calendar');
+                    const focusCalendar = focusKey ? calendars(this.contentViewChild()!.nativeElement).findIndex((calendar) => calendar.contains(activeElement)) : -1;
                     const panelControls = (content: HTMLElement) => getFocusableElements(content).filter((control) => !control.hasAttribute('data-date'));
                     const focusIndex = focusInContent && !focusKey ? panelControls(this.contentViewChild()!.nativeElement).indexOf(activeElement!) : -1;
 
@@ -1263,7 +1265,8 @@ export class DatePicker extends BaseInput<DatePickerPassThrough> {
                         afterNextRender(
                             () => {
                                 const contentEl = this.contentViewChild()?.nativeElement;
-                                const cell = focusKey ? <any>findSingle(contentEl, `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`) : null;
+                                const cellSelector = `span[data-date='${focusKey}']:not(.p-disabled):not(.p-ink)`;
+                                const cell = focusKey ? <any>(findSingle(calendars(contentEl)[focusCalendar], cellSelector) ?? findSingle(contentEl, cellSelector)) : null;
 
                                 if (cell) {
                                     find(contentEl, '.p-datepicker-calendar td span[tabindex="0"]').forEach((el: any) => (el.tabIndex = -1));

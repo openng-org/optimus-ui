@@ -1799,6 +1799,35 @@ describe('DatePicker', () => {
             focusFixture.destroy();
         });
 
+        it('should keep the focus in the same month when firstDayOfWeek changes', async () => {
+            const focusFixture = TestBed.createComponent(DatePicker);
+            focusFixture.componentRef.setInput('inline', true);
+            focusFixture.componentRef.setInput('numberOfMonths', 2);
+            focusFixture.componentRef.setInput('showOtherMonths', true);
+            focusFixture.componentRef.setInput('selectOtherMonths', true);
+            focusFixture.componentRef.setInput('defaultDate', new Date(2026, 3, 7));
+            focusFixture.autoDetectChanges();
+            document.body.appendChild(focusFixture.nativeElement);
+            await focusFixture.whenStable();
+            const grids = () => Array.from<HTMLElement>(focusFixture.nativeElement.querySelectorAll('table'));
+            const focusedGrid = () => grids().findIndex((grid) => grid.contains(document.activeElement));
+            expect(grids()[0].querySelector("span[data-date='2026-4-1']")).toBeTruthy();
+            const cell = grids()[1].querySelector("span[data-date='2026-4-1']") as HTMLElement;
+            cell.tabIndex = 0;
+            cell.focus();
+            expect(focusedGrid()).toBe(1);
+
+            focusFixture.componentRef.setInput('firstDayOfWeek', 1);
+            await focusFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+
+            expect(document.activeElement?.getAttribute('data-date')).toBe('2026-4-1');
+            expect(focusedGrid()).toBe(1);
+            expect(grids()[0].querySelector("span[data-date='2026-4-1']")).toBeTruthy();
+            expect(focusFixture.nativeElement.querySelectorAll('.p-datepicker-calendar td span[tabindex="0"]').length).toBe(1);
+            focusFixture.destroy();
+        });
+
         it('should keep the focus on the time picker when firstDayOfWeek changes', async () => {
             const popupFixture = TestBed.createComponent(DatePicker);
             popupFixture.componentRef.setInput('defaultDate', new Date(2026, 1, 7));
