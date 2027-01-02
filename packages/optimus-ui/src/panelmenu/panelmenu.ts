@@ -33,7 +33,7 @@ import { PanelMenuItemTemplateContext, PanelMenuPassThrough } from '@openng/opti
 import { PanelMenuStyle } from './style/panelmenustyle';
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'ul[pPanelMenuSub]',
     imports: [CommonModule, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     template: `

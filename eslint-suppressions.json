@@ -3028,6 +3028,9 @@
     "@angular-eslint/component-selector": {
       "count": 1
     },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
     "@angular-eslint/template/prefer-control-flow": {
       "count": 40
     },
@@ -3114,6 +3117,9 @@
   "packages/optimus-ui/src/panelmenu/panelmenu.ts": {
     "@angular-eslint/component-selector": {
       "count": 2
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
     },
     "arrow-body-style": {
       "count": 1
@@ -3296,6 +3302,9 @@
   },
   "packages/optimus-ui/src/select/select.ts": {
     "@angular-eslint/component-selector": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
     },
     "@angular-eslint/template/prefer-control-flow": {
