@@ -628,6 +628,113 @@ describe('CascadeSelect', () => {
             expect(onChange).not.toHaveBeenCalled();
         });
 
+        it('should select an option with a null dataKey value while the model is empty', async () => {
+            const options = [
+                { id: null, label: 'None' },
+                { id: 1, label: 'A' }
+            ];
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', options);
+            fixture.componentRef.setInput('optionLabel', 'label');
+            fixture.componentRef.setInput('dataKey', 'id');
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+
+            const selectedValues: unknown[] = [];
+            fixture.componentInstance.onChange.subscribe(({ value }) => selectedValues.push(value));
+            const onHide = vi.fn();
+            fixture.componentInstance.onHide.subscribe(onHide);
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            fixture.debugElement.queryAll(By.css('.p-cascadeselect-option-content'))[0].nativeElement.click();
+
+            await vi.waitFor(() => expect(onHide).toHaveBeenCalledOnce());
+            expect(selectedValues).toEqual([options[0]]);
+            expect(fixture.componentInstance.modelValue()).toBe(options[0]);
+        });
+
+        it.each([
+            { name: 'plain options', inputs: { options: ['10', '20', '30'] }, value: '20' },
+            { name: 'a null dataKey value', inputs: { options: [{ id: 1 }, { id: null }], optionLabel: 'id', dataKey: 'id' }, value: { id: null } }
+        ])('should select the clicked option again after the form cleared the value without selectOnFocus ($name)', async ({ inputs, value }) => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            Object.entries(inputs).forEach(([name, input]) => fixture.componentRef.setInput(name, input));
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+            fixture.componentInstance.writeValue(value);
+
+            const selectedValues: unknown[] = [];
+            fixture.componentInstance.onChange.subscribe((event) => selectedValues.push(event.value));
+            const onHide = vi.fn();
+            fixture.componentInstance.onHide.subscribe(onHide);
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            fixture.componentInstance.writeValue(null);
+            await fixture.whenStable();
+            fixture.debugElement.queryAll(By.css('.p-cascadeselect-option-content'))[1].nativeElement.click();
+
+            await vi.waitFor(() => expect(onHide).toHaveBeenCalledOnce());
+            expect(selectedValues).toEqual([value]);
+            expect(fixture.componentInstance.modelValue()).toEqual(value);
+        });
+
+        it('should emit onChange for an option of another group that shares the selected value', async () => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', [
+                { name: 'Illinois', cities: [{ name: 'Springfield' }] },
+                { name: 'Missouri', cities: [{ name: 'Springfield' }] }
+            ]);
+            fixture.componentRef.setInput('optionLabel', 'name');
+            fixture.componentRef.setInput('optionValue', 'name');
+            fixture.componentRef.setInput('optionGroupLabel', 'name');
+            fixture.componentRef.setInput('optionGroupChildren', ['cities']);
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+            fixture.componentInstance.writeValue('Springfield');
+
+            const onChange = vi.fn();
+            fixture.componentInstance.onChange.subscribe(onChange);
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            const content = (name: string) => fixture.debugElement.query(By.css(`.p-cascadeselect-option[aria-label="${name}"] .p-cascadeselect-option-content`)).nativeElement as HTMLElement;
+            content('Missouri').click();
+            await fixture.whenStable();
+            content('Springfield').click();
+
+            expect(onChange).toHaveBeenCalledOnce();
+        });
+
+        it('should close the submenu of another group when type-ahead moves to the selected option', async () => {
+            const options = Array.from({ length: 11 }, (_, index) => ({ label: `Option ${index}` }));
+            options[1] = { label: 'Group', items: [{ label: 'Child' }] } as (typeof options)[number];
+            options[10] = { label: 'Selected' };
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', options);
+            fixture.componentRef.setInput('optionLabel', 'label');
+            fixture.componentRef.setInput('optionGroupLabel', 'label');
+            fixture.componentRef.setInput('optionGroupChildren', ['items']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+            fixture.componentInstance.writeValue(options[10]);
+
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            const child = () => fixture.debugElement.query(By.css('.p-cascadeselect-option[aria-label="Child"]'));
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
+            await fixture.whenStable();
+            expect(child()).not.toBeNull();
+
+            await vi.waitFor(() => expect(fixture.componentInstance.searchValue).toBe(''));
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's', bubbles: true }));
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.focusedOptionInfo().index).toBe(10);
+            expect(child()).toBeNull();
+        });
+
         it.each(['Enter', '0'])('should select the type-ahead match again when the form changed the value (key: %s)', async (key) => {
             const fixture = TestBed.createComponent(CascadeSelect);
             fixture.componentRef.setInput('options', ['10', '20', '30']);
