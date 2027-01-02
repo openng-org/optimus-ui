@@ -157,6 +157,10 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
     private eventsBound = false;
 
+    private focusTarget: any;
+
+    private zIndexRegistered = false;
+
     container = signal<any>(undefined);
 
     tooltipText = signal<any>(undefined);
@@ -335,15 +339,16 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                 }
 
                 if (changed('tooltipOptions')) {
-                    const tooltipOptions = Object.fromEntries(Object.entries(current.tooltipOptions ?? {}).filter(([, value]) => value !== undefined));
-                    this._tooltipOptions.set({ ...this.defaultOptions, ...this.inputOptions, ...tooltipOptions });
+                    this.updateOptions();
                     this.deactivate();
                 }
 
                 if (this.eventsBound && this.boundTooltipEvent !== this.getOption('tooltipEvent')) {
+                    const pointerInside = this.pointerInside();
                     this.deactivate();
                     this.unbindEvents();
                     this.bindEvents();
+                    this.pointerInside.set(pointerInside && (this.boundTooltipEvent === 'hover' || this.boundTooltipEvent === 'both'));
                 }
             });
         });
@@ -381,8 +386,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
                     target = this.getTarget(this.el.nativeElement);
                 }
 
-                target.addEventListener('focus', this.focusListener());
-                target.addEventListener('blur', this.blurListener());
+                this.focusTarget = target;
+                target?.addEventListener('focus', this.focusListener());
+                target?.addEventListener('blur', this.blurListener());
             }
         });
     }
@@ -596,7 +602,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
         fadeIn(this.container(), 250);
 
-        if (this.getOption('tooltipZIndex') === 'auto') {
+        this.zIndexRegistered = this.getOption('tooltipZIndex') === 'auto';
+
+        if (this.zIndexRegistered) {
             ZIndexUtils.set('tooltip', this.container(), this.config.zIndex.tooltip);
         } else this.container().style.zIndex = this.getOption('tooltipZIndex');
 
@@ -606,8 +614,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     hide() {
-        if (this.getOption('tooltipZIndex') === 'auto') {
+        if (this.zIndexRegistered) {
             ZIndexUtils.clear(this.container());
+            this.zIndexRegistered = false;
         }
         this.remove();
     }
@@ -752,7 +761,12 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
     setOption(option: any) {
         this.inputOptions = { ...this.inputOptions, ...option };
-        this._tooltipOptions.update((options) => ({ ...options, ...option }));
+        this.updateOptions();
+    }
+
+    private updateOptions() {
+        const defined = (options: Record<string, any> | undefined) => Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== undefined));
+        this._tooltipOptions.set({ ...this.defaultOptions, ...defined(this.inputOptions), ...defined(this.tooltipOptions()) });
     }
 
     getOption(option: string): any {
@@ -853,14 +867,9 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
             this.unbindDocumentTouchListener();
         }
         if (tooltipEvent === 'focus' || tooltipEvent === 'both') {
-            let target = this.el.nativeElement.querySelector('.p-component');
-
-            if (!target) {
-                target = this.getTarget(this.el.nativeElement);
-            }
-
-            target.removeEventListener('focus', this.focusListener());
-            target.removeEventListener('blur', this.blurListener());
+            this.focusTarget?.removeEventListener('focus', this.focusListener());
+            this.focusTarget?.removeEventListener('blur', this.blurListener());
+            this.focusTarget = null;
         }
         this.unbindDocumentResizeListener();
     }
