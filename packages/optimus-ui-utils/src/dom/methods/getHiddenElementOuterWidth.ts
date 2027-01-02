@@ -1,13 +1,13 @@
 export default function getHiddenElementOuterWidth(element: HTMLElement): number {
     if (element) {
-        const [visibility, display] = [element.style.visibility, element.style.display];
+        const [visibility, display, displayPriority] = [element.style.visibility, element.style.display, element.style.getPropertyPriority('display')];
 
-        // Temporarily hide the element to get its outer width
+        // Temporarily hide the element to get its outer width, `!important` also overrides `display: none !important` rules
         element.style.visibility = 'hidden';
-        element.style.display = 'block';
+        element.style.setProperty('display', 'block', 'important');
         const elementWidth = element.offsetWidth;
 
-        element.style.display = display;
+        element.style.setProperty('display', display, displayPriority);
         element.style.visibility = visibility;
 
         return elementWidth;
