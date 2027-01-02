@@ -737,6 +737,20 @@ describe('Tooltip', () => {
                 expect(container.offsetParent).toBe(fixture.nativeElement);
                 expectRightOfButton(container);
             });
+
+            it('should stay open when the pointer moves from the tooltip back to the host', async () => {
+                tooltipDirective.setOption({ autoHide: false });
+                const container = await showInTarget({ hideDelay: 0 });
+
+                container.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: button }));
+
+                expect(tooltipDirective.container).toBe(container);
+                expect(container.parentElement).toBe(button);
+
+                button.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.body }));
+
+                expect(tooltipDirective.container).toBeNull();
+            });
         });
     });
 
