@@ -713,7 +713,9 @@ describe('Tooltip', () => {
 
             it('should append the tooltip to the host element', async () => {
                 // Test files share one page, so earlier ones can leave it scrolled or taller than the
-                // viewport. Moving the host to the top keeps every side of the button in bounds.
+                // viewport, or load a theme that makes the tooltip taller than the button. Moving the
+                // host to the top and padding it keeps every side of the tooltip in bounds.
+                fixture.nativeElement.style.padding = '100px';
                 document.body.prepend(fixture.nativeElement);
                 window.scrollTo(0, 0);
 
