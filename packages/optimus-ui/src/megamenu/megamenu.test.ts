@@ -17,6 +17,7 @@ import { MegaMenu } from './megamenu';
             [orientation]="orientation"
             [styleClass]="styleClass"
             [breakpoint]="breakpoint"
+            [unstyled]="unstyled"
             [scrollHeight]="scrollHeight"
             [disabled]="disabled"
             [tabindex]="tabindex"
@@ -70,6 +71,7 @@ class TestBasicMegaMenuComponent {
     @Input() orientation: 'horizontal' | 'vertical' | string = 'horizontal';
     @Input() styleClass: string | undefined;
     @Input() breakpoint: string = '960px';
+    @Input() unstyled = false;
     @Input() scrollHeight: string = '20rem';
     @Input() disabled: boolean = false;
     @Input() tabindex: number = 0;
@@ -378,7 +380,7 @@ describe('MegaMenu', () => {
             expect(freshMegaMenu.model).toBeUndefined();
             expect(freshMegaMenu.orientation).toBe('horizontal');
             expect(freshMegaMenu.breakpoint).toBe('960px');
-            expect(freshMegaMenu.scrollHeight).toBe('20rem');
+            expect(freshMegaMenu.scrollHeight).toBeUndefined();
             expect(freshMegaMenu.disabled).toBe(false);
             expect(freshMegaMenu.tabindex).toBe(0);
             expect(freshMegaMenu.focused).toBe(false);
@@ -454,6 +456,38 @@ describe('MegaMenu', () => {
             expect(megaMenuInstance.styleClass).toBe('test-class');
             expect(megaMenuInstance.breakpoint).toBe('768px');
             expect(megaMenuInstance.scrollHeight).toBe('15rem');
+        });
+
+        it.each([
+            { unstyled: false, scrollHeight: undefined, overflow: 'auto', maxHeight: '20rem' },
+            { unstyled: false, scrollHeight: '15rem', overflow: 'auto', maxHeight: '15rem' },
+            { unstyled: true, scrollHeight: undefined, overflow: '', maxHeight: '' },
+            { unstyled: true, scrollHeight: '15rem', overflow: '', maxHeight: '15rem' },
+            { unstyled: true, scrollHeight: '20rem', overflow: '', maxHeight: '20rem' }
+        ])('applies root-list styles with unstyled=$unstyled and scrollHeight=$scrollHeight', async ({ unstyled, scrollHeight, overflow, maxHeight }) => {
+            const menuFixture = TestBed.createComponent(MegaMenu);
+            menuFixture.componentRef.setInput('unstyled', unstyled);
+            menuFixture.componentRef.setInput('model', [{ label: 'File' }]);
+            if (scrollHeight !== undefined) {
+                menuFixture.componentRef.setInput('scrollHeight', scrollHeight);
+            }
+            await menuFixture.whenStable();
+
+            const host = menuFixture.nativeElement as HTMLElement;
+            const rootList = host.querySelector<HTMLElement>('ul[data-pc-section="rootlist"]')!;
+            expect(rootList.style.overflow).toBe(overflow);
+            expect(rootList.style.maxHeight).toBe(maxHeight);
+        });
+
+        it('keeps styled submenu lists uncapped when scrollHeight is omitted', async () => {
+            const menuFixture = TestBed.createComponent(MegaMenu);
+            menuFixture.componentRef.setInput('model', [{ label: 'File', items: [[{ label: 'Actions', items: [{ label: 'Open' }] }]] }]);
+            await menuFixture.whenStable();
+
+            const host = menuFixture.nativeElement as HTMLElement;
+            const submenu = host.querySelector<HTMLElement>('ul[data-pc-section="submenu"]')!;
+            expect(submenu.style.maxHeight).toBe('');
+            expect(submenu.style.overflow).toBe('auto');
         });
 
         it('should update disabled and tabindex inputs', async () => {

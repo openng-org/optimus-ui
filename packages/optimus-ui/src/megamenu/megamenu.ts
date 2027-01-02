@@ -278,7 +278,7 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
 
     @Input({ transform: booleanAttribute }) mobileActive: boolean = false;
 
-    @Input() scrollHeight: string;
+    @Input() scrollHeight: string | undefined;
 
     @Input({ transform: numberAttribute }) tabindex: number = 0;
 
@@ -507,10 +507,11 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
      */
     @Input() breakpoint: string = '960px';
     /**
-     * Height of the viewport, a scrollbar is defined if height of list exceeds this value.
+     * Maximum height of the root list. Styled mode defaults to '20rem' and adds automatic overflow.
+     * Unstyled mode only applies an explicitly provided maximum height.
      * @group Props
      */
-    @Input() scrollHeight: string = '20rem';
+    @Input() scrollHeight: string | undefined;
     /**
      * When present, it specifies that the component should be disabled.
      * @group Props
