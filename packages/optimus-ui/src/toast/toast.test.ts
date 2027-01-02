@@ -5,6 +5,9 @@ import { By } from '@angular/platform-browser';
 
 import { MessageService, PrimeTemplate, SharedModule, ToastMessageOptions } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { Dialog } from '@openng/optimus-ui/dialog';
+import { Drawer } from '@openng/optimus-ui/drawer';
+import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Toast, ToastItem } from './toast';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -104,6 +107,20 @@ class TestPTemplateComponent {}
 })
 class TestPositionComponent {
     position: any = 'top-left';
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Toast, Dialog, Drawer],
+    template: `
+        <p-toast />
+        <p-dialog [(visible)]="dialog">Dialog</p-dialog>
+        <p-drawer [(visible)]="drawer">Drawer</p-drawer>
+    `
+})
+class TestToastOverOverlayComponent {
+    dialog = false;
+    drawer = false;
 }
 
 describe('Toast', () => {
@@ -1398,6 +1415,33 @@ describe('Toast', () => {
                 expect(callOrder.indexOf('onAfterContentInit')).toBeLessThan(callOrder.indexOf('onAfterViewInit'));
             }
         });
+    });
+
+    describe('Escape key', () => {
+        for (const overlay of ['dialog', 'drawer'] as const) {
+            it(`should let Escape close a ${overlay} below a sticky toast`, async () => {
+                const fixture = TestBed.createComponent(TestToastOverOverlayComponent);
+                const component = fixture.componentInstance;
+                component[overlay] = true;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                await vi.waitFor(() => expect(ZIndexUtils.getCurrent()).toBeGreaterThan(0));
+                const overlayZIndex = ZIndexUtils.getCurrent();
+
+                messageService.add({ severity: 'error', summary: 'Save failed', sticky: true });
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                const toast: HTMLElement = fixture.debugElement.query(By.directive(Toast)).nativeElement;
+                await vi.waitFor(() => expect(ZIndexUtils.get(toast)).toBeGreaterThan(overlayZIndex));
+
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+                await fixture.whenStable();
+
+                expect(component[overlay]).toBe(false);
+                expect(toast.textContent).toContain('Save failed');
+                fixture.destroy();
+            });
+        }
     });
 });
 describe('ToastItem', () => {
