@@ -724,7 +724,8 @@ export class PanelMenuList extends BaseComponent {
             if (this.isItemGroup(this.focusedItem()) && this.isItemExpanded(this.focusedItem()) && !this.isItemDisabled(this.focusedItem())) {
                 this.onItemToggle({ processedItem: this.focusedItem(), expanded: false });
             } else {
-                const focusedItem = isNotEmpty(this.focusedItem().parent) ? this.focusedItem().parent : this.focusedItem();
+                const parent = this.focusedItem().parent;
+                const focusedItem = isNotEmpty(parent) && !this.isItemDisabled(parent) ? parent : this.focusedItem();
                 this.focusedItem.set(focusedItem);
             }
 
