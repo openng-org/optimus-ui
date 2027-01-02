@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DebugElement, Input, provideZoneles
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import { BlockUI } from '@openng/optimus-ui/blockui';
 import { Step, StepItem, StepList, StepPanel, StepPanels, Stepper } from './stepper';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -1022,5 +1023,37 @@ describe('Stepper root/host PassThrough source', () => {
         expect(fixture.nativeElement.querySelector('.unrelated').textContent).toBe('3');
         expect(callsAfterInit).toBeGreaterThan(0);
         expect(calls).toBe(callsAfterInit);
+    });
+});
+
+describe('Stepper as a BlockUI target', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Stepper, StepList, Step, StepPanels, StepPanel, BlockUI],
+        template: `
+            <p-stepper #stepper [value]="1">
+                <p-step-list>
+                    <p-step [value]="1">Step 1</p-step>
+                </p-step-list>
+                <p-step-panels>
+                    <p-step-panel [value]="1">Content for Step 1</p-step-panel>
+                </p-step-panels>
+            </p-stepper>
+            <p-blockui [target]="stepper" [blocked]="true"></p-blockui>
+        `
+    })
+    class TestBlockedStepperComponent {}
+
+    it('should place the BlockUI mask inside the stepper', async () => {
+        TestBed.configureTestingModule({ imports: [TestBlockedStepperComponent], providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(TestBlockedStepperComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const stepperEl: HTMLElement = fixture.debugElement.query(By.directive(Stepper)).nativeElement;
+        const mask = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+
+        expect(mask.parentElement).toBe(stepperEl);
+        expect(stepperEl.style.position).toBe('relative');
     });
 });
