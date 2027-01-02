@@ -552,6 +552,12 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
 
             this.containerMouseleaveListener.set(
                 this.renderer.listen(targetEl, 'mouseleave', (e) => {
+                    // Moving from the tooltip back onto the host fires no mouseenter on the host, as
+                    // the pointer never left it, so nothing would show the tooltip again.
+                    if (this.getOption('appendTo') === 'target' && this.el.nativeElement.contains(e.relatedTarget)) {
+                        return;
+                    }
+
                     this.deactivate();
                 })
             );
