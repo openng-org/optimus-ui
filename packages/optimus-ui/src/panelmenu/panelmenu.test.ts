@@ -1087,6 +1087,18 @@ describe('PanelMenu', () => {
                 expect(focusedItem()).toBe(items[0]);
             });
 
+            it('should move to the first item when enabled items return', async () => {
+                const items = [{ label: 'A' }, { label: 'B' }];
+                await focusFirst(items);
+
+                await setItems([{ id: 'loading', label: 'Loading', disabled: true }, { separator: true }]);
+                await setItems([{ id: 'other', label: 'Other', disabled: true }]);
+                await setItems(items);
+                expect(focusedItem()).toBe(items[0]);
+                await press('ArrowDown');
+                expect(focusedItem()).toBe(items[1]);
+            });
+
             it('should keep the occurrence of an item that two groups share', async () => {
                 const shared = { label: 'Shared' };
                 const items = [

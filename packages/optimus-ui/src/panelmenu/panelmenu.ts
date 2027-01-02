@@ -438,7 +438,7 @@ export class PanelMenuList extends BaseComponent {
 
     focusedItem = linkedSignal<any[], any>({
         source: this.allItems,
-        computation: (items, previous) => untracked(() => (previous?.value ? this.findReplacement(previous.value, items) : null))
+        computation: (items, previous) => untracked(() => (previous?.value && this.findReplacement(previous.value, items)) || (this.focused() && this.findFirstItem()) || null)
     });
 
     visibleItems = computed(() => {
@@ -454,7 +454,7 @@ export class PanelMenuList extends BaseComponent {
 
     /**
      * Finds the item that takes over the focus after the items changed: the same object, its copy with the same id, or the item at its position.
-     * If that one is hidden, its nearest visible parent takes over, and the first item if there is none.
+     * If that one is hidden, its nearest visible parent takes over.
      */
     findReplacement({ item, key }, items: any[]) {
         const visibleItems: any[] = this.visibleItems();
@@ -468,7 +468,7 @@ export class PanelMenuList extends BaseComponent {
             replacement = replacement.parent;
         }
 
-        return replacement || (this.focused() && this.findFirstItem()) || null;
+        return replacement;
     }
 
     getItemProp(processedItem, name) {
