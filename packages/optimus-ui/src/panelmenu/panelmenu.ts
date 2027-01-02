@@ -439,7 +439,6 @@ export class PanelMenuList extends BaseComponent {
     onChanges(changes: SimpleChanges) {
         const processedItems = this.createProcessedItems(changes?.items?.currentValue || this.items || []);
         this.processedItems.set(processedItems);
-        if (!changes.items) return;
 
         const flatten = (items: any[]): any[] => items.flatMap((item) => [item, ...flatten(item.items)]);
         const allItems = flatten(processedItems);

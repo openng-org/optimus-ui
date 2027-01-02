@@ -988,8 +988,8 @@ describe('PanelMenu', () => {
         });
 
         describe('keyboard focus after the model is replaced', () => {
-            const setItems = async (items: MenuItem[]) => {
-                component.model = [{ id: 'root', label: 'Root', expanded: true, items }];
+            const setItems = async (items: MenuItem[], id: string | undefined = 'root') => {
+                component.model = [{ id, label: 'Root', expanded: true, items }];
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
             };
@@ -997,13 +997,13 @@ describe('PanelMenu', () => {
             const focusedItem = () => list().focusedItem()?.item;
             const press = async (...codes: string[]) => {
                 for (const code of codes) {
-                    fixture.debugElement.query(By.css('[data-pc-section="rootlist"]')).nativeElement.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+                    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
                     await fixture.whenStable();
                 }
             };
             // ArrowDown on the header focuses the first item
-            const focusFirst = async (items: MenuItem[]) => {
-                await setItems(items);
+            const focusFirst = async (items: MenuItem[], id?: string) => {
+                await setItems(items, id);
                 const header = fixture.debugElement.query(By.css('.p-panelmenu-header')).nativeElement as HTMLElement;
                 header.focus();
                 header.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
@@ -1080,6 +1080,24 @@ describe('PanelMenu', () => {
                 expect(fixture.debugElement.query(By.css('.p-panelmenu-item')).nativeElement.getAttribute('aria-expanded')).toBe('false');
                 await press('ArrowDown');
                 expect(focusedItem()).toBe(last);
+            });
+
+            it.each([
+                ['ArrowRight', false],
+                ['ArrowLeft', true]
+            ])('should toggle the group with %s after a root item is prepended', async (code, expanded) => {
+                const items = [{ label: 'Work', expanded, items: [{ label: 'Deep' }] }];
+                await focusFirst(items, ''); // an empty id, so the panel is tracked by the item itself
+
+                // The items stay the same, only the panel id changes
+                component.model = [{ label: 'New' }, ...component.model!];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                await press(code);
+
+                // The links in a closed group cannot be reached with Tab
+                const deepLink = fixture.debugElement.queryAll(By.css('.p-panelmenu-item'))[1].nativeElement.querySelector('a');
+                expect(deepLink.getAttribute('tabindex')).toBe(expanded ? '-1' : '0');
             });
 
             it.each([
