@@ -909,7 +909,7 @@ export class Listbox extends BaseEditableHolder<ListBoxPassThrough> {
             this.cd.markForCheck();
         });
 
-        this.autoUpdateModel();
+        this.keepAutoSelectedValue(() => this.autoUpdateModel());
     }
 
     private findOptionIndexAfterChange(options: any[], previous?: { source: any[]; value: number }): number {

@@ -74,6 +74,8 @@
 - **Changed**: the root/host pass-through attributes are registered with `Bind.setAttrsSource()` instead of being set from `onAfterViewChecked()`.
 - **Changed (breaking)**: the root/host pass-through attributes are now part of the server-rendered HTML and update only through signals; see [PassThrough reactivity](../bind/MIGRATION.md#passthrough-reactivity-breaking).
 
+- **Fixed**: with `selectOnFocus` and `autoOptionFocus` and no initial value, the first option is now selected on init when it is not a group (a group is still only opened). Before, it was only focused and the model stayed empty. The selected value now also reaches a bound `[formControl]`, `formControlName` or `[(ngModel)]`, and the control stays pristine; before, the initial empty value of the form would have overwritten it. A non-empty initial form value is kept, and a later `reset()` or `setValue(null)` does not select the first option again.
+
 ## Breaking change: `CascadeSelectSub`
 
 - **Changed**: every input (`selectId`, `activeOptionPath`, `optionDisabled`, `focusedOptionId`, `options`, `optionGroupChildren`, `optionTemplate`, `groupicon`, `level`, `optionLabel`, `optionValue`, `optionGroupLabel`, `dirty` and `root`) is now a signal input.
