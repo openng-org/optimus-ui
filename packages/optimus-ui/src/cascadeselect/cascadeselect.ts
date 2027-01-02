@@ -1219,7 +1219,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             if (this.selectOnFocus && preventSelection !== false) {
                 this.onOptionChange({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false });
             }
-        } else if (this.selectOnFocus && preventSelection === false && !this.isSelected(this.visibleOptions()[index])) {
+        } else if (this.selectOnFocus && preventSelection === false && !this.isOptionChosen(this.visibleOptions()[index])) {
             this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
         }
     }
@@ -1283,6 +1283,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     isSelected(processedOption) {
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
+    }
+
+    /** With selectOnFocus, the active path can differ from the value: hovering changes the path, and the form can change the value. */
+    private isOptionChosen(processedOption): boolean {
+        return this.selectOnFocus && !this.isProccessedOptionGroup(processedOption) ? equals(this.modelValue(), this.getOptionValue(processedOption.option), this.equalityKey()) : this.isSelected(processedOption);
     }
 
     /** @internal */
@@ -1523,8 +1528,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         const { originalEvent, processedOption, isFocus, isHide, preventSelection } = event;
         const { index, key, level, parentKey } = processedOption;
         const grouped = this.isProccessedOptionGroup(processedOption);
-        // Hovering removes a leaf from the active path, so with selectOnFocus also compare its value
-        const selected = this.isSelected(processedOption) || (this.selectOnFocus && !grouped && equals(this.modelValue(), this.getOptionValue(processedOption.option), this.equalityKey()));
+        const selected = this.isOptionChosen(processedOption);
 
         if (selected) {
             const activeOptionPath = this.activeOptionPath().filter((p) => key !== p.key && key.startsWith(p.key));

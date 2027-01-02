@@ -579,6 +579,25 @@ describe('CascadeSelect', () => {
             expect(fixture.componentInstance.modelValue()).toBe('10');
         });
 
+        it.each(['Enter', '0'])('should select the type-ahead match again when the form changed the value (key: %s)', async (key) => {
+            const fixture = TestBed.createComponent(CascadeSelect);
+            fixture.componentRef.setInput('options', ['10', '20', '30']);
+            fixture.componentRef.setInput('selectOnFocus', true);
+            fixture.componentRef.setInput('focusOnHover', false);
+            await fixture.whenStable();
+
+            const input = fixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            fixture.nativeElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            await fixture.whenStable();
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true }));
+            expect(fixture.componentInstance.modelValue()).toBe('20');
+
+            fixture.componentInstance.writeValue(null);
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: key === 'Enter' ? key : 'Digit0', key, bubbles: true }));
+
+            expect(fixture.componentInstance.modelValue()).toBe('20');
+        });
+
         it('should work with object array', async () => {
             testComponent.options = testComponent.objectOptions;
             testComponent.optionLabel = 'name';
