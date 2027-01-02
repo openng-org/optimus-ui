@@ -4996,3 +4996,372 @@ describe('Scroller items changed in place', () => {
         expect(names()).toEqual(['replaced', 'second']);
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller
+            [items]="items"
+            [itemSize]="itemSize"
+            [options]="options"
+            [loading]="loading"
+            [delay]="delay"
+            [scrollHeight]="scrollHeight"
+            [scrollWidth]="scrollWidth"
+            (onScrollIndexChange)="count = count + 1"
+            (onLazyLoad)="lazyLoads = lazyLoads + 1"
+        >
+            <ng-template #item let-item>
+                <div style="height: 20px">{{ item }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestScrollerOptionsHostComponent {
+    items: any[] | undefined = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
+    itemSize = 20;
+    scrollHeight = '200px';
+    scrollWidth: string | undefined;
+    options: any;
+    loading: boolean | undefined;
+    delay = 0;
+    count = 0;
+    lazyLoads = 0;
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-scroller [items]="items" [options]="options" [scrollHeight]="'200px'" [scrollWidth]="'200px'" [orientation]="'both'" [columns]="columns" (onLazyLoad)="lazyLoads = lazyLoads + 1"> </p-scroller> `
+})
+class TestScrollerGridOptionsHostComponent {
+    items = Array.from({ length: 100 }, (_, i) => Array.from({ length: 100 }, (_, j) => `Item ${i}-${j}`));
+    columns = Array.from({ length: 100 }, (_, j) => `Col ${j}`);
+    options: any = { lazy: true, itemSize: [50, 100] };
+    lazyLoads = 0;
+}
+
+describe('Scroller range flag, options changes and destroy', () => {
+    let fixture: ComponentFixture<TestScrollerOptionsHostComponent>;
+    let host: TestScrollerOptionsHostComponent;
+
+    const wait = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const scroller = () => fixture.debugElement.query(By.directive(Scroller)).componentInstance as Scroller;
+
+    const update = async (changes: Partial<TestScrollerOptionsHostComponent>) => {
+        Object.assign(host, changes);
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await wait();
+    };
+
+    const create = async (changes: Partial<TestScrollerOptionsHostComponent> = {}) => {
+        fixture = TestBed.createComponent(TestScrollerOptionsHostComponent);
+        host = fixture.componentInstance;
+        Object.assign(host, changes);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await wait();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Scroller],
+            providers: [provideZonelessChangeDetection()],
+            declarations: [TestScrollerOptionsHostComponent, TestScrollerGridOptionsHostComponent]
+        }).compileComponents();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('should reset the range flag once a scroll has applied the range of scrollToIndex()', async () => {
+        await create();
+        const element = fixture.nativeElement.querySelector('.p-virtualscroller') as HTMLElement;
+
+        scroller().scrollToIndex(100);
+        await wait();
+
+        expect(host.count).toBe(1);
+
+        element.scrollTop += 1;
+        await wait();
+
+        expect(scroller().isRangeChanged()).toBe(false);
+        expect(host.count).toBe(1);
+    });
+
+    it('should re-initialize when the item size changes through options alone', async () => {
+        await create({ options: { itemSize: 20 } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('20000px');
+
+        await update({ options: { itemSize: 40 } });
+
+        expect(spacer.style.height).toBe('40000px');
+    });
+
+    it('should follow the loading value of a new options object after the loading input changed', async () => {
+        await create({ options: { lazy: true, loading: false } });
+
+        await update({ loading: true });
+
+        expect(scroller().d_loading()).toBe(true);
+
+        await update({ options: { lazy: true, loading: false } });
+
+        expect(scroller().d_loading()).toBe(false);
+        expect(scroller().loadedItems.length).toBeGreaterThan(0);
+    });
+
+    it('should re-initialize when a size changes while a new options object takes back the loading value', async () => {
+        await create({ options: { lazy: true, loading: false } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        await update({ loading: true });
+        await update({ itemSize: 40, options: { lazy: true, loading: false } });
+
+        expect(scroller().d_loading()).toBe(false);
+        expect(spacer.style.height).toBe('40000px');
+    });
+
+    it.each([
+        ['items', { items: Array.from({ length: 500 }, (_, i) => `Item ${i}`) }],
+        ['itemSize', { itemSize: 40 }],
+        ['scrollHeight', { scrollHeight: '300px' }],
+        ['scrollWidth', { scrollWidth: '300px' }]
+    ])('should re-initialize when %s changes together with the loading value of a new options object', async (_, changes) => {
+        await create({ options: { lazy: true, loading: false } });
+        await update({ loading: true });
+        const init = vi.spyOn(scroller(), 'init');
+
+        await update({ ...changes, options: { lazy: true, loading: false } });
+
+        expect(scroller().d_loading()).toBe(false);
+        expect(init).toHaveBeenCalled();
+    });
+
+    it.each([
+        ['itemSize', { itemSize: 40 }],
+        ['scrollHeight', { scrollHeight: '300px' }],
+        ['scrollWidth', { scrollWidth: '300px' }]
+    ])('should re-initialize when %s changes together with the loading input', async (_, changes) => {
+        await create({ options: { lazy: true } });
+        await update({ loading: true });
+        const init = vi.spyOn(scroller(), 'init');
+
+        await update({ ...changes, loading: false });
+
+        expect(init).toHaveBeenCalled();
+    });
+
+    it('should not re-initialize when only the loading value changes', async () => {
+        await create({ options: { lazy: true, loading: false } });
+        const init = vi.spyOn(scroller(), 'init');
+
+        await update({ loading: true });
+        await update({ options: { lazy: true, loading: false } });
+        await update({ options: { lazy: true, loading: true } });
+
+        expect(scroller().d_loading()).toBe(true);
+        expect(init).not.toHaveBeenCalled();
+    });
+
+    it('should not re-initialize when a lazy load ends with new items', async () => {
+        await create({ options: { lazy: true } });
+        await update({ loading: true });
+        const init = vi.spyOn(scroller(), 'init');
+
+        await update({ loading: false, items: Array.from({ length: 2000 }, (_, i) => `Item ${i}`) });
+
+        expect(scroller().d_loading()).toBe(false);
+        expect(init).not.toHaveBeenCalled();
+    });
+
+    it('should re-initialize when a new options object takes back the item size from the input', async () => {
+        await create({ options: { itemSize: 20 } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        await update({ itemSize: 40 });
+
+        expect(spacer.style.height).toBe('40000px');
+
+        await update({ options: { itemSize: 20 } });
+
+        expect(spacer.style.height).toBe('20000px');
+    });
+
+    it.each([
+        ['items', { items: Array.from({ length: 500 }, (_, i) => `Item ${i}`) }, (items: string[]) => ({ items })],
+        ['scrollHeight', { scrollHeight: '300px' }, () => ({ scrollHeight: '200px' })],
+        ['scrollWidth', { scrollWidth: '300px' }, () => ({ scrollWidth: undefined })]
+    ])('should re-initialize when a new options object takes back %s from the input', async (_, changes, options) => {
+        const initial = { items: Array.from({ length: 1000 }, (_, i) => `Item ${i}`), scrollHeight: '200px', scrollWidth: undefined };
+        await create({ ...initial, options: options(initial.items) });
+        await update(changes);
+        const init = vi.spyOn(scroller(), 'init');
+
+        await update({ options: options(initial.items) });
+
+        expect(init).toHaveBeenCalled();
+    });
+
+    it('should not re-initialize when a new options object holds an equal itemSize array', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+        const init = vi.spyOn(gridFixture.debugElement.query(By.directive(Scroller)).componentInstance as Scroller, 'init');
+        gridHost.lazyLoads = 0;
+
+        gridHost.options = { lazy: true, itemSize: [50, 100] };
+        gridFixture.changeDetectorRef.markForCheck();
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+
+        expect(init).not.toHaveBeenCalled();
+        expect(gridHost.lazyLoads).toBe(0);
+    });
+
+    it('should update the spacer and range without a lazy load when rows arrive through a new options object', async () => {
+        const rows = (length: number) => Array.from({ length }, (_, i) => `Item ${i}`);
+        await create({ items: undefined, options: { lazy: true, items: rows(5) } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('100px');
+        expect(scroller().last()).toBe(5);
+
+        host.lazyLoads = 0;
+        await update({ options: { lazy: true, items: rows(200) } });
+
+        expect(host.lazyLoads).toBe(0);
+        expect(spacer.style.height).toBe('4000px');
+        expect(scroller().last()).toBe(20);
+    });
+
+    it('should update the spacer and range without another lazy load when a lazy load appends rows in place', async () => {
+        const rows = (length: number) => Array.from({ length }, (_, i) => `Item ${i}`);
+        await create({ items: rows(50), options: { lazy: true } });
+        const spacer = fixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('1000px');
+
+        host.lazyLoads = 0;
+        host.items!.push(...rows(50));
+        await update({ items: [...host.items!] });
+
+        expect(host.lazyLoads).toBe(0);
+        expect(spacer.style.height).toBe('2000px');
+    });
+
+    it('should re-initialize when an itemSize array is changed in place and then copied', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+        const spacer = gridFixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        expect(spacer.style.height).toBe('5000px');
+
+        gridHost.options.itemSize[0] = 80;
+        gridHost.options = { ...gridHost.options, itemSize: [...gridHost.options.itemSize] };
+        gridFixture.changeDetectorRef.markForCheck();
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+
+        expect(spacer.style.height).toBe('8000px');
+    });
+
+    it('should keep the spacer width when a new options object shrinks a lazy grid without columns to one row', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridHost.options = { lazy: true, itemSize: [50, 100], items: gridHost.items };
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+        const spacer = gridFixture.nativeElement.querySelector('.p-virtualscroller-spacer') as HTMLElement;
+
+        Object.assign(gridHost, { columns: undefined, options: { lazy: true, itemSize: [50, 100], items: [gridHost.items[0]] } });
+        gridFixture.changeDetectorRef.markForCheck();
+        gridFixture.detectChanges(false);
+        await gridFixture.whenStable();
+        await wait();
+
+        expect(spacer.style.height).toBe('50px');
+        expect(spacer.style.width).toBe('10000px');
+    });
+
+    it('should not throw when a new options object empties a lazy grid without columns', async () => {
+        const gridFixture = TestBed.createComponent(TestScrollerGridOptionsHostComponent);
+        const gridHost = gridFixture.componentInstance;
+        gridHost.options = { lazy: true, itemSize: [50, 100], items: gridHost.items };
+        gridFixture.detectChanges();
+        await gridFixture.whenStable();
+        await wait();
+
+        Object.assign(gridHost, { columns: undefined, options: { lazy: true, itemSize: [50, 100], items: [] } });
+        gridFixture.changeDetectorRef.markForCheck();
+
+        expect(() => gridFixture.detectChanges()).not.toThrow();
+
+        await gridFixture.whenStable();
+        await wait();
+
+        expect((gridFixture.debugElement.query(By.directive(Scroller)).componentInstance as Scroller).last()).toEqual({ rows: 0, cols: 0 });
+    });
+
+    it('should let a changed loading input win over an unchanged loading value of a new options object in the same update', async () => {
+        await create({ options: { lazy: true, loading: false } });
+
+        await update({ loading: true, options: { lazy: true, loading: false } });
+
+        expect(scroller().d_loading()).toBe(true);
+    });
+
+    it('should not run the pending init timer after destroy', async () => {
+        fixture = TestBed.createComponent(TestScrollerOptionsHostComponent);
+        fixture.detectChanges();
+        await Promise.resolve();
+        const setSpacerSize = vi.spyOn(scroller(), 'setSpacerSize');
+
+        fixture.destroy();
+        await wait();
+
+        expect(setSpacerSize).not.toHaveBeenCalled();
+    });
+
+    it('should not run the pending scroll timer after destroy', async () => {
+        await create({ delay: 30 });
+        const instance = scroller();
+        const onScrollChange = vi.spyOn(instance, 'onScrollChange');
+        const element = fixture.nativeElement.querySelector('.p-virtualscroller') as HTMLElement;
+
+        element.scrollTop = 2000;
+        await new Promise((resolve) => element.addEventListener('scroll', resolve, { once: true }));
+        fixture.destroy();
+        await wait(60);
+
+        expect(onScrollChange).not.toHaveBeenCalled();
+    });
+
+    it('should clear the pending resize timer on destroy', async () => {
+        await create();
+        const instance = scroller();
+        const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+
+        instance.onWindowResize();
+        const resizeTimeout = instance.resizeTimeout();
+        fixture.destroy();
+
+        expect(clearTimeoutSpy).toHaveBeenCalledWith(resizeTimeout);
+    });
+});
